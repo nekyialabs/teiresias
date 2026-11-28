@@ -23,7 +23,7 @@ A long-term memory server for AI minds, in TypeScript on Node. One process serve
 
 Typecheck clean and the whole suite green before a commit. Do not add dependencies.
 
-The GitHub workflows run by hand only for now (the free plan's Actions minutes ran out on 27 Nov 2026). Before a merge, run `npm run typecheck`, `npm test`, `npm run skill:check` and `npm run surface:check` yourself and put the results in the pull request.
+The `test` and `skill-fresh` workflows run on every pull request and every push to main. Before a merge, the pull request's checks are green; `npm run surface:check` is not one of them, so run it yourself (and `npm run typecheck` and the files you touched as you go).
 
 ## Layout
 
@@ -70,7 +70,7 @@ dashboard/  docs/  config/
 | Installing it on one computer: the `teiresias` command, its own Postgres, backup and restore | `docs/install.md`; `src/voice/cli.ts` (what the command says) |
 | Writing a test | `docs/ARCHITECTURE.md` section 16; `tests/helpers/test-db.ts` (PGlite database, `allowExternalFlowsForTests`); `src/shared/mind-helpers.ts` (`setEmbedderForTests`) |
 | Demo data, a walk through a fresh install, screenshots, anything that needs a populated mind | `scripts/demo/README.md` |
-| Finding your way, adding a tool, a pass or a migration, forking, updating: the skill for an agent that lives here | `skills/teiresias/SKILL.md`. Its `references/generated/` pages are made from the code and are never edited by hand: change the code, then `npm run skill:generate`. A stale page fails `npm run skill:check` and `npm test` (and the `skill-fresh` workflow, when it is run) |
+| Finding your way, adding a tool, a pass or a migration, forking, updating: the skill for an agent that lives here | `skills/teiresias/SKILL.md`. Its `references/generated/` pages are made from the code and are never edited by hand: change the code, then `npm run skill:generate`. A stale page fails `npm run skill:check` and `npm test` (and the `skill-fresh` workflow) |
 | Looking for updates: the signed list of releases, the daily look, `teiresias update --check`, `teiresias compat`, the surface a fork can rely on | `docs/updates.md`; `src/updates/`; `skills/teiresias/references/updating-safely.md` |
 | Taking an update: the engine, its refusals, the put-back and the recovery, the updater as a program of its own, the Update page's follow through the gap, the log | `docs/updates.md` ("Taking an update"); `src/updates/apply.ts` (the sequence; read its header first), `real-ops.ts`, `runner.ts`, `house.ts`, `guard.ts`; `src/cli/update.ts`; `dashboard/src/pages/Update.tsx`, `dashboard/src/state/UpdateRun.tsx`. Try a change against `tests/updates-apply.test.ts` (a pretend computer, fast) and `tests/updates-e2e.test.ts` (two real archives and a real house; needs `TEIRESIAS_PG_BIN`) |
 | The dashboard: its pages (Home, a mind's Self, Now, Rising, The deep and The floor, The house), the kit, the read views it uses | `dashboard/README.md`; `skills/teiresias/references/dashboard.md`; `docs/ARCHITECTURE.md` section 3 ("The dashboard's read API") |

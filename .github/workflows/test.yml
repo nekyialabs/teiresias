@@ -1,5 +1,5 @@
 # The checks AGENTS.md asks for before every commit: typecheck clean and the whole suite green, then the dashboard builds.
-# For now it starts only by hand (below). Until this file, CI ran only skill-fresh (generated pages) and the release builds, so a
+# It runs on its own again since the repository went public (28 Nov 2026). Until this file, CI ran only skill-fresh (generated pages) and the release builds, so a
 # red test could reach main unnoticed.
 #
 # The suite needs no network and no Postgres: it runs against PGlite (Postgres in WebAssembly, with pgvector). The tests that
@@ -7,10 +7,14 @@
 # against the bundles it builds. Tests that only mean something on one system skip themselves on the others (each says why).
 name: test
 
-# When it ran on its own, it was a push to main and every pull request (not every push: a branch with a pull request would then
-# run the 20-odd-minute suite twice for each commit). Run by hand only (Mary, 27 Nov 2026): the free plan's Actions minutes ran out, so the house runs its checks inside its own
-# work sessions (the full suite, typecheck, skill:check, surface:check) and starts a workflow here only on purpose.
+# A push to main, and every pull request. Not every push: a branch with a pull request would then run the 20-odd-minute suite
+# twice for each commit (once for the push, once for the pull request), and the two runs are in different concurrency groups.
+# (From 27 to 28 Nov 2026 it ran by hand only, while the private repository's free Actions minutes were spent; a public
+# repository's are free.)
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:

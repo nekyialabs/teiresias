@@ -4,9 +4,9 @@
 # when any page on disk is not the same. The fix is `npm run skill:generate`, and committing the result.
 name: skill-fresh
 
-# Run by hand only (Mary, 27 Nov 2026): the free plan's Actions minutes ran out, so the house runs its checks inside its own
-# work sessions (the full suite, typecheck, skill:check, surface:check) and starts a workflow here only on purpose.
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
 permissions:

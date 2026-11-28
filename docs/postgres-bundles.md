@@ -94,7 +94,7 @@ Moving to a different Postgres minor does not change data format; an `initdb`'d 
 
 ## Running the workflows
 
-`postgres-unix.yml` and `pgvector-windows.yml` run by hand (`workflow_dispatch`, which GitHub offers once the file is on the default branch) and when `release.yml` calls them. Until 27 Nov 2026 `postgres-unix.yml` also ran on a push to `main` that changed the workflow file; that trigger is off while the free plan's Actions minutes are spent. Runner images, chosen as the oldest hosted ones:
+`postgres-unix.yml` and `pgvector-windows.yml` run by hand (`workflow_dispatch`, which GitHub offers once the file is on the default branch), when `release.yml` calls them, and on a push to `main` that changes the workflow file (`postgres-unix.yml` also on a `phase3/**` branch). Runner images, chosen as the oldest hosted ones:
 
 | Target | Runner |
 |---|---|

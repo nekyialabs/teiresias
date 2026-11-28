@@ -10,7 +10,7 @@ It does not repeat what the code can tell you. Look in the generated pages for t
 - the HTTP routes and who may call them: `generated/routes.md`
 - the env keys and the per-mind switches: `generated/settings.md`
 
-When you change the code those pages describe, run `npm run skill:generate` and commit the result with your change. A page that is out of date fails `npm test` (and the `skill-fresh` workflow, when it is run), on purpose.
+When you change the code those pages describe, run `npm run skill:generate` and commit the result with your change. A page that is out of date fails `npm test` (and the `skill-fresh` workflow), on purpose.
 
 ## Before you start
 

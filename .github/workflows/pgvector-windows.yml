@@ -4,8 +4,10 @@
 name: pgvector-windows
 
 on:
-  # No push trigger (Mary, 27 Nov 2026: no automatic runs while the free Actions minutes are spent).
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/pgvector-windows.yml"]
   # release.yml calls this for a real release (see postgres-unix.yml, which does the same).
   workflow_call:
     inputs:

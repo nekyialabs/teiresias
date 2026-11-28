@@ -7,8 +7,10 @@
 name: postgres-unix
 
 on:
-  # No push trigger (Mary, 27 Nov 2026: no automatic runs while the free Actions minutes are spent).
   workflow_dispatch:
+  push:
+    branches: [main, "phase3/**"]
+    paths: [".github/workflows/postgres-unix.yml"]
   # release.yml calls this for a real release, so the bundles of that release are built in the same run, at the same commit, and
   # never expire with an old run. The artifacts keep their names and are read by name from the calling run (no run id).
   workflow_call:

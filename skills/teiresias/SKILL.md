@@ -159,7 +159,7 @@ npm run skill:generate     # rewrite the pages
 npm run skill:check        # fail with a plain summary if a page is out of date
 ```
 
-`npm test` runs the same check (and the `skill-fresh` workflow does when it is run), so a page cannot quietly go stale. The same check reads every page written by hand in this skill and fails if a repository path written in backticks (such as `src/memory/receipts.ts`) no longer exists, so a renamed or removed file cannot leave a page pointing at nothing (`scripts/skill/paths.ts`). When you rename a file, `npm run skill:check` names the pages to fix. If you fork, keep that check: it is what keeps this skill true of your own code.
+`npm test` runs the same check (and so does the `skill-fresh` workflow, on every push and pull request), so a page cannot quietly go stale. The same check reads every page written by hand in this skill and fails if a repository path written in backticks (such as `src/memory/receipts.ts`) no longer exists, so a renamed or removed file cannot leave a page pointing at nothing (`scripts/skill/paths.ts`). When you rename a file, `npm run skill:check` names the pages to fix. If you fork, keep that check: it is what keeps this skill true of your own code.
 
 ## Hard invariants
 

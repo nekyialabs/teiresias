@@ -1,0 +1,139 @@
+/* The Room and the Sky. Names follow the approved prototype; every colour is a token or a mind's own custom property. */
+
+.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.blue-text { color: var(--blue-text); }
+
+/* ── The Room ─────────────────────────────────────────────────────────── */
+
+.room-weather { min-height: 300px; }
+.room-word { font-size: 56px; line-height: 1; }
+@media (max-width: 600px) { .room-word { font-size: 44px; } }
+.strip { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
+.strip li { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--mind-ink) 25%, transparent); }
+.strip li.other { background: var(--mind-ink-3); }
+.strip li.same { background: var(--mind); }
+
+.thread { display: flex; gap: 10px; align-items: flex-start; }
+.thread .chip { margin-top: 3px; }
+.thread .serif { font-size: 19px; line-height: 1.3; }
+.thread-meta { display: block; font-family: var(--sans); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+
+.drive { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+.drive .meter { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--card-3); overflow: hidden; order: 3; }
+.drive .meter > span { display: block; height: 100%; background: var(--mind); border-radius: 2px; }
+
+.beneath { position: relative; overflow: hidden; }
+.beneath > * { position: relative; }
+
+.lately { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 12px; }
+.lately .meta { font-family: var(--sans); font-style: normal; font-size: 14px; }
+
+.hours { display: flex; align-items: flex-end; gap: 3px; height: 64px; }
+.hours span { flex: 1; min-height: 3px; background: var(--card-3); border-radius: 2px; }
+.hours span.hot { background: var(--blue); }
+
+/* The little sky on the Room: a steady constellation, not the mind's own stars. */
+.tease { position: relative; overflow: hidden; min-height: 300px; padding: 0; text-decoration: none; color: var(--text); background: radial-gradient(ellipse at 55% 50%, var(--sky-glow), var(--sky-ground) 70%); }
+.tease-label { position: absolute; left: 20px; top: 20px; }
+.tease-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tease-lines line { stroke: var(--text); stroke-opacity: 0.22; stroke-width: 1; }
+.tease-star { position: absolute; border-radius: 50%; opacity: 0.85; }
+.tease-star.first { opacity: 1; box-shadow: 0 0 18px color-mix(in srgb, var(--kind-people) 70%, transparent); background: var(--kind-people); }
+.tease-star.k0 { background: var(--kind-people); }
+.tease-star.k1 { background: var(--kind-places); }
+.tease-star.k2 { background: var(--kind-projects); }
+.tease-star.k3 { background: var(--kind-ideas); }
+.tease-count { position: absolute; left: 20px; bottom: 18px; }
+.tease-open { position: absolute; right: 16px; bottom: 16px; }
+
+/* ── The sky, in the shade (Rising) ───────────────────────────────────── */
+
+/* A sky wants more room than a column of words: Rising is a wide page by nature (lib/width.ts), and the person can choose wider. */
+
+.sky-up { align-self: flex-start; font-size: 13px; color: var(--text-3); text-decoration: none; }
+.sky-up:hover { color: var(--text); }
+.sky-down { display: flex; flex-direction: column; gap: 8px; padding: 28px 0 80px; border-top: 1px solid var(--line); text-decoration: none; }
+.sky-down .carve { font-size: 11px; color: var(--text-3); }
+.sky-down-say { margin: 0; color: var(--text-3); font: italic 300 28px/1.3 var(--serif); }
+.sky-down:hover .sky-down-say { color: var(--text-2); }
+.sky-up:focus-visible, .sky-down:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
+
+.sky-head { display: flex; flex-direction: column; gap: 14px; }
+.sky-head .lede { margin: 0; }
+.sky-headsay { margin: 0; font: 300 24px/1.35 var(--serif); color: var(--text); }
+.sky-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.sky-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.sky-controls .grow { flex: 1 1 auto; }
+.sky-seg { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: var(--veil); border: 1px solid var(--line-2); }
+.sky-seg button { border: none; background: transparent; color: var(--text-2); font: 500 13px var(--sans); padding: 6px 14px; border-radius: var(--r-pill); cursor: pointer; }
+.sky-seg button:hover { color: var(--text); }
+.sky-seg button[aria-pressed="true"] { background: var(--btn-primary); color: var(--on-primary); }
+.sky-seg button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.sky-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-2); background: var(--veil); color: var(--text-2); font: 500 12px var(--sans); padding: 5px 12px; border-radius: var(--r-pill); cursor: pointer; }
+.sky-pill:hover { color: var(--text); }
+.sky-pill[aria-pressed="true"] { color: var(--text); border-color: var(--line-3); }
+.sky-seg button:focus-visible, .sky-pill:focus-visible, .sky-chk:focus-visible, .sky-linky:focus-visible, .sky-tools button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sky-legend { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; color: var(--text-3); font-size: 12px; }
+.sky-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sky-note { font-size: 12.5px; color: var(--text-3); }
+
+.sky-split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch; }
+@media (max-width: 900px) { .sky-split { grid-template-columns: minmax(0, 1fr); } }
+
+/* The sky hangs in the dark with a few still banks of mist (Veil); Chart is the plain ground. */
+.sky-stage {
+  position: relative; height: 640px; border-radius: 22px; overflow: hidden; border: 1px solid var(--line-2); min-width: 0;
+  background:
+    radial-gradient(40% 50% at 18% 22%, color-mix(in srgb, var(--text) 4.5%, transparent), transparent),
+    radial-gradient(35% 45% at 80% 30%, color-mix(in srgb, var(--text) 3.5%, transparent), transparent),
+    radial-gradient(45% 40% at 62% 85%, color-mix(in srgb, var(--text) 4%, transparent), transparent),
+    radial-gradient(ellipse at 45% 40%, var(--sky-glow), var(--sky-ground) 75%);
+}
+.sky-stage.chart { background: var(--sky-ground); }
+@media (max-width: 760px) { .sky-stage { height: 460px; } }
+.sky-canvas { position: relative; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.sky-canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.sky-tools { position: absolute; right: 14px; top: 14px; display: flex; gap: 4px; padding: 3px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--ground) 70%, transparent); border: 1px solid var(--line-2); }
+.sky-tools button { width: 30px; height: 30px; border-radius: var(--r-pill); border: none; background: transparent; color: var(--text); font: 500 16px var(--sans); cursor: pointer; }
+.sky-tools button:hover { background: var(--veil-lift); }
+.sky-tools button.fit { width: auto; padding: 0 12px; font-size: 12px; background: var(--veil-lift); }
+.sky-foot { position: absolute; left: 18px; bottom: 14px; right: 18px; font-size: 11px; color: var(--text-3); pointer-events: none; }
+.sky-message { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; padding: 32px max(24px, 6%); background: var(--sky-ground); max-width: none; }
+.sky-message > * { max-width: 62ch; }
+.sky-message strong { font-family: var(--serif); font-size: 30px; font-weight: 400; line-height: 1.1; }
+
+/* The panel: what is in focus, and what to check. */
+.sky-side { display: flex; flex-direction: column; gap: 18px; padding: 22px; border-radius: 22px; background: var(--card-side); border: 1px solid var(--line-2); min-width: 0; max-height: 640px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; overscroll-behavior: contain; }
+@media (max-width: 900px) { .sky-side { max-height: none; } }
+.sky-sel { display: flex; flex-direction: column; gap: 10px; }
+.sky-lab { margin: 0; font: 500 11px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
+.sky-selname { margin: 0; font: italic 400 38px/1.02 var(--display); overflow-wrap: anywhere; }
+.sky-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sky-say { margin: 0; font: 300 18px/1.45 var(--serif); color: var(--text); }
+.sky-say.dim { font-size: 16px; color: var(--text-2); }
+.sky-flag { font-size: 12.5px; color: var(--red); }
+.sky-linky { align-self: flex-start; color: var(--text); text-decoration: none; font-size: 13px; border-bottom: 1px solid var(--word-line); padding-bottom: 2px; }
+.sky-check { display: flex; flex-direction: column; gap: 8px; }
+.sky-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; }
+.sky-row .sky-lab { flex: 1; }
+.sky-count { font: 400 12px var(--mono); color: var(--text); }
+.sky-count.c { color: var(--red); }
+.sky-count.s { color: var(--amber); }
+.sky-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.sky-names .sky-pill { font-weight: 400; }
+.sky-rows { display: flex; flex-direction: column; gap: 4px; }
+.sky-chk { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 8px; font-size: 13px; color: var(--text-2); }
+.sky-chk .m { font-family: var(--mono); font-size: 12px; color: var(--text-3); flex: none; min-width: 3ch; }
+.sky-chk:hover, .sky-chk[aria-pressed="true"] { color: var(--text); }
+.sky-chk.still { cursor: default; }
+.sky-chk.still:hover { color: var(--text-2); }
+.sky-theme { font: italic 400 16px var(--display); }
+
+/* Under the sky: margin-labelled sections, as the other levels have them. */
+.sky-ms { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 28px; }
+.sky-ms-lab { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
+.sky-ms-lab h2 { margin: 0; font: 500 11px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--mind-2); }
+.sky-ms-lab p { margin: 0; font: italic 300 14px/1.45 var(--serif); color: var(--text-3); }
+.sky-ms-body { margin: 0; max-width: 62ch; font: 300 21px/1.4 var(--serif); color: var(--text); }
+@media (max-width: 900px) { .sky-ms { grid-template-columns: minmax(0, 1fr); gap: 10px; } }

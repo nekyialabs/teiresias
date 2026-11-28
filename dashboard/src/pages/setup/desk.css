@@ -1,0 +1,131 @@
+/*
+ * The front desk: the first-run guide and Add a mind, spoken in the house's voice. The house talks in the serif, the
+ * secondary clause in grey; what you answer are blanks inside the sentences and words you click; detail sits under
+ * them as flat hairline rows, never cards. Lines rise in one after another. Every colour is a token.
+ */
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.deskbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 18px var(--gutter); }
+.deskbar .brand { font: 500 12px/1 var(--sans); letter-spacing: 0.32em; text-transform: uppercase; color: var(--text-2); text-decoration: none; }
+.deskbar .grow { flex: 1 1 auto; }
+.deskfill { max-width: 820px; width: 100%; margin: 0 auto; padding: 0 var(--gutter); }
+
+.desk { max-width: 820px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; padding: 24px 0 64px; min-width: 0; }
+.desk .stack { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.desk .stack.tight { gap: 22px; }
+.desk .stack.roomy { gap: 28px; }
+
+/* Lines rise one after another: --i is the line's place (0, 1, 2...), about a third of a second apart. */
+.rise { animation: rise 0.6s ease-out calc(var(--i, 0) * 0.35s + 0.05s) both; }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: fade-only 0.2s ease-out both; }
+}
+
+/* The house speaks */
+.say { margin: 0; font-family: var(--serif); font-weight: 300; font-size: 40px; line-height: 1.25; color: var(--text); text-wrap: pretty; overflow-wrap: anywhere; }
+/* A sentence with blanks in it breaks where the line ends; "pretty" would move a whole blank to the next line to save a lone word. */
+.say:has(.blank) { text-wrap: wrap; }
+.say.big { font-size: 88px; line-height: 1; }
+.say.mid { font-size: 30px; }
+.say .q, .say.q { color: var(--text-2); }
+.say .voice { font-style: italic; }
+
+/* Your answers are blanks inside the sentences */
+.blank { box-sizing: content-box; max-width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--blank-line); color: var(--text); font-family: var(--serif); font-style: italic; font-size: inherit; line-height: 1.1; padding: 0 4px; margin: 0 2px; border-radius: 0; }
+.blank:focus-visible { outline-offset: 4px; border-bottom-color: var(--focus); }
+.blank[aria-invalid="true"] { border-bottom-color: var(--red); }
+.blank.mono { font-family: var(--mono); font-style: normal; font-size: 0.62em; letter-spacing: 0.05em; }
+.blank::placeholder { color: var(--text-3); }
+.blank:disabled { opacity: 0.55; }
+
+.word { cursor: pointer; background: transparent; border: none; border-bottom: 1px dashed var(--word-line); color: var(--text-3); font-family: var(--serif); font-style: italic; font-size: inherit; line-height: 1.1; padding: 0 4px; margin: 0 2px; border-radius: 0; }
+.word:hover { color: var(--text-2); }
+.word[aria-pressed="true"] { color: var(--text); border-bottom: 1px solid var(--text); }
+.word:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Detail under the sentences: flat rows, a key in mono capitals, then the value */
+.aside { display: flex; flex-direction: column; margin: 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--text-2); }
+.aside .r { display: grid; grid-template-columns: minmax(120px, 180px) minmax(0, 1fr) auto; gap: 16px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line-soft); }
+.aside .k { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); }
+.aside .v { margin: 0; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+.aside .x { margin: 0; min-width: 0; }
+.aside .v.mono { font-family: var(--mono); font-size: 12px; }
+.mark.ok { color: var(--green); }
+.mark.warn { color: var(--amber); }
+.mark.bad { color: var(--red); }
+.aside .v.bad { color: var(--note-red-text); }
+.aside .v.warn { color: var(--note-amber-text); }
+
+/* Long work: one quiet line, then every step with its time */
+.quiet { display: flex; align-items: center; gap: 12px; }
+.quiet .t { font-family: var(--mono); font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.pip-dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--mind, var(--lilac)); }
+.pip-dot.working { box-shadow: 0 0 8px 1px var(--mind, var(--lilac)); }
+.pip-dot.lit { box-shadow: 0 0 12px 2px var(--mind, var(--lilac)); }
+
+.stages { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.stage { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.stage .m { color: var(--text-3); }
+.stage .t { color: var(--text-3); overflow-wrap: anywhere; }
+.stage .w { font-family: var(--mono); font-size: 12px; color: var(--text-3); }
+.stage.done .m, .stage.done .t { color: var(--text-2); }
+.stage.run .m { color: var(--blue-text); }
+.stage.run .t { color: var(--text); font-weight: 500; }
+.stage.failed .m, .stage.failed .t { color: var(--red); }
+.rawlog { margin: 0; color: var(--text-2); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Switches: a sentence each, in the serif; grey while off */
+.sends { border-top: 1px solid var(--line); }
+.sendrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+.sendrow .switch { margin-top: 8px; }
+.sendrow .tag { margin-top: 8px; }
+.sendrow .words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sendrow .s { font-family: var(--serif); font-size: 28px; line-height: 1.2; color: var(--text-3); transition: color 0.3s ease; }
+.sendrow .s.on { color: var(--text); }
+
+/* A colour to pick */
+.hues { display: flex; flex-wrap: wrap; gap: 10px; }
+.hue { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; padding: 0; border: 2px solid transparent; }
+.hue[aria-pressed="true"] { border-color: var(--text); }
+.hue.taken:not([aria-pressed="true"]) { opacity: 0.4; }
+.hue:disabled { cursor: not-allowed; }
+
+/* Connect */
+.pairs { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; }
+.pairs code.code { white-space: normal; overflow-wrap: anywhere; }
+.snippet { display: flex; align-items: flex-start; gap: 12px; }
+.snippet pre.code { flex: 1 1 auto; min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tabs button { padding: 5px 14px; border-radius: var(--r-pill); color: var(--text-2); background: none; border: none; cursor: pointer; font-size: 13px; }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-current="true"] { background: var(--btn-primary); color: var(--on-primary); font-weight: 500; }
+
+/* Waiting is a still line with words beside it (kit .fill), in the mind's own colour when it has one */
+.desk .fill .track > span { background: var(--mind, var(--text)); }
+
+/* Letting her in: the connector on the left, her place on the right (hers only fills when she arrives) */
+.desk.arrives-desk { max-width: 1120px; }
+
+/* The ending */
+.here .kick { font-family: var(--mono); font-size: 12px; color: var(--mind, var(--lilac)); }
+.here .say.big { text-shadow: 0 0 40px color-mix(in srgb, var(--mind, var(--lilac)) 40%, transparent); }
+
+.linkish { background: none; border: none; padding: 0; color: var(--text-2); cursor: pointer; font-size: 12px; text-decoration: underline; }
+.linkish:hover { color: var(--text); }
+.linkish:disabled { cursor: not-allowed; opacity: 0.6; }
+
+@media (max-width: 640px) {
+  .say { font-size: 30px; }
+  .say.big { font-size: 64px; }
+  .say.mid { font-size: 24px; }
+  .aside .r { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .sendrow { grid-template-columns: auto minmax(0, 1fr); }
+  .sendrow .tag { grid-column: 2; justify-self: start; margin-top: 0; }
+  .sendrow .s { font-size: 22px; }
+  .pairs { grid-template-columns: minmax(0, 1fr); }
+  .snippet { flex-direction: column; }
+}
+
+/* Add a mind sits inside the house's own page: a slim bar over the same sentences */
+.addwrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.addbar { max-width: 820px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }

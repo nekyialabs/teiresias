@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, test } from "node:test";
+
+import {
+  FRONT_BRIGHT_MIN_DAYS, FRONT_BRIGHT_VALENCE, FRONT_HEAVY_MIN_DAYS, FRONT_HEAVY_VALENCE, FRONT_MIN_TICKS,
+  readWeatherFront, weatherFrontFrom, type FrontDay,
+} from "../src/daemon/weather-front";
+import { handleWeatherTrend } from "../src/tools/weather/trend";
+import { addDays, localDay } from "../src/shared/time";
+import { startTestDb, type TestDb } from "./helpers/test-db";
+
+// Item 13 (25 Oct 2026): the weather front is a streak of real calendar days
+// in the mind's zone, a missing day breaks it, a day needs 12 ticks, and the
+// front and weather_notice's trend cut days in the same place.
+
+const TODAY = "2026-10-25";
+const day = (offset: number, v: number, n = 20): FrontDay => ({ day: addDays(TODAY, offset), v, n });
+
+test("the thresholds keep the values they always had; the tick floor is 12", () => {
+  assert.deepEqual(
+    [FRONT_HEAVY_VALENCE, FRONT_BRIGHT_VALENCE, FRONT_HEAVY_MIN_DAYS, FRONT_BRIGHT_MIN_DAYS, FRONT_MIN_TICKS],
+    [-0.15, 0.35, 2, 3, 12],
+  );
+});
+
+test("two heavy days in a row make a heavy front", () => {
+  assert.deepEqual(weatherFrontFrom([day(-1, -0.3), day(-2, -0.5)], TODAY), { kind: "heavy", days: 2, avg_valence: -0.4 });
+});
+
+test("a missing day breaks the streak: Saturday and Monday are not consecutive", () => {
+  // the 24th and 22nd heavy, nothing logged on the 23rd (the old code read this as two days in a row)
+  assert.equal(weatherFrontFrom([day(-1, -0.3), day(-3, -0.5)], TODAY), null);
+  // and three bright days with a hole in the middle are one bright day and two more behind it
+  assert.equal(weatherFrontFrom([day(-1, 0.5), day(-3, 0.5), day(-4, 0.5)], TODAY), null);
+  assert.deepEqual(weatherFrontFrom([day(-1, 0.5), day(-2, 0.5), day(-3, 0.5), day(-5, 0.5)], TODAY), { kind: "bright", days: 3, avg_valence: 0.5 });
+});
+
+test("a day with fewer than 12 ticks does not count, and breaks a streak behind it", () => {
+  assert.equal(weatherFrontFrom([day(-1, -0.3), day(-2, -0.5, 11)], TODAY), null, "11 ticks is not a day");
+  assert.equal(weatherFrontFrom([day(-1, -0.3), day(-2, -0.5, 4)], TODAY), null, "4 was enough once");
+  assert.deepEqual(weatherFrontFrom([day(-1, -0.3), day(-2, -0.5, 12)], TODAY), { kind: "heavy", days: 2, avg_valence: -0.4 }, "12 is");
+});
+
+test("today never counts and never breaks: the front is read from yesterday back, at any hour", () => {
+  const heavyBefore = [day(-1, -0.3), day(-2, -0.5)];
+  for (const n of [0, 5, 12, 30, 48]) {
+    assert.deepEqual(weatherFrontFrom([day(0, 0.6, n), ...heavyBefore], TODAY), { kind: "heavy", days: 2, avg_valence: -0.4 }, `a bright today of ${n} ticks does not end it`);
+    assert.deepEqual(weatherFrontFrom([day(0, -0.6, n), ...heavyBefore], TODAY), { kind: "heavy", days: 2, avg_valence: -0.4 }, `a heavy today of ${n} ticks does not lengthen it`);
+  }
+  // Nor does a today with 12 ticks start a front on its own, or make a second heavy day with yesterday.
+  assert.equal(weatherFrontFrom([day(0, -0.6, 12), day(-1, -0.3)], TODAY), null);
+});
+
+test("a streak turns when the sign does, and bright needs three", () => {
+  assert.equal(weatherFrontFrom([day(-1, -0.3), day(-2, 0.5), day(-3, -0.5)], TODAY), null, "heavy then bright: one heavy day");
+  assert.equal(weatherFrontFrom([day(-1, 0.5), day(-2, 0.5)], TODAY), null, "two bright days are not a spell");
+  assert.deepEqual(weatherFrontFrom([day(-1, 0.5), day(-2, 0.4), day(-3, 0.6)], TODAY), { kind: "bright", days: 3, avg_valence: 0.5 });
+  assert.equal(weatherFrontFrom([day(-1, -0.1), day(-2, -0.3), day(-3, -0.5)], TODAY), null, "-0.1 is not heavy");
+});
+
+// ---- the days are the mind's, not the server's ----------------------------
+
+let t: TestDb;
+before(async () => { t = await startTestDb(); });
+after(async () => { delete (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE; await t.stop(); });
+beforeEach(async () => {
+  await t.db.exec(`DELETE FROM mood_log; DELETE FROM subconscious`);
+});
+
+const ZONE = "Pacific/Auckland";   // 12-13 hours ahead of UTC: every local day straddles a UTC midnight
+
+/** n ticks, 90 minutes apart from local midnight, on a local day in ZONE. */
+async function tick(localDate: string, valence: number, n: number): Promise<void> {
+  await t.db.query(
+    `INSERT INTO mood_log (logged_at, dominant, valence, arousal, signals)
+     SELECT (($1::text || ' 00:00')::timestamp AT TIME ZONE $2) + (i * interval '90 minutes'), 'x', $3, 0.4, 5
+     FROM generate_series(0, $4::int - 1) AS i`, [localDate, ZONE, valence, n]);
+}
+
+test("the front cuts days where the mind's zone does, so 16 ticks across a UTC midnight are one day", async () => {
+  (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE = ZONE;
+  const now = new Date();
+  const today = localDay(now, ZONE);
+  await tick(addDays(today, -1), -0.4, 16);
+  await tick(addDays(today, -2), -0.4, 16);
+  // Cut at the server's (UTC) midnight each of those days would be two days of about 8 ticks, under the floor.
+  assert.deepEqual(await readWeatherFront(t.env, now), { kind: "heavy", days: 2, avg_valence: -0.4 });
+
+  // The trend shows the same two days, labelled the same way, with the same tick counts.
+  const trend = await handleWeatherTrend(t.env, { days: 5 });
+  assert.match(trend, new RegExp(`${addDays(today, -1)}: .*\\[16 ticks\\]`));
+  assert.match(trend, new RegExp(`${addDays(today, -2)}: .*\\[16 ticks\\]`));
+});
+
+test("through the database too, a missing local day breaks the streak", async () => {
+  (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE = ZONE;
+  const now = new Date();
+  const today = localDay(now, ZONE);
+  await tick(addDays(today, -1), -0.4, 16);
+  await tick(addDays(today, -3), -0.4, 16);       // the day between has nothing
+  assert.equal(await readWeatherFront(t.env, now), null);
+  await tick(addDays(today, -2), -0.4, 11);       // a day of 11 ticks is no better
+  assert.equal(await readWeatherFront(t.env, now), null);
+});
+
+test("at 00:30, 06:00 and 23:30 the front is the same: today's ticks, however many, neither end it nor make it", async () => {
+  (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE = ZONE;
+  const today = localDay(new Date(), ZONE);
+  await tick(addDays(today, -1), -0.4, 16);
+  await tick(addDays(today, -2), -0.4, 16);
+  const at = async (hhmm: string): Promise<Date> =>
+    (await t.db.query<{ t: Date }>(`SELECT (($1::text || ' ' || $2::text)::timestamp AT TIME ZONE $3) AS t`, [today, hhmm, ZONE])).rows[0].t;
+  const heavy = { kind: "heavy", days: 2, avg_valence: -0.4 };
+  // Today so far: nothing at 00:30; then a bright half-day of 12 ticks (what 06:00 looks like); then a full bright day by 23:30.
+  assert.deepEqual(await readWeatherFront(t.env, await at("00:30")), heavy);
+  await tick(today, 0.6, 12);
+  assert.deepEqual(await readWeatherFront(t.env, await at("06:00")), heavy, "12 bright ticks of today do not end yesterday's front");
+  await t.db.exec(`DELETE FROM mood_log`);
+  await tick(addDays(today, -1), -0.4, 16);
+  await tick(addDays(today, -2), -0.4, 16);
+  await tick(today, 0.6, 40);
+  assert.deepEqual(await readWeatherFront(t.env, await at("23:30")), heavy, "nor does a whole bright day, until it is over");
+});

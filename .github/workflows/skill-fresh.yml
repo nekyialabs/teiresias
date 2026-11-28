@@ -1,0 +1,37 @@
+# The skill's generated pages stay what the code makes.
+# skills/teiresias/references/generated is built from the code by scripts/skill/generate.ts and never
+# edited by hand. This rebuilds the pages in memory and fails, with a plain summary of what differs,
+# when any page on disk is not the same. The fix is `npm run skill:generate`, and committing the result.
+name: skill-fresh
+
+# Run by hand only (Mary, 27 Nov 2026): the free plan's Actions minutes ran out, so the house runs its checks inside its own
+# work sessions (the full suite, typecheck, skill:check, surface:check) and starts a workflow here only on purpose.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      # The generator reads the code (it imports the tool registry and the route table), so it needs the
+      # installed packages, but it opens no database and no network.
+      - run: npm ci
+
+      # The same command also checks that every repository path written in backticks in skills/teiresias/**/*.md exists
+      # (scripts/skill/paths.ts), so a renamed or removed file cannot leave a page pointing at nothing.
+      - name: Generated pages are up to date, and the pages name real files
+        run: npm run skill:check
+
+      # surface.json (what a release promises to keep stable, for forks) is made from the same code and held the same way.
+      - name: surface.json is up to date
+        run: npm run surface:check

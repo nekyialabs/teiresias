@@ -1,0 +1,54 @@
+/*
+ * Faces, served from this origin only. The dashboard never asks a third party for a font, so opening it
+ * tells no one it was opened. The files are in this folder; dashboard/fonts.md has their sources and checksums.
+ * Each rule lists the file first and an installed copy second, so the bundled one is what renders (an
+ * installed static cut would give one weight for all). If a file is ever missing, the system stacks in
+ * src/styles/tokens.css (Georgia, system-ui, ui-monospace) stand in.
+ *
+ * Bodoni Moda italic is for names and page titles, Newsreader for a mind's own words, Manrope for the
+ * interface and its labels, IBM Plex Mono for times and numbers.
+ *
+ * This is a plain file in public/, linked from index.html, so the build copies it to dist/fonts untouched.
+ */
+@font-face {
+  font-family: "Bodoni Moda";
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("BodoniModa-Italic-opsz.woff2") format("woff2"), local("Bodoni Moda Italic");
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("Newsreader-opsz.woff2") format("woff2"), local("Newsreader");
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("Newsreader-Italic-opsz.woff2") format("woff2"), local("Newsreader Italic");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("Manrope-Variable.woff2") format("woff2"), local("Manrope");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("IBMPlexMono-400.woff2") format("woff2"), local("IBM Plex Mono");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("IBMPlexMono-500.woff2") format("woff2"), local("IBM Plex Mono Medium");
+}

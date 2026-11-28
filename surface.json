@@ -1,0 +1,3789 @@
+{
+  "format": 1,
+  "migrations": [
+    {
+      "id": "0001_baseline",
+      "sha256": "908f8a2459ffb50094923c98334e773f0f802d90f69a8b3a67d3cecf2abd6f9e",
+      "touches": {
+        "affect": [
+          "create-index",
+          "create-table",
+          "data"
+        ],
+        "ageing_armed": [
+          "create-table"
+        ],
+        "ageing_held": [
+          "create-table"
+        ],
+        "ageing_offers": [
+          "create-index",
+          "create-table"
+        ],
+        "ageing_weeks": [
+          "create-table"
+        ],
+        "citations": [
+          "create-index",
+          "create-table",
+          "data"
+        ],
+        "co_surfacing": [
+          "create-index",
+          "create-table"
+        ],
+        "compass": [
+          "create-index",
+          "create-table"
+        ],
+        "compass_history": [
+          "create-index",
+          "create-table"
+        ],
+        "compass_provenance": [
+          "create-index",
+          "create-table"
+        ],
+        "consolidation_groups": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "context_entries": [
+          "create-index",
+          "create-table"
+        ],
+        "daemon_proposals": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "deep_moves": [
+          "create-index",
+          "create-table"
+        ],
+        "dreams": [
+          "alter-table",
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "drive_events": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "drive_states": [
+          "create-index",
+          "create-table"
+        ],
+        "drives": [
+          "create-table"
+        ],
+        "embedding_waiting": [
+          "create-table",
+          "data"
+        ],
+        "embeddings": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "entities": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "entity_aliases": [
+          "create-index",
+          "create-table"
+        ],
+        "event_links": [
+          "create-index",
+          "create-table"
+        ],
+        "event_participants": [
+          "create-index",
+          "create-table"
+        ],
+        "events": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "identity": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "images": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "inner_entries": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "journals": [
+          "alter-table",
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "judgments": [
+          "create-index",
+          "create-table"
+        ],
+        "landing_questions": [
+          "create-index",
+          "create-table"
+        ],
+        "landings": [
+          "create-index",
+          "create-table"
+        ],
+        "lesson_outcomes": [
+          "create-index",
+          "create-table"
+        ],
+        "lessons": [
+          "create-index",
+          "create-table"
+        ],
+        "link_fade_log": [
+          "create-index",
+          "create-table"
+        ],
+        "memory_links": [
+          "create-index",
+          "create-table"
+        ],
+        "migration_reports": [
+          "create-index",
+          "create-table",
+          "data"
+        ],
+        "mind_lexicon": [
+          "create-table"
+        ],
+        "mind_self": [
+          "create-table"
+        ],
+        "mind_settings": [
+          "create-table",
+          "data",
+          "trigger"
+        ],
+        "mood_log": [
+          "create-index",
+          "create-table"
+        ],
+        "night_log": [
+          "create-index",
+          "create-table"
+        ],
+        "nodes": [
+          "create-index",
+          "create-table",
+          "data"
+        ],
+        "notes": [
+          "create-index",
+          "create-table"
+        ],
+        "observation_sits": [
+          "create-index",
+          "create-table"
+        ],
+        "observation_versions": [
+          "create-index",
+          "create-table"
+        ],
+        "observations": [
+          "alter-table",
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "organ_entries": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "organs": [
+          "create-table",
+          "data",
+          "trigger"
+        ],
+        "orphan_observations": [
+          "create-index",
+          "create-table"
+        ],
+        "people": [
+          "create-index",
+          "create-table",
+          "data"
+        ],
+        "predictions": [
+          "create-index",
+          "create-table"
+        ],
+        "relational_state": [
+          "create-index",
+          "create-table",
+          "data",
+          "trigger"
+        ],
+        "relations": [
+          "create-index",
+          "create-table",
+          "data",
+          "trigger"
+        ],
+        "removals": [
+          "create-index",
+          "create-table"
+        ],
+        "risen": [
+          "create-index",
+          "create-table"
+        ],
+        "self_changes": [
+          "create-index",
+          "create-table"
+        ],
+        "self_reads": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "startles": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "subconscious": [
+          "create-index",
+          "create-table"
+        ],
+        "tensions": [
+          "create-index",
+          "create-table"
+        ],
+        "thread_areas": [
+          "create-index",
+          "create-table"
+        ],
+        "thread_entities": [
+          "create-index",
+          "create-table"
+        ],
+        "thread_versions": [
+          "create-table"
+        ],
+        "threads": [
+          "create-index",
+          "create-table",
+          "trigger"
+        ],
+        "told_once": [
+          "create-table"
+        ],
+        "tool_log": [
+          "create-index",
+          "create-table"
+        ],
+        "write_receipts": [
+          "create-index",
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0002_house_notices",
+      "sha256": "3880d573bf1c71e9c9f96fe07d5d8ba191d9598ab92e4ee9cea2fb8d31dbebd3",
+      "touches": {
+        "house_notices": [
+          "create-index",
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0003_landing_log",
+      "sha256": "3f6cc04ce9b53446ccc8d80cd0bab54223714b0e4abe176b67ece634c82c2516",
+      "touches": {
+        "landing_log": [
+          "create-index",
+          "create-table"
+        ],
+        "tool_log": [
+          "alter-table"
+        ]
+      }
+    },
+    {
+      "id": "0004_meaning_projection",
+      "sha256": "10761fa4131863bc1b934539de9eda861936c137e77541226f4662c13d9dbda3",
+      "touches": {
+        "meaning_clusters": [
+          "create-table"
+        ],
+        "meaning_points": [
+          "create-index",
+          "create-table"
+        ],
+        "meaning_run": [
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0005_written_model",
+      "sha256": "57b67e818d980dc63ba1acab478bd3b59b84f6313d856461a20de4d81db6e825",
+      "touches": {
+        "compass": [
+          "alter-table"
+        ],
+        "context_entries": [
+          "alter-table"
+        ],
+        "entities": [
+          "alter-table",
+          "create-index"
+        ],
+        "events": [
+          "alter-table"
+        ],
+        "identity": [
+          "alter-table",
+          "create-index"
+        ],
+        "images": [
+          "alter-table"
+        ],
+        "inner_entries": [
+          "alter-table"
+        ],
+        "journals": [
+          "alter-table",
+          "create-index"
+        ],
+        "landings": [
+          "alter-table",
+          "create-index"
+        ],
+        "lessons": [
+          "alter-table",
+          "create-index"
+        ],
+        "observations": [
+          "alter-table"
+        ],
+        "predictions": [
+          "alter-table"
+        ],
+        "relations": [
+          "alter-table"
+        ],
+        "self_changes": [
+          "alter-table"
+        ],
+        "threads": [
+          "alter-table",
+          "create-index"
+        ]
+      }
+    },
+    {
+      "id": "0006_fade_asks",
+      "sha256": "942ec30dd005732d68e0ba963e3409130f5c51a0fd1324786667ff3484ab6daa",
+      "touches": {
+        "fade_asks": [
+          "create-index",
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0007_cue_days",
+      "sha256": "8ad9b78bebe53a0b54c09c000fb04ff2ad2a2e4c0acdd7590b824061239bd0fe",
+      "touches": {
+        "cue_days": [
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0008_laya_days",
+      "sha256": "43f4eb942205a9584ae0ef1defa33e873bf25c0baf8963e81ee6859f64fd4871",
+      "touches": {
+        "laya_days": [
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0009_cue_hubs",
+      "sha256": "e56199bbf551762a01bfb4f8c20cf23532d2b14e20adc371ee2376112cd9bc09",
+      "touches": {
+        "embedding_hubs": [
+          "create-index",
+          "create-table"
+        ],
+        "hub_run": [
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0010_cue_passages",
+      "sha256": "e85c9fa7144c73bb06aae7e414aa2ed795bb1e749a29301e9782631ab17c92a0",
+      "touches": {
+        "embedding_passages": [
+          "create-table"
+        ],
+        "passage_checked": [
+          "create-table"
+        ],
+        "passage_run": [
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0011_memory_entities",
+      "sha256": "13027f6b1dfdd1eb24072778578956c990864f109480e4b6df1b2ce97ecc7010",
+      "touches": {
+        "compass": [
+          "trigger"
+        ],
+        "events": [
+          "trigger"
+        ],
+        "identity": [
+          "trigger"
+        ],
+        "images": [
+          "trigger"
+        ],
+        "inner_entries": [
+          "trigger"
+        ],
+        "journals": [
+          "trigger"
+        ],
+        "lessons": [
+          "trigger"
+        ],
+        "memory_entities": [
+          "create-index",
+          "create-table",
+          "data"
+        ],
+        "observations": [
+          "trigger"
+        ],
+        "predictions": [
+          "trigger"
+        ],
+        "relational_state": [
+          "trigger"
+        ],
+        "tensions": [
+          "trigger"
+        ],
+        "threads": [
+          "trigger"
+        ]
+      }
+    },
+    {
+      "id": "0012_links_round1",
+      "sha256": "ed1caec44bbf07f664f5ed08ac9db79f3f7f4df5e41ee89dedea3ab804b5c3e2",
+      "touches": {
+        "memory_entities": [
+          "create-index"
+        ],
+        "observation_versions": [
+          "alter-table"
+        ]
+      }
+    },
+    {
+      "id": "0013_links_round2",
+      "sha256": "dcb39c99d504e8b6c72443668b4b32bb6c5617bd3c7df6da131d180ddc8712c6",
+      "touches": {
+        "memory_entities": [
+          "alter-table"
+        ],
+        "name_pass_cursor": [
+          "create-table"
+        ],
+        "name_pass_run": [
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0014_name_pass_laps",
+      "sha256": "e33a898208586399aa6b9d3105101dceadeb44573f9f22a0edf0c6f88677e149",
+      "touches": {
+        "name_pass_cursor": [
+          "alter-table",
+          "data"
+        ],
+        "name_pass_run": [
+          "alter-table"
+        ]
+      }
+    },
+    {
+      "id": "0015_laya_unplugged",
+      "sha256": "1a6316e56dcb428f9a5e3f4145798d31cc83ac72dab0ffaced747beeaeb2c9e7",
+      "touches": {
+        "laya_days": [
+          "drop-table"
+        ],
+        "mind_settings": [
+          "data"
+        ]
+      }
+    },
+    {
+      "id": "0016_observations_touched_at_index",
+      "sha256": "eb13e1db0751a890026bc2051ecda79d303398f37191d39e7bc89ca9edd3963b",
+      "touches": {
+        "observations": [
+          "create-index"
+        ]
+      }
+    },
+    {
+      "id": "0017_proposals_keep_declines",
+      "sha256": "9bcfe2a35a9466e1f9414af83a6899155c43542d1501d3de4aec408107cb78e4",
+      "touches": {
+        "daemon_proposals": [
+          "alter-table",
+          "data"
+        ],
+        "observations": [
+          "trigger"
+        ]
+      }
+    },
+    {
+      "id": "0018_cue_hint_shown",
+      "sha256": "9fd5033954946ec97c0bd3cec3454758bdeeb44f306a2d2335d8d56de89c7338",
+      "touches": {
+        "cue_hint_shown": [
+          "create-index",
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0019_links_round3",
+      "sha256": "0fb790df135cc0dc5959afa253ac4116ac22596857612bb3dc129ccb865c6efe",
+      "touches": {
+        "memory_links": [
+          "alter-table"
+        ]
+      }
+    },
+    {
+      "id": "0020_lesson_triggers",
+      "sha256": "c8dbe84e70271164ab707d344452bd31da5e167a07733fb89a618a7725887d30",
+      "touches": {
+        "lesson_trigger_fired": [
+          "create-index",
+          "create-table"
+        ],
+        "lesson_triggers": [
+          "create-table"
+        ]
+      }
+    },
+    {
+      "id": "0021_links_round45",
+      "sha256": "7e67d316ecc202ed0688151c95b7d86c642b4a12c300ccaf35202b0f3e602266",
+      "touches": {
+        "compass": [
+          "trigger"
+        ],
+        "daemon_proposals": [
+          "alter-table",
+          "create-index",
+          "data"
+        ],
+        "events": [
+          "trigger"
+        ],
+        "identity": [
+          "trigger"
+        ],
+        "images": [
+          "trigger"
+        ],
+        "inner_entries": [
+          "trigger"
+        ],
+        "journals": [
+          "trigger"
+        ],
+        "judgments": [
+          "alter-table",
+          "create-index"
+        ],
+        "lessons": [
+          "trigger"
+        ],
+        "night_link_cursor": [
+          "create-table"
+        ],
+        "predictions": [
+          "trigger"
+        ],
+        "tensions": [
+          "trigger"
+        ],
+        "threads": [
+          "trigger"
+        ]
+      }
+    },
+    {
+      "id": "0022_threads_source_default",
+      "sha256": "8b13bc941c79a9f09aa4bdd340476d624ece465373e59810bd922dd7bca168f2",
+      "touches": {
+        "threads": [
+          "alter-table"
+        ]
+      }
+    },
+    {
+      "id": "0023_look_back_notice",
+      "sha256": "0ab6b26ac91c113c3bbb8ade7f63661cb4a571f95fcd267c5aef5c1b1075bc66",
+      "touches": {
+        "house_notices": [
+          "data"
+        ]
+      }
+    },
+    {
+      "id": "0024_compass_thread_edges",
+      "sha256": "099d8beaa8de106d9161a88b565199bd59ea6cfbbe379e1ea543df1d658ec979",
+      "touches": {
+        "compass_provenance": [
+          "alter-table",
+          "create-index",
+          "data"
+        ]
+      }
+    },
+    {
+      "id": "0025_tool_hours",
+      "sha256": "bd8b4e5aede41e91c3c9c612d7baffb7f9df1b28a0317a44d9a6caa5a37a5534",
+      "touches": {
+        "tool_hours": [
+          "create-index",
+          "create-table",
+          "data"
+        ],
+        "tool_log": [
+          "trigger"
+        ]
+      }
+    },
+    {
+      "id": "0026_embed_attempts",
+      "sha256": "d2b2ce767105691077690fa15030063e9434525543edaf18957600514ffc3b2a",
+      "touches": {
+        "embed_attempts": [
+          "create-table"
+        ]
+      }
+    }
+  ],
+  "routes": {
+    "* /.well-known/oauth*": {
+      "auth": "public"
+    },
+    "* /r2*": {
+      "auth": "public"
+    },
+    "* /register": {
+      "auth": "public"
+    },
+    "DELETE /api/active/threads/:id": {
+      "auth": "mind"
+    },
+    "DELETE /api/admin/minds/:slug": {
+      "auth": "admin"
+    },
+    "DELETE /api/admin/minds/:slug/connectors/:connector": {
+      "auth": "admin"
+    },
+    "DELETE /api/context/:id": {
+      "auth": "mind"
+    },
+    "DELETE /api/entities/:id": {
+      "auth": "mind"
+    },
+    "DELETE /api/observations/:id": {
+      "auth": "mind"
+    },
+    "DELETE /api/relations/:id": {
+      "auth": "mind"
+    },
+    "DELETE /api/session": {
+      "auth": "public"
+    },
+    "DELETE /api/spine/identity/:section": {
+      "auth": "mind"
+    },
+    "GET /*": {
+      "auth": "public"
+    },
+    "GET /api/active/open": {
+      "auth": "mind"
+    },
+    "GET /api/active/threads/:id": {
+      "auth": "mind"
+    },
+    "GET /api/admin/audit": {
+      "auth": "admin"
+    },
+    "GET /api/admin/minds": {
+      "auth": "admin"
+    },
+    "GET /api/admin/minds/:slug": {
+      "auth": "admin"
+    },
+    "GET /api/admin/minds/jobs/:job": {
+      "auth": "admin"
+    },
+    "GET /api/admin/pride/activity": {
+      "auth": "admin"
+    },
+    "GET /api/admin/pride/home": {
+      "auth": "admin"
+    },
+    "GET /api/admin/pride/mind/:slug/:view": {
+      "auth": "admin"
+    },
+    "GET /api/admin/pride/overview": {
+      "auth": "admin"
+    },
+    "GET /api/admin/pride/tenants": {
+      "auth": "admin"
+    },
+    "GET /api/admin/setup": {
+      "auth": "admin"
+    },
+    "GET /api/admin/setup/database": {
+      "auth": "admin"
+    },
+    "GET /api/admin/updates": {
+      "auth": "admin"
+    },
+    "GET /api/admin/updates/log": {
+      "auth": "admin"
+    },
+    "GET /api/admin/updates/progress": {
+      "auth": "admin"
+    },
+    "GET /api/admin/updates/ready": {
+      "auth": "admin"
+    },
+    "GET /api/archive": {
+      "auth": "mind"
+    },
+    "GET /api/archive/search": {
+      "auth": "mind"
+    },
+    "GET /api/bonds": {
+      "auth": "mind"
+    },
+    "GET /api/bonds/:name": {
+      "auth": "mind"
+    },
+    "GET /api/compass": {
+      "auth": "mind"
+    },
+    "GET /api/context": {
+      "auth": "mind"
+    },
+    "GET /api/context/:id": {
+      "auth": "mind"
+    },
+    "GET /api/dreams/last": {
+      "auth": "mind"
+    },
+    "GET /api/dreams/living-surface": {
+      "auth": "mind"
+    },
+    "GET /api/dreams/orphans": {
+      "auth": "mind"
+    },
+    "GET /api/dreams/proposals": {
+      "auth": "mind"
+    },
+    "GET /api/entities": {
+      "auth": "mind"
+    },
+    "GET /api/entities/:id": {
+      "auth": "mind"
+    },
+    "GET /api/episodes/recent": {
+      "auth": "mind"
+    },
+    "GET /api/health": {
+      "auth": "mind"
+    },
+    "GET /api/lesson-triggers": {
+      "auth": "mind"
+    },
+    "GET /api/observations": {
+      "auth": "mind"
+    },
+    "GET /api/observations/:id": {
+      "auth": "mind"
+    },
+    "GET /api/observations/:id/versions": {
+      "auth": "mind"
+    },
+    "GET /api/predictions": {
+      "auth": "mind"
+    },
+    "GET /api/relations": {
+      "auth": "mind"
+    },
+    "GET /api/relations/:id": {
+      "auth": "mind"
+    },
+    "GET /api/search": {
+      "auth": "mind"
+    },
+    "GET /api/self": {
+      "auth": "mind"
+    },
+    "GET /api/self/:view": {
+      "auth": "mind"
+    },
+    "GET /api/session": {
+      "auth": "public"
+    },
+    "GET /api/setup/status": {
+      "auth": "public"
+    },
+    "GET /api/spine": {
+      "auth": "mind"
+    },
+    "GET /api/spine/identity/:section": {
+      "auth": "mind"
+    },
+    "GET /api/telemetry": {
+      "auth": "mind"
+    },
+    "GET /api/weather": {
+      "auth": "mind"
+    },
+    "GET /api/weather/cloud": {
+      "auth": "mind"
+    },
+    "GET /api/weather/trend": {
+      "auth": "mind"
+    },
+    "GET /health": {
+      "auth": "public"
+    },
+    "GET /mcp": {
+      "auth": "public"
+    },
+    "GET /mcp/:secret": {
+      "auth": "connector"
+    },
+    "GET /subconscious": {
+      "auth": "mind"
+    },
+    "HEAD /*": {
+      "auth": "public"
+    },
+    "HEAD /mcp": {
+      "auth": "public"
+    },
+    "HEAD /mcp/:secret": {
+      "auth": "connector"
+    },
+    "POST /api/active/threads": {
+      "auth": "mind"
+    },
+    "POST /api/active/threads/:id/resolve": {
+      "auth": "mind"
+    },
+    "POST /api/admin/minds": {
+      "auth": "admin"
+    },
+    "POST /api/admin/minds/:slug/connectors": {
+      "auth": "admin"
+    },
+    "POST /api/admin/minds/:slug/connectors/:connector/rotate": {
+      "auth": "admin"
+    },
+    "POST /api/admin/minds/:slug/pause": {
+      "auth": "admin"
+    },
+    "POST /api/admin/minds/:slug/restore": {
+      "auth": "admin"
+    },
+    "POST /api/admin/minds/:slug/resume": {
+      "auth": "admin"
+    },
+    "POST /api/admin/minds/leftovers/:slug/clean": {
+      "auth": "admin"
+    },
+    "POST /api/admin/setup/cloudflare/test": {
+      "auth": "admin"
+    },
+    "POST /api/admin/setup/progress": {
+      "auth": "admin"
+    },
+    "POST /api/admin/updates/acknowledge": {
+      "auth": "admin"
+    },
+    "POST /api/admin/updates/look": {
+      "auth": "admin"
+    },
+    "POST /api/admin/updates/skip": {
+      "auth": "admin"
+    },
+    "POST /api/admin/updates/start": {
+      "auth": "admin"
+    },
+    "POST /api/admin/updates/unskip": {
+      "auth": "admin"
+    },
+    "POST /api/archive/:id/rescue": {
+      "auth": "mind"
+    },
+    "POST /api/context": {
+      "auth": "mind"
+    },
+    "POST /api/cue": {
+      "auth": "mind"
+    },
+    "POST /api/dream": {
+      "auth": "mind"
+    },
+    "POST /api/dreams/orphans/:id/archive": {
+      "auth": "mind"
+    },
+    "POST /api/dreams/orphans/:id/surface": {
+      "auth": "mind"
+    },
+    "POST /api/dreams/proposals/:id/accept": {
+      "auth": "mind"
+    },
+    "POST /api/dreams/proposals/:id/reject": {
+      "auth": "mind"
+    },
+    "POST /api/drives/env": {
+      "auth": "mind"
+    },
+    "POST /api/entities": {
+      "auth": "mind"
+    },
+    "POST /api/entities/merge": {
+      "auth": "mind"
+    },
+    "POST /api/lesson-triggers": {
+      "auth": "mind"
+    },
+    "POST /api/observations": {
+      "auth": "mind"
+    },
+    "POST /api/observations/:id/resolve": {
+      "auth": "mind"
+    },
+    "POST /api/observations/:id/sit": {
+      "auth": "mind"
+    },
+    "POST /api/observations/bulk": {
+      "auth": "mind"
+    },
+    "POST /api/process": {
+      "auth": "mind"
+    },
+    "POST /api/relations": {
+      "auth": "mind"
+    },
+    "POST /api/session": {
+      "auth": "public"
+    },
+    "POST /api/session/everywhere": {
+      "auth": "house"
+    },
+    "POST /api/session/mind": {
+      "auth": "public"
+    },
+    "POST /api/session/password": {
+      "auth": "house"
+    },
+    "POST /api/setup/password": {
+      "auth": "public"
+    },
+    "POST /api/spine": {
+      "auth": "mind"
+    },
+    "POST /mcp": {
+      "auth": "mind-key"
+    },
+    "POST /mcp/:secret": {
+      "auth": "connector"
+    },
+    "POST /process": {
+      "auth": "mind-key"
+    },
+    "PUT /api/active/threads/:id": {
+      "auth": "mind"
+    },
+    "PUT /api/admin/minds/:slug/details": {
+      "auth": "admin"
+    },
+    "PUT /api/admin/minds/:slug/switches/:key": {
+      "auth": "admin"
+    },
+    "PUT /api/admin/setup/cloudflare": {
+      "auth": "admin"
+    },
+    "PUT /api/admin/updates/looking": {
+      "auth": "admin"
+    },
+    "PUT /api/context/:id": {
+      "auth": "mind"
+    },
+    "PUT /api/entities/:id": {
+      "auth": "mind"
+    },
+    "PUT /api/observations/:id": {
+      "auth": "mind"
+    },
+    "PUT /api/relations/:id": {
+      "auth": "mind"
+    },
+    "PUT /api/spine/identity/:section": {
+      "auth": "mind"
+    }
+  },
+  "settings": {
+    "env": [
+      "ADMIN_KEY",
+      "BASE_MIND_SLUG",
+      "CF_ACCOUNT_ID",
+      "CF_API_TOKEN",
+      "DASHBOARD_ALLOWED_ORIGIN",
+      "LINNET_MCP_CONNECTOR_SECRET",
+      "LINNET_MIND_API_KEY",
+      "LINNET_MIND_NAME",
+      "LINNET_MIND_PRONOUNS",
+      "LINNET_MIND_TIMEZONE",
+      "LOCAL_MIND_ALLOWED_HOSTS",
+      "LOCAL_MIND_ASSETS_DIR",
+      "LOCAL_MIND_DATA_DIR",
+      "LOCAL_MIND_HOST",
+      "LOCAL_MIND_PORT",
+      "LOCAL_MIND_SETTINGS_FILE",
+      "LOCAL_MIND_TRUST_PROXY",
+      "LOCAL_POSTGRES_ADMIN_PASSWORD",
+      "LOCAL_POSTGRES_ADMIN_USER",
+      "LOCAL_POSTGRES_BIN_DIR",
+      "LOCAL_POSTGRES_HOST",
+      "LOCAL_POSTGRES_PORT",
+      "MCP_BASIC_CLIENT_ID",
+      "MCP_CONNECTOR_SECRET",
+      "MIND_API_KEY",
+      "MIND_LINNET_DATABASE",
+      "MIND_LINNET_PASSWORD",
+      "MIND_LINNET_USER",
+      "MIND_NAME",
+      "MIND_PRONOUNS",
+      "MIND_TIMEZONE",
+      "MIND_WREN_DATABASE",
+      "MIND_WREN_PASSWORD",
+      "MIND_WREN_USER",
+      "TEIRESIAS_RELEASES",
+      "TENANT_SLUGS",
+      "WEATHER_LOCATION",
+      "WEATHER_UNITS"
+    ],
+    "switches": {
+      "ageing": {
+        "default": "no row means unset: see the reader"
+      },
+      "auto_supersede": {
+        "default": "no row means unset: see the reader"
+      },
+      "commitment_proposals": {
+        "default": "off"
+      },
+      "cue": {
+        "default": "off"
+      },
+      "cue_hint_always_here": {
+        "default": "no row means unset: see the reader"
+      },
+      "cue_journals": {
+        "default": "no row means unset: see the reader"
+      },
+      "cue_mode": {
+        "default": "no row means unset: see the reader"
+      },
+      "derived_must_cite": {
+        "default": "starts as `{\"dream\": false, \"reflection\": false, \"consolidation\": false}` (the baseline seeds a row)"
+      },
+      "dormancy": {
+        "default": "on"
+      },
+      "dream_note": {
+        "default": "no row means unset: see the reader"
+      },
+      "drive_house_fade": {
+        "default": "on"
+      },
+      "embedding_provider": {
+        "default": "no row means unset: see the reader"
+      },
+      "event_gather": {
+        "default": "off `false` (the baseline seeds a row)"
+      },
+      "external_consolidation": {
+        "default": "off"
+      },
+      "external_dreams": {
+        "default": "off"
+      },
+      "external_embedding": {
+        "default": "off"
+      },
+      "external_reflection": {
+        "default": "off"
+      },
+      "fade_question": {
+        "default": "off"
+      },
+      "forgetting": {
+        "default": "no row means unset: see the reader"
+      },
+      "ground_holding": {
+        "default": "no row means unset: see the reader"
+      },
+      "identity_diff": {
+        "default": "off"
+      },
+      "idle_thresholds": {
+        "default": "off"
+      },
+      "landing_question": {
+        "default": "off"
+      },
+      "lesson_proposals": {
+        "default": "off"
+      },
+      "lesson_strength_rank": {
+        "default": "off"
+      },
+      "lesson_triggers": {
+        "default": "off"
+      },
+      "lessons": {
+        "default": "off"
+      },
+      "link_fade": {
+        "default": "off"
+      },
+      "link_names": {
+        "default": "off"
+      },
+      "links": {
+        "default": "off"
+      },
+      "lived_days": {
+        "default": "off"
+      },
+      "meaning_projection": {
+        "default": "off"
+      },
+      "model_stamp": {
+        "default": "off"
+      },
+      "mood_cloud": {
+        "default": "off `false` (the baseline seeds a row)"
+      },
+      "mood_own_feelings": {
+        "default": "on"
+      },
+      "name_allow": {
+        "default": "no row means unset: see the reader"
+      },
+      "night_links": {
+        "default": "off"
+      },
+      "pride_visible": {
+        "default": "no row means unset: see the reader"
+      },
+      "proximity_evidence": {
+        "default": "off"
+      },
+      "reasons_kept": {
+        "default": "off"
+      },
+      "thread_areas": {
+        "default": "off"
+      },
+      "tool_log_trim": {
+        "default": "off"
+      }
+    }
+  },
+  "tools": {
+    "active_amend": {
+      "schema": {
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "resurface_at": {
+            "type": "string"
+          },
+          "thread_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "waiting_on": {
+            "type": "string"
+          },
+          "waiting_until": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id"
+        ],
+        "type": "object"
+      }
+    },
+    "active_append": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_id",
+          "text"
+        ],
+        "type": "object"
+      }
+    },
+    "active_area": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "create",
+              "rename",
+              "nest",
+              "file"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "new_name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "thread_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "active_carry": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "content": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "context": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "force": {
+            "type": "boolean"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "thread_type": {
+            "enum": [
+              "intention",
+              "task",
+              "handoff",
+              "explore",
+              "idea",
+              "project",
+              "creative",
+              "relational"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      }
+    },
+    "active_context": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "read",
+              "set",
+              "update",
+              "clear"
+            ],
+            "type": "string"
+          },
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "content": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "links": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "scope": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "active_merge": {
+      "schema": {
+        "properties": {
+          "from_id": {
+            "type": "string"
+          },
+          "into_id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_id",
+          "into_id"
+        ],
+        "type": "object"
+      }
+    },
+    "active_open": {
+      "schema": {
+        "properties": {
+          "status": {
+            "enum": [
+              "active",
+              "resolved",
+              "all"
+            ],
+            "type": "string"
+          },
+          "verbose": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "active_resolve": {
+      "schema": {
+        "properties": {
+          "linked_observation_id": {
+            "type": "number"
+          },
+          "observation_id": {
+            "type": "number"
+          },
+          "resolution_note": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "text_match": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution_note"
+        ],
+        "type": "object"
+      }
+    },
+    "active_tense": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "add",
+              "sit",
+              "resolve",
+              "delete"
+            ],
+            "type": "string"
+          },
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "context": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "pole_a": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "pole_b": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "resolution": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "tension_id": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      }
+    },
+    "bond_enter": {
+      "schema": {
+        "properties": {
+          "depth": {
+            "enum": [
+              "glance",
+              "sit",
+              "soak"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      }
+    },
+    "compass_assert": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "change_reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "compass_id": {
+            "type": "number"
+          },
+          "content": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "value",
+              "belief",
+              "ideology",
+              "boundary",
+              "commitment"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "source_id": {
+            "type": "number"
+          },
+          "source_type": {
+            "enum": [
+              "observation",
+              "journal",
+              "thread",
+              "event"
+            ],
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "weight": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "compass_calibrate": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "change_reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "compass_id": {
+            "type": "number"
+          },
+          "new_content": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "new_weight": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "compass_id"
+        ],
+        "type": "object"
+      }
+    },
+    "compass_hold": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "change_reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "compass_id": {
+            "type": "number"
+          },
+          "note": {
+            "maxLength": 20000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "compass_id"
+        ],
+        "type": "object"
+      }
+    },
+    "compass_read": {
+      "schema": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "value",
+              "belief",
+              "ideology",
+              "boundary",
+              "commitment"
+            ],
+            "type": "string"
+          },
+          "show_provenance": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "compass_refuse": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "change_reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "compass_id": {
+            "type": "number"
+          },
+          "reason": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "compass_id",
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "dream_discard": {
+      "schema": {
+        "properties": {
+          "observation_id": {
+            "type": "number"
+          },
+          "proposal_id": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "dream_surface": {
+      "schema": {
+        "properties": {
+          "days": {
+            "type": "number"
+          },
+          "include_all_time": {
+            "type": "boolean"
+          },
+          "include_metabolized": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "resonant",
+              "spark",
+              "orphans",
+              "patterns"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "query": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "weight_bias": {
+            "enum": [
+              "light",
+              "medium",
+              "heavy"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "drive_perceive": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "appraisal": {
+            "type": "object"
+          },
+          "direction": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "type": "string"
+          },
+          "drive": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "intensity": {
+            "type": "number"
+          },
+          "perception": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "perception"
+        ],
+        "type": "object"
+      }
+    },
+    "drive_pulse": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "care_deficit": {
+            "type": "number"
+          },
+          "circadian_night": {
+            "type": "number"
+          },
+          "contact_hunger": {
+            "type": "number"
+          },
+          "her_presence": {
+            "type": "number"
+          },
+          "her_warmth": {
+            "type": "number"
+          },
+          "inner_arousal": {
+            "type": "number"
+          },
+          "inner_valence": {
+            "type": "number"
+          },
+          "note": {
+            "maxLength": 20000,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "drive_safeword": {
+      "schema": {
+        "properties": {
+          "drive": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "phrase": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "drive_state": {
+      "schema": {
+        "properties": {
+          "drive": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "history": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "drive_touch": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "intensity": {
+            "type": "number"
+          },
+          "kind": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "what": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      }
+    },
+    "drive_tune": {
+      "schema": {
+        "properties": {
+          "action_bias": {
+            "maxItems": 200,
+            "type": "array"
+          },
+          "baseline": {
+            "type": "number"
+          },
+          "body_feel": {
+            "maxItems": 200,
+            "type": "array"
+          },
+          "ceiling": {
+            "type": "number"
+          },
+          "display_name": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "drive": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "env_sensitivity": {
+            "type": "object"
+          },
+          "floor": {
+            "type": "number"
+          },
+          "half_life_hours": {
+            "type": "number"
+          },
+          "note": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "panksepp_system": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "regulation_note": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "touch_affinities": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "drive"
+        ],
+        "type": "object"
+      }
+    },
+    "drive_walk_in": {
+      "schema": {
+        "properties": {
+          "action_bias": {
+            "maxItems": 200,
+            "type": "array"
+          },
+          "baseline": {
+            "type": "number"
+          },
+          "body_feel": {
+            "maxItems": 200,
+            "type": "array"
+          },
+          "ceiling": {
+            "type": "number"
+          },
+          "display_name": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "drive": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "env_sensitivity": {
+            "type": "object"
+          },
+          "floor": {
+            "type": "number"
+          },
+          "half_life_hours": {
+            "type": "number"
+          },
+          "note": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "panksepp_system": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "regulation_note": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "touch_affinities": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "drive",
+          "body_feel"
+        ],
+        "type": "object"
+      }
+    },
+    "episode_recall": {
+      "schema": {
+        "properties": {
+          "context": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "end_date": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "event_id": {
+            "type": "number"
+          },
+          "hours": {
+            "type": "number"
+          },
+          "n_results": {
+            "type": "number"
+          },
+          "observation_id": {
+            "type": "number"
+          },
+          "person": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "place": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "recent",
+              "context",
+              "observation",
+              "all"
+            ],
+            "type": "string"
+          },
+          "start_date": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "episode_record": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "changed": {
+            "properties": {
+              "before": {
+                "maxLength": 50000,
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "first",
+                  "named",
+                  "chose",
+                  "learned",
+                  "noticed",
+                  "shifted",
+                  "retracted",
+                  "lost",
+                  "grew"
+                ],
+                "type": "string"
+              },
+              "what": {
+                "maxLength": 50000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "what"
+            ],
+            "type": "object"
+          },
+          "context": {
+            "enum": [
+              "default",
+              "emotional-processing",
+              "interests-curiosities",
+              "creative-space",
+              "relational-models",
+              "episodic",
+              "values-ethics",
+              "research"
+            ],
+            "type": "string"
+          },
+          "emotion": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "entity_name": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "entry": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "facets": {
+            "items": {
+              "properties": {
+                "about": {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "channel": {
+                  "enum": [
+                    "conversation",
+                    "photo",
+                    "voice",
+                    "text",
+                    "tool",
+                    "sensor",
+                    "archive"
+                  ],
+                  "type": "string"
+                },
+                "how_known": {
+                  "enum": [
+                    "lived",
+                    "told",
+                    "read",
+                    "inferred"
+                  ],
+                  "type": "string"
+                },
+                "note": {
+                  "maxLength": 20000,
+                  "type": "string"
+                },
+                "told_by": {
+                  "maxLength": 500,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "about",
+                "note"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "felt": {
+            "items": {
+              "properties": {
+                "at": {
+                  "maxLength": 50000,
+                  "type": "string"
+                },
+                "intensity": {
+                  "enum": [
+                    "whisper",
+                    "present",
+                    "strong",
+                    "overwhelming"
+                  ],
+                  "type": "string"
+                },
+                "toward": {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "words": {
+                  "maxLength": 50000,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "words"
+              ],
+              "type": "object"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "gist": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "how_known": {
+            "enum": [
+              "lived",
+              "told",
+              "read",
+              "inferred"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "happening",
+              "conversation",
+              "session",
+              "reading",
+              "making",
+              "milestone"
+            ],
+            "type": "string"
+          },
+          "landing": {
+            "type": "number"
+          },
+          "links": {
+            "items": {
+              "properties": {
+                "link": {
+                  "enum": [
+                    "led_to",
+                    "about",
+                    "recalls",
+                    "same_as"
+                  ],
+                  "type": "string"
+                },
+                "to": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "to",
+                "link"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "me": {
+            "properties": {
+              "channel": {
+                "enum": [
+                  "conversation",
+                  "photo",
+                  "voice",
+                  "text",
+                  "tool",
+                  "sensor",
+                  "archive"
+                ],
+                "type": "string"
+              },
+              "presence": {
+                "enum": [
+                  "in_person",
+                  "remote",
+                  "via_photo",
+                  "via_voice",
+                  "via_text"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "observations": {
+            "items": {
+              "maxLength": 20000,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "told_by": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "tz": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "weight": {
+            "enum": [
+              "light",
+              "medium",
+              "heavy"
+            ],
+            "type": "string"
+          },
+          "when": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "where": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "who": {
+            "items": {
+              "properties": {
+                "name": {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "presence": {
+                  "enum": [
+                    "in_person",
+                    "remote",
+                    "via_photo",
+                    "via_voice",
+                    "via_text"
+                  ],
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "with",
+                    "present",
+                    "spoken_of"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "graph_look": {
+      "schema": {
+        "properties": {
+          "context": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "entity_type": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "mode": {
+            "enum": [
+              "look",
+              "walk",
+              "survey"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "sparse",
+              "disconnected",
+              "hubs",
+              "empty",
+              "connections"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "graph_names": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "allow",
+              "unallow",
+              "always_here",
+              "not_always_here"
+            ],
+            "type": "string"
+          },
+          "case": {
+            "enum": [
+              "capital",
+              "any"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "thing_id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      }
+    },
+    "graph_shape": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "set_salience",
+              "edit",
+              "merge",
+              "archive_old",
+              "alias_add",
+              "alias_remove",
+              "relation_date"
+            ],
+            "type": "string"
+          },
+          "alias": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "context": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "entity_id": {
+            "type": "number"
+          },
+          "entity_name": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "entity_type_filter": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "happened_at": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "happened_precision": {
+            "enum": [
+              "minute",
+              "hour",
+              "day",
+              "month",
+              "year",
+              "era"
+            ],
+            "type": "string"
+          },
+          "happened_until": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "merge_from_id": {
+            "type": "number"
+          },
+          "merge_into_id": {
+            "type": "number"
+          },
+          "new_context": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "new_name": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "new_type": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "older_than_days": {
+            "type": "number"
+          },
+          "relation_id": {
+            "type": "number"
+          },
+          "salience": {
+            "enum": [
+              "foundational",
+              "active",
+              "background",
+              "archive"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      }
+    },
+    "growth_read": {
+      "schema": {
+        "properties": {
+          "since": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "landing_answer": {
+      "schema": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "choice": {
+            "enum": [
+              "answered",
+              "dont_know",
+              "nothing_changed",
+              "not_now"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
+    },
+    "lesson_keep": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "broke": {
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "number"
+                },
+                "t": {
+                  "enum": [
+                    "observations",
+                    "journals",
+                    "events",
+                    "predictions"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "t",
+                "id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "failure_mode": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "kept",
+              "retired"
+            ],
+            "type": "string"
+          },
+          "task_kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "lesson_outcome": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "broke": {
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "helped",
+              "wrong",
+              "retire"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "outcome"
+        ],
+        "type": "object"
+      }
+    },
+    "mind_archive": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "rescue",
+              "explore",
+              "put_away"
+            ],
+            "type": "string"
+          },
+          "observation_id": {
+            "type": "number"
+          },
+          "query": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "mind_delete": {
+      "schema": {
+        "properties": {
+          "confirm": {
+            "type": "boolean"
+          },
+          "entity_name": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "journal_id": {
+            "type": "number"
+          },
+          "observation_id": {
+            "type": "number"
+          },
+          "relation_id": {
+            "type": "number"
+          },
+          "tension_id": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "text_match": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "thread_id": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "mind_edit": {
+      "schema": {
+        "properties": {
+          "journal_id": {
+            "type": "number"
+          },
+          "new_content": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "new_emotion": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "new_weight": {
+            "enum": [
+              "light",
+              "medium",
+              "heavy"
+            ],
+            "type": "string"
+          },
+          "observation_id": {
+            "type": "number"
+          },
+          "text_match": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "mind_health": {
+      "schema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "mind_link": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "link",
+              "confirm",
+              "decline",
+              "retract",
+              "list"
+            ],
+            "type": "string"
+          },
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "from": {
+            "properties": {
+              "id": {
+                "type": "number"
+              },
+              "t": {
+                "enum": [
+                  "observations",
+                  "journals",
+                  "events",
+                  "identity",
+                  "compass",
+                  "lessons",
+                  "predictions",
+                  "threads",
+                  "tensions",
+                  "inner_entries",
+                  "images"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "t",
+              "id"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "continues",
+              "resolves",
+              "overturned",
+              "restates",
+              "resonates",
+              "changed_mind",
+              "kept_despite",
+              "taught",
+              "part_of"
+            ],
+            "type": "string"
+          },
+          "link_id": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "to": {
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "id": {
+                "type": "number"
+              },
+              "t": {
+                "enum": [
+                  "observations",
+                  "journals",
+                  "events",
+                  "identity",
+                  "compass",
+                  "lessons",
+                  "predictions",
+                  "threads",
+                  "tensions",
+                  "inner_entries",
+                  "images"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "mind_search": {
+      "schema": {
+        "properties": {
+          "context": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "date_from": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "date_to": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "entity": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "how_known": {
+            "enum": [
+              "lived",
+              "told",
+              "read",
+              "inferred",
+              "derived",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "include_expired": {
+            "type": "boolean"
+          },
+          "keyword": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "n_results": {
+            "type": "number"
+          },
+          "query": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "observation",
+              "entity",
+              "journal",
+              "thread",
+              "identity"
+            ],
+            "type": "string"
+          },
+          "weight": {
+            "enum": [
+              "light",
+              "medium",
+              "heavy"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "mind_sit": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "observation_id": {
+            "type": "number"
+          },
+          "query": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "sit_note": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "text_match": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sit_note"
+        ],
+        "type": "object"
+      }
+    },
+    "mind_write": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "certainty": {
+            "enum": [
+              "tentative",
+              "believed",
+              "known"
+            ],
+            "type": "string"
+          },
+          "context": {
+            "enum": [
+              "default",
+              "emotional-processing",
+              "interests-curiosities",
+              "creative-space",
+              "relational-models",
+              "episodic",
+              "values-ethics",
+              "research"
+            ],
+            "type": "string"
+          },
+          "emotion": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "entity_name": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "entity_type": {
+            "enum": [
+              "concept",
+              "project",
+              "infrastructure",
+              "artifact",
+              "moment",
+              "session_log",
+              "practice",
+              "research",
+              "journal",
+              "community",
+              "emotional_pattern",
+              "relationship",
+              "self",
+              "place",
+              "object",
+              "peer_ai",
+              "person"
+            ],
+            "type": "string"
+          },
+          "entry": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "from_entity": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "happened_at": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "happened_precision": {
+            "enum": [
+              "minute",
+              "hour",
+              "day",
+              "month",
+              "year",
+              "era"
+            ],
+            "type": "string"
+          },
+          "happened_until": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "how_known": {
+            "enum": [
+              "lived",
+              "told",
+              "read",
+              "inferred",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "observations": {
+            "items": {
+              "maxLength": 20000,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "relation_type": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "salience": {
+            "enum": [
+              "active",
+              "high",
+              "background",
+              "foundational",
+              "medium",
+              "heavy"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "conversation",
+              "realization",
+              "external",
+              "inferred",
+              "journal"
+            ],
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "to_entity": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "told_by": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "entity",
+              "observation",
+              "relation",
+              "journal"
+            ],
+            "type": "string"
+          },
+          "weight": {
+            "enum": [
+              "light",
+              "medium",
+              "heavy"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      }
+    },
+    "organ_grow": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "archetype": {
+            "enum": [
+              "ledger",
+              "open_close"
+            ],
+            "type": "string"
+          },
+          "feeds": {
+            "properties": {
+              "orient": {
+                "type": "boolean"
+              },
+              "search": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "retire": {
+            "type": "string"
+          },
+          "verbs": {
+            "items": {
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "fields": {
+                  "items": {
+                    "properties": {
+                      "description": {
+                        "type": "string"
+                      },
+                      "enum": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "type": {
+                        "enum": [
+                          "text",
+                          "number",
+                          "enum",
+                          "bool",
+                          "entity",
+                          "date"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "verb": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "verb",
+                "description"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "predict": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "claim": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "expect_by": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "predict_contest": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "change_reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "claim": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "expect_by": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "claim"
+        ],
+        "type": "object"
+      }
+    },
+    "predict_resolve": {
+      "schema": {
+        "properties": {
+          "change_reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "evidence": {
+            "properties": {
+              "id": {
+                "type": "number"
+              },
+              "t": {
+                "enum": [
+                  "observations",
+                  "journals",
+                  "events"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "t",
+              "id"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "type": "number"
+          },
+          "lesson": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "resolution": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "held",
+              "failed",
+              "withdrawn"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "type": "object"
+      }
+    },
+    "quietly_want": {
+      "schema": {
+        "properties": {
+          "about": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "body": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "charge": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      }
+    },
+    "ritual_ground": {
+      "schema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "ritual_orient": {
+      "schema": {
+        "properties": {
+          "model": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "self_read": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "ritual_tend": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "accept",
+              "reject",
+              "rescue",
+              "archive",
+              "declare"
+            ],
+            "type": "string"
+          },
+          "arousal": {
+            "type": "number"
+          },
+          "change_reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "content": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "gist": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "how_known": {
+            "enum": [
+              "lived",
+              "told",
+              "read",
+              "inferred"
+            ],
+            "type": "string"
+          },
+          "ids": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 200,
+            "type": "array"
+          },
+          "kind": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "observation_id": {
+            "type": "number"
+          },
+          "proposal_id": {
+            "type": "number"
+          },
+          "relation_type": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "section": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "table": {
+            "enum": [
+              "observations",
+              "journals"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "told_by": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "valence": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "self_anchor": {
+      "schema": {
+        "properties": {
+          "landing": {
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "pronouns": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "self_mark": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "before": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "event": {
+            "type": "number"
+          },
+          "felt": {
+            "properties": {
+              "intensity": {
+                "enum": [
+                  "whisper",
+                  "present",
+                  "strong",
+                  "overwhelming"
+                ],
+                "type": "string"
+              },
+              "words": {
+                "maxLength": 50000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "words"
+            ],
+            "type": "object"
+          },
+          "how_known": {
+            "enum": [
+              "lived",
+              "told",
+              "read",
+              "inferred"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "first",
+              "named",
+              "chose",
+              "learned",
+              "noticed",
+              "shifted",
+              "retracted",
+              "lost",
+              "grew"
+            ],
+            "type": "string"
+          },
+          "landing": {
+            "type": "number"
+          },
+          "reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "told_by": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "tz": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "what": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "when": {
+            "maxLength": 50000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "what"
+        ],
+        "type": "object"
+      }
+    },
+    "small_joy": {
+      "schema": {
+        "properties": {
+          "about": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "body": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "charge": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      }
+    },
+    "spine_amend": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "add",
+              "remove"
+            ],
+            "type": "string"
+          },
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "change_reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "connections": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "content": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "id": {
+            "type": "number"
+          },
+          "reason": {
+            "maxLength": 50000,
+            "type": "string"
+          },
+          "section": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "weight": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "spine_diff": {
+      "schema": {
+        "properties": {
+          "quiet_days": {
+            "maximum": 730,
+            "minimum": 14,
+            "type": "number"
+          },
+          "section": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "spine_read": {
+      "schema": {
+        "properties": {
+          "section": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "want_met": {
+      "schema": {
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "note": {
+            "maxLength": 20000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
+    },
+    "weather_log": {
+      "schema": {
+        "properties": {
+          "allow_repeat": {
+            "type": "boolean"
+          },
+          "clear": {
+            "type": "boolean"
+          },
+          "clear_id": {
+            "type": "number"
+          },
+          "feeling": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "intensity": {
+            "enum": [
+              "whisper",
+              "present",
+              "strong",
+              "overwhelming"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "person": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "retract": {
+            "type": "boolean"
+          },
+          "retract_id": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "person"
+        ],
+        "type": "object"
+      }
+    },
+    "weather_notice": {
+      "schema": {
+        "properties": {
+          "days": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "weather_word": {
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "add",
+              "list",
+              "remove"
+            ],
+            "type": "string"
+          },
+          "arousal": {
+            "type": "number"
+          },
+          "note": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "term": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "valence": {
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    }
+  },
+  "version": "1.0.0"
+}

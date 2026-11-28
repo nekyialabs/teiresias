@@ -1,0 +1,130 @@
+/*
+ * Design tokens. Every colour, face and measure the dashboard uses is a variable here, and no component
+ * names a colour of its own.
+ *
+ * There is one theme, dark: "the shade": a cool night with a little warmth, pale text, each mind its own
+ * pale hue, lilac as the house's quiet hand, and blood red only for the offering (letting a mind in, giving
+ * her something). The names the components already use are kept; the "blue" ones (actions, links, focus)
+ * are now the shade's lilac. A light theme was declined (27 Nov 2026); the empty [data-theme="light"] block at
+ * the end only marks where one would go.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Ground and surfaces */
+  --ground: #121013;
+  --ground-2: #0e0d10;
+  --card: #18161a;
+  --card-2: #1e1b20;
+  --card-3: #27232a;
+  /* A veil is a translucent lift over whatever it sits on (buttons, chips, notes); --veil-lift is its hover. */
+  --veil: rgba(238, 232, 240, 0.045);
+  --veil-lift: rgba(238, 232, 240, 0.08);
+  --line: rgba(238, 232, 240, 0.10);
+  --line-2: rgba(238, 232, 240, 0.16);
+  --line-3: rgba(238, 232, 240, 0.26);
+  --line-soft: rgba(238, 232, 240, 0.06);
+  /* The underline of a blank in a sentence (the first-run guide), and the dashed one under a word to click */
+  --blank-line: rgba(238, 232, 240, 0.35);
+  --word-line: rgba(238, 232, 240, 0.25);
+
+  /* A card is a veil with a soft glow along its top edge; on the floor it is solid. */
+  --card-veil: linear-gradient(180deg, rgba(238, 232, 240, 0.06), rgba(238, 232, 240, 0.025) 40%, rgba(238, 232, 240, 0.03));
+  --card-lilac: linear-gradient(180deg, rgba(201, 193, 224, 0.10), rgba(201, 193, 224, 0.03));
+  --card-side: linear-gradient(180deg, rgba(238, 232, 240, 0.07), rgba(238, 232, 240, 0.03) 30%, rgba(238, 232, 240, 0.035));
+
+  /* Text. All three read at 4.5:1 or better on the ground, on every card and on a veil over the ground (tests/dashboard-look.test.ts). */
+  --text: #efebf0;
+  --text-2: #bcb6c0;
+  --text-3: #a39da8;
+
+  /* The house's quiet hand: lilac, for actions, links and focus. (The names keep "blue" so no page has to change.) */
+  --lilac: #aaa1c6;
+  --blue: #aaa1c6;
+  --blue-text: #c9c1e0;
+  --blue-hover: #e0daf0;
+  --blue-wash: rgba(170, 161, 198, 0.12);
+  --blue-edge: rgba(170, 161, 198, 0.35);
+  --on-blue: #121013;
+
+  /* Signals: a muted straw for waiting and an update, coral for trouble, a pale green for well */
+  --amber: #d9cc9c;
+  --amber-wash: rgba(217, 204, 156, 0.10);
+  --amber-edge: rgba(217, 204, 156, 0.40);
+  --red: #e08a86;
+  --red-wash: rgba(224, 138, 134, 0.09);
+  --red-edge: rgba(224, 138, 134, 0.40);
+  --red-line: rgba(224, 138, 134, 0.50);
+  --green: #b5d0b0;
+  --sky: #c9d3e6;
+
+  /* Blood red: the offering only (Button variant "offer") */
+  --blood: #b0302e;
+  --blood-hi: #bd3833;
+  --on-blood: #efebf0;
+
+  /* The sky: the colour of each kind of entity (the legend), the ground it hangs in, and the light that travels a lit line */
+  --kind-people: #e7b9a7;
+  --kind-places: #b9d3c6;
+  --kind-projects: #c3b9e0;
+  --kind-ideas: #c9d3e6;
+  --kind-self: #f6f2f6;
+  --sky-ground: #0d0b0e;
+  --sky-glow: #19161b;
+  --pulse: #f3e4da;
+
+  /* A mind's own colour when none was set on the element: a clay-rose. lib/hues.ts sets these on a mind's page. */
+  --mind: #e7b9a7;
+  --mind-2: #f3dcd2;
+  --mind-wash: rgba(231, 185, 167, 0.16);
+
+  /* Notes: the text colour on each wash */
+  --note-blue-text: #dcd6ee;
+  --note-amber-text: #ece3bd;
+  --note-red-text: #f1c4c1;
+
+  /* Controls. A switch is on when it is pale. An off switch is lifted a little from the design so its track holds 3:1 against a card. */
+  --btn-primary: #efebf0;
+  --btn-primary-hover: #f8f6fb;
+  --on-primary: #121013;
+  --switch-off: #67626d;
+  --switch-knob: #efebf0;
+  --switch-knob-on: #121013;
+  --focus: #aaa1c6;
+  --scrim: rgba(11, 10, 12, 0.55);
+  --drawer: rgba(26, 23, 28, 0.86);
+  --halo: rgba(238, 232, 240, 0.6);
+  --glow: rgba(238, 232, 240, 0.06);
+
+  /* How deep a page is: deeper is darker and mistier; the floor is plain (shell/depth.ts puts d0 to d5 on the app) */
+  --depth-0: radial-gradient(70% 45% at 50% 0%, rgba(238, 232, 240, 0.07), transparent 70%), radial-gradient(50% 40% at 85% 70%, rgba(170, 161, 198, 0.05), transparent 70%), var(--ground);
+  --depth-1: radial-gradient(60% 40% at 35% 8%, rgba(231, 185, 167, 0.07), transparent 70%), radial-gradient(60% 50% at 90% 60%, rgba(238, 232, 240, 0.035), transparent 70%), var(--ground);
+  --depth-2: radial-gradient(60% 40% at 30% 10%, rgba(238, 232, 240, 0.04), transparent 70%), linear-gradient(180deg, #121013, #0f0e11);
+  --depth-3: radial-gradient(70% 50% at 70% 30%, rgba(170, 161, 198, 0.05), transparent 70%), linear-gradient(180deg, #0f0e11, #0d0c0f);
+  --depth-4: radial-gradient(80% 60% at 40% 50%, rgba(238, 232, 240, 0.035), transparent 70%), radial-gradient(60% 50% at 80% 90%, rgba(170, 161, 198, 0.04), transparent 70%), linear-gradient(180deg, #0d0c0f, #09080a);
+  --depth-5: #141215;
+
+  /* Faces: Bodoni Moda italic for names and titles, Newsreader for a mind's words, Manrope for the interface, IBM Plex Mono for times and numbers */
+  --display: "Bodoni Moda", Didot, "Bodoni 72", Georgia, "Times New Roman", serif;
+  --serif: "Newsreader", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* Shape and motion */
+  --r-card: 18px;
+  --r-floor: 12px;
+  --r-input: 12px;
+  --r-pill: 999px;
+  --gap: 12px;
+  --gutter: max(16px, 3vw);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/*
+ * No light theme is planned (declined 27 Nov 2026). This empty block marks where one would go: the same names as
+ * above, with every text/surface pair kept at 4.5:1 (tests/dashboard-look.test.ts checks the dark pairs and that
+ * this block is here).
+ */
+[data-theme="light"] {
+  color-scheme: light;
+}

@@ -1,0 +1,37 @@
+/* The settings drawer's sections (pages/Settings.tsx). Tokens only. The drawer itself (width, scrim, slide) is the kit's. */
+
+.dr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dr-title { margin: 0; font-family: var(--serif); font-weight: 300; font-size: 34px; line-height: 1.2; color: var(--text); }
+.dr-body { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+
+.dr-sec { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dr-kicker { margin: 0; font: 500 11px/1.3 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
+.dr-sec.careful > .dr-kicker { color: var(--red); }
+.dr-lede { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.6; }
+
+/* About: shown, with what is hers named as hers. */
+.dr-facts { display: flex; flex-direction: column; gap: 14px; }
+.dr-fact { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dr-fact .lbl { font-size: 13px; color: var(--text-2); }
+.dr-fact .val { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--text); }
+.dr-fact .val.mono { font-family: var(--mono); font-size: 13px; }
+
+/* Switches: plain rows with a rule between, no card around them. */
+.dr-sec .opt { padding: 14px 0; }
+.dr-opts > * + * { border-top: 1px solid var(--line); }
+.dr-sec .opt + .opt { border-top: none; }
+.dr-sec .opt .muted { font-size: 13px; }
+.dr-told { margin: 4px 0 0; font-size: 13px; color: var(--text-3); }
+
+/* Connectors: one small card each. */
+.dr-conn { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--card-veil); min-width: 0; }
+.dr-conn .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dr-conn .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dr-sec .confirm { margin: 0; }
+.dr-sec .grid2 { grid-template-columns: minmax(0, 1fr); }
+.dr-foot { font-size: 13px; color: var(--text-3); }
+
+/* Careful: rose-edged cards. */
+.dr-rose { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: var(--r-card); border: 1px solid var(--red-edge); background: var(--red-wash); min-width: 0; }
+.dr-rose .t { font-weight: 500; color: var(--text); }
+.dr-rose .hint { color: var(--text-2); }

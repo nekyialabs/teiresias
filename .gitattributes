@@ -1,0 +1,12 @@
+skills/teiresias/** text eol=lf
+
+# Font files and licences travel byte for byte
+dashboard/public/fonts/*.woff2 binary
+dashboard/public/fonts/*.ttf binary
+dashboard/public/fonts/OFL-*.txt -text
+
+# Install scripts and release tooling run on Linux and macOS too: LF endings
+scripts/install/* text eol=lf
+scripts/release/** text eol=lf
+scripts/*.sh text eol=lf
+scripts/replay/** text eol=lf

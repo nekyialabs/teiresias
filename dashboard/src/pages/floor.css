@@ -1,0 +1,67 @@
+/* The floor (pages/MindFloor.tsx): one plain page. Sans and mono, solid and sharp surfaces, no blur. Every value is a token. */
+
+.floor-up { align-self: flex-start; font-size: 13px; color: var(--text-3); text-decoration: none; }
+.floor-up:hover { color: var(--text); }
+.floor-title { margin: 0; font: 500 28px/1.15 var(--sans); color: var(--text); }
+
+/* The story when she is not answering: a coral-edged card, the steps, one more line. */
+.floor-alert { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--r-floor); border: 1px solid var(--red-edge); background: var(--red-wash); color: var(--text); }
+.floor-alert p { margin: 0; }
+.floor-alert .lead { font-size: 17px; line-height: 1.6; }
+.floor-kicker { margin: 0; font: 500 11px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-3); }
+.floor-steps-block { display: flex; flex-direction: column; gap: 18px; }
+.floor-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 26px; }
+.floor-steps li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; }
+.floor-steps .n { font-size: 20px; color: var(--mind-2); }
+.floor-steps .body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.floor-steps .say { font-size: 17px; }
+.floor-also { margin: 0; padding-top: 18px; border-top: 1px solid var(--line); }
+
+/* A section: its heading above it (a plain page gives its tables the whole width), and the body under it. */
+.floor-sec { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 72px; padding-top: 8px; border-top: 1px solid var(--line); }
+.floor-sec > .lab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-top: 14px; }
+.floor-sec > .lab h2 { margin: 0; font: 600 17px/1.3 var(--sans); color: var(--text); }
+.floor-sec > .lab p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--text-3); }
+.floor-sec > .body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* The floor's own contents: one row of its sections, held at the top while you read, the one in view lit. */
+.floor-nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 0; margin-top: -8px; background: var(--depth-5, var(--ground)); border-bottom: 1px solid var(--line); }
+/* A phone: one row that scrolls sideways, not two that push the page down. */
+@media (max-width: 640px) {
+  .floor-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .floor-nav::-webkit-scrollbar { display: none; }
+  .floor-nav a { flex: 0 0 auto; }
+}
+.floor-nav a { padding: 6px 12px; border-radius: var(--r-pill); font: 500 13px/1 var(--sans); color: var(--text-2); text-decoration: none; }
+.floor-nav a:hover { color: var(--text); background: var(--veil); }
+.floor-nav a[aria-current="location"] { color: var(--on-primary); background: var(--btn-primary); }
+.floor-nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The database: the tables on the left, held in view, and the one open beside them; where you are, said above the rows. */
+#database .db-split { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+#database .db-split > .tree-card { position: sticky; top: 64px; max-width: none; max-height: calc(100vh - 88px); overflow: auto; }
+#database .db-split > .table-card { min-width: 0; }
+.db-where { margin: 0; padding: 14px 16px 0; font: 400 13px/1.4 var(--sans); color: var(--text-3); }
+.db-where b { font-weight: 600; color: var(--text); }
+.db-where .db-sep { padding: 0 8px; color: var(--text-3); }
+.floor-col { display: flex; flex-direction: column; gap: 10px; }
+.floor-flat { margin: 0; }
+.floor-instruments { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+
+/* The landing, word for word, in a solid block. */
+.floor-sec .landing-text { background: var(--ground-2); border-radius: 0 0 var(--r-floor) var(--r-floor); }
+
+/* The reading card is a plain sheet on the floor: nothing behind it is blurred. */
+.modal-layer:has(> .modal.rc) { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--ground) 90%, transparent); }
+.modal.rc { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--card-2); }
+
+/* The threshold at the foot. */
+.floor-down { display: flex; flex-direction: column; gap: 8px; padding: 28px 0 80px; border-top: 1px solid var(--line); text-decoration: none; }
+.floor-down .carve { font-size: 13px; color: var(--text-3); }
+.floor-down .say { color: var(--text-3); font: 500 22px/1.3 var(--sans); }
+.floor-down:hover .say { color: var(--text-2); }
+
+@media (max-width: 900px) {
+  #database .db-split { grid-template-columns: minmax(0, 1fr); }
+  #database .db-split > .tree-card { position: static; max-height: none; }
+}

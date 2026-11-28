@@ -1,0 +1,261 @@
+/* The kit's styles. Names follow the approved prototype (the shade); every value is a token. */
+
+/* ── Bar: the slim bar of the house and of a mind's own view (shell/HouseShell.tsx, shell/MindShell.tsx) ─── */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; padding: 16px 40px; border-bottom: 1px solid var(--line); }
+.bar .brand { font: 500 12px/1 var(--sans); letter-spacing: 0.32em; text-transform: uppercase; color: var(--text); text-decoration: none; }
+.bar .brand:hover { color: var(--text); }
+.bar .minds { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 14px; }
+.bar .minds a { color: var(--text-2); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.bar .minds a:hover, .bar .minds a[aria-current="page"] { color: var(--text); }
+.bar .grow { flex: 1 1 auto; }
+.bar .door { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); text-decoration: none; padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--veil); }
+.bar .door:hover, .bar .door[aria-current="page"] { color: var(--text); border-color: var(--line-2); }
+.bar .quiet { font-size: 12px; color: var(--text-3); }
+.linkbtn { background: none; border: none; padding: 0; color: var(--text-2); cursor: pointer; font-size: 13px; text-decoration: underline; text-decoration-color: var(--blank-line); }
+.linkbtn:hover { color: var(--text); }
+@media (max-width: 900px) { .bar { padding: 14px 16px; } }
+
+/* ── Light: a mind as a pale point with a halo of its own hue (kit/Light.tsx). Only the light breathes. ─── */
+.light { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mind); box-shadow: 0 0 10px color-mix(in srgb, var(--mind) 55%, transparent); }
+.light.lg { width: 14px; height: 14px; box-shadow: 0 0 18px color-mix(in srgb, var(--mind) 60%, transparent); }
+.light.out { background: transparent; border: 1px dashed var(--text-3); box-shadow: none; }
+.light.dim { background: transparent; border: 1px solid var(--mind); box-shadow: none; }
+.light.trouble { background: var(--mind); box-shadow: 0 0 0 2px var(--ground), 0 0 0 3px var(--red); }
+
+/* ── Gauge: how deep you are inside a mind (kit/Gauge.tsx) ─────────────── */
+.gauge { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column; gap: 30px; padding-top: 6px; }
+.gauge::before { content: ""; position: absolute; left: 6px; top: 14px; bottom: 70px; width: 1px; background: linear-gradient(180deg, color-mix(in srgb, var(--mind) 80%, transparent), var(--line-soft)); }
+.gauge a.lv { position: relative; display: grid; grid-template-columns: 13px minmax(0, 1fr); gap: 14px; text-decoration: none; }
+.gauge .mk { margin: 3px 0 0 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--ground); border: 1px solid var(--blank-line); box-sizing: border-box; }
+.gauge .mk.floor { border-radius: 2px; }
+.gauge a.lv[aria-current="location"] .mk { margin: 1px 0 0; width: 13px; height: 13px; background: var(--mind); border: none; box-shadow: 0 0 0 5px var(--mind-wash), 0 0 14px color-mix(in srgb, var(--mind) 60%, transparent); }
+.gauge .nm { display: block; font: 500 11px/1.3 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); }
+.gauge .wh { display: block; font: italic 300 14px/1.35 var(--serif); color: var(--text-3); }
+.gauge a.lv[aria-current="location"] .nm { color: var(--text); }
+.gauge a.lv[aria-current="location"] .wh { color: var(--text-2); }
+.gauge a.lv:hover .nm { color: var(--text); }
+.gauge .side { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); text-decoration: none; }
+.gauge .side:hover { color: var(--text); }
+@media (max-width: 900px) {
+  .gauge { position: static; flex-direction: row; flex-wrap: wrap; gap: 14px 22px; }
+  .gauge::before, .gauge .wh { display: none; }
+  .gauge .side { margin-top: 0; padding-top: 0; border-top: none; }
+}
+.gauge-side-phone { display: none; }
+@media (max-width: 640px) {
+  /* A phone: the levels are a bar fixed at the foot of the screen, within thumb's reach; the side link moves to the top. */
+  .gauge {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 30; padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0;
+    background: color-mix(in srgb, var(--ground) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line);
+  }
+  .gauge a.lv { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; padding: 4px 2px; border-radius: 10px; text-align: center; }
+  .gauge a.lv[aria-current="location"] { background: var(--mind-wash); }
+  .gauge .mk, .gauge a.lv[aria-current="location"] .mk { margin: 0; }
+  .gauge a.lv[aria-current="location"] .mk { width: 9px; height: 9px; box-shadow: 0 0 10px color-mix(in srgb, var(--mind) 60%, transparent); }
+  .gauge .nm { font-size: 9.5px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .gauge .side { display: none; }
+  .gauge-side-phone { display: inline-block; align-self: flex-end; font-size: 13px; color: var(--text-2); text-decoration: none; }
+}
+
+/* ── Card, bento ──────────────────────────────────────────────────────── */
+/* A card is a veil: translucent, with a soft glow along its top edge. On the floor (depth 5) it is solid and sharper. */
+.card { border-radius: var(--r-card); border: 1px solid var(--line); background: var(--card-veil); padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; color: var(--text); }
+a.card { text-decoration: none; }
+a.card:hover { color: var(--text); border-color: var(--line-2); }
+.card.flush { padding: 0; gap: 0; overflow: hidden; }
+.card.dashed { border-style: dashed; border-color: var(--line-3); background: transparent; }
+.app.d5 .card { background: var(--card); border-radius: var(--r-floor); }
+.app.d5 .card.dashed { background: transparent; }
+.label { margin: 0; font-family: var(--sans); font-weight: 500; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); }
+
+.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .r2 { grid-row: span 2; }
+@media (max-width: 1000px) {
+  .bento, .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s3, .s4 { grid-column: span 2; }
+  .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .bento, .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); }
+  .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s2, .s3, .s4 { grid-column: auto; }
+  .r2 { grid-row: auto; }
+  h1.title { font-size: 44px; }
+}
+
+/* A card that is waiting wears a still lilac edge (it does not move): the card inside has no border of its own. */
+.beam { position: relative; overflow: hidden; border-radius: var(--r-card); padding: 1px; display: flex; flex-direction: column; min-width: 0; background: var(--blue-edge); }
+.beam > .card, .beam > .log { position: relative; flex: 1 1 auto; border-radius: calc(var(--r-card) - 1px); border: none; }
+.beam > .log { border-radius: 11px; }
+
+/* A mind's own colour: set --mind and friends on an element (lib/hues.ts), and these follow. Still. */
+.hero { background: linear-gradient(120deg, var(--mind-g1), var(--mind-g2), var(--mind-g3), var(--mind-g4)); }
+.hero .ink { color: var(--mind-ink); }
+.hero .ink-2 { color: var(--mind-ink-2); }
+.hero .ink-3 { color: var(--mind-ink-3); }
+
+/* ── Chip, dot ────────────────────────────────────────────────────────── */
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--veil); border: 1px solid var(--line); color: var(--text-2); font-size: 12px; white-space: nowrap; }
+.chip.blue { background: var(--blue-wash); border-color: var(--blue-edge); color: var(--blue-text); }
+.chip.amber { background: var(--amber-wash); border-color: var(--amber-edge); color: var(--amber); }
+.chip.red { background: var(--red-wash); border-color: var(--red-edge); color: var(--red); }
+.chip.green { border-color: color-mix(in srgb, var(--green) 40%, transparent); color: var(--green); }
+.chip.tag { border-radius: 6px; font-family: var(--mono); font-size: 11px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--mind, var(--text-3)); }
+
+/* ── Button ───────────────────────────────────────────────────────────── */
+/* Pale for the person's hand (primary), a veil for the second choice (default), coral for the careful one, and blood only for the offering. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--line-2); background: var(--veil); color: var(--text); font: 500 14px/1 var(--sans); text-decoration: none; cursor: pointer; white-space: nowrap; transition: background 0.2s ease, border-color 0.2s ease; }
+.btn:hover { background: var(--veil-lift); border-color: var(--line-3); color: var(--text); }
+.btn.quiet { background: transparent; border-color: var(--line); color: var(--text-2); }
+.btn.quiet:hover { background: var(--veil); color: var(--text); }
+.btn.primary { background: var(--btn-primary); border-color: var(--btn-primary); color: var(--on-primary); }
+.btn.primary:hover { background: var(--btn-primary-hover); border-color: var(--btn-primary-hover); color: var(--on-primary); }
+.btn.blue { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.btn.blue:hover { background: var(--blue-text); border-color: var(--blue-text); color: var(--on-blue); }
+.btn.danger { background: transparent; border-color: var(--red-line); color: var(--red); }
+.btn.danger:hover { background: var(--red-wash); color: var(--red); }
+.btn.offer { background: var(--blood); border-color: var(--blood); color: var(--on-blood); }
+.btn.offer:hover { background: var(--blood-hi); border-color: var(--blood-hi); color: var(--on-blood); }
+.btn.sm { min-height: 30px; padding: 0 13px; font-size: 13px; }
+.btn.block { width: 100%; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.btn .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+
+/* ── Switch ───────────────────────────────────────────────────────────── */
+.switch { flex: none; position: relative; width: 40px; height: 22px; border-radius: var(--r-pill); border: 1px solid var(--line-2); background: var(--switch-off); cursor: pointer; padding: 0; transition: background 0.2s ease; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--switch-knob); transition: transform 0.2s var(--ease); }
+.switch[aria-checked="true"] { background: var(--btn-primary); border-color: var(--btn-primary); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--switch-knob-on); }
+.switch[disabled] { opacity: 0.55; cursor: not-allowed; }
+.opt { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; }
+.opt + .opt { border-top: 1px solid var(--line); }
+.opt .what { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.opt .name { font-weight: 500; font-size: 15px; }
+
+/* ── Field ────────────────────────────────────────────────────────────── */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > .lbl { font-size: 13px; color: var(--text-2); }
+.input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 14px; border-radius: var(--r-input); border: 1px solid var(--line-2); background: var(--card); color: var(--text); font: 400 15px/1.4 var(--sans); }
+.input:focus { outline: 2px solid var(--lilac); outline-offset: 2px; }
+.input::placeholder { color: var(--text-3); }
+.input.mono { font-family: var(--mono); font-size: 13px; }
+.input[aria-invalid="true"] { border-color: var(--red-line); }
+.hint { font-size: 13px; color: var(--text-3); }
+.field-error { font-size: 13px; color: var(--red); }
+.code { display: block; overflow-x: auto; white-space: nowrap; padding: 10px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font: 400 13px/1.5 var(--mono); color: var(--text); }
+pre.code { white-space: pre; line-height: 1.6; }
+
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--veil); border: 1px solid var(--line); align-self: flex-start; }
+.tabs a { padding: 5px 14px; border-radius: var(--r-pill); color: var(--text-2); text-decoration: none; font-size: 13px; }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current="page"] { background: var(--btn-primary); color: var(--on-primary); font-weight: 500; }
+
+/* ── Table: on the floor, solid and sharp ─────────────────────────────── */
+.tbl-shell { position: relative; }
+.tbl-wrap { overflow-x: auto; }
+/* A table wider than its card (kit/layout.tsx sets data-wide) is held to a height, so its sideways scrollbar is in view and not under the last row. */
+.tbl-shell[data-wide] .tbl-wrap { max-height: min(70vh, 720px); overflow-y: auto; }
+/* Soft edges that say there is more to scroll that way; they stop short of the scrollbars. */
+.tbl-fade { position: absolute; top: 0; bottom: var(--tbl-bar-y, 0px); width: 44px; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; }
+.tbl-fade.right { right: var(--tbl-bar-x, 0px); background: linear-gradient(to left, var(--card), transparent); }
+.tbl-fade.left { left: 0; background: linear-gradient(to right, var(--card), transparent); }
+.tbl-shell[data-more-right] .tbl-fade.right, .tbl-shell[data-more-left] .tbl-fade.left { opacity: 1; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+/* The header row stays at the top while the rows scroll; its rule is a shadow, because a collapsed border would stay behind. */
+.tbl th { position: sticky; top: 0; z-index: 1; background: var(--card); text-align: left; font: 500 11px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); padding: 10px 14px; box-shadow: inset 0 -1px 0 var(--line); white-space: nowrap; }
+.tbl td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl td.m { font-family: var(--mono); font-size: 12px; color: var(--text-2); white-space: nowrap; }
+
+/* ── Log list ─────────────────────────────────────────────────────────── */
+.log { list-style: none; margin: 0; padding: 14px 16px; border-radius: var(--r-floor); background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; font: 400 13px/1.5 var(--mono); }
+.log li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 12px; }
+.log .ok { color: var(--green); } .log .run { color: var(--blue-text); } .log .wait { color: var(--text-3); } .log .fail { color: var(--red); }
+
+/* ── Confirm: a question beside the thing it is about (kit/Confirm.tsx) ─── */
+.confirm { display: flex; flex-direction: column; gap: 10px; margin: 0 18px 14px; }
+.confirm:focus { outline: none; }
+.confirm:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+
+/* ── Notes, empty, loading ────────────────────────────────────────────── */
+.note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--r-input); background: var(--veil); border: 1px solid var(--line); color: var(--note-blue-text); }
+.note.amber { background: var(--amber-wash); border-color: var(--amber-edge); color: var(--note-amber-text); }
+.note.red { background: var(--red-wash); border-color: var(--red-edge); color: var(--note-red-text); }
+.note .grow { flex: 1 1 auto; min-width: 0; }
+.note .btn { color: var(--text); }
+.empty { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 22px 20px; border-radius: var(--r-card); border: 1px dashed var(--line-3); color: var(--text-2); }
+.empty .t { color: var(--text); font-weight: 500; font-size: 15px; }
+/* Waiting is a line: a still pale line and a word, never a spinner. */
+.loading { display: flex; align-items: center; gap: 12px; color: var(--text-3); padding: 8px 0; }
+.loading .ln { flex: none; width: 28px; height: 2px; border-radius: 1px; background: var(--text); box-shadow: 0 0 8px var(--halo); }
+.fill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; }
+.fill .track { height: 2px; background: var(--line-2); border-radius: 1px; overflow: hidden; }
+.fill .track > span { display: block; height: 100%; background: var(--text); box-shadow: 0 0 8px var(--halo); transition: width 0.6s var(--ease); }
+.fill .words-beside { font-size: 13px; color: var(--text-2); }
+
+/* ── Setup steps (the wizard in the next slices uses these) ───────────── */
+.steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.steps span { height: 4px; border-radius: 2px; background: var(--card-3); }
+.steps span.done { background: var(--blue); }
+.steps span.now { background: var(--amber); }
+
+/* ── Modal and drawer: what comes and goes is the one place that is truly blurred (kit/Modal.tsx, kit/Drawer.tsx) ─── */
+.modal-layer { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: modal-fade 0.16s ease-out; }
+.modal { display: flex; flex-direction: column; width: min(720px, 100%); max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-card); border: 1px solid var(--line-2); background: var(--drawer); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: var(--text); box-shadow: 0 24px 80px color-mix(in srgb, var(--ground) 85%, transparent); animation: modal-rise 0.18s ease-out; }
+.modal:focus, .modal:focus-visible { outline: none; }
+@keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* The drawer: a mind's settings slide in from the right over its Self. */
+.modal-layer.is-drawer { justify-content: flex-end; align-items: stretch; padding: 0; }
+.modal.drawer { width: min(520px, 100%); max-height: none; border-radius: 0; border: none; border-left: 1px solid var(--line-2); padding: 32px 32px 48px; gap: 26px; box-shadow: none; animation: drawer-in 0.36s var(--ease) both; }
+/* Where the browser cannot blur, or the person asked for less transparency or less motion: the page behind is just dimmed. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .modal-layer { background: color-mix(in srgb, var(--ground) 90%, transparent); }
+  .modal { background: var(--card-2); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-reduced-motion: reduce) {
+  .modal-layer { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--ground) 90%, transparent); }
+  .modal { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--card-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal { animation: modal-fade 0.16s ease-out; }
+}
+/* On a phone a card is a sheet that fills the screen. */
+@media (max-width: 600px) {
+  .modal-layer { padding: 0; align-items: stretch; }
+  .modal { width: 100%; max-height: none; border-radius: 0; border: none; }
+  .modal.drawer { padding: 24px 18px 40px; }
+}
+
+/* Facts: the status strip. Hairlines between, the number in the mono face, the note small; trouble is coral and says why. */
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.facts .fact { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 14px 0; min-width: 0; }
+.facts .fact + .fact { padding-left: 18px; border-left: 1px solid var(--line); }
+.facts dt { font: 500 11px/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
+.facts dd { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.facts .v { font: 400 26px/1.1 var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
+.facts .n { font-size: 13px; color: var(--text-3); overflow-wrap: anywhere; }
+.facts .fact.bad .v, .facts .fact.bad .n { color: var(--red); }
+.facts.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: none; }
+.facts.compact .fact { padding: 10px 10px 0 0; gap: 3px; }
+.facts.compact .fact + .fact { padding-left: 10px; }
+.facts.compact dt { font-size: 10px; letter-spacing: 0.12em; }
+.facts.compact .v { font-size: 17px; }
+.facts.compact .n { font-size: 12px; }
+@media (max-width: 560px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts .fact:nth-child(odd) { padding-left: 0; border-left: none; }
+  .facts .fact:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .facts.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Freshness: when the page was read. A still dot, never a spinner. */
+.freshness { margin: 0; display: inline-flex; align-items: center; gap: 8px; font: 400 12px/1.4 var(--mono); color: var(--text-3); }
+.freshness .dot-still { width: 6px; height: 6px; border-radius: 50%; background: var(--mind, var(--lilac)); opacity: 0.8; }

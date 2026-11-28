@@ -1,0 +1,243 @@
+import type {
+  Env,
+  MCPRequest,
+  MCPResponse,
+  MCPToolDefinition,
+  MCPToolHandler,
+  MCPToolHandlerMap
+} from "../types";
+import { errClass, stackFrames } from "../shared/err-class";
+import { withCallTrace } from "../shared/call-trace";
+import { clientFromRequest, withCallClient } from "../shared/call-client";
+import { mintSessionId, modelStampOn, resolveCallStamp, SESSION_HEADER, withCallStamp } from "../shared/call-stamp";
+import { EmbedBudgetExhausted, TOOL_EMBED_BUDGET_MS, withEmbedBudget } from "../shared/embed-budget";
+import { coerceToolParameters, isObject, ParameterError, toolParameterProblem } from "../shared/parameters";
+import { receiptedToolCall } from "../memory/receipts";
+import { isKeptHome } from "../shared/leaves";
+import { MEANING_SEARCH_DOWN, MCP_FAILED_CLASS } from "../voice/common";
+import { dbOf } from "../db";
+
+interface MCPProtocolOptions {
+  serverName: string;
+  serverVersion: string;
+  tools: MCPToolDefinition[];
+  toolHandlers: MCPToolHandlerMap;
+  /**
+   * The surface per tenant (src/mcp/surface.ts). When given, tools/list and
+   * tools/call ask it instead of the static lists above.
+   */
+  surface?: {
+    list(env: Env): Promise<MCPToolDefinition[]>;
+    resolve(env: Env, name: string): Promise<MCPToolHandler | undefined>;
+  };
+}
+
+// Activity log — usage of the house, never content. Fires on every tool
+// dispatch (this is the single MCP choke point — the tools/call branch
+// below), writes into whichever tenant's DB `env` already resolved to
+// (resolveTenantEnv already ran upstream in index.ts before this handler
+// is ever reached). No ctx/waitUntil is reachable this deep — index.ts's
+// fetch() doesn't thread one through — so this is awaited-but-caught, not
+// fire-and-forget. MUST be non-fatal: any write failure is swallowed after
+// one warn per isolate, and never turns a real tool call into a failure.
+//
+// client (0003) is the name of the program that called, when it said (shared/call-client.ts):
+// a name only, never an address, a key or what the call carried.
+//
+// err (0036) is a class, never content: a SQLSTATE and constraint name,
+// 'refused', 'embed_unavailable' or 'exception' (see errClass), or on an
+// answered call a write behind it that did not land, such as
+// 'co_surfacing:42702' (shared/call-trace.ts).
+let toolLogWarned = false;
+
+async function logToolCall(
+  env: Env,
+  tool: string,
+  ok: boolean,
+  durationMs: number,
+  err: string | null = null,
+  client: string | null = null
+): Promise<void> {
+  try {
+    await dbOf(env).exec(`INSERT INTO tool_log (tool, ok, duration_ms, err, client) VALUES ($1, $2, $3, $4, $5)`, [tool, ok, durationMs, err, client]);
+  } catch (e) {
+    if (!toolLogWarned) {
+      toolLogWarned = true;
+      console.warn(
+        "tool_log write skipped:",
+        String(e).slice(0, 200)
+      );
+    }
+  }
+}
+
+/** Tests only: let the next failed tool_log write warn again. */
+export function resetToolLogForTests(): void {
+  toolLogWarned = false;
+}
+
+/**
+ * A handler's text that refuses: the old "Error: ..." form, or the house
+ * voice "<tool>: <what was wrong, what to do>. Nothing was written." (or,
+ * from the backstop after a partial write, "... nothing after it/them was
+ * written."). The phrase has to end the text: a reading that quotes it
+ * somewhere is an answer, not a refusal.
+ * Such a call is logged ok=false with err 'refused'; the mind still gets the
+ * text as an ordinary result (a refusal is an answer, not a failure of the
+ * server). A parameter check that fails before dispatch answers the same way
+ * (house-voice text, ordinary result, logged 'refused'); isError is for a
+ * handler that threw.
+ */
+export function isRefusal(text: string): boolean {
+  if (text.startsWith("Error: ")) return true;
+  return /^[a-z][a-z0-9_.]*: /.test(text) && /(Nothing|nothing after (it|them)) was written\.$/.test(text.trimEnd());
+}
+
+/** The class of a thrown error (shared/err-class.ts): never its message. */
+export { errClass };
+
+/** A refusal of the protocol itself (an unknown tool or method): its words are ours, so they are said as they are. */
+class ProtocolRefusal extends Error {}
+
+/**
+ * The words of a thrown error that may reach the client: a ParameterError's, a ProtocolRefusal's and the kept-home notice's, which
+ * are all ours. Any other error's message can carry SQL, a connection string or what the mind wrote, so it is never sent:
+ * null, and the caller says the class.
+ */
+function sayable(error: unknown): string | null {
+  if (error instanceof ParameterError || error instanceof ProtocolRefusal || error instanceof EmbedBudgetExhausted || isKeptHome(error)) return (error as Error).message;
+  // A write that stopped partway has had its message replaced with the sentence saying which were kept (memory/vocabulary.ts sayWhatWasKept).
+  if (error instanceof Error && (error as { keptSaid?: unknown }).keptSaid === true) return error.message;
+  return null;
+}
+
+export async function handleMcpProtocolRequest(
+  request: Request,
+  env: Env,
+  options: MCPProtocolOptions
+): Promise<Response> {
+  const rpcError = (code: number, message: string, id: string | number | null = null) => new Response(
+    JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } }), { headers: { "Content-Type": "application/json" } });
+  let decoded: unknown;
+  try { decoded = await request.json(); } catch { return rpcError(-32700, "Invalid JSON"); }
+  if (!isObject(decoded) || decoded.jsonrpc !== "2.0" || typeof decoded.method !== "string" ||
+      (decoded.id !== undefined && decoded.id !== null && typeof decoded.id !== "string" && !(typeof decoded.id === "number" && Number.isFinite(decoded.id)))) {
+    return rpcError(-32600, "Invalid JSON-RPC request");
+  }
+  const body = decoded as unknown as MCPRequest;
+  const { method, id = null } = body;
+
+  if (method?.startsWith("notifications/") || body.id === undefined) {
+    return new Response(null, { status: 202 });
+  }
+  const params = body.params === undefined ? {} : body.params;
+  if (!isObject(params)) return rpcError(-32602, "params must be an object", id);
+
+  let result: unknown;
+  // A session id minted at initialize, for a mind with model_stamp on only (shared/call-stamp.ts): sent back as
+  // Mcp-Session-Id so the client returns it on every later request. Everyone else gets today's response.
+  let mintedSession: string | null = null;
+
+  try {
+    switch (method) {
+      case "initialize":
+        if (await modelStampOn(env)) mintedSession = mintSessionId();
+        result = {
+          protocolVersion: "2024-11-05",
+          capabilities: { tools: {} },
+          serverInfo: {
+            name: options.serverName,
+            version: options.serverVersion
+          }
+        };
+        break;
+
+      case "tools/list":
+        result = { tools: options.surface ? await options.surface.list(env) : options.tools };
+        break;
+
+      case "tools/call": {
+        const toolName = (params as { name?: string }).name;
+        const client = clientFromRequest(request);
+        if (typeof toolName !== "string" || !toolName.trim()) throw new ParameterError("Tool name must be a non-empty string");
+
+        const toolHandler = options.surface
+          ? await options.surface.resolve(env, toolName)
+          : Object.hasOwn(options.toolHandlers, toolName) ? options.toolHandlers[toolName] : undefined;
+        if (!toolHandler) throw new ProtocolRefusal(`Unknown tool: ${toolName}`);
+
+        const rawParams = params.arguments ?? {}; // null or absent: no arguments
+        if (!isObject(rawParams)) throw new ParameterError("arguments must be an object");
+        const visible = options.surface ? await options.surface.list(env) : options.tools;
+        const definition = visible.find(t => t.name === toolName) ?? options.tools.find(t => t.name === toolName);
+        // Numeric strings become numbers before the check, and the handler gets the coerced copy.
+        const toolParams = (definition ? coerceToolParameters(definition.inputSchema, rawParams) : rawParams) as Record<string, unknown>;
+        const problem = definition ? toolParameterProblem(definition.inputSchema, toolParams, "arguments", options.tools.some(t => t.name === toolName)) : null;
+        if (problem) {
+          await logToolCall(env, toolName, false, 0, "refused", client);
+          result = { content: [{ type: "text", text: `${toolName}: ${problem}. Nothing was written.` }] };
+          break;
+        }
+
+        // Which model this call's writes are stamped with; null (nothing stamped) when the mind has the switch off.
+        const stamp = await resolveCallStamp(env, request, toolName, toolParams);
+        const startedAt = Date.now();
+        let toolText: string;
+        // A write behind the answer that did not land (shared/call-trace.ts).
+        let trace: string | null = null;
+        try {
+          // The call has a budget for all its embedding work (shared/embed-budget.ts), and, if it is a
+          // tool that writes, a receipt so that a retry is not written twice (memory/receipts.ts).
+          ({ value: toolText, trace } = await withEmbedBudget(TOOL_EMBED_BUDGET_MS, () => withCallTrace(() => withCallClient(client, () => withCallStamp(stamp, () => receiptedToolCall(env, toolName, toolParams, toolHandler))))));
+        } catch (toolError) {
+          // A failed tool is a result the client can show (isError), not a
+          // JSON-RPC error: the mind sees what failed. The server log and
+          // tool_log get the class only: no arguments, no message.
+          const cls = errClass(toolError);
+          await logToolCall(env, toolName, false, Date.now() - startedAt, cls, client);
+          // Frames only (shared/err-class.ts stackFrames): a message can span lines (an API error carrying
+          // its JSON body), and one of them can start with "at ".
+          const frames = stackFrames(toolError);
+          console.error(`[mcp] ${env.MIND_TENANT_SLUG ?? "?"} ${toolName} threw (${cls})${frames ? ` at ${frames}` : ""}`);
+          result = {
+            content: [{ type: "text", text: `${toolName} failed: ${sayable(toolError) ?? MCP_FAILED_CLASS(cls)}` }],
+            isError: true
+          };
+          break;
+        }
+        const refused = isRefusal(toolText);
+        const degraded = !refused && toolText.startsWith(MEANING_SEARCH_DOWN);
+        await logToolCall(
+          env,
+          toolName,
+          !refused,
+          Date.now() - startedAt,
+          refused ? "refused" : trace ?? (degraded ? "embed_unavailable" : null),
+          client
+        );
+
+        result = {
+          content: [{ type: "text", text: toolText }]
+        };
+        break;
+      }
+
+      default:
+        throw new ProtocolRefusal(`Unknown method: ${method}`);
+    }
+
+    const response: MCPResponse = { jsonrpc: "2.0", id, result };
+    return new Response(JSON.stringify(response), {
+      headers: mintedSession ? { "Content-Type": "application/json", [SESSION_HEADER]: mintedSession } : { "Content-Type": "application/json" }
+    });
+  } catch (error) {
+    const response: MCPResponse = {
+      jsonrpc: "2.0",
+      id,
+      error: { code: error instanceof ParameterError ? -32602 : -32603, message: sayable(error) ?? MCP_FAILED_CLASS(errClass(error)) }
+    };
+    return new Response(JSON.stringify(response), {
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+}

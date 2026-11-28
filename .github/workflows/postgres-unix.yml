@@ -1,0 +1,431 @@
+# Postgres 18 + pgvector for Linux and macOS, built from source into a relocatable tree.
+# Windows has its own workflow (pgvector-windows.yml: EDB's ready-made binaries + pgvector). Here nothing ready-made
+# exists for all four targets, so the official source tarball is built (hash-pinned), pgvector is built at a pinned
+# commit against it, the finished tree is MOVED to another path and only then smoke-tested, its linked libraries
+# are checked, and the final tarball is unpacked and smoke-tested again (on Linux in a bare Ubuntu container).
+# See docs/postgres-bundles.md for what is pinned where and how to bump it.
+name: postgres-unix
+
+on:
+  # No push trigger (Mary, 27 Nov 2026: no automatic runs while the free Actions minutes are spent).
+  workflow_dispatch:
+  # release.yml calls this for a real release, so the bundles of that release are built in the same run, at the same commit, and
+  # never expire with an old run. The artifacts keep their names and are read by name from the calling run (no run id).
+  workflow_call:
+    inputs:
+      retention_days:
+        description: "Days the bundles are kept as workflow artifacts. A release needs them only until its own run is over (a re-run of a failed job within the week needs them still); by hand and on a push they are kept the default 90 days, for a development build to take by run id."
+        type: number
+        required: false
+        default: 90
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run that is still going (macOS minutes are billed at 10x).
+concurrency:
+  group: postgres-unix-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PG_VERSION: "18.7"
+  PG_TARBALL_URL: "https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.gz"
+  PG_TARBALL_SHA256: "19c2dc7d8520e10532d082b43c36c4d2dcc6cd9e40506c6f598e7338f84bbde7"
+  PGVECTOR_VERSION: "0.8.7"
+  PGVECTOR_COMMIT: "f37c13f68b57d2c3472b2214fbcff699d6d34876"
+
+jobs:
+  build:
+    name: ${{ matrix.os }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest hosted images, for the lowest glibc / macOS baseline the runners offer.
+          - { os: linux, arch: x64, runner: ubuntu-22.04 }
+          - { os: linux, arch: arm64, runner: ubuntu-22.04-arm }
+          # macOS is billed at 10x on private repositories; the deployment target (12.0), not the runner image, sets
+          # the oldest macOS the build declares it runs on. macos-15-intel is the last hosted Intel image (macos-13 is
+          # retired).
+          - { os: macos, arch: arm64, runner: macos-15 }
+          - { os: macos, arch: x64, runner: macos-15-intel }
+          # macOS is billed at 10x on private repositories; the deployment target (12.0), not the runner image, sets
+          # the oldest macOS the build declares it runs on. macos-15-intel is the last hosted Intel image (macos-13 is
+          # retired).
+    steps:
+      - name: Names and build tools
+        run: |
+          echo "PKG_NAME=postgres-$PG_VERSION-pgvector-$PGVECTOR_VERSION-${{ matrix.os }}-${{ matrix.arch }}" >> "$GITHUB_ENV"
+          echo "BUILD_PREFIX=$RUNNER_TEMP/build/postgres" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends zlib1g-dev
+          fi
+
+      # Small shell files the later steps share: file-type tests, and the smoke test, which runs on the moved build
+      # tree and again on the unpacked final package (on Linux inside a bare container).
+      - name: Helper scripts
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke"
+          cat > "$RUNNER_TEMP/smoke/lib.sh" <<'LIB'
+          is_elf() { file -b "$1" | grep '^ELF' >/dev/null; }
+          is_macho() { file -b "$1" | grep '^Mach-O' >/dev/null; }
+          # Dependencies of a Mach-O file, one per line, without the file's own install name (the first line otool -L
+          # prints for a dylib, after the file name).
+          deps_of() {
+            n=2
+            if file -b "$1" | grep 'dynamically linked shared library' >/dev/null; then n=3; fi
+            otool -L "$1" | tail -n +"$n" | awk '{print $1}'
+          }
+          LIB
+          cat > "$RUNNER_TEMP/smoke/smoke.sh" <<'SMOKE'
+          #!/usr/bin/env bash
+          # usage: smoke.sh <unpacked tree> <empty work dir>      env: PGVECTOR_VERSION
+          set -euo pipefail
+          ROOT="$1"; WORK="$2"
+          unset LD_RUN_PATH LD_LIBRARY_PATH DYLD_LIBRARY_PATH DYLD_FALLBACK_LIBRARY_PATH
+          BIN="$ROOT/bin"
+          echo "smoke test of $ROOT"
+          "$BIN/postgres" --version
+          pkglib=$("$BIN/pg_config" --pkglibdir)
+          echo "pkglibdir: $pkglib"
+          case "$pkglib" in "$ROOT"|"$ROOT"/*) ;; *) echo "::error::pkglibdir $pkglib is outside $ROOT"; exit 1 ;; esac
+
+          DATA="$WORK/pgdata"; SOCK="$WORK/sock"; LOG="$WORK/pg.log"; OUT="$WORK/smoke.out"
+          mkdir -p "$SOCK"
+          cleanup() {
+            status=$?
+            "$BIN/pg_ctl" -D "$DATA" -m fast -w stop >/dev/null 2>&1 || true
+            if [ "$status" -ne 0 ]; then echo "--- server log ---"; cat "$LOG" 2>/dev/null || true; fi
+          }
+          trap cleanup EXIT
+          "$BIN/initdb" -D "$DATA" -U postgres -A trust -E UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8
+          "$BIN/pg_ctl" -D "$DATA" -l "$LOG" -o "-p 54329 -c listen_addresses=127.0.0.1 -c unix_socket_directories=$SOCK" -w start
+          PSQL="$BIN/psql -h 127.0.0.1 -p 54329 -U postgres -v ON_ERROR_STOP=1 -qAt"
+
+          # the same SQL as the Windows workflow
+          $PSQL -d postgres > "$OUT" <<'SQL'
+          CREATE EXTENSION vector;
+          SELECT extversion FROM pg_extension WHERE extname = 'vector';
+          CREATE TABLE t (id int, v vector(3));
+          INSERT INTO t VALUES (1, '[1,0,0]'), (2, '[0,1,0]'), (3, '[0.9,0.1,0]');
+          CREATE INDEX ON t USING hnsw (v vector_cosine_ops);
+          SET enable_seqscan = off;
+          SELECT id, round((1 - (v <=> '[1,0,0]'))::numeric, 4) AS cosine FROM t ORDER BY v <=> '[1,0,0]' LIMIT 2;
+          SELECT avg(v) FROM t WHERE false;
+          SQL
+          cat "$OUT"
+          [ "$(wc -l < "$OUT" | tr -d ' ')" = 4 ] || { echo "::error::expected 4 result lines"; exit 1; }
+          [ "$(sed -n 1p "$OUT")" = "$PGVECTOR_VERSION" ] || { echo "::error::extension reports $(sed -n 1p "$OUT")"; exit 1; }
+          [ "$(sed -n 2p "$OUT")" = "1|1.0000" ] || { echo "::error::nearest neighbour not as expected"; exit 1; }
+          case "$(sed -n 3p "$OUT")" in 3\|*) ;; *) echo "::error::second neighbour not as expected"; exit 1 ;; esac
+          [ -z "$(sed -n 4p "$OUT")" ] || { echo "::error::avg(v) over no rows is not NULL"; exit 1; }
+
+          # pg_dump -Fc into pg_restore, into a second database (also exercises zlib)
+          $PSQL -d postgres -c "CREATE DATABASE dumpsrc" -c "CREATE DATABASE dumpdst"
+          $PSQL -d dumpsrc <<'SQL'
+          CREATE EXTENSION vector;
+          CREATE TABLE notes (id int PRIMARY KEY, body text, v vector(3));
+          INSERT INTO notes SELECT g, repeat('memory ', 50) || g, ('[' || g || ',0,1]')::vector FROM generate_series(1, 200) g;
+          SQL
+          DUMP="$WORK/notes.dump"
+          "$BIN/pg_dump" -h 127.0.0.1 -p 54329 -U postgres -Fc -f "$DUMP" dumpsrc
+          "$BIN/pg_restore" -l "$DUMP" > "$WORK/toc.txt"
+          grep 'Compression' "$WORK/toc.txt"
+          grep 'Compression: gzip' "$WORK/toc.txt" >/dev/null || { echo "::error::dump is not zlib-compressed"; exit 1; }
+          "$BIN/pg_restore" -h 127.0.0.1 -p 54329 -U postgres -d dumpdst --exit-on-error "$DUMP"
+          Q="SELECT count(*) || '|' || md5(string_agg(id || body || v::text, ',' ORDER BY id)) FROM notes"
+          a=$($PSQL -d dumpsrc -c "$Q"); b=$($PSQL -d dumpdst -c "$Q")
+          echo "source: $a"; echo "restored: $b"
+          [ "$a" = "$b" ] && [ "${a%%|*}" = 200 ] || { echo "::error::restored table differs from the source"; exit 1; }
+
+          "$BIN/pg_ctl" -D "$DATA" -m fast -w stop
+          trap - EXIT
+          echo "smoke test passed"
+          SMOKE
+          # Linux only: what runs inside the bare container (as root, only to make the user) and then as that user.
+          cat > "$RUNNER_TEMP/smoke/in-container.sh" <<'INCONTAINER'
+          set -euo pipefail
+          . /etc/os-release
+          echo "container: $PRETTY_NAME, $(uname -m), $(ldd --version | sed -n 1p)"
+          echo "nothing is installed on top of the image"
+          useradd -m pguser
+          runuser -u pguser -- env HOME=/home/pguser bash /smoke/as-user.sh
+          INCONTAINER
+          cat > "$RUNNER_TEMP/smoke/as-user.sh" <<'ASUSER'
+          set -euo pipefail
+          echo "running as: $(id)"
+          mkdir -p "$HOME/x" "$HOME/work"
+          tar -xzf "/artifact/$PKG_NAME.tar.gz" -C "$HOME/x"
+          (cd "$HOME/x/$PKG_NAME" && sha256sum -c SHA256SUMS > /dev/null && echo "SHA256SUMS verified inside the container")
+          bash /smoke/smoke.sh "$HOME/x/$PKG_NAME" "$HOME/work"
+          ASUSER
+          chmod -R a+rX "$RUNNER_TEMP/smoke"
+
+      - name: Postgres source (checked against the pinned hash)
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/postgresql.tar.gz" "$PG_TARBALL_URL"
+          got=$(shasum -a 256 "$RUNNER_TEMP/postgresql.tar.gz" | cut -d' ' -f1)
+          if [ "$got" != "$PG_TARBALL_SHA256" ]; then
+            echo "::error::Postgres tarball hash $got is not the pinned $PG_TARBALL_SHA256"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/src"
+          tar -xzf "$RUNNER_TEMP/postgresql.tar.gz" -C "$RUNNER_TEMP/src"
+
+      - name: Build Postgres
+        run: |
+          jobs=$(getconf _NPROCESSORS_ONLN)
+          cd "$RUNNER_TEMP/src/postgresql-$PG_VERSION"
+          # Relocatable: Postgres is configured WITHOUT its own absolute rpath, and the loader is told to look next to
+          # the file instead. Linux: LD_RUN_PATH is what GNU ld uses when no -rpath is given. macOS: the install names
+          # are rewritten after the install (see "Slim down"). A prefix containing "postgres" keeps Postgres from
+          # adding a "postgresql" subfolder, so the layout is bin/ lib/ share/ like the Windows one.
+          if [ "$RUNNER_OS" = Linux ]; then export LD_RUN_PATH='$ORIGIN/../lib'; fi
+          if [ "$RUNNER_OS" = macOS ]; then export MACOSX_DEPLOYMENT_TARGET=12.0; fi
+          # Only the builtin C.UTF-8 locale provider is used, so no ICU. No readline (psql is driven by scripts), no
+          # OpenSSL (loopback only, SCRAM needs none). zlib stays: it is part of every base system and gives
+          # pg_dump -Fc / pg_restore their compression.
+          ./configure --prefix="$BUILD_PREFIX" --disable-rpath --without-icu --without-readline --with-zlib
+          make -j"$jobs" 2>&1 | tee "$RUNNER_TEMP/pg-build.log"
+          make install
+
+      - name: pgvector source at the pinned commit
+        run: |
+          git init -q pgvector
+          git -C pgvector fetch -q --depth 1 https://github.com/pgvector/pgvector.git "$PGVECTOR_COMMIT"
+          git -C pgvector checkout -q FETCH_HEAD
+          head=$(git -C pgvector rev-parse HEAD)
+          if [ "$head" != "$PGVECTOR_COMMIT" ]; then
+            echo "::error::pgvector checkout is $head, not the pinned $PGVECTOR_COMMIT"
+            exit 1
+          fi
+          declared=$(sed -n "s/^default_version = '\(.*\)'/\1/p" pgvector/vector.control)
+          if [ "$declared" != "$PGVECTOR_VERSION" ]; then
+            echo "::error::pgvector declares '$declared', expected $PGVECTOR_VERSION"
+            exit 1
+          fi
+
+      - name: Build pgvector
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then export LD_RUN_PATH='$ORIGIN/../lib'; fi
+          if [ "$RUNNER_OS" = macOS ]; then export MACOSX_DEPLOYMENT_TARGET=12.0; fi
+          # OPTFLAGS="" switches off pgvector's default -march=native: a bundle must not depend on the CI CPU.
+          make -C pgvector OPTFLAGS="" PG_CONFIG="$BUILD_PREFIX/bin/pg_config" 2>&1 | tee pgvector-build.log
+          # No -march/-mcpu/-mtune value may tie the bundle to the CI CPU: looked for in the pgvector build, the
+          # Postgres build and the flags pg_config hands to extensions. The one value allowed is the arm64 baseline
+          # Postgres itself uses for its CRC32 and Neon code (-march=armv8-a+crc+simd, the architecture baseline).
+          "$BUILD_PREFIX/bin/pg_config" --cflags --cflags_sl --configure > "$RUNNER_TEMP/pg-config-flags.txt"
+          seen_flags=$(grep -ohE -- '-m(arch|cpu|tune)=[^ "'"'"']*' pgvector-build.log "$RUNNER_TEMP/pg-build.log" "$RUNNER_TEMP/pg-config-flags.txt" | sort -u || true)
+          echo "CPU-selection flags seen in the builds: ${seen_flags:-none}"
+          bad_flags=$(printf '%s\n' "$seen_flags" | grep -vE '^$|^-march=armv8-a(\+(crc|simd))*$' || true)
+          if [ -n "$bad_flags" ]; then
+            echo "::error::CPU-specific build flags: $bad_flags"
+            exit 1
+          fi
+          make -C pgvector OPTFLAGS="" PG_CONFIG="$BUILD_PREFIX/bin/pg_config" install
+
+      - name: Slim down, make relocatable, add licences
+        run: |
+          . "$RUNNER_TEMP/smoke/lib.sh"
+          cd "$BUILD_PREFIX"
+          # Not needed to run a database: headers, docs, static libs, pkg-config, pgxs (building extensions), ecpg.
+          rm -rf include share/doc share/man lib/pkgconfig lib/pgxs
+          rm -f lib/*.a bin/ecpg lib/libecpg* lib/libpgtypes*
+
+          if [ "$RUNNER_OS" = Linux ]; then
+            find bin lib -type f | while read -r f; do
+              is_elf "$f" || continue
+              strip --strip-unneeded "$f"
+            done
+            # Every ELF file must carry the origin-relative search path.
+            find bin lib -type f | while read -r f; do
+              is_elf "$f" || continue
+              if ! readelf -d "$f" | grep -E 'RPATH|RUNPATH' | grep '\$ORIGIN/\.\./lib' >/dev/null; then
+                echo "::error::$f has no \$ORIGIN/../lib run path"; readelf -d "$f" | grep -E 'RPATH|RUNPATH' || true
+                exit 1
+              fi
+            done
+            readelf -d bin/postgres bin/psql lib/libpq.so.5 | grep -E 'File:|RPATH|RUNPATH'
+          else
+            find bin lib -type f | while read -r f; do
+              is_macho "$f" || continue
+              strip -x "$f"
+              # install name of a library: @rpath/<name> instead of the absolute build path
+              if file -b "$f" | grep 'dynamically linked shared library' >/dev/null; then
+                id=$(otool -D "$f" | sed -n 2p)
+                install_name_tool -id "@rpath/${id##*/}" "$f"
+              fi
+              # references to our own libraries: the same
+              deps_of "$f" | while read -r dep; do
+                case "$dep" in
+                  "$BUILD_PREFIX"/*) install_name_tool -change "$dep" "@rpath/${dep##*/}" "$f" ;;
+                esac
+              done
+              if deps_of "$f" | grep '^@rpath/' >/dev/null; then
+                install_name_tool -add_rpath '@loader_path/../lib' "$f"
+              fi
+              # stripping and edited load commands invalidate the signature; arm64 refuses unsigned code
+              codesign --force --sign - "$f"
+            done
+            otool -L bin/psql lib/libpq.5.dylib
+          fi
+
+          cp "$RUNNER_TEMP/src/postgresql-$PG_VERSION/COPYRIGHT" LICENSE-postgresql.txt
+          cp "$GITHUB_WORKSPACE/pgvector/LICENSE" LICENSE-pgvector.txt
+          cat > README.txt <<EOF
+          $PKG_NAME
+
+          A ready-to-run, relocatable PostgreSQL $PG_VERSION with the pgvector $PGVECTOR_VERSION extension,
+          built by the Teiresias postgres-unix workflow from source:
+            PostgreSQL  $PG_TARBALL_URL (sha256 $PG_TARBALL_SHA256)
+            pgvector    https://github.com/pgvector/pgvector at commit $PGVECTOR_COMMIT
+
+          Layout: bin/ lib/ share/. The folder can be moved anywhere; nothing is looked up outside it
+          (the C library, the C math library and zlib come from the operating system).
+          Built without ICU, readline and OpenSSL: use the builtin locale provider, e.g.
+            initdb -E UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8
+          Check the files with: sha256sum -c SHA256SUMS   (macOS: shasum -a 256 -c SHA256SUMS)
+          SHA256SUMS lists every file and every symbolic link; for a link the hash is that of the file it points to.
+
+          Licences: LICENSE-postgresql.txt (PostgreSQL License), LICENSE-pgvector.txt (PostgreSQL License).
+          EOF
+
+      - name: Move the tree, then smoke test it there
+        run: |
+          ROOT="$RUNNER_TEMP/relocated/$PKG_NAME"
+          mkdir -p "$RUNNER_TEMP/relocated"
+          mv "$BUILD_PREFIX" "$ROOT"
+          # Nothing of the build may remain to lean on.
+          rm -rf "$RUNNER_TEMP/src" "$RUNNER_TEMP/build" "$GITHUB_WORKSPACE/pgvector"
+          test ! -e "$BUILD_PREFIX"
+          mkdir -p "$RUNNER_TEMP/work-moved"
+          bash "$RUNNER_TEMP/smoke/smoke.sh" "$ROOT" "$RUNNER_TEMP/work-moved"
+
+      - name: Linked libraries are base-system only
+        run: |
+          . "$RUNNER_TEMP/smoke/lib.sh"
+          ROOT="$RUNNER_TEMP/relocated/$PKG_NAME"
+          cd "$ROOT"
+          unset LD_RUN_PATH LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+          seen="$RUNNER_TEMP/deps.txt"; : > "$seen"
+          if [ "$RUNNER_OS" = Linux ]; then
+            # Names the base system provides, and they must be found in the system library folders.
+            ok='^(ld-linux.*\.so\.[0-9]+|libc\.so\.6|libm\.so\.6|libz\.so\.1|libpthread\.so\.0|libdl\.so\.2|librt\.so\.1)$'
+            while read -r f; do
+              is_elf "$f" || continue
+              ldd "$f" | while read -r name arrow resolved rest; do
+                [ -n "$name" ] || continue
+                # a module with no dependencies at all prints "statically linked"
+                case "$name $arrow" in "statically linked") continue ;; esac
+                base="${name##*/}"
+                if [ "$base" = linux-vdso.so.1 ]; then echo "system $base (kernel)" >> "$seen"; continue; fi
+                if [ "$arrow" = "=>" ]; then path="$resolved"; else path="$name"; fi
+                if [ "$path" = not ]; then echo "NOTFOUND $base ($f)" >> "$seen"; continue; fi
+                case "$path" in "$ROOT"/*) echo "bundle $base" >> "$seen"; continue ;; esac
+                if echo "$base" | grep -E "$ok" >/dev/null && echo "$path" | grep -E '^(/usr)?/lib[^/]*/' >/dev/null; then
+                  echo "system $base" >> "$seen"
+                else
+                  echo "FOREIGN $base at $path ($f)" >> "$seen"
+                fi
+              done
+            done < <(find bin lib -type f)
+            # Enforce the glibc floor: no symbol newer than the one Ubuntu 22.04 has.
+            glibc_all="$RUNNER_TEMP/glibc.txt"; : > "$glibc_all"
+            while read -r f; do
+              if is_elf "$f"; then objdump -T "$f" | grep -oE 'GLIBC_[0-9][0-9.]*' >> "$glibc_all" || true; fi
+            done < <(find bin lib -type f)
+            highest=$(sed 's/^GLIBC_//' "$glibc_all" | sort -V | tail -1)
+            echo "highest glibc symbol version needed: GLIBC_${highest:-none found}"
+            if [ -z "$highest" ] || [ "$(printf '%s\n%s\n' "$highest" 2.34 | sort -V | tail -1)" != 2.34 ]; then
+              echo "::error::glibc symbols above 2.34 (or none found)"; exit 1
+            fi
+          else
+            # Exact names only: the system C library, zlib, and the bundle's own libpq (which must carry the run path).
+            while read -r f; do
+              is_macho "$f" || continue
+              if file -b "$f" | grep 'dynamically linked shared library' >/dev/null; then
+                case "$(otool -D "$f" | sed -n 2p)" in @rpath/*) ;; *) echo "BADID $f" >> "$seen" ;; esac
+              fi
+              deps_of "$f" | while read -r dep; do
+                case "$dep" in
+                  /usr/lib/libSystem.B.dylib|/usr/lib/libz.1.dylib) echo "system $dep" >> "$seen" ;;
+                  @rpath/libpq.5.dylib)
+                    if [ ! -e "$ROOT/lib/libpq.5.dylib" ]; then echo "NOTFOUND $dep ($f)" >> "$seen"; continue; fi
+                    rp=$(otool -l "$f" | awk '/cmd LC_RPATH/ { r = 1 } r && $1 == "path" { print $2; r = 0 }')
+                    if echo "$rp" | grep -Fx '@loader_path/../lib' >/dev/null; then
+                      echo "bundle $dep (run path @loader_path/../lib present)" >> "$seen"
+                    else
+                      echo "NORPATH $f has $dep but no @loader_path/../lib run path" >> "$seen"
+                    fi ;;
+                  *) echo "FOREIGN $dep ($f)" >> "$seen" ;;
+                esac
+              done
+            done < <(find bin lib -type f)
+            # The oldest macOS every file declares it runs on. Empty means the check found nothing: that fails.
+            find bin lib -type f | while read -r f; do
+              is_macho "$f" || continue
+              otool -l "$f" | awk '$1 == "minos" { print $2 }'
+            done | sort -Vu > "$RUNNER_TEMP/minos.txt"
+            highest=$(tail -1 "$RUNNER_TEMP/minos.txt")
+            echo "highest macOS version any file declares it needs (minos): ${highest:-none found}"
+            if [ -z "$highest" ]; then echo "::error::no minos found in any Mach-O file"; exit 1; fi
+            if [ "$(printf '%s\n%s\n' "$highest" 12.0 | sort -V | tail -1)" != 12.0 ]; then
+              echo "::error::a file needs a macOS newer than 12.0"; exit 1
+            fi
+          fi
+          sort -u "$seen"
+          if sort -u "$seen" | grep -E '^(FOREIGN|NOTFOUND|NORPATH|BADID)'; then
+            echo "::error::libraries outside the base system are linked, or a run path is missing"; exit 1
+          fi
+          echo "dependency check passed"
+
+      - name: Package
+        run: |
+          cd "$RUNNER_TEMP/relocated/$PKG_NAME"
+          if command -v sha256sum >/dev/null; then SHA="sha256sum"; else SHA="shasum -a 256"; fi
+          # Symbolic links (libpq.so.5 and friends) must be relative and must point at something that exists.
+          dangling=$(find -L . -type l)
+          if [ -n "$dangling" ]; then echo "::error::dangling symbolic links: $dangling"; exit 1; fi
+          find . -type l | while read -r l; do
+            case "$(readlink "$l")" in /*) echo "::error::absolute symbolic link $l"; exit 1 ;; esac
+          done
+          # LF line endings, so `sha256sum -c SHA256SUMS` works on any system. Every file and every link is listed;
+          # for a link the hash is that of the file it points to, so the link is checked too.
+          find . \( -type f -o -type l \) ! -name SHA256SUMS | sed 's|^\./||' | LC_ALL=C sort | while read -r p; do $SHA "$p"; done > SHA256SUMS
+          cat SHA256SUMS
+          $SHA -c SHA256SUMS > /dev/null
+          OUT_DIR="$RUNNER_TEMP/out"; mkdir -p "$OUT_DIR"
+          cd "$RUNNER_TEMP/relocated"
+          COPYFILE_DISABLE=1 tar -czf "$OUT_DIR/$PKG_NAME.tar.gz" "$PKG_NAME"
+          (cd "$OUT_DIR" && $SHA "$PKG_NAME.tar.gz" > "$PKG_NAME.tar.gz.sha256")
+          ls -l "$OUT_DIR"
+          echo "OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
+
+      # The final tarball, not the build tree: unpacked and put through the same smoke test.
+      - name: Smoke test the packaged tarball (Linux, in a bare Ubuntu 22.04 container as a non-root user)
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$OUT_DIR:/artifact:ro" -v "$RUNNER_TEMP/smoke:/smoke:ro" \
+            -e PKG_NAME -e PGVECTOR_VERSION ubuntu:22.04 bash /smoke/in-container.sh
+
+      - name: Smoke test the packaged tarball (macOS, unpacked elsewhere)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p "$RUNNER_TEMP/unpacked" "$RUNNER_TEMP/work-unpacked"
+          tar -xzf "$OUT_DIR/$PKG_NAME.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          (cd "$RUNNER_TEMP/unpacked/$PKG_NAME" && shasum -a 256 -c SHA256SUMS > /dev/null && echo "SHA256SUMS verified")
+          bash "$RUNNER_TEMP/smoke/smoke.sh" "$RUNNER_TEMP/unpacked/$PKG_NAME" "$RUNNER_TEMP/work-unpacked"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.PKG_NAME }}
+          path: ${{ env.OUT_DIR }}
+          if-no-files-found: error
+          # inputs is empty when this is not called (a push, or by hand): then the default of 90 days
+          retention-days: ${{ inputs.retention_days || 90 }}

@@ -1,0 +1,130 @@
+/**
+ * Self: who a mind is and how she has grown, from the words she keeps about herself.
+ *
+ * What it reads: who she anchored as herself (mind_self), her landings (how long she has been held, on which models),
+ * the spine (identity rows not archived), the compass with the reason it rests on and how often she stood by it, and
+ * the ledger of changes to her own record (self_changes, newest 50).
+ *
+ * Read-only like every view: only SELECTs, no access marks, no salience, no tick. Every part is read on its own, so a
+ * database that lacks a table or a column (an older one) answers that part empty rather than failing the view.
+ * The shape is always whole: lists are empty and unknowns are null.
+ */
+
+import { dbOf } from "../../db";
+import { iso, num, numOrNull, type ScreenCtx } from "./common";
+
+/** The most spine rows the view carries; a spine is a few dozen lines, so this is a guard, not a limit anyone meets. */
+const SPINE_MAX = 500;
+/** The most compass rows the view carries, by the same reasoning. */
+const COMPASS_MAX = 500;
+/** The ledger shows this many of the newest changes. */
+const CHANGES_MAX = 50;
+
+/** One part of the view: what it reads, or its empty answer when the table or a column is not there. */
+async function part<T>(read: () => Promise<T>, empty: T): Promise<T> {
+  try {
+    return await read();
+  } catch {
+    return empty;
+  }
+}
+
+const textOrNull = (v: unknown): string | null => {
+  if (v === null || v === undefined) return null;
+  const s = String(v);
+  return s.trim() === "" ? null : s;
+};
+
+interface Held {
+  since: string | null;
+  days: number | null;
+  landings: number;
+  models: Array<{ model: string; first: string; last: string; landings: number }>;
+}
+
+export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>> {
+  const db = dbOf(ctx.env);
+
+  const anchor = await part(
+    () => db.one<{ name: string | null; pronouns: string | null }>(`SELECT e.name, s.pronouns FROM mind_self s JOIN entities e ON e.id = s.entity_id LIMIT 1`),
+    null,
+  );
+
+  const landings = await part(
+    async () => {
+      const total = await db.one<{ c: unknown; first: unknown }>(`SELECT count(*) AS c, min(landed_at) AS first FROM landings`);
+      const models = await db.many<{ model: string; first: unknown; last: unknown; c: unknown }>(
+        `SELECT COALESCE(NULLIF(btrim(model), ''), 'unknown') AS model, min(landed_at) AS first, max(landed_at) AS last, count(*) AS c
+           FROM landings GROUP BY 1 ORDER BY min(landed_at), 1`,
+      );
+      return { count: num(total?.c), first: iso(total?.first), models };
+    },
+    { count: 0, first: null as string | null, models: [] as Array<{ model: string; first: unknown; last: unknown; c: unknown }> },
+  );
+
+  const spineRows = await part(
+    () => db.many<{ id: number; section: string; content: string; weight: unknown; written_by: string | null; told_by: string | null; at: unknown }>(
+      `SELECT i.id, i.section, i.content, i.weight, i.written_by, COALESCE(NULLIF(btrim(i.told_by_note), ''), e.name) AS told_by, i."timestamp" AS at
+         FROM identity i LEFT JOIN entities e ON e.id = i.told_by_entity_id
+        WHERE i.archived_at IS NULL
+        ORDER BY i.weight DESC NULLS LAST, i."timestamp" DESC NULLS LAST, i.id DESC
+        LIMIT ${SPINE_MAX}`,
+    ),
+    [],
+  );
+
+  // The earliest identity row, for a mind that has never landed: she has been held since she was first written.
+  const firstWritten = landings.first
+    ? null
+    : await part(async () => iso((await db.one<{ at: unknown }>(`SELECT min("timestamp") AS at FROM identity`))?.at), null);
+
+  const compassRows = await part(
+    () => db.many<{ id: number; kind: string; content: string; weight: unknown; reason: string | null; stood_by: unknown; last: unknown; since: unknown }>(
+      `SELECT c.id, c.kind, c.content, c.weight, p.reason, c.asserted_count AS stood_by, c.last_asserted_at AS last, c.created_at AS since
+         FROM compass c
+         LEFT JOIN LATERAL (
+           SELECT reason FROM compass_provenance
+            WHERE compass_id = c.id AND reason IS NOT NULL AND btrim(reason) <> ''
+            ORDER BY strength DESC NULLS LAST, id LIMIT 1
+         ) p ON true
+        ORDER BY c.weight DESC NULLS LAST, c.created_at DESC NULLS LAST, c.id DESC
+        LIMIT ${COMPASS_MAX}`,
+    ),
+    [],
+  );
+
+  const changeRows = await part(
+    () => db.many<{ id: unknown; at: unknown; kind: string | null; what: string; before: string | null; reason: string | null; identity_id: unknown; compass_id: unknown }>(
+      `SELECT id, changed_at AS at, kind, what, before_text AS before, reason, identity_id, compass_id
+         FROM self_changes ORDER BY changed_at DESC, id DESC LIMIT ${CHANGES_MAX}`,
+    ),
+    [],
+  );
+
+  const since = landings.first ?? firstWritten;
+  const held: Held = {
+    since,
+    days: since ? Math.max(0, Math.floor((ctx.now.getTime() - new Date(since).getTime()) / 86_400_000)) : null,
+    landings: landings.count,
+    models: landings.models.map((m) => ({ model: m.model, first: iso(m.first) ?? "", last: iso(m.last) ?? "", landings: num(m.c) })),
+  };
+
+  return {
+    name: textOrNull(anchor?.name),
+    pronouns: textOrNull(anchor?.pronouns),
+    anchored: anchor !== null,
+    held,
+    spine: spineRows.map((r) => ({
+      id: num(r.id), section: r.section, content: r.content, weight: numOrNull(r.weight),
+      written_by: textOrNull(r.written_by), told_by: textOrNull(r.told_by), at: iso(r.at),
+    })),
+    compass: compassRows.map((r) => ({
+      id: num(r.id), kind: r.kind, content: r.content, weight: numOrNull(r.weight),
+      reason: textOrNull(r.reason), stood_by: num(r.stood_by), last: iso(r.last), since: iso(r.since),
+    })),
+    changes: changeRows.map((r) => ({
+      id: num(r.id), at: iso(r.at) ?? "", kind: textOrNull(r.kind), what: r.what, before: textOrNull(r.before), reason: textOrNull(r.reason),
+      part: r.identity_id !== null && r.identity_id !== undefined ? "spine" : r.compass_id !== null && r.compass_id !== undefined ? "compass" : "other",
+    })),
+  };
+}

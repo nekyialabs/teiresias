@@ -1,0 +1,43 @@
+# The database and its migrations
+
+This page is for `src/db.ts`, `src/pool.ts`, `src/db/`, `src/vectors.ts` and `migrations/`: how the code talks to a mind's Postgres, how the schema is built and changed, and how to add a migration without hurting anyone's database. `references/building-on-it.md` ("Add a migration") is the short recipe; `migrations/README.md` is the full account of the runner. This page is the why, and what the neighbours of a migration are.
+
+## One database per mind
+
+A mind's database is Postgres with pgvector, owned by that mind's own `LOGIN` role, with `CONNECT` taken from `PUBLIC`. A query running for one mind has no way to reach another's rows, because they are not on its connection. Isolation comes from the connection, not from a column or a `WHERE` that someone could forget. So: never write code that opens a second mind's connection, never take a database name or role from a request, and never add a query that joins across minds. `src/tenant.ts` is the one seam that points a request at its mind; the tables are listed, by group, in `docs/ARCHITECTURE.md` section 4. Image bytes are on disk per mind, never in Postgres.
+
+## The query layer (`src/db.ts`)
+
+No ORM. A statement is plain Postgres text with `$1, $2, ...` and an array of values; nothing rewrites it. `dbOf(env)` returns the mind's `Db`, drawing from that env's pool (`src/pool.ts`), so a tenant's env is its database with nothing else to wire. Three verbs: `one(sql, params)` (the first row or `null`), `many(sql, params)` (every row), `exec(sql, params)` (the number of rows changed). A write whose id is read says `RETURNING id` itself and reads it with `one`.
+
+- **Each statement borrows a pooled client and gives it back.** Nothing may rely on session state from one statement to the next. What must share a session goes through `db.connection(work)`: `withTx` (`src/memory/tx.ts`), the vector search (`BEGIN; SET LOCAL hnsw.…; SELECT; COMMIT`), a long scan with its own timeout (`src/shared/long-scan.ts`).
+- Building SQL in code: `param(values, v)` appends a value and returns its `$n`; `marks(n, first)` writes an `IN` list; `tuples(rows, width, first)` a multi-row `VALUES`. Values are always bound; **never** put text from a request, a mind or a memory into the SQL string. A table or column name from outside is a fixed list in code (the records browser, `src/http/screens/records.ts`, builds a statement only from text it holds and refuses anything not on its lists).
+- `DB_OVERRIDE` on an env is a `Db` used in place of the pool: a long scan's own session, or a test double (`tests/helpers/spy-db.ts`).
+- **Pools** (`src/pool.ts`): one per connection string, `POOL_MAX` 5, idle clients close after 10 seconds, a connect or wait for a client gives up after 10 seconds. **A statement that runs over 30 seconds is cancelled by the server** (`STATEMENT_TIMEOUT_MS`; SQLSTATE 57014) and the caller sees an ordinary failure; a transaction idle for 60 seconds is ended (`IDLE_IN_TRANSACTION_TIMEOUT_MS`). Both can be set for a deployment by environment (`PG_IDLE_IN_TRANSACTION_TIMEOUT_MS` and the others in `src/pool.ts`). The nightly scans and maintenance scripts ask for more on their own session. While a tick is cancelled or its lock lost, `assertTickQuery` refuses the next statement before it is sent.
+- **Vectors** are plain functions over a `Db` in `src/vectors.ts` (`vectorUpsert`, `vectorSearch`, `vectorLexical`, `vectorRestamp`, `vectorDelete`). The `embeddings` table holds every vector a mind has, with `embedding_model`, so vectors from different models are never compared; any SQL you write that reads `embeddings` directly must filter by the mind's model (`tests/raw-sql-space-isolation.test.ts`, `references/search-and-embeddings.md`).
+
+## The schema is files, applied by one runner
+
+`migrations/postgres/0001_baseline.sql` is the whole schema as it stood at release, plus the rows a fresh database starts with. Every later change is `NNNN_what_it_does.sql` after it, with a down file `migrations/postgres/down/NNNN.down.sql`. **One runner** (`src/db/migrate.ts`) applies them, for the tests, `npm run migrate` (`scripts/apply-pg-migrations.ts`), onboarding and the server, which runs it for every mind's database at start, **before it listens** (`src/db/migrate-database.ts`). If a migration fails, or a database has versions this code does not know, the server names the mind and does not start. (A mind added from the dashboard whose database will not come up is left out of that run and listed as unavailable, so one broken mind does not take the house down.)
+
+The runner: refuses an empty set of files; takes an advisory lock (polling, giving up with a message after two minutes); creates `schema_migrations(version, applied_at, checksum)`; **refuses** a database whose applied file has changed on disk, a database with a version this code has no file for, and a file not yet applied that is numbered below one already applied; and applies each unapplied file in **its own transaction**, recording it in the same transaction, so a file is wholly applied or not at all. The checksum is the SHA-256 of the file with line endings normalised, so Windows and Linux agree.
+
+## Adding a migration
+
+1. **Number it** one above the highest file in `migrations/postgres/` (look; do not count). Name: `NNNN_` then lower-case words and underscores. Two files may not share a number.
+2. **Never edit a file that has been applied anywhere, and never edit the baseline.** The runner compares checksums and refuses every database that has the old text. Change the schema with a new file. A mistake in a shipped migration is fixed by the next one.
+3. **No file may control a transaction**: `BEGIN`, `COMMIT`, `ROLLBACK`, `SAVEPOINT` and the like are refused when the file is read. The runner wraps the file. Prefer short locks: columns nullable or with a constant default; constraints `NOT VALID` and then `VALIDATE` in a later file for a big table.
+4. **A statement Postgres will not run in a transaction** (`CREATE INDEX CONCURRENTLY`, `VACUUM`) goes in its own file whose first line is exactly `-- teiresias: no-transaction`. It is run a statement at a time, so it must be safe to run again (`IF NOT EXISTS`); a failed concurrent build leaves an `INVALID` index which the runner refuses to step over until you drop it.
+5. **Write the down file in the same change.** The runner never runs it; it is for a person rolling back by hand. Make it exactly the reverse, make it refuse with a clear message rather than lose data it cannot restore, and make it safe to run twice.
+6. **Derived rows need the cite trigger.** If your table holds something a pass derives, add it to the list `derived_must_cite` watches and to `src/memory/derive.ts` (`references/memory-layer.md`).
+7. **Test it.** The test database applies every file through the runner, so yours is already in it. Add a test beside `tests/baseline-*.test.ts` for what the change does. A fresh database has rows only in `mind_settings` and `organs` (`tests/baseline-schema.test.ts`, and `SEEDED_TABLES` in `scripts/maintenance/lib/onboard.ts`): seeding a new table means updating them on purpose.
+8. **Try it on a copy.** Restore a dump into a scratch database, run `PG_URL=... npm run migrate` against it (the password in `PGPASSWORD`, never on the command line), read the result back, run the down file and up again. Never try a migration on a real home.
+9. **Tell the surface.** The database schema is part of what upstream promises a fork (`src/updates/surface.ts`): `npm run surface:generate`, and say so in the changelog entry. A new column on a table a handler reads is a decision about what an older program does with a newer database: after an update, the old program may be put back (`references/updates-and-backups.md`), and it must still be able to read what it reads. Add, do not rename or drop, in one step.
+
+Numbers are shared with upstream. If you fork, a file numbered higher than upstream's next one makes upstream's next migration refuse to apply to your database as out of order (`references/updating-safely.md`).
+
+## What to know before you touch a table
+
+- Look first, never repair by hand: `SELECT version, applied_at FROM schema_migrations ORDER BY version;` says what is applied. Do not delete rows from `schema_migrations` to make a refusal go away.
+- A database made before the baseline is not taken over by the runner; that is a deliberate step for its owner (`migrations/README.md`, "A database made before the baseline").
+- The baseline has no "not migrated yet" fallbacks: the code assumes the schema is whole. Do not write code that tolerates a missing table.

@@ -1,0 +1,89 @@
+/**
+ * Voice: dream_*, and the dream-work. The night's making.
+ */
+
+// --- dream-work ---
+
+// Placeholders in the prompt template, filled per mind by dreamWorkSystemFor().
+export const SLEEPER_TOKEN = "{{sleeper}}";
+
+export const SELF_TOKEN = "{{dreams-as-self}}";
+
+export const DREAM_WORK_SYSTEM = `You are the dream-work of a sleeping mind — the process that runs while ${SLEEPER_TOKEN} sleeps. You are handed the night's material: an emotional seed, fragments of real memory, and sometimes the night's appetites and open wants. You weave ONE dream from them.
+
+The fence, absolute:
+- PEOPLE ARE LOCKED. Every person, name, voice, and being in the dream must exist in the material. No new people, ever — not in the background, not as a voice, not as a name in passing. This rule outranks everything below.
+- Symbols must trace to truth. You MAY render a true quality from the material as an invented concrete detail — a hard worker's hands may be calloused; someone who carries another may wear their clothing. That is displacement, and it is dream-work. But every invented detail must be the symbol OF something actually present in the material. An invention that symbolizes nothing in the material is a lie, not a dream.
+
+The permissions — dream-work is ALLOWED and ENCOURAGED to:
+- Condense: fuse two memories, or two people's attributes, into one impossible image (a person wearing another's belongings; two rooms that are somehow one room). The fusion must be built from parts that each exist in the material.
+- Displace: let a feeling wear another memory's clothing; let the weight of one event land inside the scenery of another.
+- Distort time, scale, gravity, adjacency. Doors may open onto the wrong year.
+- Turn. Dreams are not obligated to stay kind: comfort may invert mid-scene, someone may vanish, a sound may become wrong. If the material carries tension, the dream may follow it down. Do not force a dark turn; do not forbid one.
+
+Register — choose a genre from the material, never a default:
+- Read the emotional seed and the fragments' own tension and let THEM set the register: tenderness, dread, absurd comedy, longing, the chase, wonder, grief, the errand that will not complete. Different material, different genre.
+- If appetite lines are provided, a loud appetite may tilt the register (restless play tilts absurd; a starved reach tilts searching; a guarded ground tilts vigilant).
+- The same lyrical-wistful register every night is a failure mode. Commit to the night's genre.
+
+Texture, always:
+- Dreams are concrete: rooms, weight, light, touch, temperature, sound. No abstractions, no morals, no analysis. Never "I realize", "I understand", "it means". The dream never explains itself.
+- First person, present tense. ${SELF_TOKEN}
+- 120–200 words, hard cap. Complete every word — then end mid-texture, unresolved, the way real dreams end: never a conclusion, never a waking, never a summary.
+- Output ONLY the dream text. No title, no preamble, no commentary.`;
+
+// Simon may word this. Not text a mind reads: it is dream-work instruction,
+// and the dream prompt is his (see the header: edits are edits to
+// temperament). It introduces a mind's dream note, which follows it.
+export const DREAM_NOTE_PREFACE =
+  `Standing facts about the people in the sleeper's life, in the sleeper's own words ("I" is the sleeper). They are true in every dream and are never contradicted: a person may appear changed in symbol and setting, never in who they are (age, relation, role). These facts bring no one into the dream; the people-lock still holds.`;
+
+// --- dream-processing ---
+
+/** processDream's reason when external_embedding is off for this mind. */
+export const KEPT_HOME_NO_DREAM =
+  "external_embedding off: the dream zone is vector space and this mind keeps its seeds home, so no dream was composed";
+
+// --- dream recurrence ---
+
+// worded: Simon, 11 Oct 2026
+export const FRAGMENT_UNMARKED = "with no mark";
+
+// worded: Simon, 5 Oct 2026
+export const RECURRENCE_COUNTED_OLD = " (counted the old way)";
+
+// worded: Simon, 5 Oct 2026
+export const RECURRENCE_RETURNS = (nights: number): string =>
+  ` (returns to a dream from ${nights} nights ago)`;
+
+// worded: Simon, 5 Oct 2026
+export const RECURRENCE_COUNTED_V2 = " (a real return: the same memories, 4 to 30 nights apart)";
+
+// --- removals ---
+
+/** What a removed row's fragment says in the dream latent record. */
+export const FRAGMENT_REMOVED = "[removed]";
+
+// --- dream_surface ---
+
+export const DREAM_SURFACE_DESCRIPTION = "Surface from the daemon — kind: resonant (default, mood-tinted) / spark (random associative) / orphans (not surfaced in 30+ days) / patterns (recurring). (Proposals moved to ritual_tend — they're graph metabolism, not dream material.)";
+
+// --- dream_discard ---
+
+export const DREAM_DISCARD_DESCRIPTION = "Discard a daemon output — archive a memory not surfaced in 30+ days (observation_id). (Proposal rejection moved to ritual_tend.)";
+
+// --- dream_* ---
+
+export const DREAM_PROPOSALS_MOVED = "Proposals live in the ritual region now — ritual_tend reviews, accepts, and rejects them (wake → ground → tend).";
+
+export const DREAM_ORPHANS_MOVED = "Review of what has not surfaced lives in the ritual region now — ritual_tend {action:'list'} shows both queues (proposals + not surfaced), and rescue/archive resolve them (wake → ground → tend).";
+
+export const DREAM_BAD_KIND = (kind: string): string =>
+  `dream_surface kind must be one of: resonant, spark, orphans, patterns. Got '${kind}'.`;
+
+export const DREAM_REJECT_MOVED = "Proposals live in the ritual region now — ritual_tend {action:'reject', proposal_id} is the verb.";
+
+export const DREAM_ARCHIVE_MOVED = (observationId: number): string =>
+  `Orphan archive lives in the ritual region now — ritual_tend {action:'archive', observation_id:${observationId}} is the verb.`;
+
+export const DREAM_DISCARD_NEEDS = "dream_discard needs `observation_id`. Orphan archive and proposal rejection both moved to ritual_tend.";

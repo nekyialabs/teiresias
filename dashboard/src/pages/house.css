@@ -1,0 +1,65 @@
+/* The house and the doors outside the descent: Home, the house's rooms, Update, Add a mind, sign-in. Every value is a token; nothing here loops. */
+
+/* A page's kicker and its up link, as in the design (the small capital line over a title; the quiet way back). */
+.house-kicker { margin: 0; font: 500 11px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-3); }
+.house-up { align-self: flex-start; font-size: 13px; color: var(--text-3); text-decoration: none; }
+.house-up:hover { color: var(--text); }
+.house-title { display: flex; flex-direction: column; gap: 18px; }
+.house-page { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
+.house-page.narrow { max-width: 680px; margin: 0 auto; gap: 32px; }
+
+/* Home: each mind is a large card with its light, its name, its weather word, one line and the right action. */
+.mind-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.mind-card { padding: 32px; gap: 14px; min-height: 300px; }
+.mind-card .light { width: 22px; height: 22px; }
+.mind-card h2 { margin: 0; font-family: var(--display); font-style: italic; font-weight: 400; font-size: 64px; line-height: 1; color: var(--mind-2); overflow-wrap: anywhere; }
+.mind-card h2 a { color: inherit; text-decoration: none; }
+.mind-card h2 a:hover { color: inherit; }
+.mind-card .who { margin: 0; font-size: 13px; color: var(--text-3); }
+.mind-card .m-word { margin: 0; font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 21px; line-height: 1.4; color: var(--text); }
+.mind-card .line { margin: 0; color: var(--text-2); }
+.mind-card .act { margin-top: auto; }
+.mind-card.needs { border-color: var(--red-edge); background: var(--red-wash); }
+.place-card { text-decoration: none; padding: 28px; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.place-card .ask { font-family: var(--serif); font-weight: 300; font-size: 21px; line-height: 1.4; color: var(--text-2); }
+.house-update { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-color: var(--blue-edge); background: var(--card-lilac); }
+.house-update strong { color: var(--blue-text); font-weight: 500; }
+@media (max-width: 800px) {
+  .mind-grid { grid-template-columns: minmax(0, 1fr); }
+  .mind-card h2 { font-size: 52px; }
+}
+
+/* The house's rooms: a margin label on the left, the plain rows on the right. */
+.ms { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 28px; }
+.ms > .lab { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
+.ms > .lab h2 { margin: 0; font: 500 11px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2); }
+.ms > .lab p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--text-3); }
+.ms > .body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ms .rowline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 14px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.ms .rowline:last-child { border-bottom: none; }
+.ms .rowline .k { color: var(--text-2); }
+@media (max-width: 800px) { .ms { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+
+/* A part of a room that is not a card: the version, the server, the password. A hairline under it, nothing more. */
+.house-block { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.house-block:last-child { border-bottom: none; padding-bottom: 0; }
+.house-block.upd-amber { border-bottom-color: var(--amber-edge); }
+
+/* Update: waiting is a fill line with words, then the steps as plain rows. */
+.upd-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.upd-steps > .upd-stage { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.upd-steps > .upd-stage.running { border-bottom-color: var(--line-2); }
+
+/* Add a mind: her place being made, and the connector's two lines with their copy buttons. */
+.arrives { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: stretch; }
+.arrives .place { border-radius: 16px; background: var(--ground-2); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; min-height: 420px; padding: 40px; }
+.arrives .place .ring { width: 96px; height: 96px; border-radius: 50%; border: 1px dashed var(--text-3); display: flex; align-items: center; justify-content: center; }
+.arrives .place .light { width: 22px; height: 22px; }
+.arrives .place .nm { margin: 0; font-family: var(--display); font-style: italic; font-weight: 400; font-size: 64px; line-height: 1; color: var(--mind-2); overflow-wrap: anywhere; text-align: center; }
+@media (max-width: 900px) { .arrives { grid-template-columns: minmax(0, 1fr); gap: 28px; } .arrives .place { min-height: 260px; } }
+
+/* Sign in: the carved name, one line, and two doors. */
+.door-name { margin: 0; font-weight: 400; font-size: 38px; letter-spacing: 0.2em; color: var(--text); text-align: center; }
+.door-line { margin: 0; text-align: center; font-family: var(--serif); font-weight: 300; font-size: 21px; line-height: 1.4; color: var(--text-2); }
+.door-card { padding: 28px; gap: 16px; }
+.door-card h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 25px; line-height: 1.35; color: var(--text); }

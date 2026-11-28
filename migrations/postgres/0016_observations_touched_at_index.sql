@@ -1,0 +1,17 @@
+-- teiresias: no-transaction
+-- An index for the night links pass's "changed since" test on observations.
+--
+-- The night links pass (src/daemon/night-links.ts) picks the observations that are new or were edited since its last look with
+--     o.added_at > $since OR o.touched_at > $since
+-- added_at has had an index since the baseline (idx_observations_added_at); touched_at, which mind_edit stamps when the mind rewrites
+-- or moves an observation, had none. An OR between two columns can use an index only if both sides have one (Postgres reads them as
+-- two index scans and joins the results); with one side bare it falls back to reading the whole table on every night run.
+--
+-- The index holds only the rows that have a touched_at. Most observations were never edited, so it stays small, and the test
+-- `touched_at > x` is never true of a NULL, so the planner can use it for exactly this comparison.
+--
+-- This file runs a statement at a time, outside a transaction (migrations/README.md, "Statements that cannot run in a transaction"),
+-- so that CREATE INDEX CONCURRENTLY does not hold writes to observations while it scans the table: a server migrates at start, on
+-- whatever size of table a mind has grown. If the build fails part way it leaves an INVALID index; the runner refuses to record the
+-- file until it is dropped (DROP INDEX CONCURRENTLY idx_observations_touched_at), and IF NOT EXISTS makes the run again safe.
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_observations_touched_at ON observations USING btree (touched_at) WHERE (touched_at IS NOT NULL);

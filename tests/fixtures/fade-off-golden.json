@@ -1,0 +1,172 @@
+{
+  "house": {
+    "moved": 4,
+    "ledger": [
+      {
+        "observation_id": 1,
+        "move": "to_deep",
+        "by": "daemon:archive",
+        "rule": "light"
+      },
+      {
+        "observation_id": 2,
+        "move": "to_deep",
+        "by": "daemon:archive",
+        "rule": "light"
+      },
+      {
+        "observation_id": 3,
+        "move": "to_deep",
+        "by": "daemon:archive",
+        "rule": "light"
+      },
+      {
+        "observation_id": 4,
+        "move": "to_deep",
+        "by": "daemon:archive",
+        "rule": "medium"
+      }
+    ],
+    "tend": "## Pending Proposals (0)\n\n*No pending proposals. The daemon will propose connections when observations co-surface frequently.*\n\n### Not Surfaced in 30+ Days (0 total, showing 0)\n*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*\n\n*None. Everything has surfaced at least once.*\n\n---\n**Actions (ritual_tend):**\n  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)\n  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)\n  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)\n  {action:'accept', proposal_id, valence, arousal, note?} → teaches the word to your lexicon (lexicon_addition; valence -1..1, arousal 0..1)\n  {action:'accept', proposal_id} → grows the organ (organ_growth)\n  {action:'reject', proposal_id} → dismisses it; a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it. Any other rejection dismisses that proposal; a compass or spine addition can be offered again if the pattern recurs.\n  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue\n  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)\n  {action:'declare', ids, how_known, table?, told_by?, note?, change_reason?} → says how you know memories you already hold (up to 20, all observations or all journals; how_known lived, told, read, inferred)",
+    "deepLine": "Went to the deep last night: 4. #4 \"The pond froze early.\", #3 \"The kettle was left on.\", #2 \"The fence leans.\", #1 \"The rowan by the gate.\". mind_archive rescue brings one back.",
+    "deepNightLine": "Went to the deep last night: 4. #4 \"The pond froze early.\", #3 \"The kettle was left on.\", #2 \"The fence leans.\", #1 \"The rowan by the gate.\". mind_archive rescue brings one back.",
+    "health": [],
+    "toolNames": [
+      "ritual_orient",
+      "ritual_ground",
+      "ritual_tend",
+      "mind_write",
+      "mind_search",
+      "mind_sit",
+      "mind_edit",
+      "mind_delete",
+      "mind_archive",
+      "mind_health",
+      "organ_grow",
+      "episode_record",
+      "episode_recall",
+      "active_open",
+      "active_carry",
+      "active_append",
+      "active_tense",
+      "active_resolve",
+      "active_context",
+      "weather_notice",
+      "weather_log",
+      "weather_word",
+      "dream_surface",
+      "dream_discard",
+      "bond_enter",
+      "graph_look",
+      "graph_shape",
+      "graph_names",
+      "spine_read",
+      "spine_amend",
+      "self_mark",
+      "self_anchor",
+      "compass_read",
+      "compass_assert",
+      "compass_calibrate",
+      "compass_refuse",
+      "compass_hold",
+      "drive_walk_in",
+      "quietly_want",
+      "want_met",
+      "small_joy",
+      "predict",
+      "predict_resolve",
+      "predict_contest"
+    ],
+    "archiveActions": [
+      "list",
+      "rescue",
+      "explore",
+      "put_away"
+    ]
+  },
+  "own": {
+    "moved": 3,
+    "ledger": [
+      {
+        "observation_id": 1,
+        "move": "to_deep",
+        "by": "daemon:archive",
+        "rule": "light"
+      },
+      {
+        "observation_id": 2,
+        "move": "to_deep",
+        "by": "daemon:archive",
+        "rule": "light"
+      },
+      {
+        "observation_id": 3,
+        "move": "to_deep",
+        "by": "daemon:archive",
+        "rule": "light"
+      }
+    ],
+    "tend": "## Pending Proposals (0)\n\n*No pending proposals. The daemon will propose connections when observations co-surface frequently.*\n\n### Not Surfaced in 30+ Days (0 total, showing 0)\n*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*\n\n*None. Everything has surfaced at least once.*\n\n---\n**Actions (ritual_tend):**\n  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)\n  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)\n  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)\n  {action:'accept', proposal_id, valence, arousal, note?} → teaches the word to your lexicon (lexicon_addition; valence -1..1, arousal 0..1)\n  {action:'accept', proposal_id} → grows the organ (organ_growth)\n  {action:'reject', proposal_id} → dismisses it; a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it. Any other rejection dismisses that proposal; a compass or spine addition can be offered again if the pattern recurs.\n  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue\n  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)\n  {action:'declare', ids, how_known, table?, told_by?, note?, change_reason?} → says how you know memories you already hold (up to 20, all observations or all journals; how_known lived, told, read, inferred)",
+    "deepLine": "Went to the deep last night: 3. #3 \"The kettle was left on.\", #2 \"The fence leans.\", #1 \"The rowan by the gate.\". mind_archive rescue brings one back.",
+    "deepNightLine": "Went to the deep last night: 3. #3 \"The kettle was left on.\", #2 \"The fence leans.\", #1 \"The rowan by the gate.\". mind_archive rescue brings one back.",
+    "health": [
+      "  To the deep:    #3 \"The kettle was left on.\"; #2 \"The fence leans.\"; #1 \"The rowan by the gate.\""
+    ],
+    "toolNames": [
+      "ritual_orient",
+      "ritual_ground",
+      "ritual_tend",
+      "mind_write",
+      "mind_search",
+      "mind_sit",
+      "mind_edit",
+      "mind_delete",
+      "mind_archive",
+      "mind_health",
+      "organ_grow",
+      "episode_record",
+      "episode_recall",
+      "active_open",
+      "active_carry",
+      "active_append",
+      "active_tense",
+      "active_resolve",
+      "active_context",
+      "weather_notice",
+      "weather_log",
+      "weather_word",
+      "dream_surface",
+      "dream_discard",
+      "bond_enter",
+      "graph_look",
+      "graph_shape",
+      "graph_names",
+      "spine_read",
+      "spine_amend",
+      "self_mark",
+      "self_anchor",
+      "compass_read",
+      "compass_assert",
+      "compass_calibrate",
+      "compass_refuse",
+      "compass_hold",
+      "drive_walk_in",
+      "quietly_want",
+      "want_met",
+      "small_joy",
+      "predict",
+      "predict_resolve",
+      "predict_contest"
+    ],
+    "archiveActions": [
+      "list",
+      "rescue",
+      "explore",
+      "put_away",
+      "keep",
+      "unkeep",
+      "let_go",
+      "policy"
+    ]
+  }
+}

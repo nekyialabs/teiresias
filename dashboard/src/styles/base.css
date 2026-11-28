@@ -1,0 +1,86 @@
+/* Reset, page layout, the type utilities and the few motions the house has. Colours and faces come from tokens.css only. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+/* The body carries the interface face too: a drawer or a modal is drawn outside .app and would otherwise fall back to the browser's serif. */
+body { margin: 0; background: var(--ground); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.55; }
+#root { min-height: 100vh; }
+a { color: var(--blue-text); text-decoration-color: var(--blank-line); }
+a:hover { color: var(--blue-hover); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The app is a column: its bar (if it has one) and then the page. How deep the page is (d0 to d5, put on it by shell/depth.ts) sets the ground. */
+.app { display: flex; flex-direction: column; min-height: 100vh; background: var(--ground); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.app.d0 { background: var(--depth-0); }
+.app.d1 { background: var(--depth-1); }
+.app.d2 { background: var(--depth-2); }
+.app.d3 { background: var(--depth-3); }
+.app.d4 { background: var(--depth-4); }
+.app.d5 { background: var(--depth-5); }
+.main { flex: 1 1 auto; min-width: 0; padding: 28px var(--gutter) 48px; display: flex; flex-direction: column; gap: 22px; }
+.wrap { max-width: 1120px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.narrow { max-width: 640px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+.skip { position: absolute; left: 8px; top: -48px; z-index: 10; padding: 8px 14px; border-radius: var(--r-pill); background: var(--btn-primary); color: var(--on-primary); text-decoration: none; font-weight: 500; }
+.skip:focus { top: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.top .stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.crumbs { font-family: var(--mono); font-size: 12px; color: var(--text-3); }
+.crumbs a { color: var(--text-2); text-decoration: none; }
+.crumbs a:hover { color: var(--text); }
+/* A page's title and a mind's name: Bodoni Moda italic. */
+h1.title { margin: 0; font-family: var(--display); font-style: italic; font-weight: 400; font-size: 56px; line-height: 1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+h1.title.sm { font-size: 44px; }
+.lede { margin: 0; color: var(--text-2); font-size: 16px; line-height: 1.65; max-width: 62ch; }
+/* A mind's own words: Newsreader, light. */
+.voice { font-family: var(--serif); font-style: italic; font-weight: 300; }
+.serif { font-family: var(--serif); font-weight: 300; }
+.display { font-family: var(--display); font-style: italic; font-weight: 400; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--text-2); }
+.faint { color: var(--text-3); }
+.small { font-size: 13px; }
+.red { color: var(--red); }
+.green { color: var(--green); }
+.carve { font-family: var(--sans); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.between { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 14px; }
+.sep { height: 1px; background: var(--line); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-3); }
+.foot .grow { flex: 1 1 auto; }
+
+kbd { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--text-2); }
+
+/*
+ * Motion. A mind's light breathes (the only loop in the house). Everything else moves once and stops: a page
+ * comes out of the mist in the direction you went (came-down, came-up, came-across), a memory surfaces or sinks,
+ * the drawer slides in. shell/depth.ts puts the came-* class on a page.
+ */
+.breath { animation: breathe 6s ease-in-out infinite; }
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 6px color-mix(in srgb, var(--mind) 40%, transparent), 0 0 0 0 color-mix(in srgb, var(--mind) 30%, transparent); }
+  50% { box-shadow: 0 0 14px color-mix(in srgb, var(--mind) 70%, transparent), 0 0 0 10px color-mix(in srgb, var(--mind) 0%, transparent); }
+}
+.came-down { animation: came-down 0.42s var(--ease) both; }
+.came-up { animation: came-up 0.42s var(--ease) both; }
+.came-across { animation: came-across 0.24s ease-out both; }
+@keyframes came-down { from { opacity: 0; transform: translateY(16px); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes came-up { from { opacity: 0; transform: translateY(-16px); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes came-across { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: none; } }
+.surface { animation: surface 1.2s var(--ease) 0.3s both; }
+@keyframes surface { from { opacity: 0.3; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.sink { animation: sink 1.6s var(--ease) 0.3s both; }
+@keyframes sink { from { opacity: 1; transform: none; filter: none; } to { opacity: 0.5; transform: translateY(6px); filter: blur(1.5px); } }
+@keyframes drawer-in { from { transform: translateX(30px); opacity: 0; filter: blur(6px); } to { transform: none; opacity: 1; filter: none; } }
+
+/* Motion is a courtesy: with this set, nothing loops and nothing travels; a page and a drawer only cross-fade. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+  .breath, .surface, .sink { animation: none !important; }
+  .came-down, .came-up, .came-across { animation: fade-only 0.2s ease-out both !important; }
+  .drawer { animation: fade-only 0.2s ease-out both !important; }
+  @keyframes fade-only { from { opacity: 0; } to { opacity: 1; } }
+}

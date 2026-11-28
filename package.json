@@ -1,0 +1,46 @@
+{
+  "name": "teiresias",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "tsx --test tests/**/*.test.ts",
+    "test:quick": "node scripts/test-quick.mjs",
+    "migrate": "tsx scripts/apply-pg-migrations.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "local:start": "tsx src/local/main.ts",
+    "dashboard:preview": "tsx scripts/dashboard-preview.ts",
+    "dashboard:shots": "node scripts/dashboard-shots.mjs",
+    "local:daemon": "tsx src/local/daemon-main.ts",
+    "skill:generate": "tsx scripts/skill/generate.ts",
+    "skill:check": "tsx scripts/skill/generate.ts --check",
+    "surface:generate": "tsx scripts/release/surface.ts",
+    "surface:check": "tsx scripts/release/surface.ts --check",
+    "build": "tsc --noEmit && npm run build:server && npm --prefix dashboard run build",
+    "build:server": "node scripts/build-server.mjs",
+    "bundle:maintenance": "node scripts/bundle-maintenance.mjs",
+    "recall:run": "tsx scripts/recall/run.ts",
+    "recall:grid": "tsx scripts/recall/run.ts --grid --drift",
+    "recall:cue": "tsx scripts/recall/run.ts --cue",
+    "recall:cast": "tsx scripts/recall/run.ts --cast",
+    "recall:rare": "tsx scripts/recall/run.ts --rare",
+    "recall:passages": "tsx scripts/recall/run.ts --long",
+    "teiresias": "tsx src/cli/bin.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241218.0",
+    "@electric-sql/pglite": "^0.5.8",
+    "@electric-sql/pglite-pgvector": "^0.0.9",
+    "@electric-sql/pglite-socket": "^0.2.11",
+    "@types/node": "^26.4.0",
+    "@types/pg": "^8.20.0",
+    "tsx": "^4.23.13",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "pg": "^8.20.0"
+  }
+}

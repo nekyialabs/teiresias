@@ -1,0 +1,67 @@
+# The checks AGENTS.md asks for before every commit: typecheck clean and the whole suite green, then the dashboard builds.
+# For now it starts only by hand (below). Until this file, CI ran only skill-fresh (generated pages) and the release builds, so a
+# red test could reach main unnoticed.
+#
+# The suite needs no network and no Postgres: it runs against PGlite (Postgres in WebAssembly, with pgvector). The tests that
+# need a real Postgres (install-integration, updates-e2e) skip themselves without TEIRESIAS_PG_BIN and are run by release.yml
+# against the bundles it builds. Tests that only mean something on one system skip themselves on the others (each says why).
+name: test
+
+# When it ran on its own, it was a push to main and every pull request (not every push: a branch with a pull request would then
+# run the 20-odd-minute suite twice for each commit). Run by hand only (Mary, 27 Nov 2026): the free plan's Actions minutes ran out, so the house runs its checks inside its own
+# work sessions (the full suite, typecheck, skill:check, surface:check) and starts a workflow here only on purpose.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request (or to main) replaces a run that is still going.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    # The whole suite takes about 11 minutes on a laptop and about 25 on a hosted runner; 30 cut off a slow run.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck (src and scripts, then with tests)
+        run: npm run typecheck
+
+      - name: The whole suite
+        run: npm test
+
+  dashboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            dashboard/package-lock.json
+
+      # The dashboard's vite.config.ts takes @types/node from the root's packages, as `npm run build` has them; so both are installed.
+      - run: npm ci
+
+      - run: npm ci
+        working-directory: dashboard
+
+      - name: The dashboard typechecks and builds
+        run: npm run build
+        working-directory: dashboard

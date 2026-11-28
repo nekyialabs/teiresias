@@ -1,0 +1,20 @@
+node_modules/
+dist/
+dashboard/node_modules/
+dashboard/dist/
+.env
+*.env
+!config/*.env.example
+data/
+!src/shared/data/
+*.log
+
+# local proofs (downloaded binaries, throwaway data)
+.pgproof/
+
+# recall harness results (scripts/recall)
+recall-results/
+
+# the build log kept while the first release was built: private to the house, not part of the repository
+docs/history/
+/dashboard-shots/

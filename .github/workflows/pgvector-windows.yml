@@ -1,0 +1,107 @@
+# pgvector for Windows, built against the Postgres that Teiresias bundles.
+# Postgres ships ready-made Windows binaries; pgvector does not, so it is built here,
+# with the runner's own MSVC, and smoke-tested in a throwaway cluster before it is kept.
+name: pgvector-windows
+
+on:
+  # No push trigger (Mary, 27 Nov 2026: no automatic runs while the free Actions minutes are spent).
+  workflow_dispatch:
+  # release.yml calls this for a real release (see postgres-unix.yml, which does the same).
+  workflow_call:
+    inputs:
+      retention_days:
+        description: "Days the pgvector files are kept as a workflow artifact (by hand and on a push: the default 90)."
+        type: number
+        required: false
+        default: 90
+
+permissions:
+  contents: read
+
+env:
+  PG_VERSION: "18.7-1"
+  PG_ZIP_URL: "https://get.enterprisedb.com/postgresql/postgresql-18.7-1-windows-x64-binaries.zip"
+  PG_ZIP_SHA256: "ead0bbc27fb678fa24dcf86b738981323042abd073c744103bf7f3aed23f9a33"
+  PGVECTOR_VERSION: "0.8.7"
+  PGVECTOR_COMMIT: "f37c13f68b57d2c3472b2214fbcff699d6d34876"
+
+jobs:
+  build:
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Postgres binaries (checked against the pinned hash)
+        run: |
+          $zip = "$env:RUNNER_TEMP\pg.zip"
+          Invoke-WebRequest -Uri $env:PG_ZIP_URL -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:PG_ZIP_SHA256) { throw "Postgres zip hash $hash is not the pinned $env:PG_ZIP_SHA256" }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\pg"
+          "PGROOT=$env:RUNNER_TEMP\pg\pgsql" >> $env:GITHUB_ENV
+
+      - name: pgvector source at the pinned commit
+        run: |
+          git init -q pgvector
+          git -C pgvector fetch -q --depth 1 https://github.com/pgvector/pgvector.git $env:PGVECTOR_COMMIT
+          git -C pgvector checkout -q FETCH_HEAD
+          $declared = (Select-String -Path pgvector\vector.control -Pattern "default_version = '(.+)'").Matches[0].Groups[1].Value
+          if ($declared -ne $env:PGVECTOR_VERSION) { throw "pgvector declares $declared, expected $env:PGVECTOR_VERSION" }
+
+      - name: Build with MSVC
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $vcvars = "$vs\VC\Auxiliary\Build\vcvars64.bat"
+          cmd /c "call `"$vcvars`" && cd pgvector && nmake /NOLOGO /F Makefile.win && nmake /NOLOGO /F Makefile.win install"
+          if ($LASTEXITCODE -ne 0) { throw "nmake failed ($LASTEXITCODE)" }
+
+      - name: Smoke test in a throwaway cluster
+        run: |
+          $bin = "$env:PGROOT\bin"
+          $data = "$env:RUNNER_TEMP\pgdata"
+          & "$bin\initdb.exe" -D $data -U postgres -A trust -E UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8
+          if ($LASTEXITCODE -ne 0) { throw "initdb failed" }
+          & "$bin\pg_ctl.exe" -D $data -l "$env:RUNNER_TEMP\pg.log" -o "-p 54329" -w start
+          try {
+            $sql = @"
+          CREATE EXTENSION vector;
+          SELECT extversion FROM pg_extension WHERE extname = 'vector';
+          CREATE TABLE t (id int, v vector(3));
+          INSERT INTO t VALUES (1, '[1,0,0]'), (2, '[0,1,0]'), (3, '[0.9,0.1,0]');
+          CREATE INDEX ON t USING hnsw (v vector_cosine_ops);
+          SET enable_seqscan = off;
+          SELECT id, round((1 - (v <=> '[1,0,0]'))::numeric, 4) AS cosine FROM t ORDER BY v <=> '[1,0,0]' LIMIT 2;
+          SELECT avg(v) FROM t WHERE false;
+          "@
+            $out = $sql | & "$bin\psql.exe" -p 54329 -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt
+            if ($LASTEXITCODE -ne 0) { throw "smoke SQL failed" }
+            $out
+            if ($out[0] -ne $env:PGVECTOR_VERSION) { throw "extension reports $($out[0])" }
+            if ($out[1] -notmatch '^1\|1\.0000$' -or $out[2] -notmatch '^3\|') { throw "nearest neighbours not as expected: $($out -join ' / ')" }
+          } finally {
+            & "$bin\pg_ctl.exe" -D $data -w stop
+          }
+
+      - name: Package
+        run: |
+          $name = "pgvector-$env:PGVECTOR_VERSION-pg$env:PG_VERSION-windows-x64"
+          $out = "$env:RUNNER_TEMP\$name"
+          New-Item -ItemType Directory -Force "$out\lib", "$out\share\extension" | Out-Null
+          Copy-Item "$env:PGROOT\lib\vector.dll" "$out\lib\"
+          Copy-Item "$env:PGROOT\share\extension\vector.control", "$env:PGROOT\share\extension\vector--*.sql" "$out\share\extension\"
+          # LF line endings, so `sha256sum -c SHA256SUMS` works on any system.
+          $sums = Get-ChildItem -Recurse -File $out | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.FullName.Substring($out.Length + 1).Replace('\','/'))"
+          }
+          [IO.File]::WriteAllText("$out\SHA256SUMS", (($sums -join "`n") + "`n"))
+          Get-Content "$out\SHA256SUMS"
+          "ARTIFACT_DIR=$out" >> $env:GITHUB_ENV
+          "ARTIFACT_NAME=$name" >> $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.ARTIFACT_DIR }}
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 90 }}

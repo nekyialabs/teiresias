@@ -1,0 +1,54 @@
+/* The frames: the line under the bar when the house is not answering, and the descent (the depth gauge beside a mind's page). Every value is a token. */
+
+.stale { width: 100%; max-width: 1120px; margin: 0 auto; padding: 18px var(--gutter) 0; }
+
+/* A mind: the gauge on the left, the page beside it, the two always centred together in the window. How wide the page may
+   grow is the person's choice (lib/width.ts, the switch in the bar): reading, wide, or as wide as the window. */
+.descent {
+  --gauge-w: 210px; --descent-gap: 64px; --page-w: 860px;
+  display: grid; grid-template-columns: var(--gauge-w) minmax(0, 1fr); gap: var(--descent-gap);
+  width: 100%; max-width: calc(var(--gauge-w) + var(--descent-gap) + var(--page-w) + 2 * var(--gutter));
+  margin: 0 auto; padding: 56px var(--gutter) 0; flex: 1 1 auto;
+}
+.descent.w-wide { --page-w: 1200px; }
+.descent.w-full { max-width: none; }
+
+/* The width switch in the bar: four small words, the chosen one lit. */
+.width-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--veil); }
+.width-switch .width-label { padding: 0 8px 0 6px; font: 500 11px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
+.width-switch button { border: none; background: transparent; color: var(--text-2); font: 500 12px/1 var(--sans); padding: 6px 10px; border-radius: var(--r-pill); cursor: pointer; }
+.width-switch button:hover { color: var(--text); }
+.width-switch button[aria-pressed="true"] { background: var(--btn-primary); color: var(--on-primary); }
+.width-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.page { display: flex; flex-direction: column; gap: 60px; padding-bottom: 40px; min-width: 0; }
+.page:focus { outline: none; }
+/* A page that is not built yet: its title, its line, and the old body under them. */
+.stub { display: flex; flex-direction: column; gap: 14px; }
+.stub-line { margin: 0; font: 300 22px/1.4 var(--serif); color: var(--text-2); max-width: 62ch; }
+.stub-note { margin: 0; color: var(--text-3); font-size: 14px; }
+@media (max-width: 900px) {
+  .descent { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 28px 16px 0; }
+  /* On a phone the page is always the phone's width, so the switch has nothing to choose. */
+  .width-switch { display: none; }
+}
+@media (max-width: 640px) {
+  /* Room under the page for the depth bar fixed at the foot of a phone's screen. */
+  .descent { gap: 18px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* The jump box: a button in the bar, and a card with a line to type in and the places that fit. */
+.jump-open { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--veil); color: var(--text-2); font: 500 13px/1 var(--sans); padding: 7px 10px 7px 14px; border-radius: var(--r-pill); cursor: pointer; }
+.jump-open:hover { color: var(--text); background: var(--veil-lift); }
+.jump-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.jump-open kbd { font: 400 11px/1 var(--mono); color: var(--text-3); padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); }
+.jump { width: min(560px, calc(100vw - 32px)); padding: 0 !important; gap: 0 !important; align-self: flex-start; margin-top: 12vh; }
+.jump-input { width: 100%; box-sizing: border-box; border: none; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font: 400 18px/1.4 var(--sans); padding: 18px 20px; outline: none; }
+.jump-input::placeholder { color: var(--text-3); }
+.jump-list { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }
+.jump-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 14px; border-radius: 10px; cursor: pointer; }
+.jump-row[aria-selected="true"] { background: var(--veil-lift); }
+.jump-label { color: var(--text); }
+.jump-hint { font-size: 13px; color: var(--text-3); text-align: right; }
+.jump-none { padding: 14px; color: var(--text-3); }
+.jump-keys { margin: 0; padding: 10px 20px 14px; border-top: 1px solid var(--line); font: 400 12px/1.4 var(--mono); color: var(--text-3); }
+@media (max-width: 640px) { .jump-open kbd { display: none; } }

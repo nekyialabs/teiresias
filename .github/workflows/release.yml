@@ -1,0 +1,571 @@
+# Release archives for Teiresias: one per system (Windows x64, Linux x64 and arm64, macOS arm64 and x64), each holding the
+# program, the dashboard, the schema, a pinned Node runtime and a Postgres 18 with pgvector, and an install test on Linux.
+#
+# Two kinds of run:
+#   - A DEVELOPMENT build: a run by hand, or a push to a phase3/** branch. It builds and tests (check the archives with:
+#     sha256sum -c SHA256SUMS), uploads the archives, a combined SHA256SUMS, the installers and the list of releases as workflow
+#     artifacts, and publishes nothing.
+#   - A RELEASE: the push of a tag v<version> (v3.2.0). The tag has to be the program's own version, so the version in the source
+#     is what is released. It does all of the above, builds the Postgres bundles in the same run, runs the install test on every
+#     system, and then makes a DRAFT GitHub release holding the archives, the installers, the sums and the signed list of releases.
+#     A draft is seen only by people who can write to the repository. A person looks at it and presses "Publish release"; nothing
+#     reaches a house before that. This workflow never publishes, and never makes or moves a tag.
+#
+# Where the Postgres pieces come from. For a release they are built fresh, in the same run, at the same commit: this workflow calls
+# postgres-unix.yml and pgvector-windows.yml, so the bundles never expire with an old run and what they are built from is current. It
+# costs about 90 billed minutes, mostly macOS (billed at ten times), and a release is rare. A development build does not pay that: it
+# takes the artifacts of the latest successful run of those workflows on main (or the runs named in the dispatch inputs), and
+# scripts/release/ci/fetch-bundles.sh refuses a run that is not of that workflow on main, that did not succeed, or whose workflow file
+# differs from the one in this checkout. Either way scripts/release/ci/check-bundles.sh checks the bundles against the versions pinned in
+# scripts/release/pins.json, and the Node runtimes and EnterpriseDB's Windows zip are downloaded and checked against hashes pinned there.
+#
+# All five archives are assembled on every run (the macOS ones are assembled on Linux, so that costs no macOS minutes).
+# The install test runs on Ubuntu 22.04 every time. The same test on Windows and on both kinds of Mac runs for a release, when the run is
+# started by hand with targets = all, or when the commit message of the push contains [full] (or [windows] or [macos] for one of
+# them), because macOS minutes are billed at ten times the Linux rate.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "'all' makes the five archives and also runs the install test on Windows and on both kinds of Mac (macOS minutes are billed at ten times). The other choice makes only the Linux and Windows archives."
+        type: choice
+        options: [all, linux-and-windows]
+        default: all
+      postgres_run_id:
+        description: "Run of postgres-unix.yml to take the Linux and macOS Postgres bundles from (default: the latest successful run on main)"
+        type: string
+        required: false
+      pgvector_run_id:
+        description: "Run of pgvector-windows.yml to take pgvector for Windows from (default: the latest successful run on main)"
+        type: string
+        required: false
+  push:
+    branches: ["phase3/**"]
+    # A tag is a release. (GitHub does not look at which files changed for the push of a tag.)
+    tags: ["v[0-9]*.[0-9]*.[0-9]*"]
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/release/**"
+      - "scripts/install/**"
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run that is still going. A release is never replaced: a tag is pushed once.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  TARGETS: ${{ inputs.targets || 'all' }}
+
+jobs:
+  # The checks AGENTS.md asks for before every commit (test.yml runs them on every push), run again on exactly what is released: a tag
+  # does not go through test.yml's push of a branch, so without this a release could ship code that does not typecheck or whose
+  # suite is red. Nothing is published unless it passes (publish needs it).
+  checks:
+    name: typecheck and the whole suite
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+      - run: npm ci --ignore-scripts
+      - name: Typecheck (src and scripts, then with tests)
+        run: npm run typecheck
+      - name: The whole suite
+        run: npm test
+
+  build:
+    name: build the program and the dashboard
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The tools that build the program. (The Node that ships in the archives is a different thing: pinned by hash in
+      # scripts/release/pins.json and fetched by scripts/release/fetch-node.mjs.)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+
+      - name: The build tools are the pinned Node version
+        run: |
+          want="$(node -p 'require("./scripts/release/pins.json").node.version')"
+          test "$(node -p 'process.versions.node')" = "$want"
+
+      # npm checks every package against the integrity hash in package-lock.json; no install scripts run.
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --prefix dashboard
+      - run: npm run build:server
+      - run: npm --prefix dashboard run build
+      # What this version promises to keep stable is committed (surface.json) and must be what the code makes.
+      - run: npm run surface:check
+
+      # The push of a tag is a release, and its version is the tag's. The tag has to say what the program says it is (a candidate may
+      # add a suffix, v3.2.0-rc.1), so a tag cannot put a version on a build whose source says another. Everything else is a development
+      # build, whose version carries -dev. and the commit: the publish job never runs for one, and the signing step lets it go unsigned.
+      - name: Version
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          app="$(node dist/cli.mjs --version | sed 's/^teiresias //')"
+          if [ "$EVENT" = push ] && [ "$REF_TYPE" = tag ]; then
+            if ! printf '%s' "$REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+              echo "::error::the tag $REF_NAME is not a version tag (v3.2.0, or v3.2.0-rc.1)."
+              exit 1
+            fi
+            case "$REF_NAME" in
+              *-dev.*)
+                echo "::error::the tag $REF_NAME has -dev. in it, which marks a development build, and those are not released."
+                exit 1
+                ;;
+              "v$app" | "v$app"-*) ;;
+              *)
+                echo "::error::the tag $REF_NAME is not v$app. The program's own version is $app: change it in the source and tag again."
+                exit 1
+                ;;
+            esac
+            { echo "version=${REF_NAME#v}"; echo "release=true"; echo "tag=$REF_NAME"; } >> "$GITHUB_OUTPUT"
+          else
+            { echo "version=$app-dev.${GITHUB_SHA::7}"; echo "release=false"; echo "tag="; } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Gather what goes in the archives
+        run: |
+          mkdir -p "$RUNNER_TEMP/input/dist" "$RUNNER_TEMP/input/dashboard"
+          cp dist/cli.mjs "$RUNNER_TEMP/input/dist/"
+          # SCOWL's notice for the word list inside cli.mjs (npm run build:server writes it); assemble.mjs requires it
+          cp dist/THIRD-PARTY-SCOWL.txt "$RUNNER_TEMP/input/dist/"
+          cp -r migrations "$RUNNER_TEMP/input/migrations"
+          cp -r dashboard/dist "$RUNNER_TEMP/input/dashboard/dist"
+          cp LICENSE "$RUNNER_TEMP/input/"
+          cp surface.json "$RUNNER_TEMP/input/"
+          # the skill, whole: assemble.mjs puts it in every archive (teiresias skill install copies it from the program)
+          cp -r skills "$RUNNER_TEMP/input/skills"
+          # fails, and so fails the build, if any package that ships has no licence text
+          node scripts/release/notices.mjs --out "$RUNNER_TEMP/input/THIRD-PARTY-NPM.txt"
+          find "$RUNNER_TEMP/input" -maxdepth 3 | sort | head -30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-input
+          path: ${{ runner.temp }}/input
+          if-no-files-found: error
+          retention-days: 7
+
+  # The Postgres pieces of a RELEASE, built in this run (see the top of this file). Skipped for a development build.
+  postgres-unix:
+    name: Postgres for Linux and macOS, built for this release
+    needs: build
+    if: ${{ needs.build.outputs.release == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/postgres-unix.yml
+    with:
+      retention_days: 7
+
+  pgvector-windows:
+    name: pgvector for Windows, built for this release
+    needs: build
+    if: ${{ needs.build.outputs.release == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/pgvector-windows.yml
+    with:
+      retention_days: 7
+
+  assemble:
+    name: assemble the archives
+    # The two Postgres jobs are skipped for a development build, which is not a failure; !failure() lets the job run after a skip and
+    # still stops it when anything before it failed.
+    needs: [build, postgres-unix, pgvector-windows]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read # to download artifacts of the Postgres runs (a development build)
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      postgres_run_id: ${{ steps.bundles.outputs.postgres_run_id }}
+      version: ${{ needs.build.outputs.version }}
+      release: ${{ needs.build.outputs.release }}
+      tag: ${{ needs.build.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-input
+          path: ${{ runner.temp }}/input
+
+      # A release: the bundles the two jobs above built, in this run. With a pattern each artifact goes in a folder of its own name,
+      # which is the layout fetch-bundles.sh writes for a development build.
+      - name: Postgres bundles built by this run
+        if: ${{ needs.build.outputs.release == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: postgres-*
+          path: ${{ runner.temp }}/bundles
+
+      - name: pgvector for Windows built by this run
+        if: ${{ needs.build.outputs.release == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pgvector-*
+          path: ${{ runner.temp }}/bundles
+
+      - name: The bundles are the pinned ones
+        if: ${{ needs.build.outputs.release == 'true' }}
+        run: bash scripts/release/ci/check-bundles.sh "$RUNNER_TEMP/bundles" "$TARGETS"
+
+      # A development build: the bundles of earlier runs of the workflows that built them (checked inside the script).
+      - name: Postgres bundles from the runs that built them
+        if: ${{ needs.build.outputs.release != 'true' }}
+        id: bundles
+        env:
+          POSTGRES_RUN_ID: ${{ inputs.postgres_run_id }}
+          PGVECTOR_RUN_ID: ${{ inputs.pgvector_run_id }}
+        run: bash scripts/release/ci/fetch-bundles.sh "$RUNNER_TEMP/bundles" "$TARGETS" "$POSTGRES_RUN_ID" "$PGVECTOR_RUN_ID"
+
+      # For a release the installers are given the folder the archives will be published at (the release's download address), so that
+      # a person who is handed install.sh need not know where to get the archive. They still check it against the hashes written in them.
+      - name: Assemble the archives, the combined SHA256SUMS and the installers
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          RELEASE: ${{ needs.build.outputs.release }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          base=""
+          if [ "$RELEASE" = true ]; then base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/"; fi
+          bash scripts/release/ci/assemble-all.sh "$RUNNER_TEMP/input" "$RUNNER_TEMP/bundles" "$RUNNER_TEMP/release" "$VERSION" "$GITHUB_SHA" "$TARGETS" "$base"
+
+      - name: The Linux x64 archive, unpacked as it is, runs
+        run: |
+          mkdir "$RUNNER_TEMP/peek"
+          tar -xzf "$RUNNER_TEMP"/release/teiresias-*-linux-x64.tar.gz -C "$RUNNER_TEMP/peek"
+          cd "$RUNNER_TEMP"/peek/teiresias-*-linux-x64
+          sha256sum -c SHA256SUMS > /dev/null && echo "SHA256SUMS of the archive's own files: all match"
+          ./teiresias --version
+          ./runtime/node --version
+          ./postgres/bin/postgres --version
+          cat release.json
+
+      - name: The combined SHA256SUMS matches the archives
+        run: |
+          cd "$RUNNER_TEMP/release"
+          sha256sum -c SHA256SUMS
+          ls -l
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: teiresias-release
+          path: |
+            ${{ runner.temp }}/release/teiresias-*.tar.gz
+            ${{ runner.temp }}/release/teiresias-*.zip
+            ${{ runner.temp }}/release/*.sha256
+            ${{ runner.temp }}/release/SHA256SUMS
+            ${{ runner.temp }}/release/install.sh
+            ${{ runner.temp }}/release/install.ps1
+          if-no-files-found: error
+          # Each run stores ~200-300 MB; kept briefly so a busy week of runs cannot fill the repository's artifact quota
+          # (it did on 8 Nov 2026). A real release is published as a GitHub release, not kept here.
+          retention-days: 3
+
+  # The list of releases that an installed Teiresias looks at to learn there is a newer version (src/updates). It is made from
+  # this run's own data (the archives and the hashes the build gave them, the notes, surface.json) and SIGNED with the release
+  # key, which is a repository secret (TEIRESIAS_RELEASE_SIGNING_KEY) that only this step can read. An unsigned list is refused
+  # by every installed Teiresias, so a release (a version without "-dev.") that finds no key fails here, clearly, rather than
+  # go out unsigned; a development build says so and leaves the list unsigned. This job publishes nothing: the list is a workflow
+  # artifact, and for a release the publish job below puts it in the draft.
+  #
+  # For a release the list's addresses are the ones the draft will have once published, github.com/<repository>/releases/download/<tag>/,
+  # one folder for each release, so an older release's archives stay where its own entry in the list says they are.
+  feed:
+    name: the list of releases
+    needs: assemble
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+
+      - run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: teiresias-release
+          path: ${{ runner.temp }}/release
+
+      # The list that was published before this one, so the new list carries the earlier releases and "For forks" is the difference
+      # from the release before. It is fetched as a running Teiresias would (scripts/release/previous.ts): its signature is checked
+      # against the keys this source ships and its surface file against the hash it names. When the address is set and the list cannot
+      # be had or believed, the job fails: a list that forgot the earlier releases is worse than none. The address is unset for the
+      # very first release, and only then: a release that finds published releases and no address fails, for the same reason.
+      - name: The list published before this one
+        env:
+          PREVIOUS_URL: ${{ vars.TEIRESIAS_RELEASES_URL }}
+          RELEASE: ${{ needs.assemble.outputs.release }}
+        run: |
+          if [ -z "$PREVIOUS_URL" ]; then
+            if [ "$RELEASE" = true ]; then
+              published="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft | not)] | length')"
+              if [ "$published" != 0 ]; then
+                echo "::error::this repository has published releases, but the repository variable TEIRESIAS_RELEASES_URL is not set, so the new list would forget them. Set the variable (docs/updates.md, 'Cutting a release')."
+                exit 1
+              fi
+            fi
+            echo "::warning::No earlier list is configured (repository variable TEIRESIAS_RELEASES_URL), so this list carries this release alone and its 'For forks' says it is the first. Set the variable to the address the releases are published at."
+            exit 0
+          fi
+          npx tsx scripts/release/previous.ts --from "$PREVIOUS_URL" --out "$RUNNER_TEMP/previous"
+
+      - name: Make the list
+        env:
+          VERSION: ${{ needs.assemble.outputs.version }}
+          RELEASE: ${{ needs.assemble.outputs.release }}
+          TAG: ${{ needs.assemble.outputs.tag }}
+        run: |
+          notes=release-notes.txt
+          if [ ! -f "$notes" ]; then
+            if [ "$RELEASE" = true ]; then
+              echo "::error::a release needs release-notes.txt at the root of the repository, one short note a line, and there is none in this commit."
+              exit 1
+            fi
+            echo "Development build." > "$RUNNER_TEMP/notes.txt"
+            notes="$RUNNER_TEMP/notes.txt"
+          fi
+          earlier=()
+          if [ -f "$RUNNER_TEMP/previous/releases.json" ]; then
+            earlier=(--previous-feed "$RUNNER_TEMP/previous/releases.json" --previous-surface "$RUNNER_TEMP/previous/surface.json")
+          else
+            echo "No earlier list was fetched: the list made here has this release alone."
+          fi
+          # A release names its files at the address of its draft once published, and its notes by the release page.
+          address=()
+          notes_url="notes/$VERSION.html"
+          if [ "$RELEASE" = true ]; then
+            address=(--base-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/")
+            notes_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          fi
+          npx tsx scripts/release/make-feed.ts --version "$VERSION" --archives "$RUNNER_TEMP/release" --surface surface.json \
+            --notes "$notes" --notes-url "$notes_url" --out "$RUNNER_TEMP/feed" "${address[@]}" "${earlier[@]}"
+
+      - name: Sign the list
+        env:
+          TEIRESIAS_RELEASE_SIGNING_KEY: ${{ secrets.TEIRESIAS_RELEASE_SIGNING_KEY }}
+          VERSION: ${{ needs.assemble.outputs.version }}
+        run: |
+          if [ -z "$TEIRESIAS_RELEASE_SIGNING_KEY" ]; then
+            case "$VERSION" in
+              *-dev.*)
+                echo "::warning::no signing key. This is a development build, so the list is left unsigned; every installed Teiresias refuses an unsigned list."
+                exit 0
+                ;;
+              *)
+                echo "::error::no signing key. A release has to be signed: add the repository secret TEIRESIAS_RELEASE_SIGNING_KEY (scripts/release/keygen.mjs makes the key)."
+                exit 1
+                ;;
+            esac
+          fi
+          node scripts/release/sign-feed.mjs "$RUNNER_TEMP/feed/releases.json"
+          # The list is checked the way a running Teiresias will check it, with the keys this source ships: a signing key that is not one
+          # of them would make a list every house refuses, so it fails here and no draft is made.
+          npx tsx scripts/release/verify-feed.ts "$RUNNER_TEMP/feed"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: teiresias-feed
+          path: ${{ runner.temp }}/feed
+          if-no-files-found: error
+          retention-days: 3
+
+  install-test:
+    name: install test (Ubuntu 22.04)
+    needs: assemble
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+
+      - run: npm ci --ignore-scripts
+      - run: npm run build:server
+
+      # The Linux x64 Postgres bundle: for a release the one this run built, otherwise the one from the run the archives took it from.
+      # Both end up in $RUNNER_TEMP/pgbundle/<name>/.
+      - name: Postgres bundle for the integration test, built by this run
+        if: ${{ needs.assemble.outputs.release == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: postgres-*-linux-x64
+          path: ${{ runner.temp }}/pgbundle
+
+      - name: Postgres bundle for the integration test, from the run that built it
+        if: ${{ needs.assemble.outputs.release != 'true' }}
+        env:
+          POSTGRES_RUN_ID: ${{ needs.assemble.outputs.postgres_run_id }}
+        run: |
+          read -r pg pgvector < <(node -p 'const p=require("./scripts/release/pins.json").postgres; p.version+" "+p.pgvector')
+          name="postgres-$pg-pgvector-$pgvector-linux-x64"
+          gh run download "$POSTGRES_RUN_ID" -n "$name" -D "$RUNNER_TEMP/pgbundle/$name"
+
+      - name: Unpack the Postgres bundle
+        run: |
+          read -r pg pgvector < <(node -p 'const p=require("./scripts/release/pins.json").postgres; p.version+" "+p.pgvector')
+          name="postgres-$pg-pgvector-$pgvector-linux-x64"
+          (cd "$RUNNER_TEMP/pgbundle/$name" && sha256sum -c "$name.tar.gz.sha256" && tar -xzf "$name.tar.gz")
+          echo "TEIRESIAS_PG_BIN=$RUNNER_TEMP/pgbundle/$name/$name/bin" >> "$GITHUB_ENV"
+
+      # TEIRESIAS_REQUIRE_PG makes a missing bundle a failure here (tests/helpers/real-pg.ts), not a skip that passes.
+      - name: tests/install-integration.test.ts, against the real Postgres
+        env:
+          TEIRESIAS_REQUIRE_PG: "1"
+        run: npx tsx --test tests/install-integration.test.ts
+
+      # Two release archives are built from this checkout (3.1.0 and a 3.2.0 with a new migration, one that fails half-way), a real house
+      # is installed from the first and updated, put back, killed and recovered (docs/updates.md). It uses the Postgres bundle above. It is
+      # run here, on Linux, and by hand on Windows; the macOS job does not fetch a Postgres bundle, so it does not run it.
+      - name: tests/updates-e2e.test.ts, a real update of a real house
+        env:
+          TEIRESIAS_REQUIRE_PG: "1"
+        run: npx tsx --test --test-timeout=900000 tests/updates-e2e.test.ts
+
+      - name: The release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: teiresias-release
+          path: ${{ runner.temp }}/release
+
+      - name: Install the archive with install.sh, then init, start, doctor, stop, upgrade
+        run: bash scripts/release/ci/install-flow.sh "$RUNNER_TEMP/release" "$RUNNER_TEMP/flow"
+
+      - name: The service, per user (systemd --user)
+        run: bash scripts/release/ci/service-flow.sh "$RUNNER_TEMP/flow/app" "$RUNNER_TEMP/flow" user
+
+      - name: The service, for the whole computer (systemd, through sudo)
+        run: bash scripts/release/ci/service-flow.sh "$RUNNER_TEMP/flow/app" "$RUNNER_TEMP/flow" system
+
+  install-test-windows:
+    name: install test (Windows)
+    needs: assemble
+    if: ${{ needs.assemble.outputs.release == 'true' || inputs.targets == 'all' || contains(github.event.head_commit.message, '[full]') || contains(github.event.head_commit.message, '[windows]') }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: teiresias-release
+          path: ${{ runner.temp }}/release
+
+      # The runner's own account is an administrator, and Postgres will not run as one: the flow runs as a throwaway ordinary user.
+      - name: Install the archive with install.ps1, then init, start, doctor, the supervisor, stop, upgrade
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/ci/windows-standard-user.ps1 -Release "$env:RUNNER_TEMP\release" -Work "$env:RUNNER_TEMP\flow"
+
+  install-test-macos:
+    name: install test (${{ matrix.platform }})
+    needs: assemble
+    if: ${{ needs.assemble.outputs.release == 'true' || inputs.targets == 'all' || contains(github.event.head_commit.message, '[full]') || contains(github.event.head_commit.message, '[macos]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macos-arm64, runner: macos-15 }
+          - { platform: macos-x64, runner: macos-15-intel }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: teiresias-release
+          path: ${{ runner.temp }}/release
+
+      - name: Install the archive with install.sh, then init, start, doctor, stop, upgrade
+        run: bash scripts/release/ci/install-flow.sh "$RUNNER_TEMP/release" "$RUNNER_TEMP/flow" "${{ matrix.platform }}"
+
+      - name: The launch agent (launchd)
+        run: bash scripts/release/ci/service-flow-macos.sh "$RUNNER_TEMP/flow/app" "$RUNNER_TEMP/flow"
+
+  # A DRAFT GitHub release, for a release only (the push of a tag whose version has no "-dev."), and only once the archives are
+  # assembled, the list is signed and checked, and the install test has passed on every system. A draft is seen only by people who can
+  # write to the repository; a person looks at it and presses "Publish release", and only then do the files have their public
+  # addresses and does an installed Teiresias see the new list. Nothing here publishes, edits or deletes a release, or makes a tag.
+  # This is the one job that can write to the repository, and only to its contents, which is what a release is.
+  publish:
+    name: draft the GitHub release
+    needs: [checks, assemble, feed, install-test, install-test-windows, install-test-macos]
+    if: ${{ needs.assemble.outputs.release == 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # For release-notes.txt, which the list was made from. The checkout keeps no credentials; the token is given to the last step only.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: teiresias-release
+          path: ${{ runner.temp }}/release
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: teiresias-feed
+          path: ${{ runner.temp }}/feed
+
+      - name: Make the draft
+        env:
+          VERSION: ${{ needs.assemble.outputs.version }}
+          TAG: ${{ needs.assemble.outputs.tag }}
+        run: bash scripts/release/ci/publish-draft.sh "$RUNNER_TEMP/release" "$RUNNER_TEMP/feed" release-notes.txt "$TAG" "$VERSION"

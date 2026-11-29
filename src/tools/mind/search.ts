@@ -446,16 +446,22 @@ export async function searchMemories(
   const includeExpiredAsked = !!params.include_expired;
   const narrowedAfter = filterType || filterKeyword || filterDateFrom || filterDateTo || filterHowKnown;
   const searchLimit = narrowedAfter ? n_results * 10 : n_results;
-  const vectorResults = await searchHybrid(
-    env, query, searchLimit,
-    {
-      ...(filterType ? { sourceTypes: [filterType] } : { excludeSourceTypes: CARRIED_SOURCE_TYPES }),
-      ...(includeExpiredAsked ? {} : { currentObservationsOnly: true }),
-      ...(filterEntity ? { observationEntity: filterEntity } : {}),
-      ...(filterSource ? { observationSource: filterSource } : {}),
-      ...(filterWeight ? { observationWeight: filterWeight } : {}),
-    },
-  );
+  const searchFilter = {
+    ...(filterType ? { sourceTypes: [filterType] } : { excludeSourceTypes: CARRIED_SOURCE_TYPES }),
+    ...(includeExpiredAsked ? {} : { currentObservationsOnly: true }),
+    ...(filterEntity ? { observationEntity: filterEntity } : {}),
+    ...(filterSource ? { observationSource: filterSource } : {}),
+    ...(filterWeight ? { observationWeight: filterWeight } : {}),
+  };
+  // The daemon's reading (dreams, gists, reflections) has a search of its own, at most what its section shows, so it
+  // never takes a memory's place (round 2, reads H3: five dreams a little nearer left no Memories section at all).
+  // The query is embedded once (the cache).
+  const vectorResults = await searchHybrid(env, query, searchLimit, { ...searchFilter, derived: "exclude" });
+  if (!opts.retiredProbe) {
+    const derivedFound = await searchHybrid(env, query, narrowedAfter ? SEARCH_DERIVED_CAP * 10 : SEARCH_DERIVED_CAP, { ...searchFilter, derived: "only" });
+    const seen = new Set(vectorResults.matches.map((m) => m.id));
+    vectorResults.matches.push(...derivedFound.matches.filter((m) => !seen.has(m.id)));
+  }
   // The bars and gaps of the space this search's vector was in: the composite's demotions and boosts are in its units.
   const bars = thresholdsForResult(vectorResults);
   // With the embedder down (wordsOnly) there is no vector to look for
@@ -600,7 +606,7 @@ export async function searchMemories(
     WHERE o.id IN (${marks(obsIds.length)})
   `, ...obsIds) : [],
     journalIds.length ? queryRows(env, "search journals",
-      `SELECT id, created_at, emotion, journal_type FROM journals WHERE id IN (${marks(journalIds.length)})`, ...journalIds) : [],
+      `SELECT id, created_at, emotion, journal_type, content FROM journals WHERE id IN (${marks(journalIds.length)})`, ...journalIds) : [],
     dreamIds.length ? queryRows(env, "search dreams",
       `SELECT id, created_at, fragments FROM dreams WHERE id IN (${marks(dreamIds.length)})`, ...dreamIds) : [],
     readMarks(env, "observations", obsIds),
@@ -617,11 +623,11 @@ export async function searchMemories(
       superseded_by: o.superseded_by == null ? null : Number(o.superseded_by),
     });
   }
-  const journalDetails = new Map<number, { created_at: string | null; emotion: string | null; journal_type: string | null }>();
+  const journalDetails = new Map<number, { created_at: string | null; emotion: string | null; journal_type: string | null; content: string | null }>();
   for (const r of journalRows) {
     journalDetails.set(Number(r.id), {
       created_at: r.created_at == null ? null : String(r.created_at), emotion: (r.emotion as string | null) ?? null,
-      journal_type: (r.journal_type as string | null) ?? null,
+      journal_type: (r.journal_type as string | null) ?? null, content: r.content == null ? null : String(r.content),
     });
   }
   const dreamDetails = new Map<number, { created_at: string | null; fragments: string | null }>();
@@ -637,7 +643,7 @@ export async function searchMemories(
     recorded: string | null;
     derivedShape: boolean;
     obs?: ObsDetail;
-    journal?: { created_at: string | null; emotion: string | null; journal_type: string | null };
+    journal?: { created_at: string | null; emotion: string | null; journal_type: string | null; content: string | null };
     dream?: { created_at: string | null; fragments: string | null };
   }
   const facts = (m: Match & { kind: Kind }): Facts => {
@@ -749,6 +755,11 @@ export async function searchMemories(
   const unmoodedPicked = mood ? pickShown(lived, n_results, (m) => m.unmoodedScore) : [];
   const derivedShown = scored.filter((m) => m.derived).sort((a, b) => b.compositeScore - a.compositeScore).slice(0, SEARCH_DERIVED_CAP);
 
+  // A memory's words as they now read, from its row (round 2, reads M4): the vector's copy is from its last embed, and
+  // after an edit whose re-embed did not land (the embedder down, or embeddings kept home) it is the old words.
+  const wordsOf = (m: (typeof scored)[number]): string | undefined =>
+    m.f.obs?.content ?? m.f.journal?.content ?? (m.metadata as Record<string, string> | undefined)?.content;
+
   // Closest: every memory that passed the filters, not only those the composite
   // lets into the Memories section (a happening's vector, event-N, is a happening
   // below, not a memory). The daemon's reading is held to its section's cap and
@@ -756,9 +767,9 @@ export async function searchMemories(
   closestPool.push(...candidatesOf([...lived, ...derivedShown].filter((m) => !m.id.startsWith("event-")).map((m) => {
     const meta = m.metadata as Record<string, string>;
     const ref = memoryRef(m.kind, m.id, rowId(m.id), meta);
-    if (m.derived) return candidateOf("derived", m, ref, meta?.content, "", m.recordDerived, m.demoted);
+    if (m.derived) return candidateOf("derived", m, ref, wordsOf(m), "", m.recordDerived, m.demoted);
     const tags = `${m.f.obs?.archived_at != null ? (m.demoted ? ARCHIVED_RANKED_DOWN_TAG : SEARCH_TAG_ARCHIVED) : ""}${m.f.obs?.superseded_by ? SEARCH_TAG_SUPERSEDED : ""}${badged(m.f.mark)}`;
-    return candidateOf(m.kind, m, ref, meta?.content, tags, m.recordDerived, m.demoted);
+    return candidateOf(m.kind, m, ref, wordsOf(m), tags, m.recordDerived, m.demoted);
   })));
 
   // Sinking is not vanishing (item 10): ONE decision, over the pool Closest ranks (every kind, record first), of which
@@ -868,17 +879,17 @@ export async function searchMemories(
     if (m.kind === "journal") {
       const label = meta?.title || m.id;
       const kind = meta?.journal_type ? ` [${meta.journal_type}]` : "";
-      if (nested) return SEARCH_JOURNAL_NESTED(label, whenTag, mark, score, oneLine(meta?.content, 160));
-      return SEARCH_JOURNAL_ROW(label, kind, whenTag, mark, score, meta?.content?.slice(0, 300) || "");
+      if (nested) return SEARCH_JOURNAL_NESTED(label, whenTag, mark, score, oneLine(wordsOf(m), 160));
+      return SEARCH_JOURNAL_ROW(label, kind, whenTag, mark, score, wordsOf(m)?.slice(0, 300) || "");
     }
-    const label = meta?.entity || meta?.entity_name || meta?.title || m.id;
-    if (nested) return SEARCH_MEMORY_NESTED(label, oneLine(meta?.content, 160), mark, m.f.id, score);
+    const label = m.f.obs?.entity_name || meta?.entity || meta?.entity_name || meta?.title || m.id;
+    if (nested) return SEARCH_MEMORY_NESTED(label, oneLine(wordsOf(m), 160), mark, m.f.id, score);
     const sourceType = meta?.source || "unknown";
     const context = meta?.context ? ` [${meta.context}]` : "";
     const archivedTag = m.f.obs?.archived_at != null ? (m.demoted ? ARCHIVED_RANKED_DOWN_TAG : SEARCH_TAG_ARCHIVED) : "";
     const supersededTag = m.f.obs?.superseded_by ? SEARCH_TAG_SUPERSEDED : "";
     const sourceTag = m.f.obs?.source ? ` (${m.f.obs.source})` : "";
-    return SEARCH_MEMORY_ROW(sourceType, context, label, archivedTag, supersededTag, sourceTag, whenTag, mark, score, meta?.content?.slice(0, 300) || "");
+    return SEARCH_MEMORY_ROW(sourceType, context, label, archivedTag, supersededTag, sourceTag, whenTag, mark, score, wordsOf(m)?.slice(0, 300) || "");
   };
 
   if (groups.size) {
@@ -932,7 +943,7 @@ export async function searchMemories(
       }
       const pass = passOf(m.f.mark, m.kind === "journal" ? "reflection" : "consolidation");
       const about = m.kind === "observation" ? ` ${meta?.entity || meta?.entity_name || m.f.obs?.entity_name || ""}`.trimEnd() : SEARCH_ABOUT_JOURNAL(m.f.id);
-      output += SEARCH_DERIVED_ROW(pass, about, score, c?.ids.length ? citesPhrase(c) : SEARCH_SOURCES_NOT_RECORDED, meta?.content?.slice(0, 300) || "");
+      output += SEARCH_DERIVED_ROW(pass, about, score, c?.ids.length ? citesPhrase(c) : SEARCH_SOURCES_NOT_RECORDED, wordsOf(m)?.slice(0, 300) || "");
     }
   }
 

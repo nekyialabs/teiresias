@@ -8,6 +8,13 @@ import { after, before, beforeEach, test } from "node:test";
 import { runEmbeddingBackfill } from "../src/daemon/embedding-backfill";
 import { runRedolence } from "../src/daemon/redolence";
 import { readUnshownRisen } from "../src/daemon/risen";
+import { consolidateRelatedObservations } from "../src/daemon/consolidation";
+import { computeBondWarmth } from "../src/daemon/bond-warmth";
+import { readTickBasis } from "../src/daemon/tick-reads";
+import { computeEntityCounts } from "../src/daemon/warmth";
+import { insertDerived } from "../src/memory/derive";
+import { daemonContext } from "../src/memory/context";
+import { withTx } from "../src/memory/tx";
 import { archiveObservation } from "../src/shared/archive-observation";
 import { setEmbedderForTests } from "../src/shared/mind-helpers";
 import type { Env } from "../src/types";
@@ -32,7 +39,7 @@ before(async () => {
 });
 after(async () => { restore(); await t.stop(); });
 beforeEach(async () => {
-  await q(`TRUNCATE observations, entities, embeddings, risen, deep_moves, subconscious RESTART IDENTITY CASCADE`);
+  await q(`TRUNCATE observations, entities, embeddings, risen, deep_moves, subconscious, co_surfacing, consolidation_groups, daemon_proposals RESTART IDENTITY CASCADE`);
 });
 
 async function person(name: string): Promise<number> {
@@ -113,4 +120,45 @@ test("the landing's risers leave out one replaced or let go since it rose", asyn
   const shown = await readUnshownRisen(env(), 10);
   assert.deepEqual(shown.rows.map((r) => r.sourceId), [a]);
   assert.equal(shown.total, 1);
+});
+
+// ---- the daemon's own rows are not the mind's activity (round 2: daemon H1, M2) ----
+
+const DAY = 86_400_000;
+const utc = (): Env => ({ ...t.env, MIND_TIMEZONE: "UTC" }) as Env;
+async function at(entity: number, content: string, when: Date): Promise<number> {
+  return (await q(`INSERT INTO observations (entity_id, content, added_at, weight, context) VALUES ($1, $2, $3, 'medium', 'default') RETURNING id`,
+    [entity, content, when.toISOString()]))[0].id;
+}
+
+test("probe B: a gist the night just wrote does not raise its own originals from the deep in the same tick", async () => {
+  const sea = (await q(`INSERT INTO entities (name, entity_type) VALUES ('Shore', 'concept') RETURNING id`))[0].id;
+  const old = new Date(Date.now() - 3 * DAY);
+  const tide: number[] = [];
+  for (let i = 0; i < 3; i++) tide.push(await at(sea, `the tide house's tide came in fast, time ${i}`, old));
+  for (let i = 0; i < 9; i++) await at(sea, `gulls on the wall, note ${i}`, old);
+  for (const [a, b] of [[tide[0], tide[1]], [tide[1], tide[2]]]) {
+    await q(`INSERT INTO co_surfacing (obs_a_id, obs_b_id, co_count, last_co_surfaced) VALUES ($1, $2, 2, NOW())`, [a, b]);
+  }
+  await runEmbeddingBackfill(utc());
+  const groups = await consolidateRelatedObservations(utc(), 2, async () => ({ text: "The tide house's tide kept coming in fast.", model: "fake" }));
+  assert.equal(groups, 1, "one gist made, its originals archived");
+  const risen = await runRedolence(utc(), 0, { touch: false });
+  assert.deepEqual(risen, [], "nothing the mind wrote cued a rising");
+});
+
+test("probe C: the night's gist neither warms a bond nor makes a thing hot", async () => {
+  const odile = await person("Odile");
+  const source = await at(odile, "Odile lent me the blue coat", new Date(Date.now() - 20 * DAY));
+  assert.equal((await computeBondWarmth(utc())).find((b) => b.name === "Odile")!.state, "distant");
+  await withTx(utc(), (tx) => insertDerived(tx, daemonContext("consolidation"), "observations", {
+    entity_id: odile, content: "Odile is generous with what she has.", weight: "medium", source: "consolidated", context: "default",
+  }, [{ sourceTable: "observations", sourceId: source, role: "summarizes" }]));
+  const after = (await computeBondWarmth(utc())).find((b) => b.name === "Odile")!;
+  assert.equal(after.state, "distant", "still 20 days since she wrote of Odile");
+  const basis = await readTickBasis(utc(), new Date());
+  assert.equal(computeEntityCounts(basis.recentObs ?? [])["Odile"], undefined, "the gist is not a mention");
+  // What she writes still counts, as ever.
+  await at(odile, "Odile came by for tea", new Date());
+  assert.equal((await computeBondWarmth(utc())).find((b) => b.name === "Odile")!.state, "warm");
 });

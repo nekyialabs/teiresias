@@ -36,7 +36,7 @@ import { primeQueryEmbeddings, searchVectors } from "../shared/mind-helpers";
 import { readExternal } from "../shared/leaves";
 import { thresholdsForResult } from "../shared/thresholds";
 import { CARRIED_SOURCE_TYPES } from "../shared/carried-vectors";
-import { observationCurrent, observationNotLetGo } from "../memory/unlinked";
+import { OBSERVATION_OWN, observationCurrent, observationNotLetGo } from "../memory/unlinked";
 import { keepWalkedCues, readWalkedCues, type WalkedCue } from "./cue-cursor";
 import {
   REDOLENCE_MAX_RISEN,
@@ -122,6 +122,8 @@ export async function runRedolence(
     JOIN entities e ON o.entity_id = e.id
     WHERE o.added_at > NOW() - INTERVAL '40 minutes'
       AND o.archived_at IS NULL
+      -- What the mind wrote: a gist the night just wrote raised its own originals in the same tick (round 2, daemon H1)
+      AND ${OBSERVATION_OWN}
       ${walkedIds.length ? `AND o.id NOT IN (${walkedIds.join(", ")})` : ""}
     ORDER BY
       CASE o.weight WHEN 'heavy' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END DESC,

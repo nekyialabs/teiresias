@@ -2902,10 +2902,6 @@
     "mind_search": {
       "schema": {
         "properties": {
-          "context": {
-            "maxLength": 50000,
-            "type": "string"
-          },
           "date_from": {
             "maxLength": 50000,
             "type": "string"

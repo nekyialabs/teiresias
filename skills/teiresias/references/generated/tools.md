@@ -738,7 +738,6 @@ Available: core. Source: `src/tools/mind/search.ts`.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `query` | string · max 50000 chars | yes |  |
-| `context` | string · max 50000 chars | no |  |
 | `n_results` | number | no |  |
 | `keyword` | string · max 500 chars | no | Filter results to only those containing this keyword/phrase (case-insensitive) |
 | `source` | string · max 500 chars | no | Filter by source (e.g., 'gpt_recovery', 'conversation', 'realization') |

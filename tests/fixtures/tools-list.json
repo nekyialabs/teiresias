@@ -337,10 +337,6 @@
      "type": "string",
      "maxLength": 50000
     },
-    "context": {
-     "type": "string",
-     "maxLength": 50000
-    },
     "n_results": {
      "type": "number"
     },

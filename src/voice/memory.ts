@@ -487,6 +487,14 @@ export const SEARCH_ONLY_RETIRED = (n: number): string =>
 /** A search with filters whose list came back empty: said, rather than a heading with nothing under it. */
 export const SEARCH_FILTERS_MATCHED_NONE = "No memory matches these filters.";
 
+// worded: DRAFT (Fable), awaiting Simon
+/**
+ * The dates and how_known are read from the nearest rows the search found, not from every memory (round 2, fix 18;
+ * reads M2), so "no memory" would be more than it knows.
+ */
+export const SEARCH_FILTERS_NONE_NEAREST = (n: number): string =>
+  `None of the nearest ${n} memories matches these filters. A narrower query may reach others.`;
+
 // worded: Simon, 20 Oct 2026
 export const SEARCH_LESSON_HELPED = (uses: number): string =>
   `, helped ${uses === 1 ? "once" : `${uses} times`}`;

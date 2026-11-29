@@ -11,6 +11,13 @@
  * Cadence: rate-limited to once per 4 hours via timestamp check on the
  * most recent identity-hunt proposal. Cheap to run; safe to call every tick.
  *
+ * It asks once (round 2, daemon M3, 29 Nov 2026): a cluster whose seed or any
+ * member already carries a hunt proposal that is waiting, accepted or turned
+ * down is never offered again, as lexicon proposals do for words. It reads only
+ * the mind's own live memories (lived, or unknown), never what she was told,
+ * read or the night's gists. A failed read fails the pass (L3): it never reads
+ * as "nothing yet", "the queue is empty" or "the compass is empty".
+ *
  * v0 heuristic (no vector index hits): cluster heavy/medium observations
  * from stance-flavored contexts by first-word fingerprint, propose clusters
  * of size >= 3 that don't have substantial word overlap with existing
@@ -20,6 +27,7 @@
 import type { Env } from "../types";
 import { PROPOSAL_PENDING_CAP, PROPOSAL_CONFIDENCE_IDENTITY } from "../shared/constants";
 import { sharedPendingCount } from "./proposals";
+import { OBSERVATION_LIVE } from "../memory/unlinked";
 import { insertProposal } from "../memory/proposals";
 import { plainWords } from "../shared/text";
 import { dbOf } from "../db";
@@ -44,6 +52,7 @@ const RUN_INTERVAL_HOURS = 4;
 const LOOKBACK_DAYS = 14;
 const MIN_CLUSTER_SIZE = 3;
 const STANCE_CONTEXTS = ["values-ethics", "relational-models", "research"];
+const HUNT_KINDS = ["compass_addition", "identity_addition"];
 
 function wordOverlap(a: string, b: string): number {
   const aw = new Set(plainWords(a).split(" ").filter((w) => w.length > 3));
@@ -62,7 +71,7 @@ export async function runIdentityHunt(env: Env): Promise<{ proposed: number; ski
     WHERE proposal_type IN ('compass_addition', 'identity_addition')
       AND proposed_at > NOW() - INTERVAL '${RUN_INTERVAL_HOURS} hours'
     LIMIT 1
-  `).catch(() => null);
+  `);
 
   if (recentRun) {
     return { proposed: 0, skipped: true };
@@ -74,26 +83,29 @@ export async function runIdentityHunt(env: Env): Promise<{ proposed: number; ski
   // Counted as runProposals counts it: the kinds with their own cap take no
   // place under this one, nor does one held by a closed entity (round 5,
   // g-held-caps).
-  const pending = await sharedPendingCount(env).catch(() => 0);
+  const pending = await sharedPendingCount(env);
   if (pending >= PROPOSAL_PENDING_CAP) {
     return { proposed: 0, skipped: true };
   }
 
   // 2. Pull heavy/medium observations from last 14 days in stance-flavored
   // contexts. Heavy/medium because these carry weight — light-weighted obs
-  // are typically situational, not stance-worthy.
+  // are typically situational, not stance-worthy. Her own live memories only:
+  // a stance someone told her, one she read, or a gist the night wrote is not
+  // hers to be offered as her compass (M3); nor is a replaced fact.
   const contextList = STANCE_CONTEXTS.map((_, i) => `$${i + 1}`).join(",");
   const obsResult = await dbOf(env).many(`
-    SELECT id, content, weight, emotion, context, added_at
-    FROM observations
-    WHERE weight IN ('medium', 'heavy')
-      AND context IN (${contextList})
-      AND added_at > NOW() - INTERVAL '${LOOKBACK_DAYS} days'
-      AND archived_at IS NULL
-      AND (charge != 'metabolized' OR charge IS NULL)
-    ORDER BY added_at DESC
+    SELECT o.id, o.content, o.weight, o.emotion, o.context, o.added_at
+    FROM observations o
+    WHERE o.weight IN ('medium', 'heavy')
+      AND o.context IN (${contextList})
+      AND o.added_at > NOW() - INTERVAL '${LOOKBACK_DAYS} days'
+      AND ${OBSERVATION_LIVE}
+      AND COALESCE(o.known_as, 'unknown') IN ('lived', 'unknown')
+      AND (o.charge != 'metabolized' OR o.charge IS NULL)
+    ORDER BY o.added_at DESC
     LIMIT 200
-  `, [...STANCE_CONTEXTS]).catch(() => []);
+  `, [...STANCE_CONTEXTS]);
 
   const obs = obsResult as unknown as ObsRow[];
   if (obs.length < MIN_CLUSTER_SIZE) {
@@ -101,11 +113,11 @@ export async function runIdentityHunt(env: Env): Promise<{ proposed: number; ski
   }
 
   // 3. Existing compass content (for novelty check).
-  const compassResult = await dbOf(env).many(`SELECT content FROM compass`).catch(() => []);
+  const compassResult = await dbOf(env).many(`SELECT content FROM compass`);
   const compassTexts = compassResult.map((r: any) => r.content as string);
 
   // Existing spine content (identity rows not migrated to compass).
-  const spineResult = await dbOf(env).many(`SELECT content FROM identity WHERE section NOT LIKE 'core.values.%' AND archived_at IS NULL LIMIT 200`).catch(() => []);
+  const spineResult = await dbOf(env).many(`SELECT content FROM identity WHERE section NOT LIKE 'core.values.%' AND archived_at IS NULL LIMIT 200`);
   const spineTexts = spineResult.map((r: any) => r.content as string);
 
   // 4. Cluster by word-overlap. Greedy: walk obs in order, assign each to the
@@ -130,10 +142,21 @@ export async function runIdentityHunt(env: Env): Promise<{ proposed: number; ski
     }
   }
 
-  // 5. Filter to clusters big enough to be a pattern, and novel against
-  // existing compass/spine.
+  // Asked once (M3): every memory a hunt proposal was made from, waiting,
+  // accepted or turned down. An expired one, never answered, may be asked again.
+  const asked = await dbOf(env).many(`
+    SELECT DISTINCT from_obs_id FROM daemon_proposals
+    WHERE proposal_type = ANY($1::text[])
+      AND status IN ('pending', 'rejected', 'accepted')
+      AND from_obs_id IS NOT NULL
+  `, [HUNT_KINDS]);
+  const askedFrom = new Set((asked as Array<Record<string, unknown>>).map((r) => Number(r.from_obs_id)));
+
+  // 5. Filter to clusters big enough to be a pattern, not asked before, and
+  // novel against existing compass/spine.
   const candidates = clusters.filter((c) => {
     if (c.members.length < MIN_CLUSTER_SIZE) return false;
+    if (c.members.some((m) => askedFrom.has(Number(m.id)))) return false;
     const seed = c.seedText;
     const dupCompass = compassTexts.some((t) => wordOverlap(seed, t) >= 0.5);
     const dupSpine = spineTexts.some((t) => wordOverlap(seed, t) >= 0.5);

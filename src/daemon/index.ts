@@ -111,6 +111,7 @@ import { consolidate, rise } from "./stages/consolidate";
 import { audit } from "./stages/audit";
 import { projectMeaning } from "./stages/meaning";
 import { surfaceThreads, surfaceCompass, snapshot } from "./stages/snapshot";
+import { withMindClock } from "../shared/time";
 
 // What callers have always named here (tests, scripts/maintenance): each lives
 // with the stage or the helper that owns it now.
@@ -128,7 +129,8 @@ export type { FailedPass } from "./stages/snapshot";
  * or a manual /process — is already running on this mind.
  */
 export async function processSubconscious(env: Env): Promise<{ ran: boolean }> {
-  return withDaemonLock(env, () => runSubconscious(env));
+  // The tick's days and times (an event's title, a line's date) are the mind's (round 2, fix 17).
+  return withMindClock(env, () => withDaemonLock(env, () => runSubconscious(env)));
 }
 
 async function runSubconscious(env: Env): Promise<void> {

@@ -46,6 +46,7 @@ import { handleApiCue } from "./http/handlers/cue";
 import { handleApiLessonTriggers } from "./http/handlers/lesson-triggers";
 import type { Env } from "./types";
 import { baseSlugOf } from "./minds/names";
+import { withMindClock } from "./shared/time";
 
 async function handleMCPRequest(request: Request, env: Env): Promise<Response> {
   return handleMcpProtocolRequest(request, env, {
@@ -106,7 +107,8 @@ export async function fetchWith(request: Request, env: Env, handlers: typeof app
   // and a key in a header must not pick a mind for it.
   const isHousePath = isHouseApiPath(pathname);
   const tenantEnv = isAdminPath || isHousePath ? env : forMinds(resolveTenantEnv(request, env));
-  return routeRequest(request, tenantEnv, handlers);
+  // Every day and time a request's answer says is in its mind's zone (round 2, fix 17; shared/time.ts withMindClock).
+  return withMindClock(tenantEnv, () => routeRequest(request, tenantEnv, handlers));
 }
 
 /**

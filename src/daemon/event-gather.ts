@@ -37,7 +37,7 @@
 
 import type { Env } from "../types";
 import { readMindFlag } from "../shared/mind-settings";
-import { formatClock, formatDay } from "../shared/time";
+import { formatClock, formatDay, mindTimeZone } from "../shared/time";
 import { gatherDetailOf, type GatherDetail, type GatherSignal } from "../memory/gatherings";
 import { countsTowardCap, gatheringHeldSql } from "../shared/held-proposals";
 import { insertProposal } from "../memory/proposals";
@@ -153,23 +153,24 @@ async function nearInTimeGroups(env: Env): Promise<Candidate[]> {
   return chains.map((members) => ({ signal: "near_in_time" as const, members }));
 }
 
-function describe(c: Candidate): { reason: string; detail: GatherDetail; confidence: number } {
+/** The offer's reason and title, its days and times in the mind's zone (round 2, fix 17; daemon L5), not the house's. */
+function describe(c: Candidate, tz: string): { reason: string; detail: GatherDetail; confidence: number } {
   const ms = c.members;
   const from = ms[0].addedAt;
   const to = ms[ms.length - 1].addedAt;
   const entities = [...new Set(ms.map((m) => m.entity))];
   const about = entities.length > 3 ? `${entities.slice(0, 3).join(", ")} and ${entities.length - 3} more` : entities.join(", ");
-  const when = `${formatDay(from)} ${formatClock(from, from)}`;
+  const when = `${formatDay(from, tz)} ${formatClock(from, from, tz)}`;
   const reason = c.signal === "same_write"
     ? `${ms.length} observations written in one call, ${when}${ms[0].context ? ` (context ${ms[0].context})` : ""}, about ${about}.`
-    : `${ms.length} ${[...new Set(ms.map((m) => m.weight))].sort().join(" and ")} observations about ${about}, each within ${GATHER_NEAR_MINUTES} minutes of the last, ${when} to ${formatClock(to, from)}.`;
+    : `${ms.length} ${[...new Set(ms.map((m) => m.weight))].sort().join(" and ")} observations about ${about}, each within ${GATHER_NEAR_MINUTES} minutes of the last, ${when} to ${formatClock(to, from, tz)}.`;
   return {
     reason,
     confidence: c.signal === "same_write" ? 0.8 : 0.6,
     detail: {
       signal: c.signal,
       members: ms.map((m) => m.id).sort((a, b) => a - b),
-      title: `${entities.slice(0, 2).join(" and ")}, ${formatDay(from)}`,
+      title: `${entities.slice(0, 2).join(" and ")}, ${formatDay(from, tz)}`,
       entities,
       from: from.toISOString(),
       to: to.toISOString(),
@@ -264,13 +265,14 @@ export async function runEventGather(env: Env): Promise<GatherResult> {
   for (const p of offered) for (const id of gatherDetailOf(p.detail)?.members ?? []) taken.add(id);
 
   const bySignal = [await sameWriteGroups(env), await nearInTimeGroups(env)];
+  const tz = mindTimeZone(env);
   let proposed = 0;
   for (const candidates of bySignal) {
     candidates.sort((a, b) => a.members[0].addedAt.getTime() - b.members[0].addedAt.getTime() || a.members[0].id - b.members[0].id);
     for (const c of candidates) {
       if (proposed >= room) return { proposed };
       if (c.members.some((m) => taken.has(m.id))) continue;
-      const { reason, detail, confidence } = describe(c);
+      const { reason, detail, confidence } = describe(c, tz);
       await insertProposal(dbOf(env), { type: "event_gather", reason, confidence, detail });
       for (const m of c.members) taken.add(m.id);
       proposed++;

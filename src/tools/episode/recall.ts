@@ -51,6 +51,8 @@ import { linkedJson, linkedLines, readLinkedOfEvent, readLinkedOfObservation, re
 import { onFirstLine, viaAlias, MergedName } from "../../memory/aliases";
 import { MERGED_NAME_READ, SEARCH_TAG_ARCHIVED, SEARCH_TAG_SUPERSEDED } from "../../voice/memory";
 import { oneLine } from "../../shared/text";
+import { localDay, mindTimeZone } from "../../shared/time";
+import { isCalendarPrecision } from "../../memory/when";
 import {
   RECALL_NO_HAPPENING, RECALL_TOLD_AT_LENGTH, RECALL_CHANGED_HEADING, RECALL_NO_PERSON,
   RECALL_NONE_KEPT, RECALL_MEMORIES, RECALL_FEELINGS, RECALL_OPEN_ONE, RECALL_RANGE, RECALL_THREAD_HEADING,
@@ -290,6 +292,8 @@ async function resolveEntity(env: Env, name: string): Promise<{ id: number; name
 
 interface Strand {
   at: Date;
+  /** Its day: a date kept as one is that date; a moment's is the mind's day (round 2, fix 17; reads L1), never the UTC day. */
+  day: string;
   when: string;
   line: string;
   /** The memory, as ageing names it ("observations:7"). */
@@ -329,14 +333,16 @@ async function threadBack(env: Env, query: string, params: Record<string, unknow
   ];
 
   const strands: Strand[] = [];
-  const inRange = (at: Date) => {
-    const day = at.toISOString().slice(0, 10);
-    return (!start || day >= start.slice(0, 10)) && (!end || day <= end.slice(0, 10));
-  };
+  const tz = mindTimeZone(env);
+  const dayOf = (at: Date, precision: string | null, given: string | null): string =>
+    localDay(at, given ?? (isCalendarPrecision(precision) ? "UTC" : tz));
+  const inRange = (day: string) => (!start || day >= start.slice(0, 10)) && (!end || day <= end.slice(0, 10));
   const add = (mark: Mark | undefined, text: string, key: string) => {
     const at = mark?.happenedAt ?? mark?.recordedAt;
-    if (!at || !inRange(at)) return;
-    strands.push({ at, when: markWhen(mark), line: text, key });
+    if (!at) return;
+    const day = mark?.happenedAt ? dayOf(at, mark.precision ?? "day", null) : dayOf(at, null, null);
+    if (!inRange(day)) return;
+    strands.push({ at, day, when: markWhen(mark), line: text, key });
   };
   for (const m of matches) {
     if (strands.length >= nResults) break;
@@ -356,8 +362,10 @@ async function threadBack(env: Env, query: string, params: Record<string, unknow
       const h = happenings.get(id);
       if (!h) continue;
       const at = h.at ?? h.recordedAt;
-      if (!at || !inRange(at)) continue;
-      strands.push({ at, when: whenOf(h.at, h.until, h.precision, h.tz, h.recordedAt), line: happeningStrand(h), key: `events:${id}` });
+      if (!at) continue;
+      const day = h.at ? dayOf(h.at, h.precision, h.tz) : dayOf(at, null, null);
+      if (!inRange(day)) continue;
+      strands.push({ at, day, when: whenOf(h.at, h.until, h.precision, h.tz, h.recordedAt), line: happeningStrand(h), key: `events:${id}` });
     }
   }
   // The n nearest, then told in the order they happened.
@@ -371,7 +379,7 @@ async function threadBack(env: Env, query: string, params: Record<string, unknow
   if (!shown.length) return RECALL_NOTHING_ALONG(out);
   let month = "";
   for (const s of shown) {
-    const m = s.at.toISOString().slice(0, 7);
+    const m = s.day.slice(0, 7);
     if (m !== month) {
       out += `\n**${m}**\n`;
       month = m;

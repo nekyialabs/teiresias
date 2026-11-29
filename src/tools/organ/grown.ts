@@ -3,10 +3,9 @@
 import type { Env, MCPToolDefinition } from "../../types";
 import { mcpContext } from "../../memory/context";
 import {
-  closeOrganEntry, listOrganEntries, OrganRefused, readOrganEntries, writeOrganEntry, LIST_FILTERS, EntryRow,
+  closeOrganEntry, entryDay, listOrganEntries, OrganRefused, readOrganEntries, writeOrganEntry, LIST_FILTERS, EntryRow,
   GrownOrgan, ListFilter, OrganField, OrganVerb,
 } from "../../memory/organs";
-import { formatDay } from "../../shared/time";
 import { ALLOW_REPEAT_PROPERTY } from "../../memory/receipts";
 import { LIST_LIMIT, LIST_LIMIT_MAX, HOW_KNOWN } from "../../shared/constants";
 import { listToolName } from "../../shared/text";
@@ -112,7 +111,7 @@ function renderEntry(e: EntryRow, cut?: typeof LIST_CUT): string {
   const teller = e.toldBy === null ? null : c(e.toldBy, cut?.field ?? 0);
   const told = e.knownAs === "told" ? ` (told${teller ? ` by ${teller}` : ""})` : e.knownAs === "read" ? ` (${readLabel(teller)})` : "";
   const status = e.status === "open" ? " [open]" : e.status === "closed" ? ` [closed${e.outcome ? `: ${c(e.outcome, cut?.outcome ?? 0)}` : ""}]` : "";
-  return `#${e.id} [${formatDay(e.happenedAt ?? e.recordedAt)}] ${e.verb}: ${c(e.body, cut?.body ?? 0)}${fields ? ` (${fields})` : ""}${told}${status}`;
+  return `#${e.id} [${entryDay(e)}] ${e.verb}: ${c(e.body, cut?.body ?? 0)}${fields ? ` (${fields})` : ""}${told}${status}`;
 }
 
 /** limit as <organ>_list reads it: a positive number, at most LIST_LIMIT_MAX; anything else is the default. */

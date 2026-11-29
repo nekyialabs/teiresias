@@ -24,7 +24,7 @@
  */
 
 import type { Env } from "../../types";
-import { formatClock, formatDay, formatLandingStamp, getRelativeTime, HOUSE_TZ, lastNightFloor, mindTimeZone } from "../../shared/time";
+import { clockZone, formatClock, formatDay, formatLandingStamp, getRelativeTime, lastNightFloor, mindTimeZone } from "../../shared/time";
 import { formatWhen, Precision } from "../../memory/when";
 import { describeFragmentProvenance, type LatentFragment } from "../../memory/dreams";
 import { daemonPassOf } from "../../memory/context";
@@ -114,12 +114,12 @@ export interface ThisLanding {
  * '=== LANDING — Tue 23 Sep, 21:40 — landing #318 [Opus 5.5] — last landed
  * 16:28 (5h ago) ==='. The bracket only when the mind named its model.
  */
-export function landingHeader(l: ThisLanding, tz: string = HOUSE_TZ): string {
-  const parts = [ORIENT_LANDING_OPEN, formatLandingStamp(l.at)];
+export function landingHeader(l: ThisLanding, tz: string = clockZone()): string {
+  const parts = [ORIENT_LANDING_OPEN, formatLandingStamp(l.at, tz)];
   if (l.id != null) parts.push(ORIENT_LANDING_ID(l.id, l.model ? ` [${l.model}]` : ""));
   else if (l.model) parts.push(`[${l.model}]`);
   parts.push(l.previous
-    ? ORIENT_LAST_LANDED(formatClock(l.previous.landedAt, l.at), getRelativeTime(l.previous.landedAt, tz, l.at))
+    ? ORIENT_LAST_LANDED(formatClock(l.previous.landedAt, l.at, tz), getRelativeTime(l.previous.landedAt, tz, l.at))
     : ORIENT_FIRST_LANDING);
   return `${parts.join(" — ")} ===`;
 }
@@ -556,7 +556,7 @@ function happenedWhen(h: Happened, now: Date): string {
     // Same day: '18:05-19:10'; the second stamp keeps only its time.
     return from.length === 5 || to.slice(0, -5) === from.slice(0, -5) ? `${from}-${to.slice(-5)}` : ORIENT_FROM_TO(from, to);
   }
-  return formatWhen(h.at, h.until, (h.precision === "era" ? "year" : h.precision) as Precision, h.tz ?? HOUSE_TZ) ?? "";
+  return formatWhen(h.at, h.until, (h.precision === "era" ? "year" : h.precision) as Precision, h.tz) ?? "";
 }
 
 function changedWhere(c: Changed): string {
@@ -870,7 +870,7 @@ export function splitBonds<T>(bonds: Array<Bond<T>>, now: Date): { full: Array<B
  * (22 Jun)': names grouped by the date of their latest feeling, newest
  * first, dates in the short form the full lines use.
  */
-export function olderBondsLine<T>(older: Array<Bond<T>>, tz: string = HOUSE_TZ): string {
+export function olderBondsLine<T>(older: Array<Bond<T>>, tz: string = clockZone()): string {
   const byDay = new Map<string, string[]>();
   for (const b of [...older].sort((x, y) => y.at!.getTime() - x.at!.getTime())) {
     const day = getRelativeTime(b.at!, tz);
@@ -913,7 +913,7 @@ export function risingWhen(mark: RisingMark | undefined): string {
   if (!mark) return "";
   if (mark.happenedAt) {
     const precision = (mark.precision === "era" ? "year" : mark.precision ?? "day") as Precision;
-    return `, ${precision === "minute" || precision === "hour" ? formatDay(mark.happenedAt) : formatWhen(mark.happenedAt, null, precision, HOUSE_TZ)}`;
+    return `, ${precision === "minute" || precision === "hour" ? formatDay(mark.happenedAt) : formatWhen(mark.happenedAt, null, precision, null)}`;
   }
   return mark.addedAt ? `, ${WORDS.byAtLeast} ${formatDay(mark.addedAt)}` : "";
 }

@@ -491,7 +491,7 @@ export async function arriveImport(env: Env, data: unknown, opts: ImportOptions)
   };
   // Scored before BEGIN: scoring reads mind_lexicon.
   const scores: Score[] = plan.feelings.length ? await scoreFeeling(env, plan.feelings.map((f) => f.words)) : [];
-  const today = journalEntryDate();
+  const today = journalEntryDate(env);
 
   await withTx(env, async (tx) => {
     const ids = new Map(known);

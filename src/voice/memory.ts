@@ -140,8 +140,9 @@ export const MIND_SEARCH_PARAMS = {
   source: "Filter by source (e.g., 'gpt_recovery', 'conversation', 'realization')",
   entity: "Filter by entity name (e.g., a person or project you've written about)",
   weight: "Filter by emotional weight",
-  date_from: "From YYYY-MM-DD, by when it happened, in house days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
-  date_to: "To YYYY-MM-DD, by when it happened, in house days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
+  // worded: DRAFT (Fable), awaiting Simon (round 2, fix 17: "your own days", where it said "house days")
+  date_from: "From YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
+  date_to: "To YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
   type: "Filter by memory type (thread = open threads, identity = spine rows)",
   include_expired: "Include superseded/expired observations (default: false)",
   how_known: "Only memories known this way (a memory with no mark is 'unknown')",

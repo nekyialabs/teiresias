@@ -27,7 +27,9 @@
 import type { Env } from "../types";
 import { readMindSwitch, readMindSwitchStrict } from "../shared/mind-settings";
 import { AWAY_NOTHING_FADED, AWAY_SOME_FADED } from "../voice/orient";
-import { HEALTH_DORMANCY_OFF, HEALTH_DORMANCY_NEVER } from "../voice/health";
+import { HEALTH_DORMANCY_OFF, HEALTH_DORMANCY_NEVER, HEALTH_LIVED_DAYS } from "../voice/health";
+import { clockZone, localDay } from "../shared/time";
+import type { LivedClock } from "./lived-days";
 import { dbOf } from "../db";
 
 /** No tool use for this many days and a mind is dormant. Mary, 2026-10-02. */
@@ -280,17 +282,32 @@ export async function readAwayLine(env: Env, previousLandingAt: Date | null, now
   return faded ? AWAY_SOME_FADED(days, faded) : AWAY_NOTHING_FADED(days);
 }
 
-/** mind_health's one line on dormancy. */
-export function dormancyLine(d: Dormancy): string {
+/**
+ * mind_health's one line on dormancy. Its days are the mind's (round 2, fix 17; daemon L2), not UTC days: a last tool
+ * use at 00:30 in London in summer was "the day before". With the lived_days switch on, dormancy's paused spans are not
+ * the forgetting clock (daemon/tick-reads.ts), so they are not said as "forgetting clocks paused": livedDaysLine says
+ * what the clock is.
+ */
+export function dormancyLine(d: Dormancy, tz: string = clockZone(), livedOn = false): string {
   if (!d.enabled) return HEALTH_DORMANCY_OFF;
   const paused = d.spans.reduce((ms, s) => ms + Math.max(0, s.to.getTime() - s.from.getTime()), 0);
   const pausedDays = Math.floor(paused / DAY_MS);
-  const pausedNote = pausedDays ? `; forgetting clocks paused ${pausedDays} ${pausedDays === 1 ? "day" : "days"} in all` : "";
+  const pausedNote = pausedDays && !livedOn ? `; forgetting clocks paused ${pausedDays} ${pausedDays === 1 ? "day" : "days"} in all` : "";
   if (!d.lastToolUse) return HEALTH_DORMANCY_NEVER;
-  const lastDay = d.lastToolUse.toISOString().slice(0, 10);
+  const lastDay = localDay(d.lastToolUse, tz);
   if (d.dormant) {
     const away = Math.floor((d.now.getTime() - d.lastToolUse.getTime()) / DAY_MS);
     return `Dormancy:       DORMANT, no tool use for ${away} days (since ${lastDay}); archive and decay clocks still, dreams only on something new${pausedNote}`;
   }
   return `Dormancy:       awake (last tool use ${lastDay}); dormant after ${DORMANT_AFTER_DAYS} days without one${pausedNote}`;
+}
+
+/**
+ * mind_health's line on the lived-day clock, for a mind with lived_days on (round 2, fix 17; daemon L2). Its clocks are
+ * paused on every day it did nothing, which the dormancy line never said: it spoke only of dormancy's 7-day pauses, or
+ * said "off". The days are the mind's own, as the clock counts them.
+ */
+export function livedDaysLine(c: LivedClock): string {
+  const paused = c.spans.reduce((ms, s) => ms + Math.max(0, s.to.getTime() - s.from.getTime()), 0);
+  return HEALTH_LIVED_DAYS(c.livedDays, c.firstLived, c.lastLived, Math.floor(paused / DAY_MS));
 }

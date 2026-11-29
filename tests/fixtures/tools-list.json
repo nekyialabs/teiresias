@@ -370,12 +370,12 @@
     },
     "date_from": {
      "type": "string",
-     "description": "From YYYY-MM-DD, by when it happened, in house days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
+     "description": "From YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
      "maxLength": 50000
     },
     "date_to": {
      "type": "string",
-     "description": "To YYYY-MM-DD, by when it happened, in house days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
+     "description": "To YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
      "maxLength": 50000
     },
     "type": {
@@ -781,7 +781,7 @@
     },
     "tz": {
      "type": "string",
-     "description": "Time zone the time is in, e.g. Europe/London (UTC if neither this nor an offset is given)",
+     "description": "Time zone the time is in, e.g. Europe/London (your own zone if neither this nor an offset is given)",
      "maxLength": 500
     },
     "where": {

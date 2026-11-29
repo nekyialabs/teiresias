@@ -445,7 +445,7 @@ export async function recordEvent(env: Env, ctx: WriteContext, input: EventInput
     // how_known: provenance is per item, and a told happening's teller did
     // not write the telling.
     let journalId: number | null = null;
-    const entryDate = journalEntryDate();
+    const entryDate = journalEntryDate(env);
     if (text(input.entry)) {
       journalId = await insertJournal(
         tx, { ...eventCtx, knownAs: "lived" }, { entry: input.entry!, tags: input.tags, emotion: input.emotion }, entryDate,

@@ -40,6 +40,8 @@ import { readStructureOfEvent } from "../../memory/link-read";
 import { endpointName } from "../../voice/links";
 import { handleMindRead } from "./read";
 import { searchVectorsOrWords, wordsOnlyLine } from "../../shared/mind-helpers";
+import { thresholdsForResult } from "../../shared/thresholds";
+import { OBSERVATION_CURRENT } from "../../memory/unlinked";
 import { feelingOwnership } from "../../memory/feeling-marks";
 import {
   asDate, badge, happeningLine, happeningOf, HAPPENING_JOINS, HAPPENING_SELECT, markOf, markWhen, readHappenings,
@@ -47,7 +49,7 @@ import {
 } from "../../memory/marks";
 import { linkedJson, linkedLines, readLinkedOfEvent, readLinkedOfObservation, readSideOn, withLinked, withLinkedJson } from "../../memory/lineage";
 import { onFirstLine, viaAlias, MergedName } from "../../memory/aliases";
-import { MERGED_NAME_READ } from "../../voice/memory";
+import { MERGED_NAME_READ, SEARCH_TAG_ARCHIVED, SEARCH_TAG_SUPERSEDED } from "../../voice/memory";
 import { oneLine } from "../../shared/text";
 import {
   RECALL_NO_HAPPENING, RECALL_TOLD_AT_LENGTH, RECALL_CHANGED_HEADING, RECALL_NO_PERSON,
@@ -56,7 +58,7 @@ import {
   EPISODE_RECALL_PARAMS, RECALL_ABOUT, RECALL_ABOUT_ITEM, RECALL_PARTS_HEADING, RECALL_PARTS_MORE, RECALL_PART_LINE, RECALL_PART_OF,
 } from "../../voice/episodes";
 import { ageingKey, quietFoundLine, readAgeingLens } from "../../memory/ageing";
-import { dbOf, param } from "../../db";
+import { dbOf, marks, param } from "../../db";
 
 /** Happenings listed by person or place, at most. */
 const RECALL_HAPPENINGS = 20;
@@ -305,16 +307,25 @@ async function threadBack(env: Env, query: string, params: Record<string, unknow
   const end = typeof params.end_date === "string" && params.end_date ? params.end_date : null;
   // With the embedder down, matched by their words, and the first line says so.
   const found = await searchVectorsOrWords(env, query, nResults * 2, { sourceTypes: ["observation", "journal", "event"] });
-  const matches = found.matches || [];
+  // The nearest first, and only those close enough to be on the theme (the carried floor; words alone have no score
+  // to hold to one). Round 2, reads H2: until then every match was sorted by date and the newest n kept, so a theme
+  // through time threw its oldest half away, and with nothing near, the newest unrelated memories filled the thread.
+  const floor = found.wordsOnly ? null : thresholdsForResult(found).carriedMinScore;
+  const matches = (found.matches || []).filter((m) => floor === null || m.score >= floor);
 
   const idOf = (id: string) => Number(id.split("-").pop());
   const obsIds = matches.filter((m) => m.id.startsWith("obs-")).map((m) => idOf(m.id));
   const journalIds = matches.filter((m) => m.id.startsWith("journal-")).map((m) => idOf(m.id));
   const eventIds = matches.filter((m) => m.id.startsWith("event-")).map((m) => idOf(m.id));
-  const [obsMarks, journalMarks, happenings] = [
+  const [obsMarks, journalMarks, happenings, obsRows, journalRows] = [
     await readMarks(env, "observations", obsIds),
     await readMarks(env, "journals", journalIds),
     await readHappenings(env, eventIds),
+    // The memory as it now reads (round 2, reads M4), and whether it is replaced or in the deep (conflict 2).
+    await rowsById(env, "recall theme memories", `SELECT o.id, o.content, e.name AS entity, o.archived_at,
+       NOT (${OBSERVATION_CURRENT}) AS replaced
+       FROM observations o LEFT JOIN entities e ON e.id = o.entity_id WHERE o.id`, obsIds),
+    await rowsById(env, "recall theme journals", `SELECT j.id, j.content FROM journals j WHERE j.id`, journalIds),
   ];
 
   const strands: Strand[] = [];
@@ -328,14 +339,19 @@ async function threadBack(env: Env, query: string, params: Record<string, unknow
     strands.push({ at, when: markWhen(mark), line: text, key });
   };
   for (const m of matches) {
-    const meta = (m.metadata ?? {}) as Record<string, string>;
+    if (strands.length >= nResults) break;
     const id = idOf(m.id);
     if (m.id.startsWith("obs-")) {
+      const row = obsRows.get(id);
+      if (!row) continue;
       const mark = obsMarks.get(String(id));
-      add(mark, `(${meta.entity || meta.entity_name || "?"}) ${oneLine(meta.content, 200)}${badge(mark)} [#${id}]`, `observations:${id}`);
+      const tags = `${row.replaced ? SEARCH_TAG_SUPERSEDED : ""}${row.archived_at != null ? SEARCH_TAG_ARCHIVED : ""}`;
+      add(mark, `(${row.entity ?? "?"}) ${oneLine(String(row.content ?? ""), 200)}${tags}${badge(mark)} [#${id}]`, `observations:${id}`);
     } else if (m.id.startsWith("journal-")) {
+      const row = journalRows.get(id);
+      if (!row) continue;
       const mark = journalMarks.get(String(id));
-      add(mark, `journal #${id}: ${oneLine(meta.content, 200)}${badge(mark)}`, `journals:${id}`);
+      add(mark, `journal #${id}: ${oneLine(String(row.content ?? ""), 200)}${badge(mark)}`, `journals:${id}`);
     } else if (m.id.startsWith("event-")) {
       const h = happenings.get(id);
       if (!h) continue;
@@ -344,8 +360,9 @@ async function threadBack(env: Env, query: string, params: Record<string, unknow
       strands.push({ at, when: whenOf(h.at, h.until, h.precision, h.tz, h.recordedAt), line: happeningStrand(h), key: `events:${id}` });
     }
   }
+  // The n nearest, then told in the order they happened.
   strands.sort((a, b) => a.at.getTime() - b.at.getTime());
-  const shown = strands.slice(-nResults);
+  const shown = strands;
   rendered?.push(...shown.map((s) => s.key));
 
 
@@ -361,6 +378,15 @@ async function threadBack(env: Env, query: string, params: Record<string, unknow
     }
     out += `· ${s.when} · ${s.line}\n`;
   }
+  return out;
+}
+
+/** Rows of one table by id (`sql` ends at "WHERE <alias>.id"), keyed by id. */
+async function rowsById(env: Env, where: string, sql: string, ids: number[]): Promise<Map<number, Record<string, unknown>>> {
+  const out = new Map<number, Record<string, unknown>>();
+  const unique = [...new Set(ids)].filter(Number.isFinite);
+  if (!unique.length) return out;
+  for (const r of await queryRows(env, where, `${sql} IN (${marks(unique.length)})`, ...unique)) out.set(Number(r.id), r);
   return out;
 }
 

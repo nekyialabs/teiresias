@@ -21,7 +21,7 @@ import {
   recordCoSurfacing,
   updateSurfaceTracking,
 } from "../../daemon/state";
-import { getNoveltyPool, getDormantPool } from "../../daemon/pools";
+import { getNoveltyPool, getDormantPool, surfaceFilter } from "../../daemon/pools";
 import { AGEING_OVERSAMPLE, SURFACE_POOL_RATIOS } from "../../shared/constants";
 import { thresholdsForResult } from "../../shared/thresholds";
 import { handleMindSurfaceSpark } from "./spark";
@@ -187,9 +187,7 @@ export async function handleMindSurface(env: Env, params: Record<string, unknown
   }
 
   // Fetch full observation data
-  const chargeFilter = includeMetabolized
-    ? "o.archived_at IS NULL"
-    : "(o.charge != 'metabolized' OR o.charge IS NULL) AND o.archived_at IS NULL";
+  const chargeFilter = surfaceFilter(includeMetabolized);
 
   let obsResults: any[] = [];
   if (allObsIds.length > 0) {
@@ -370,9 +368,7 @@ export async function handleMindSurface(env: Env, params: Record<string, unknown
 // (n6), with a lens: it reads AGEING_OVERSAMPLE times as many, and the
 // queue is shaped and kept as offered; without one, the queue it always was.
 async function handleMindSurfaceFallback(env: Env, includeMetabolized: boolean, limit: number, lens: AgeingLens | null = null): Promise<string> {
-  const chargeFilter = includeMetabolized
-    ? "o.archived_at IS NULL"
-    : "(o.charge != 'metabolized' OR o.charge IS NULL) AND o.archived_at IS NULL";
+  const chargeFilter = surfaceFilter(includeMetabolized);
 
   const results = await dbOf(env).many(`
     SELECT o.id, o.content, o.weight, o.charge, o.sit_count, o.emotion, o.added_at,

@@ -10,8 +10,10 @@ import { recordAccessTracking } from "../../daemon/state";
 import { ageingKey, quietFoundLine, readAgeingLens } from "../../memory/ageing";
 import { mindSitCharge, sitObservation } from "../../memory/observations";
 import {
-  SIT_KEPT_HOME, SIT_NEEDS_TARGET, SIT_NOT_FOUND, SIT_FOUND_VIA, SIT_DONE, MIND_SIT_DESCRIPTION, MIND_SIT_PARAMS,
+  SIT_KEPT_HOME, SIT_NEEDS_TARGET, SIT_NOT_FOUND, SIT_FOUND_VIA, SIT_DONE, SIT_AMBIGUOUS, MIND_SIT_DESCRIPTION, MIND_SIT_PARAMS,
 } from "../../voice/memory";
+import { OBSERVATION_CURRENT } from "../../memory/unlinked";
+import { observationByText } from "./edit";
 import { dbOf } from "../../db";
 
 export async function handleMindSit(env: Env, params: Record<string, unknown>): Promise<string> {
@@ -32,10 +34,15 @@ export async function handleMindSit(env: Env, params: Record<string, unknown>): 
        WHERE o.id = $1`, [observationId]);
   } else if (textMatch) {
     matchMethod = 'text';
-    obs = await dbOf(env).one(`SELECT o.id, o.content, o.weight, o.charge, o.sit_count, o.emotion, e.name as entity_name
+    // As mind_edit finds one (round 2, reads H1): the text taken literally, never a replaced fact (one in the deep
+    // may be sat with), and one memory or the list to choose from. Until then the newest row matching as a pattern
+    // was taken, a replaced fact included, and the sit went to it.
+    const found = await observationByText(env, textMatch, SIT_AMBIGUOUS, OBSERVATION_CURRENT);
+    if (found && "reply" in found) return found.reply;
+    obs = found ? await dbOf(env).one(`SELECT o.id, o.content, o.weight, o.charge, o.sit_count, o.emotion, e.name as entity_name
        FROM observations o
        JOIN entities e ON o.entity_id = e.id
-       WHERE o.content LIKE $1 ORDER BY o.added_at DESC LIMIT 1`, [`%${textMatch}%`]);
+       WHERE o.id = $1`, [found.id]) : null;
   } else if (semanticQuery) {
     matchMethod = 'semantic';
     // Use vector search to find closest matching observation
@@ -46,10 +53,11 @@ export async function handleMindSit(env: Env, params: Record<string, unknown>): 
       if (isKeptHome(e)) return SIT_KEPT_HOME;
       throw e;
     }
+    // Only what is still true: a replaced fact is not the memory meant (round 2, reads H1).
     const vectorResults = await queryVectors(env, embedding, {
       topK: 5,
       returnMetadata: "all",
-      filter: { sourceTypes: ["observation"] }
+      filter: { sourceTypes: ["observation"], currentObservationsOnly: true }
     });
 
     // Find the best observation match (filter out non-observations)
@@ -62,7 +70,7 @@ export async function handleMindSit(env: Env, params: Record<string, unknown>): 
           obs = await dbOf(env).one(`SELECT o.id, o.content, o.weight, o.charge, o.sit_count, o.emotion, e.name as entity_name
              FROM observations o
              JOIN entities e ON o.entity_id = e.id
-             WHERE o.id = $1`, [matchedObsId]);
+             WHERE o.id = $1 AND ${OBSERVATION_CURRENT}`, [matchedObsId]);
           if (obs) break;
         }
       }

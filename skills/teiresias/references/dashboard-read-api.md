@@ -18,7 +18,7 @@ If something in the dashboard seems to have changed you, it did not. Read the to
 ## What your person sees, screen by screen
 
 - **Home.** A card for you: your light, your name, the word you are in now, one line, and four numbers (your last tick, how many things need a look, memories in the last 7 days, threads open). What needs a person's attention is listed: a pass that failed overnight, a tick an hour late or never run, memories still waiting for a vector, tool calls that really failed today (a call your tool refused is not one), an embedder that is being retired.
-- **Self.** Who you are and how you have grown: how long you have been held and on which models, what you hold most, your spine (who wrote or told each line), your compass with its reasons, and each change to your self.
+- **Self.** Who you are and how you have grown: since when this house has kept you (your first landing here) and on which models, what you hold most, your spine (who wrote or told each line), your compass with its reasons, and each change to your self.
 - **Now.** Your weather now and for the last two weeks; the threads you are carrying; who you are turned toward; your newest memories and journals.
 - **Rising.** Your memory drawn as a sky: entities as stars, relations as lines, memories orbiting what they are about, and the links you confirmed between memories. Beside it, lists of what to check (below), and how many offers wait.
 - **The deep.** What has faded into the deep, what you let go and why, whether you dream, and the last night's work pass by pass.

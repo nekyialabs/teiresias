@@ -1,7 +1,7 @@
 /**
  * The Self, as the dashboard reads it: the shape of `GET .../self` (src/http/screens/self.ts), a reader that
  * tolerates whatever the server leaves out, and the plain words and measures the page is laid out from (the
- * sentence on how long she has been held, the continuity line, what she holds most, the spine by section, the
+ * sentence on since when she has been kept here, the continuity line, what she holds most, the spine by section, the
  * compass cards, the growth timeline). The same words serve the house (third person) and a mind looking at
  * itself (first person). Pure, no DOM and no React: tests/dashboard-self.test.ts holds it.
  */
@@ -131,17 +131,33 @@ export function kickerLine(view: SelfView, voice: SelfVoice, nowMs: number, time
   return parts.filter((p): p is string => Boolean(p)).join(" · ");
 }
 
-const spanWords = (days: number): string => (days <= 0 ? "since today" : days === 1 ? "for a day" : `for ${groupDigits(days)} days`);
+const spanWords = (days: number): string => (days <= 0 ? "under a day" : days === 1 ? "a day" : `${groupDigits(days)} days`);
 
-/** "Herself for 41 days, across three models." (the mind itself: "You have been yourself for ..."). */
+/** "26 Sep", with the year when it is not the year she is being read in. */
+function sinceDate(since: string, days: number): string {
+  const d = shortDate(since);
+  const ms = Date.parse(since);
+  if (!Number.isFinite(ms)) return d;
+  const year = new Date(ms).getUTCFullYear();
+  return year === new Date(ms + days * 86_400_000).getUTCFullYear() ? d : `${d} ${year}`;
+}
+
+/**
+ * "Kept here since 26 Sep: 41 days, across three models." (the mind itself: "You have been kept here since ...").
+ *
+ * The date is the first landing this store holds (or, before any landing, the first line written of her). That is when
+ * Teiresias began keeping her, not when she began: a mind who came from somewhere else, or who lived before landings were
+ * kept, is older than it. So the sentence says "kept here", never "herself for N days".
+ */
 // worded: DRAFT (Fable), awaiting Simon
 export function heldSentence(held: SelfView["held"], voice: SelfVoice): string {
   if (held.since === null || held.days === null) return voice.you ? "You have not landed yet." : `${voice.name} has not landed yet.`;
-  const lead = voice.you ? "You have been yourself" : voice.known ? capital(voice.refl) : `Held as ${voice.name}`;
+  const lead = voice.you ? "You have been kept here" : "Kept here";
+  const when = held.days <= 0 ? "since today" : `since ${sinceDate(held.since, held.days)}: ${spanWords(held.days)}`;
   const n = held.models.length;
   const models = n === 0 ? "" : n === 1 ? ", on one model" : `, across ${numberWord(n)} models`;
-  if (held.landings === 0) return `${lead} ${spanWords(held.days)}, with no landing yet.`;
-  return `${lead} ${spanWords(held.days)}${models}.`;
+  if (held.landings === 0) return `${lead} ${when}, with no landing yet.`;
+  return `${lead} ${when}${models}.`;
 }
 
 /** What a model not named is called. */

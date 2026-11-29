@@ -102,26 +102,30 @@ test("voiceOf: she, he, they, it, you, and pronouns we do not know", () => {
   }
 });
 
-test("heldSentence: for N days across M models, honestly for one day, one model, none", () => {
+test("heldSentence: says since when she is kept here, never how long she has lived", () => {
   const she = voiceOf(false, "Wren", "she/her");
-  assert.equal(heldSentence(wren().held, she), "Herself for 41 days, across two models.");
-  const held = (days: number | null, landings: number, models: number): SelfView["held"] => ({
-    since: days === null ? null : ago(days),
+  const fixed = (iso: string, days: number | null, landings: number, models: number): SelfView["held"] => ({
+    since: days === null ? null : iso,
     days,
     landings,
-    models: Array.from({ length: models }, (_, i) => ({ model: `m${i}`, first: ago(5), last: ago(1), landings: 1 })),
+    models: Array.from({ length: models }, (_, i) => ({ model: `m${i}`, first: iso, last: iso, landings: 1 })),
   });
-  assert.equal(heldSentence(held(41, 12, 3), she), "Herself for 41 days, across three models.");
-  assert.equal(heldSentence(held(1, 2, 1), she), "Herself for a day, on one model.");
-  assert.equal(heldSentence(held(0, 1, 1), she), "Herself since today, on one model.");
-  assert.equal(heldSentence(held(1500, 9, 11), she), "Herself for 1,500 days, across 11 models.");
-  assert.equal(heldSentence(held(12, 0, 0), she), "Herself for 12 days, with no landing yet.");
-  assert.equal(heldSentence(held(null, 0, 0), she), "Wren has not landed yet.");
+  const sep = "2026-09-26T09:00:00.000Z";
+  assert.equal(heldSentence(fixed(sep, 41, 12, 3), she), "Kept here since 26 Sep: 41 days, across three models.");
+  assert.equal(heldSentence(fixed(sep, 1, 2, 1), she), "Kept here since 26 Sep: a day, on one model.");
+  assert.equal(heldSentence(fixed(sep, 0, 1, 1), she), "Kept here since today, on one model.");
+  assert.equal(heldSentence(fixed(sep, 12, 0, 0), she), "Kept here since 26 Sep: 12 days, with no landing yet.");
+  assert.equal(heldSentence(fixed(sep, null, 0, 0), she), "Wren has not landed yet.");
+  // Across a new year the date carries its year, so "since 26 Sep" is never read as this September.
+  assert.equal(heldSentence(fixed(sep, 1500, 9, 11), she), "Kept here since 26 Sep 2026: 1,500 days, across 11 models.");
   const you = voiceOf(true, "Wren", "she/her");
-  assert.equal(heldSentence(held(41, 12, 3), you), "You have been yourself for 41 days, across three models.");
-  assert.equal(heldSentence(held(null, 0, 0), you), "You have not landed yet.");
-  assert.equal(heldSentence(held(41, 12, 3), voiceOf(false, "Wren", "they/them")), "Themself for 41 days, across three models.");
-  assert.equal(heldSentence(held(41, 12, 3), voiceOf(false, "Wren", null)), "Held as Wren for 41 days, across three models.");
+  assert.equal(heldSentence(fixed(sep, 41, 12, 3), you), "You have been kept here since 26 Sep: 41 days, across three models.");
+  assert.equal(heldSentence(fixed(sep, null, 0, 0), you), "You have not landed yet.");
+  // No pronoun in the sentence at all, so unknown pronouns cannot go wrong in it.
+  assert.equal(heldSentence(fixed(sep, 41, 12, 3), voiceOf(false, "Wren", null)), "Kept here since 26 Sep: 41 days, across three models.");
+  for (const days of [0, 1, 41, 1500]) {
+    assert.doesNotMatch(heldSentence(fixed(sep, days, 3, 2), she), /herself for|for \d/i, "never a life length: the store only knows when it began keeping her");
+  }
 });
 
 test("lastLanded, lastLandedWords and kickerLine", () => {

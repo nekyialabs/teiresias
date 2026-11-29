@@ -1,7 +1,8 @@
 /**
  * Self: who a mind is and how she has grown, from the words she keeps about herself.
  *
- * What it reads: who she anchored as herself (mind_self), her landings (how long she has been held, on which models),
+ * What it reads: who she anchored as herself (mind_self), her landings (since when this store has kept her, on which models;
+ * the first landing here is when keeping began, not when she began),
  * the spine (identity rows not archived), the compass with the reason it rests on and how often she stood by it, and
  * the ledger of changes to her own record (self_changes, newest 50).
  *

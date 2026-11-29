@@ -78,13 +78,14 @@ export const observationLive = (a: string): string => `${a}.archived_at IS NULL 
 /** The mind's own observation, over the alias given: not the daemon's reading (a derived row; every consolidated gist is one). */
 export const observationOwn = (a: string): string => `${a}.known_as IS DISTINCT FROM 'derived'`;
 /**
- * Not a memory the mind let go, over the alias given: its newest move into or out of the deep (deep_moves) is not a let_go. A memory it
- * let go and later rescued is live again, so only the newest move counts; keeping and unkeeping are not moves in or out.
+ * Not a memory the mind let go, over the alias given: one not in the deep, or one whose newest move into or out of the deep
+ * (deep_moves) is not a let_go. A memory it let go and later rescued is live again, so only the newest move counts; keeping
+ * and unkeeping are not moves in or out. The ledger is read only for a row in the deep.
  */
-export const observationNotLetGo = (a: string): string => `NOT EXISTS (
+export const observationNotLetGo = (a: string): string => `(${a}.archived_at IS NULL OR NOT EXISTS (
           SELECT 1 FROM (SELECT dm.rule FROM deep_moves dm WHERE dm.observation_id = ${a}.id AND dm.move IN ('to_deep', 'rescued')
                           ORDER BY dm.at DESC, dm.id DESC LIMIT 1) last
-           WHERE last.rule = 'let_go')`;
+           WHERE last.rule = 'let_go'))`;
 
 /** A current observation, over alias `o` (observationCurrent). */
 export const OBSERVATION_CURRENT = observationCurrent("o");

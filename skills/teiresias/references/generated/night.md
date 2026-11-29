@@ -66,9 +66,9 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 | 30 | `offer` | Night links | night only | `night_links` | `nightLinksMode !== "off"` | pass | One night tick's links pass for one mind, in `mode` (shadow or on; the tick never calls it off). |
 | 31 | `offer` | Link fade | night only | `link_fade` | `await readMindFlag(env, "link_fade")` | pass | The night pass: lower, by LINK_FADE_STEP down to LINK_FADE_FLOOR, every eligible link not followed for LINK_FADE_AFTER_DAYS. |
 | 32 | `offer` | Lesson proposals | night only | `external_consolidation`, `lesson_proposals` | `leavesOf(ctx).external_consolidation` and `await readMindFlag(env, "lesson_proposals")` | pass | The sleep wave (docs/sleep/build-plan.md D16), night only, each its own pass so a failure isolates, and each asked here, so a mind with the switch off runs no pass, reads none of its memories and… |
-| 33 | `surfaceThreads` | Stale-threads | every tick |  |  | pass | Stale-threads daemon (D3). |
+| 33 | `surfaceThreads` | Stale-threads | every tick |  |  | pass | Thrown when the threads cannot be read (daemon L3). |
 | 34 | `offerCommitments` | Commitments | night only | `commitment_proposals` | `commitmentMode !== "off"` | pass | One night's run. `mode` is the switch (the tick has read it already); 'off' does nothing at all. |
-| 35 | `surfaceCompass` | Compass-exercise | every tick |  |  | pass | Compass-exercise (D4) — classify compass rows by last-asserted age. |
+| 35 | `surfaceCompass` | Compass-exercise | every tick |  |  | pass | Thrown when the compass cannot be read, so the pass is recorded as failed, never stored as an empty compass (daemon L3). |
 | 36 | `forgetAgeing` | Ageing | every tick |  | `week` | pass | Count one week into ageing_weeks, and prune old offers. |
 | 37 | `projectMeaning` | Cue commonness | night only | `cue` | `await readMindFlag(env, "cue")` | pass | The cue's hubs, for a mind with `cue` on. |
 | 38 | `projectMeaning` | Cue passages | night only | `cue` | `await readMindFlag(env, "cue")` and `cuePassagesOn()` and `await readExternal(env, "external_embedding")` | pass | The cue's passages: the pieces of long memories, embedded, for a mind with `cue` on and external_embedding on. |

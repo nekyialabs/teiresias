@@ -153,7 +153,7 @@ export const COMPASS_ASSERT_TOOL: MCPToolDefinition = {
       reason: { type: "string", description: COMPASS_ASSERT_PARAMS.reason },
       change_reason: { type: "string", description: COMPASS_ASSERT_PARAMS.change_reason },
       kind: { type: "string", enum: ["value", "belief", "ideology", "boundary", "commitment"], description: COMPASS_ASSERT_PARAMS.kind },
-      weight: { type: "number", description: COMPASS_ASSERT_PARAMS.weight }
+      weight: { type: "number", minimum: 0, maximum: 1, description: COMPASS_ASSERT_PARAMS.weight }
     },
     required: []
   }

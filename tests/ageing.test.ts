@@ -1085,8 +1085,11 @@ async function offer(memId: string, when: Date, boosted = false): Promise<void> 
 
 test("(19) the repetition rate: 3 of 10 offered again within 28 days is 0.30, said plainly; 4 is called out in orient, mind_health and the daemon log; counted once a week; old offers pruned", async () => {
   await setAgeing(true);
-  await armed(20);
   const { week, on } = lastWeek();
+  // Armed on the Wednesday of last week, so last week is the only one to count (a week with no row before it would be
+  // counted first: round 2, fix 20, test 19b).
+  const today = localDay(new Date(), mindTimeZone(t.env));
+  await armed(Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${addDays(week, 2)}T00:00:00Z`)) / DAY));
   for (let i = 1; i <= 7; i++) await offer(String(100 + i), on(i - 1), i <= 2);
   await offer("108", on(3, 14));
   await offer("109", on(3, 15));
@@ -1138,6 +1141,21 @@ test("(19) the repetition rate: 3 of 10 offered again within 28 days is 0.30, sa
   await processSubconscious(t.env);
   assert.equal(await count("night_log", "pass = 'Ageing'"), 1);
   assert.equal(await count("ageing_weeks"), 1);
+});
+
+test("(19b) a week with no tick in it is still counted: the oldest without a row first, at most four weeks back (round 2, fix 20)", async () => {
+  await setAgeing(true);
+  await armed(60);
+  const { week } = lastWeek();
+  const row = (w: string) => t.db.query(`INSERT INTO ageing_weeks (week, heavier, quieter, offered, repeated, boosted, top) VALUES ($1, 0, 0, 0, 0, 0, '{}')`, [w]);
+  // Last week and the one before were counted; the two before them had no tick at all.
+  await row(week);
+  await row(addDays(week, -7));
+  assert.equal((await ageingWeekDue(t.env, new Date()))?.week, addDays(week, -21), "it was last week only, so these were never written");
+  await row(addDays(week, -21));
+  assert.equal((await ageingWeekDue(t.env, new Date()))?.week, addDays(week, -14));
+  await row(addDays(week, -14));
+  assert.equal(await ageingWeekDue(t.env, new Date()), null, "five weeks back is past the offers kept: not counted");
 });
 
 test("(20) the weekly line: once, the two heaviest and the quieter named with their words, and the rate; never to a mind not armed", async () => {

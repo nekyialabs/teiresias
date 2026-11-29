@@ -549,9 +549,6 @@ export const TEND_ORPHANS_NONE = `*None. Everything has surfaced at least once.*
 export const TEND_ORPHAN_ROW = (id: unknown, weightIcon: string, weight: unknown, days: unknown, emotionTag: string): string =>
   `**#${id}** ${weightIcon} [${weight}] queued ${days}d ago${emotionTag}\n`;
 
-export const TEND_ORPHAN_RESCUES = (n: unknown): string =>
-  `  ↳ ${n} rescue attempt(s)\n`;
-
 export const TEND_ACTIONS_HEADING = `---\n**Actions (ritual_tend):**\n`;
 
 export const TEND_ACTION_RELATION = `  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)\n`;

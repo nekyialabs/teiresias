@@ -102,7 +102,7 @@ import {
   TEND_SPINE_INTRO, TEND_LEXICON_HEADING, TEND_LEXICON_INTRO, TEND_ORGAN_HEADING, TEND_ORGAN_INTRO,
   TEND_FADES_HEADING, TEND_FADES_INTRO, TEND_FADE_ROW, TEND_FADES_MORE, TEND_FADE_ACTION,
   TEND_GATHERINGS_HEADING, TEND_GATHERINGS_INTRO, TEND_GATHERING_MORE, TEND_ORPHANS_HEADING, TEND_ORPHANS_INTRO,
-  TEND_ORPHANS_NONE, TEND_ORPHAN_ROW, TEND_ORPHAN_RESCUES, TEND_ACTIONS_HEADING, TEND_ACTION_RELATION,
+  TEND_ORPHANS_NONE, TEND_ORPHAN_ROW, TEND_ACTIONS_HEADING, TEND_ACTION_RELATION,
   TEND_ACTION_LINK, TEND_ACTION_SUPERSEDE, TEND_ACTION_COMPASS, TEND_ACTION_SPINE, TEND_ACTION_LEXICON, TEND_ACTION_ORGAN,
   TEND_ACTION_GATHER, TEND_ACTION_REJECT, TEND_ACTION_RESCUE, TEND_ACTION_ARCHIVE, TEND_ACCEPT_NEEDS_ID,
   TEND_NOT_FOUND, TEND_MINDS_TO_ACCEPT, TEND_GROWN_SELF_NOTE, TEND_GROWN, TEND_STILL_PENDING, TEND_GATHER_LEFT_OUT,
@@ -599,7 +599,7 @@ export async function handleMindProposals(
       const orphanCount = Number(orphanTotal?.count) || 0;
 
       const orphans = await dbOf(env).many(`
-        SELECT oo.observation_id, oo.first_marked, oo.rescue_attempts,
+        SELECT oo.observation_id, oo.first_marked,
                o.content, o.weight, o.charge, o.emotion, o.added_at,
                e.name as entity_name, e.entity_type,
                EXTRACT(DAY FROM AGE(NOW(), oo.first_marked))::INTEGER as days_orphaned
@@ -626,9 +626,6 @@ export async function handleMindProposals(
           const emotionTag = o.emotion ? ` [${o.emotion}]` : '';
           output += TEND_ORPHAN_ROW(o.observation_id, weightIcon, o.weight, o.days_orphaned, emotionTag);
           output += `**${o.entity_name}** (${o.entity_type}): ${String(o.content).slice(0, 100)}...\n`;
-          if ((o.rescue_attempts as number) > 0) {
-            output += TEND_ORPHAN_RESCUES(o.rescue_attempts);
-          }
           output += "\n";
         }
       }

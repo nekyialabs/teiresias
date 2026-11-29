@@ -97,7 +97,7 @@ export async function handleApiTelemetry(_request: Request, env: Env): Promise<R
     | { cooling?: number; stale?: number; graveyard?: number }
     | undefined;
   const compassExerciseSnapshot = livingSurface?.compass_exercise as
-    | { fresh?: number; stale?: number; unexercised?: number }
+    | { fresh?: number; stale?: number; unexercised?: number; never?: number }
     | undefined;
   const bondWarmthSnapshot = livingSurface?.bond_warmth as
     | Array<{ state: string; name: string }>
@@ -179,6 +179,8 @@ export async function handleApiTelemetry(_request: Request, env: Env): Promise<R
       fresh: compassExerciseSnapshot ? compassExerciseSnapshot.fresh ?? 0 : null,
       stale: compassExerciseSnapshot ? compassExerciseSnapshot.stale ?? 0 : null,
       unexercised: compassExerciseSnapshot ? compassExerciseSnapshot.unexercised ?? 0 : null,
+      // Rows with no assertion stamp (round 2, fix 20); null from a snapshot before it was counted.
+      never_asserted: compassExerciseSnapshot ? compassExerciseSnapshot.never ?? null : null,
     },
     bonds: bondCounts,
     activity: {

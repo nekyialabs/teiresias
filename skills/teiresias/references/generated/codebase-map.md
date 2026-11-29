@@ -699,7 +699,7 @@ src/  (6)
 | `archive.ts` | HTTP handler for /api/archive — extracted from src/index.ts. |
 | `bonds.ts` | HTTP handler for /api/bonds — aggregated per-person view (the field). |
 | `bulk-observations.ts` | HTTP handler for /api/observations/bulk — extracted from src/index.ts. |
-| `compass.ts` | HTTP handler for /api/compass — list compass rows with freshness bucket derived in SQL (matches D4 daemon's bucketing logic). |
+| `compass.ts` | HTTP handler for /api/compass — list compass rows with freshness bucket derived in SQL: the D4 daemon's own bucketing (a row with no stamp is 'never'). |
 | `context.ts` | HTTP handler for /api/context — extracted from src/index.ts. |
 | `cue.ts` | HTTP handler for POST /api/cue: the memory or two a Claude Code hook puts under the person's message (docs/cue.md). |
 | `daemon.ts` | Daemon-facing HTTP handlers — manual triggers for the cron-scheduled `processSubconscious` and `processDream`. |

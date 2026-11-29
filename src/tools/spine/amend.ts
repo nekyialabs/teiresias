@@ -22,7 +22,7 @@ export const SPINE_AMEND_TOOL: MCPToolDefinition = {
       action: { type: "string", enum: ["add", "remove"], description: SPINE_AMEND_PARAMS.action },
       section: { type: "string", description: SPINE_AMEND_PARAMS.section },
       content: { type: "string", description: SPINE_AMEND_PARAMS.content },
-      weight: { type: "number", description: SPINE_AMEND_PARAMS.weight },
+      weight: { type: "number", minimum: 0, maximum: 1, description: SPINE_AMEND_PARAMS.weight },
       connections: { type: "string", description: SPINE_AMEND_PARAMS.connections },
       id: { type: "number", description: SPINE_AMEND_PARAMS.id },
       reason: { type: "string", description: SPINE_AMEND_PARAMS.reason },

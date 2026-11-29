@@ -79,7 +79,7 @@ export const COMPASS_CALIBRATE_TOOL: MCPToolDefinition = {
     type: "object",
     properties: {
       compass_id: { type: "number" },
-      new_weight: { type: "number", description: COMPASS_CALIBRATE_PARAMS.new_weight },
+      new_weight: { type: "number", minimum: 0, maximum: 1, description: COMPASS_CALIBRATE_PARAMS.new_weight },
       new_content: { type: "string" },
       change_reason: { type: "string", description: COMPASS_CALIBRATE_PARAMS.change_reason }
     },

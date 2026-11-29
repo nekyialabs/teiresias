@@ -105,6 +105,7 @@ import { workersAiGenerate } from "./text-model";
 import { GIST_REASON } from "../voice/tend";
 import { dbOf } from "../db";
 import { vectorUpsert } from "../vectors";
+import { observationOwn } from "../memory/unlinked";
 
 /**
  * The text model, as a parameter so tests never reach the network. It answers
@@ -167,6 +168,8 @@ class ClusterChanged extends Error {}
 
 /** At most this many clusters of one entity are summarized in one run, in either mode. */
 const CLUSTERS_PER_ENTITY = 2;
+/** The most entities the house way looks at in one run, biggest first, to find maxEntities with something to gather. */
+export const CONSOLIDATION_SCAN_MAX = 25;
 
 /**
  * At most this many memories in one gist, in either mode (audit 5, finding 1): a connected co-surfacing group can be
@@ -217,6 +220,12 @@ export async function consolidateRelatedObservations(
   // Find entities with many active observations — candidates for consolidation.
   // A closed entity is not one (review of F2b, finding 1): with nothing
   // closed, the list is the same.
+  // Round 2, fix 20 (daemon ML1, L5): the bar counts only what this way can
+  // gather (not its own gists, not a heavy memory), and the walk goes past an
+  // entity with nothing left to gather, biggest first, until maxEntities have
+  // had a cluster or CONSOLIDATION_SCAN_MAX have been looked at. It was the
+  // biggest maxEntities only, so two big entities with nothing to gather held
+  // every other one back, night after night.
   const candidates = await dbOf(env).many(`
     SELECT e.id, e.name, COUNT(*) as obs_count
     FROM entities e
@@ -225,12 +234,16 @@ export async function consolidateRelatedObservations(
       AND o.valid_until IS NULL
       AND o.superseded_by IS NULL
       AND (o.charge != 'metabolized' OR o.charge IS NULL)
+      AND o.weight IS DISTINCT FROM 'heavy'
+      AND ${observationOwn("o")}
       AND e.closed_at IS NULL
     GROUP BY e.id, e.name
     HAVING COUNT(*) >= ${CONSOLIDATION_MIN_OBS}
-    ORDER BY COUNT(*) DESC
-    LIMIT ${Math.max(1, Math.floor(maxEntities))}
+    ORDER BY COUNT(*) DESC, e.id
+    LIMIT ${CONSOLIDATION_SCAN_MAX}
   `);
+  const entities = Math.max(1, Math.floor(maxEntities));
+  let reached = 0;
 
   // Memories a gist offered in ritual_tend still waits on. Only a mind that
   // was in proposal mode has any; with none, every cluster is as it was.
@@ -247,10 +260,14 @@ export async function consolidateRelatedObservations(
   const leaveOut = new Set([...held, ...heavy]);
 
   for (const candidate of candidates) {
+    if (reached >= entities) break;
     const { obsMap, clusters } = await entityClusters(env, candidate.id as number, undefined, leaveOut.size ? leaveOut : undefined);
     // A cluster with a waiting gist is the mind's to settle first; it takes
     // no place among this entity's two.
     const open = (waiting.size ? clusters.filter((c) => !c.some((id) => waiting.has(id))) : clusters).map(capCluster);
+    // Nothing to gather here: walk on to the next, this one takes no place.
+    if (!open.some((c) => c.length >= 3)) continue;
+    reached++;
 
     // Consolidate each cluster via LLM
     for (const cluster of open.slice(0, CLUSTERS_PER_ENTITY)) { // max 2 clusters per entity per run

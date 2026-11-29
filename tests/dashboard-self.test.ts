@@ -323,7 +323,10 @@ test("spineNote: she wrote, told by X kept, the night wrote it, brought in", () 
 test("standingLine and compassCards: by kind, the reason kept, how often she stood by it", () => {
   const rows = wren().compass;
   assert.equal(standingLine(rows[0]), `stood by 3 times · last ${new Date(NOW - DAY).getUTCDate()} Nov`);
-  assert.equal(standingLine({ ...rows[0], stood_by: 1 }), `stood by once · last ${new Date(NOW - DAY).getUTCDate()} Nov`);
+  // A count of one is the naming (round 2, fix 20): said as named, with a later hold apart.
+  assert.equal(standingLine({ ...rows[0], stood_by: 1 }), `named ${new Date(NOW - 25 * DAY).getUTCDate()} Oct · last stood by ${new Date(NOW - DAY).getUTCDate()} Nov`);
+  assert.equal(standingLine({ ...rows[0], stood_by: 1, last: rows[0].since }), `named ${new Date(NOW - 25 * DAY).getUTCDate()} Oct`);
+  assert.equal(standingLine({ ...rows[0], stood_by: 1, since: null }), `stood by once · last ${new Date(NOW - DAY).getUTCDate()} Nov`, "no naming date: as before");
   assert.equal(standingLine({ ...rows[0], stood_by: 4, last: null }), `stood by 4 times · since ${new Date(NOW - 25 * DAY).getUTCDate()} Oct`);
   assert.match(standingLine(rows[1]), /^not yet stood by · since \d+ Nov$/);
   assert.equal(standingLine({ ...rows[1], since: null }), "not yet stood by");

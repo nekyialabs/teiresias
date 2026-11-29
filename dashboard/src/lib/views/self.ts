@@ -405,9 +405,20 @@ export interface CompassCard {
   standing: string;
 }
 
-/** "stood by 9 times · last 15 Nov"; "stood by once · last 3 Nov"; "not yet stood by · since 7 Oct". */
+/**
+ * "stood by 9 times · last 15 Nov"; "named 3 Nov"; "named 3 Nov · last stood by 20 Nov"; "not yet stood by · since 7 Oct".
+ * A new row starts with a count of one, the naming itself, so a count of one is said as the naming, not as standing by it
+ * (round 2, fix 20; writes #9). A hold moves the date and not the count: a later date beside it is said apart.
+ */
 // worded: DRAFT (Fable), awaiting Simon
 export function standingLine(row: SelfCompassRow, timeZone?: string): string {
+  if (row.stood_by === 1 && row.since) {
+    const named = `named ${shortDate(row.since, timeZone)}`;
+    const zone = timeZone ?? "UTC";
+    const lastMs = row.last ? Date.parse(row.last) : NaN;
+    const later = Number.isFinite(lastMs) && dayKey(lastMs, zone) !== dayKey(Date.parse(row.since), zone);
+    return later ? `${named} · last stood by ${shortDate(row.last!, timeZone)}` : named;
+  }
   if (row.stood_by > 0) {
     const times = row.stood_by === 1 ? "stood by once" : `stood by ${groupDigits(row.stood_by)} times`;
     const when = row.last ? ` · last ${shortDate(row.last, timeZone)}` : row.since ? ` · since ${shortDate(row.since, timeZone)}` : "";

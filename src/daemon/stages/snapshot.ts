@@ -128,7 +128,7 @@ export async function surfaceCompass(ctx: TickContext): Promise<void> {
         SUM(CASE WHEN COALESCE(novelty_score, 1.0) BETWEEN 0.4 AND 0.7 THEN 1 ELSE 0 END) as medium,
         SUM(CASE WHEN COALESCE(novelty_score, 1.0) < 0.4 THEN 1 ELSE 0 END) as low
       FROM observations
-      WHERE charge != 'metabolized' OR charge IS NULL
+      WHERE archived_at IS NULL AND (charge != 'metabolized' OR charge IS NULL)
     `);
     counts.noveltyDist = {
       high: Number(noveltyResult?.high) || 0,
@@ -161,7 +161,11 @@ export async function snapshot(ctx: TickContext): Promise<void> {
   // the tick.
   await runPass(env, "Night log", () => recordNightLog(env, passes, now, isNight));
 
-  // Assemble + persist state
+  // Assemble + persist state.
+  // Read by nothing in the program today, only by tests (round 2, daemon L4): context_clusters, relation_clusters,
+  // graph_stats, novelty_distribution, unacked_startles and retention. They are kept, and each says what it is in
+  // daemon/state.ts, so a reader to come trusts them for what they are: novelty_distribution is the live memories not
+  // metabolized (it counted the deep too), and relation_clusters are biggest first by the whole cluster.
   const state = {
     processed_at: now.toISOString(),
     ...(hotEntities ? { hot_entities: hotEntities } : {}),

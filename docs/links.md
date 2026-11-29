@@ -267,7 +267,8 @@ declined or retracted row, and a memory that is no longer live (a lesson retired
   each unit of about weight, at most 0.03 in all. That is under half of the entity-named boost, so cosine and words stay the ranker: a
   link settles a near tie and cannot pass a memory that is clearly nearer. Links of kind `overturned` and `changed_mind` never lift (they
   say one memory replaced the other); a faded link lifts less (its strength); a person named lifts nothing (below). The strongest are
-  chosen on the composite before this term, and the shown score includes it.
+  chosen on the composite before this term, and the shown score includes it. A result linked to one strong result in two ways
+  (`continues` and `resonates`) rises once, by the stronger link: the term counts neighbours, not links (round 2).
 - **Connected covers every kind.** What a result is linked to is shown whatever its kind (a lesson, a prediction, a want, an event, a
   thread, a tension, an image, the spine, a bearing), by strength, newest first, at most three, as before, and only while it is live.
   `part_of` reads "part of event #4" or "observation #2 is part of it"; `taught` reads "taught lesson #3" or "observation #2 taught it".
@@ -280,6 +281,17 @@ declined or retracted row, and a memory that is no longer live (a lesson retired
   cosine in this search, so a merge would need a score made up for it, and what the Memories show is not shown twice. A person (a
   person, a peer AI, the mind itself) named pulls nothing and lifts nothing: a person alone cannot rank a row, and `bond_enter` is where a
   person's memories are read. Not shown when a filter that cuts the pool or a `type` is given. The scanner is kept 60 seconds per mind.
+
+## Link fade is dormant, on purpose
+
+Link fade (`src/memory/link-fade.ts`) lowers the strength of a link that is `proposed`, written by the daemon, and not confirmed. No
+code writes such a link: every link is written `confirmed` (the night's offers wait in `daemon_proposals` and are written confirmed when
+the mind takes them). So, today, link fade changes nothing, `mind_link`'s confirm and decline of a proposed link cannot be reached, the
+"faded" tag never shows, the landing question about proposed links never fires, and every link's strength stays at 1, so "showing a
+link follows it" changes nothing either.
+
+The house chose to leave it so (29 Nov 2026, round 2 question 6): it is kept, not removed, for the day some daemon links are written as
+proposed. That would be a behaviour change, behind a switch of its own.
 
 ## `graph_look`, `bond_enter`
 

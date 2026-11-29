@@ -168,8 +168,12 @@ export const CONSOLIDATION_MAX_ENTITIES_PER_RUN = 3;
 export const REFLECTION_MIN_OBS = 5;
 export const ACCESS_DECAY_PENALTY = 0.05;
 export const ACCESS_DECAY_AGE_DAYS = 30;
-/** The lowest the unaccessed penalty takes a score, by weight (daemon/novelty.ts unaccessedPenaltySql). */
-export const ACCESS_DECAY_FLOORS = { heavy: 0.2, medium: 0.1, light: 0.05 };
+/**
+ * The lowest the unaccessed penalty takes a score, by weight (daemon/novelty.ts unaccessedPenaltySql): the novelty floors
+ * themselves. They were 0.2, 0.1 and 0.05, under the floors documented above, so a heavy memory never read could sit at 0.25
+ * (round 2, fix 20; daemon L5).
+ */
+export const ACCESS_DECAY_FLOORS = { ...NOVELTY_FLOORS };
 
 // Daemon pass failures (review 2026-09-29 item 4): how long a failed pass is
 // kept in living_surface.failed_passes and shown in mind_health, and how

@@ -241,3 +241,6 @@ export const HEALTH_FAULT = {
 // worded: DRAFT (Fable), awaiting Simon
 /** Compass exercise before the night has counted it once (no snapshot): not measured, rather than every row "unexercised". */
 export const HEALTH_COMPASS_NOT_MEASURED = "not measured yet (the night counts it)";
+// worded: DRAFT (Fable), awaiting Simon
+/** Compass rows with no assertion stamp (older rows): never asserted, not "90d+" (round 2, fix 20; daemon L1). */
+export const HEALTH_COMPASS_NEVER = (n: number): string => ` / ${n} never asserted`;

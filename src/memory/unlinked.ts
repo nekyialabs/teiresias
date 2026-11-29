@@ -59,11 +59,42 @@ const confirmedLink = (alias: string, table: string): string => `
 const noAboutRow = (alias: string, table: string): string => `
   NOT EXISTS (SELECT 1 FROM memory_entities me WHERE me.mem_table = '${table}' AND me.mem_id = ${alias}.id::text AND me.status <> 'declined')`;
 
+/*
+ * What "current" means for a memory (cross-system audit, 29 Nov 2026, conflict 2). Four states, one rule each:
+ *   replaced     superseded_by set, or valid_until passed. No longer true: never shown, counted, offered, cued or raised as
+ *                current; a reader about history shows it tagged.
+ *   in the deep  archived_at set. Still true, faded: search and recall reach it, tagged; never offered or counted as live.
+ *   let go       in the deep by the mind's own let_go (deep_moves). Never rises by itself (the house's answer to question 2).
+ *   the daemon's own   known_as 'derived' (every consolidated gist is). The daemon's reading: never the mind's activity,
+ *                never in a memory's place.
+ * observationCurrent, observationLive and observationOwn say each over any alias; the constants are the same over `o`. The
+ * vector filter currentObservationsOnly (src/vectors.ts) means CURRENT.
+ */
+
+/** A current observation, over the alias given: not replaced (not superseded, and not past its valid_until). It may be in the deep. */
+export const observationCurrent = (a: string): string => `${a}.superseded_by IS NULL AND (${a}.valid_until IS NULL OR ${a}.valid_until > now())`;
+/** A live observation, over the alias given: current and not in the deep. */
+export const observationLive = (a: string): string => `${a}.archived_at IS NULL AND ${observationCurrent(a)}`;
+/** The mind's own observation, over the alias given: not the daemon's reading (a derived row; every consolidated gist is one). */
+export const observationOwn = (a: string): string => `${a}.known_as IS DISTINCT FROM 'derived'`;
+/**
+ * Not a memory the mind let go, over the alias given: its newest move into or out of the deep (deep_moves) is not a let_go. A memory it
+ * let go and later rescued is live again, so only the newest move counts; keeping and unkeeping are not moves in or out.
+ */
+export const observationNotLetGo = (a: string): string => `NOT EXISTS (
+          SELECT 1 FROM (SELECT dm.rule FROM deep_moves dm WHERE dm.observation_id = ${a}.id AND dm.move IN ('to_deep', 'rescued')
+                          ORDER BY dm.at DESC, dm.id DESC LIMIT 1) last
+           WHERE last.rule = 'let_go')`;
+
+/** A current observation, over alias `o` (observationCurrent). */
+export const OBSERVATION_CURRENT = observationCurrent("o");
 /**
  * A live observation, over alias `o`: not archived, not superseded, and not past its valid_until (the same test the cue's night pass uses;
  * memory-entities.ts KINDS says the same of "About this:").
  */
-export const OBSERVATION_LIVE = "o.archived_at IS NULL AND o.superseded_by IS NULL AND (o.valid_until IS NULL OR o.valid_until > now())";
+export const OBSERVATION_LIVE = observationLive("o");
+/** The mind's own observation, over alias `o` (observationOwn). */
+export const OBSERVATION_OWN = observationOwn("o");
 /**
  * The daemon's queue of memories not surfaced in 30+ days (the table orphan_observations, named before "orphan" meant a row on no
  * thing), as ritual_tend offers it and the snapshot counts it: a FROM and WHERE over aliases `oo`, `o` and `e`. A live memory, not

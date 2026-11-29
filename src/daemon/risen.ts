@@ -14,6 +14,7 @@ import type { RisenMemory } from "./redolence";
 import { touchRisen } from "./redolence";
 import { RISEN_KEEP_DAYS } from "../shared/constants";
 import { dbOf, marks } from "../db";
+import { observationCurrent, observationNotLetGo } from "../memory/unlinked";
 
 type Row = Record<string, unknown>;
 
@@ -87,7 +88,9 @@ export interface UnshownRisen {
  * rescued it) is not a riser any more and is left out, as is one deleted.
  * One whose entity the mind has closed since it rose (0042) is left out
  * too, and waits unshown until the entity is reopened. An image that rose
- * before images were removed (27 Nov 2026) is not shown.
+ * before images were removed (27 Nov 2026) is not shown. Nor is a fact
+ * replaced since it rose (cross-system X2), or a memory she let go (let go
+ * never rises: the house's answer 2, 29 Nov 2026).
  */
 export async function readUnshownRisen(env: Env, limit: number): Promise<UnshownRisen> {
   const found = await dbOf(env).many(`
@@ -102,6 +105,8 @@ export async function readUnshownRisen(env: Env, limit: number): Promise<Unshown
     WHERE r.shown_at IS NULL
       AND o.id IS NOT NULL AND o.archived_at IS NOT NULL
       AND e.closed_at IS NULL
+      AND ${observationCurrent("o")}
+      AND ${observationNotLetGo("o")}
     ORDER BY r.risen_at DESC, r.id DESC
     LIMIT ${Math.max(1, Math.floor(limit))}
   `);
@@ -145,7 +150,7 @@ export async function markRisenShown(env: Env, shown: UnshownRiser[], now: Date 
 /**
  * The risen table's own forgetting: a row shown more than RISEN_KEEP_DAYS
  * ago, and an unshown row that old whose memory is no longer a riser (the
- * mind rescued or deleted it, or an image's, which is never shown now), are deleted, at most `cap` a run. Rows are
+ * mind rescued, replaced, let go or deleted it, or an image's, which is never shown now), are deleted, at most `cap` a run. Rows are
  * pointers (ids and a score), so nothing a mind wrote leaves with them.
  */
 export async function pruneRisen(env: Env, now: Date = new Date(), cap = 500): Promise<number> {
@@ -155,7 +160,8 @@ export async function pruneRisen(env: Env, now: Date = new Date(), cap = 500): P
     LEFT JOIN observations o ON r.source_type = 'observation' AND o.id = r.source_id
     WHERE (r.shown_at IS NOT NULL AND r.shown_at < $1)
        OR (r.shown_at IS NULL AND r.risen_at < $2
-           AND NOT (o.id IS NOT NULL AND o.archived_at IS NOT NULL))
+           AND NOT (o.id IS NOT NULL AND o.archived_at IS NOT NULL
+                    AND ${observationCurrent("o")} AND ${observationNotLetGo("o")}))
     ORDER BY r.id
     LIMIT ${Math.max(1, Math.floor(cap))}
   `, [before, before]);

@@ -36,6 +36,7 @@ import { primeQueryEmbeddings, searchVectors } from "../shared/mind-helpers";
 import { readExternal } from "../shared/leaves";
 import { thresholdsForResult } from "../shared/thresholds";
 import { CARRIED_SOURCE_TYPES } from "../shared/carried-vectors";
+import { observationCurrent, observationNotLetGo } from "../memory/unlinked";
 import { keepWalkedCues, readWalkedCues, type WalkedCue } from "./cue-cursor";
 import {
   REDOLENCE_MAX_RISEN,
@@ -196,6 +197,10 @@ export async function runRedolence(
           AND o.source IS DISTINCT FROM 'consolidated'
           -- Nor anything of an entity the mind closed (0042)
           AND e.closed_at IS NULL
+          -- Nor a replaced fact: it may stay in the deep, it never rises as true (cross-system X2)
+          AND ${observationCurrent("o")}
+          -- Nor a memory she let go: let go never rises (the house's answer 2, 29 Nov 2026)
+          AND ${observationNotLetGo("o")}
       `, [obsId]).catch(() => null);
       if (!row) continue;
 

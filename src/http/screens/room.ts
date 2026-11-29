@@ -8,6 +8,7 @@
  */
 
 import { dbOf } from "../../db";
+import { OBSERVATION_LIVE } from "../../memory/unlinked";
 import { countOffersWaiting } from "../../memory/offers-waiting";
 import { getSubconsciousState } from "../../daemon/state";
 import { iso, isOn, mindFace, num, oneLine, readSwitches, type ScreenCtx } from "./common";
@@ -56,7 +57,7 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     db.many(
       `(SELECT 'memory' AS kind, o.id::text AS id, o.added_at AS at, e.name AS entity, left(o.content, 400) AS text, o.emotion, o.weight
           FROM observations o JOIN entities e ON e.id = o.entity_id
-          WHERE o.archived_at IS NULL AND o.superseded_by IS NULL
+          WHERE ${OBSERVATION_LIVE}
           ORDER BY o.added_at DESC, o.id DESC LIMIT 8)
        UNION ALL
        (SELECT 'journal', j.id::text, j.created_at, NULL, left(j.content, 400), j.emotion, NULL

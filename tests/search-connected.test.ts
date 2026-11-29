@@ -321,3 +321,14 @@ test("a database without the sleep columns (0057 not applied) leaves Connected o
     await t.db.exec(`ALTER TABLE memory_links RENAME COLUMN strength_gone TO strength`);
   }
 });
+
+test(`a linked memory in the deep is tagged as the results list tags it (round 2, links #11)`, async () => {
+  const a = await seedShown();
+  const deep = await observation("the old door, before the mend");
+  await t.db.query(`UPDATE observations SET archived_at = NOW() - interval '1 day' WHERE id = $1`, [deep]);
+  await obsLink(deep, a);
+  const out = await search({ query: "gateway" });
+  const lines = linesOf(blockOf(out));
+  assert.equal(lines.length, 1, out);
+  assert.match(lines[0], /"the old door, before the mend" \[archived\]/, lines[0]);
+});

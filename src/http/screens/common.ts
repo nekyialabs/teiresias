@@ -12,6 +12,7 @@ import { listTenants } from "../../tenant";
 import { baseSlugOf } from "../../minds/names";
 import { mindTimeZone } from "../../shared/time";
 import type { Env } from "../../types";
+import { observationCurrent, observationLive } from "../../memory/unlinked";
 
 /** What a view is handed: the mind's env (one database), the request's query, and the clock. */
 export interface ScreenCtx {
@@ -134,8 +135,19 @@ export function isOn(switches: Awaited<ReturnType<typeof readSwitches>>, key: st
   return switches.get(key)?.value === true;
 }
 
-/** The memory states, once: a memory is archived, or superseded, or live. Lab counts, Sky flags and the Database filter all use this. */
-export const OBS_STATE_SQL = `CASE WHEN o.archived_at IS NOT NULL THEN 'archived' WHEN o.superseded_by IS NOT NULL THEN 'superseded' ELSE 'live' END`;
+/**
+ * The memory states, once: a memory is archived, or superseded, or live. Lab counts, Sky flags and the Database filter all
+ * read them this way. Superseded is replaced: superseded, or past its valid_until, as OBSERVATION_LIVE reads it (round 2, X8).
+ */
+export const obsStateSql = (a: string): string =>
+  `CASE WHEN ${a}.archived_at IS NOT NULL THEN 'archived' WHEN NOT (${observationCurrent(a)}) THEN 'superseded' ELSE 'live' END`;
+
+/** The Database filter's memory states, as obsStateSql names them. */
+export const obsStatesOf = (a: string): Record<"live" | "archived" | "superseded", string> => ({
+  live: observationLive(a),
+  archived: `${a}.archived_at IS NOT NULL`,
+  superseded: `${a}.archived_at IS NULL AND NOT (${observationCurrent(a)})`,
+});
 
 /**
  * A tool call that failed: it threw, or a bookkeeping class says so. A refusal (err 'refused', src/mcp/protocol.ts) is not one: the

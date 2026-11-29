@@ -42,6 +42,7 @@ import { PROXIMITY_EVIDENCE_REASON, TEND_RESONANCE_REASON, TEND_PROXIMITY_REASON
 import { readMindFlag } from "../shared/mind-settings";
 import { mindTimeZone } from "../shared/time";
 import { dbOf, type Q } from "../db";
+import { OBSERVATION_LIVE, observationLive } from "../memory/unlinked";
 import { writeKeySql } from "./event-gather";
 import { baseSlugOf } from "../minds/names";
 
@@ -165,6 +166,8 @@ export async function runProposals(env: Env, opts: { night?: boolean } = {}): Pr
     WHERE cs.co_count >= 2
       AND NOT ${coSurfaceTakenSql()}
       AND ea.closed_at IS NULL AND eb.closed_at IS NULL
+      -- Both memories live: one in the deep or replaced is not offered (round 2, links #3)
+      AND ${observationLive("oa")} AND ${observationLive("ob")}
       AND NOT EXISTS (
         SELECT 1 FROM daemon_proposals dp
         WHERE ${eligibilityClause}
@@ -288,7 +291,7 @@ export function proximityPairsSql(): string {
                -- How many write calls (event-gather's key) the live rows came from. A thing written once is stored, not lived.
                COUNT(DISTINCT ${writeKeySql("observations")}) AS writes
         FROM observations
-        WHERE archived_at IS NULL AND entity_id IS NOT NULL
+        WHERE ${observationLive("observations")} AND entity_id IS NOT NULL
         GROUP BY entity_id
         HAVING COUNT(*) >= 5
       ),
@@ -381,12 +384,12 @@ export function proximityEvidenceSql(): string {
       WITH named AS (
         SELECT o.id AS mem_id, o.entity_id, (o.added_at AT TIME ZONE $1)::date AS day
         FROM observations o
-        WHERE o.archived_at IS NULL AND o.entity_id IS NOT NULL
+        WHERE ${OBSERVATION_LIVE} AND o.entity_id IS NOT NULL
         UNION
         SELECT o.id, me.entity_id, (o.added_at AT TIME ZONE $1)::date
         FROM memory_entities me
         JOIN observations o ON o.id::text = me.mem_id
-        WHERE me.mem_table = 'observations' AND me.status <> 'declined' AND o.archived_at IS NULL
+        WHERE me.mem_table = 'observations' AND me.status <> 'declined' AND ${OBSERVATION_LIVE}
       ),
       open_named AS (
         SELECT n.* FROM named n JOIN entities e ON e.id = n.entity_id WHERE e.closed_at IS NULL
@@ -564,6 +567,7 @@ async function readStrongestCoSurface(env: Env): Promise<StrongestCoSurface[]> {
     JOIN entities eb ON ob.entity_id = eb.id
     WHERE ea.id != eb.id
       AND NOT ${taken}
+      AND ${observationLive("oa")} AND ${observationLive("ob")}
       AND NOT EXISTS (
         SELECT 1 FROM daemon_proposals dp
         WHERE dp.proposal_type IN ('relation', 'resonance')

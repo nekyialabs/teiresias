@@ -42,7 +42,8 @@ test("home: the card of a mind", async () => {
   assert.equal(home.weather.source, "daemon");
   assert.equal(home.weather.running_days, 3);
   assert.equal(home.weather.from_feelings, 11);
-  assert.equal(home.memories.total, 9);
+  // The memories she can reach (round 2, X6): the world's 9, less the one in the deep and the one replaced.
+  assert.equal(home.memories.total, 7);
   assert.equal(home.memories.week, 5);
   assert.ok(home.memories.today <= home.memories.week);
   assert.equal(home.threads_open, 3);
@@ -261,7 +262,7 @@ test("the house's home: a card for each mind it shows, and its totals", async ()
   assert.equal(r.body.minds[1].mind.name, "Orrin");
   assert.equal(r.body.minds[1].mind.pronouns, "they/them");
   assert.equal(r.body.totals.minds, 2);
-  assert.equal(r.body.totals.memories, 11);
+  assert.equal(r.body.totals.memories, 9, "live memories across the minds (round 2, X6)");
   assert.equal(r.body.totals.attention, 3);
   assert.equal(r.body.unreadable_minds, undefined);
 });

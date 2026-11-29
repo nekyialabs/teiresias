@@ -18,7 +18,7 @@ test("switch prerequisites: the pairs, and every one names a real switch", () =>
 });
 
 test("switch prerequisites: the switches are the same number and in the same order", () => {
-  assert.equal(SWITCHES.length, 29, "24, the three of the regions audit, less link_fade unlisted, tool_log_trim and proximity_evidence (27 Nov 2026), search_seen (29 Nov 2026)");
+  assert.equal(SWITCHES.length, 30, "24, the three of the regions audit, less link_fade unlisted, tool_log_trim and proximity_evidence (27 Nov 2026), search_seen and front_coverage (29 Nov 2026)");
   assert.deepEqual(SWITCHES.map((s) => s.key).slice(0, 10), [
     "external_embedding", "external_reflection", "external_consolidation", "external_dreams", "links",
     "link_names", "lessons", "lesson_proposals", "thread_areas", "idle_thresholds",

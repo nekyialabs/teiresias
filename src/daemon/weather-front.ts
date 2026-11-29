@@ -25,6 +25,7 @@ import type { Env } from "../types";
 import { addDays, localDay, mindTimeZone } from "../shared/time";
 import type { Lexicon } from "./affect";
 import { DAY_WORD_MIN_FEELINGS, readDayWeather } from "./day-weather";
+import { readMindFlagStrict } from "../shared/mind-settings";
 
 /** A day's mean valence at or under this is a heavy day. */
 export const FRONT_HEAVY_VALENCE = -0.15;
@@ -38,6 +39,13 @@ export const FRONT_BRIGHT_MIN_DAYS = 3;
 export const FRONT_MIN_FEELINGS = DAY_WORD_MIN_FEELINGS;
 /** How many calendar days back a streak is read. */
 const FRONT_WINDOW_DAYS = 10;
+/**
+ * With the mind's front_coverage switch on, a day counts toward a front only when at least this share of its feeling words
+ * are ones the lexicon knows: the floor modulation already keeps (affect.ts deriveModulation). Under it, the day's valence
+ * is the vote of a few words among many it could not read (daemon M4 (b)), and the day breaks a streak as a day with no
+ * reading does.
+ */
+export const FRONT_MIN_COVERAGE = 0.3;
 
 export interface WeatherFront {
   kind: "heavy" | "bright";
@@ -51,17 +59,23 @@ export interface FrontDay {
   day: string;
   v: number;
   n: number;
+  /** Known feeling words of all felt that day, 0 to 1 (day-weather.ts); absent or null where it was not read. */
+  coverage?: number | null;
 }
 
 /**
  * The front standing on `today` (the mind's local 'YYYY-MM-DD'), from the
  * days there are readings for. Pure.
+ * minCoverage (the front_coverage switch): a day whose coverage is under it does not count, and breaks a streak. Absent,
+ * coverage is not looked at, as before.
  */
-export function weatherFrontFrom(days: FrontDay[], today: string): WeatherFront | null {
+export function weatherFrontFrom(days: FrontDay[], today: string, minCoverage?: number): WeatherFront | null {
   const byDay = new Map(days.map((d) => [d.day, d]));
   const counted = (day: string): FrontDay | null => {
     const d = byDay.get(day);
-    return d && Number.isFinite(d.v) && d.n >= FRONT_MIN_FEELINGS ? d : null;
+    if (!d || !Number.isFinite(d.v) || d.n < FRONT_MIN_FEELINGS) return null;
+    if (minCoverage !== undefined && !(typeof d.coverage === "number" && d.coverage >= minCoverage)) return null;
+    return d;
   };
   let day = addDays(today, -1);
   let heavy = 0, bright = 0, vSum = 0;
@@ -86,6 +100,9 @@ export async function readWeatherFront(env: Env, now: Date, mind?: Lexicon): Pro
   const read = await readDayWeather(env, now, FRONT_WINDOW_DAYS + 1, mind);
   const days: FrontDay[] = read
     .filter((d) => d.valence !== null)
-    .map((d) => ({ day: d.day, v: d.valence as number, n: d.matched }));
-  return weatherFrontFrom(days, localDay(now, tz));
+    .map((d) => ({ day: d.day, v: d.valence as number, n: d.matched, coverage: d.coverage }));
+  // Round 2, 15b: a behaviour change, behind the mind's own switch (off for every mind). A failed read of the switch is
+  // thrown, so the pass is recorded failed rather than read with a rule the mind did not choose.
+  const coverage = await readMindFlagStrict(env, "front_coverage");
+  return weatherFrontFrom(days, localDay(now, tz), coverage ? FRONT_MIN_COVERAGE : undefined);
 }

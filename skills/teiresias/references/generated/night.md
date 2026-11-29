@@ -13,7 +13,7 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 | # | Stage | File | What it holds |
 |---|---|---|---|
 | 1 | `openTick` | `src/daemon/stages/context.ts` | The tick's opening reads, in the order they have always run: the window and the mood (readTickBasis), then the relations, then the pure analysis of both. |
-| 2 | `feel` | `src/daemon/stages/feel.ts` | Mood log, weather front, dormancy: the first passes of a tick, in this order (the weather reads the row the mood log has just written; the forgetting stage reads the clock). |
+| 2 | `feel` | `src/daemon/stages/feel.ts` | Mood log, weather front, dormancy: the first passes of a tick, in this order (the forgetting stage reads the clock). |
 | 3 | `propose` | `src/daemon/stages/propose.ts` | Proposals, then Orphans. |
 | 4 | `forget` | `src/daemon/stages/forget.ts` | Novelty (with the decay of the unaccessed), deep archive, embedding backfill, retention. |
 | 5 | `consolidate` | `src/daemon/stages/consolidate.ts` | Consolidation, reflection, dream processing. |
@@ -37,8 +37,8 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 | 1 | `openTick` | Recent observations read | every tick |  |  | read (in the log only if it fails) | Pull recent observations (with entities + weight for emotional intensity). |
 | 2 | `openTick` | Mood read | every tick |  |  | pass | The mood the mind is shown, from the affect stream. |
 | 3 | `openTick` | Relations read | every tick |  |  | read (in the log only if it fails) | Pull the full relation graph for centrality + cluster analysis. |
-| 4 | `feel` | mood_log insert | every tick |  | `mood` | pass | Mood history — one row per tick, so weather has a real trend line. |
-| 5 | `feel` | Weather front | every tick |  |  | pass | The front standing now, read from mood_log by the mind's local days. |
+| 4 | `feel` | mood_log insert | every tick |  | `mood` | pass | Mood history — one row per tick, the reading at that tick. |
+| 5 | `feel` | Weather front | every tick |  |  | pass | The front standing now, read from the mind's local days (day-weather.ts). |
 | 6 | `feel` | Dormancy | every tick |  |  | pass | Dormancy as of `now`, from tool_hours (the hours of tool_log, kept when it is trimmed). |
 | 7 | `feel` | Lived days | every tick |  | `` | read (in the log only if it fails) | The same flag, for a caller that must not mistake a failed read for off: the failure is thrown. |
 | 8 | `feel` | Lived days | every tick |  | `` and `not ()` and `` | pass | The lived-day clock as of `now`, or null when the mind has not switched lived_days on (the caller then keeps the clock it had). |
@@ -147,7 +147,7 @@ Read from the stages with every switch on and every read answered, and checked a
 
 Where a later pass reads what an earlier one wrote in the same tick (writer -> reader, and why). Reorder any of these and the later pass reads the wrong thing, with no error. These are the 14 dependencies written down at the top of `src/daemon/index.ts` and held by `tests/tick-order.test.ts`, which fails if a pass moves:
 
-1. mood_log insert -> Weather front. The front is read from mood_log by the mind's local days, and the day it ends on includes the row this tick has just written.
+1. (Was mood_log insert -> Weather front. Since round 2, phase 4, the front reads each day's own feelings, daemon/day-weather.ts, and not the row this tick writes; the two keep their order, and nothing waits on it.)
 2. Dormancy (clock, holdForgetting) -> Novelty (and its decay of the unaccessed), Deep archive, and Dormancy -> Dream processing (a dormant mind dreams only on something new). In the context, not a table; clockOf throws if a stage asks before feel has read it.
 3. Proposals -> Identity-hunt -> Lexicon proposals. All three hold to one shared pending cap (sharedPendingCount), so each finds waiting whatever the earlier ones wrote this tick.
 4. Novelty (recalc, then progressCharge). The recalc writes every score from its formula, the decay of the unaccessed included (it was a pass of its own, Decay-unaccessed, until 27 Nov 2026). progressCharge -> Deep archive (a memory in charge 'processing' is not a candidate) and -> Dream processing (it seeds from charge active or processing).

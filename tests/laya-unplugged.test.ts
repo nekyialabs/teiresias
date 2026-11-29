@@ -24,7 +24,7 @@ const tableThere = async (db: PGlite): Promise<boolean> => (await db.query<{ r: 
 test("the switch list has no laya, and exactly the 28 other switches", () => {
   assert.equal(switchDef("laya"), undefined);
   assert.equal(SWITCHES.some((s) => /laya/i.test(s.key)), false);
-  assert.equal(SWITCHES.length, 28, "25 with laya; lesson_triggers made it 24 on 16 Nov 2026; the regions audit 27, link_fade unlisted 26, tool_log_trim 27 and proximity_evidence 28, on 27 Nov");
+  assert.equal(SWITCHES.length, 29, "25 with laya; lesson_triggers made it 24 on 16 Nov 2026; the regions audit 27, link_fade unlisted 26, tool_log_trim 27 and proximity_evidence 28, on 27 Nov; search_seen 29, on 29 Nov");
 });
 
 test("the route table has no Laya route", () => {

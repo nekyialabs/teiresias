@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-767 files; 762 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+769 files; 764 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -14,7 +14,7 @@ Folders are listed in path order, so a folder's files come right after the folde
 |---|---|---|
 | `src/` | 455 | 15 |
 | `scripts/` | 91 | 0 |
-| `migrations/` | 56 | 0 |
+| `migrations/` | 58 | 0 |
 | `dashboard/src/` | 165 | 0 |
 
 ## The tree
@@ -39,8 +39,8 @@ dashboard/src/  (2)
   styles/  (2)
   views/  (7)
 migrations/  (1)
-  postgres/  (28)
-    down/  (27)
+  postgres/  (29)
+    down/  (28)
 scripts/  (6)
   demo/  (5)
   install/  (2)
@@ -376,6 +376,7 @@ src/  (6)
 | `0026_embed_attempts.sql` | Embedding backfill (27 Nov 2026, the optimisation plan's A5). |
 | `0027_self_began.sql` | A mind can say when it began, and on which models it lived before this house kept it (29 Nov 2026). |
 | `0028_self_change_dates.sql` | A self change dated to a day, a month or a year keeps the date the mind gave (cross-system audit, 29 Nov 2026: the date rule). |
+| `0029_seen_in_search.sql` | Search's top three count as seen, for the deep pass only (the house's answer to question 1 of the cross-system audit, 29 Nov 2026; behind the mind's own search_seen switch, off for every mind). |
 
 ### `migrations/postgres/down/`
 
@@ -408,6 +409,7 @@ src/  (6)
 | `0026.down.sql` | Takes back 0026_embed_attempts.sql: the counts of failed embeds go, and the backfill tries every row every tick again. |
 | `0027.down.sql` | Takes back 0027_self_began.sql: 'began' and 'moved' leave the kinds a self change can have, and the model column goes. |
 | `0028.down.sql` | Takes back 0028_self_change_dates.sql. |
+| `0029.down.sql` | Takes back 0029_seen_in_search.sql: the stamp goes. |
 
 ### `scripts/`
 

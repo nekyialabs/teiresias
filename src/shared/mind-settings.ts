@@ -75,6 +75,11 @@
  * evidence, two things named together in 3 or more of the mind's live memories over 2 or more of its days, weighed
  * by how rare that is for the two of them, at night only. Off, the offers are made as before: the biggest things
  * paired by size, every tick.
+ * search_seen (migration 0029; the house's answer to question 1 of the cross-system audit, 29 Nov 2026): the first
+ * three memories a mind_search shows are stamped seen_in_search_at, and the deep pass counts that as a touch beside
+ * surfaced, read and linked. Nothing else reads it (never access_count, ranking, novelty or the orphan pass: being
+ * shown in search is still not being used, Simon 25 Oct). Off for every mind: nothing is stamped and the deep pass
+ * reads what it read before.
  * model_stamp (migration 0005; shared/call-stamp.ts): the mind's own writes carry the model it said it was on
  * (written_model) and the MCP session (written_session); ritual_orient says when another model wrote lately and
  * mind_search tags a line written under another model than this session's. Off for every mind: nothing is stamped,
@@ -186,7 +191,7 @@ export type MindFlag = "event_gather" | "mood_cloud"
   | "lessons" | "lesson_proposals" | "thread_areas" | "idle_thresholds" | "link_fade"
   | "meaning_projection"
   | "model_stamp" | "lived_days" | "identity_diff" | "fade_question" | "cue" | "lesson_triggers"
-  | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence";
+  | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence" | "search_seen";
 
 /**
  * Switches that are on unless a mind stores them false. dormancy (review

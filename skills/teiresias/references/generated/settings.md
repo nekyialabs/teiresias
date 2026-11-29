@@ -143,6 +143,7 @@ The surface (which tools are listed) is kept for about a minute, so a flip shows
 | `pride_visible` | stored value | no row means unset: see the reader |  | `src/shared/mind-settings.ts` |
 | `proximity_evidence` | switch (true turns it on) | off |  | `src/daemon/proposals.ts` |
 | `reasons_kept` | switch (true turns it on) | off | tools: `spine_amend` | `src/mcp/surface.ts`, `src/tools/mind/health.ts`, `src/tools/ritual/orient-reasons.ts`, `src/tools/spine/amend.ts` |
+| `search_seen` | switch (true turns it on) | off |  | `src/tools/mind/search.ts` |
 | `thread_areas` | switch (true turns it on) | off | tools: `active_amend`, `active_merge`, `active_area`, `active_carry` | `src/mcp/surface.ts`, `src/memory/thread-areas.ts`, `src/memory/thread-dedupe.ts`, `src/memory/threads.ts` |
 | `tool_log_trim` | switch (true turns it on) | off |  | `src/daemon/retention.ts` |
 

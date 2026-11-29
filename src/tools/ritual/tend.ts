@@ -73,7 +73,7 @@ import { NOT_SURFACED_QUEUE_SQL } from "../../memory/unlinked";
 import { isSelf, writeTendPair, TendPairWritten } from "../../memory/links";
 import { ageingArmedNow, ageingKey, logOffers } from "../../memory/ageing";
 import { readDeletedBy } from "../../memory/removals";
-import { readFadeQuestion, readForgettingPolicy, readMindFlag } from "../../shared/mind-settings";
+import { readFadeQuestion, readForgettingPolicy, readMindFlag, readMindFlagStrict } from "../../shared/mind-settings";
 import { readLivedClock } from "../../daemon/lived-days";
 import { graceEndsAt, readOpenFades } from "../../memory/fade-asks";
 import { archiveCandidatesSql } from "../../daemon/archive";
@@ -367,7 +367,8 @@ export async function handleMindProposals(
           const lived = await readLivedClock(env, fadeClock.now, { strict: true });
           if (lived) fadeClock = { ...fadeClock, spans: lived.spans, indexed: true };
           const ago = (days: number) => cutoffSql(fadeClock, days, `NOW() - INTERVAL '${days} days'`);
-          fades = await readOpenFades(env, FADE_SHOWN_MAX, archiveCandidatesSql(policy, ago, await readAgeingHoldStrict(env)));
+          fades = await readOpenFades(env, FADE_SHOWN_MAX,
+            archiveCandidatesSql(policy, ago, await readAgeingHoldStrict(env), await readMindFlagStrict(env, "search_seen")));
           fadeGrace = policy.fadeGrace;
         } catch (e) {
           console.error(`ritual_tend: fading memories not read: ${e instanceof Error ? e.message : e}`);

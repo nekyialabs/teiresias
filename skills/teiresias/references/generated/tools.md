@@ -984,6 +984,7 @@ Available: core. Source: `src/tools/self/mark.ts`.
 | `told_by` | string · max 500 chars | no | Who told you, when how_known is told; what you read, when how_known is read |
 | `landing` | number | no | Optional: the landing (ritual_orient) this belongs to |
 | `model` | string · max 50000 chars | no | With kind moved (needed) or began: the model, as you name it, e.g. Opus 5.5 |
+| `retract` | number | no | Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and say in what what was wrong. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth) |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `self_anchor`

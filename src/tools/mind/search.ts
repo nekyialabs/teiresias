@@ -4,7 +4,9 @@
  *
  * Being shown in search is not being used (Simon, 25 Oct 2026): search writes
  * no access (`access_count`/`last_accessed_at`) for what it shows. A memory is
- * touched by citing it, linking it, opening it by id or sitting with it.
+ * touched by citing it, linking it, opening it by id or sitting with it. With
+ * the mind's search_seen switch on, the three highest ranked memories shown
+ * get seen_in_search_at, which only the deep pass reads (stampSeenInSearch).
  *
  * design.json tool_surface: "mind_search: event grouping, badges, a separate
  * derived section, a how_known filter, happened_at date filters". The hybrid
@@ -263,12 +265,35 @@ export async function handleMindSearch(env: Env, params: Record<string, unknown>
   const said = merged ? MERGED_NAME_READ(merged) : "";
   // The vector ids of the memories the text renders, for ageing below.
   const rendered: string[] = [];
-  const shown = await searchMemories(env, filtered, { entitySaid: said, rendered });
+  const top: string[] = [];
+  const shown = await searchMemories(env, filtered, { entitySaid: said, rendered, top });
+  await stampSeenInSearch(env, top);
   const found = said && !shown.includes(said) ? onFirstLine(shown, said) : shown;
   const organs = await organSection(env, params);
   const out = !organs ? found : found === "No results found." ? organs : `${found.trimEnd()}\n\n${organs}`;
   const quiet = await quietRendered(env, rendered);
   return quiet ? `${out.trimEnd()}\n\n${quiet}` : out;
+}
+
+/** How many of a search's highest ranked memories count as seen, for the deep pass (search_seen). */
+export const SEARCH_SEEN_TOP = 3;
+
+/**
+ * search_seen (migration 0029; the house's answer to question 1, 29 Nov 2026): for a mind with it on, the observations
+ * among the SEARCH_SEEN_TOP highest ranked memories a search showed get seen_in_search_at, which only the deep pass
+ * reads (daemon/archive.ts). Never access_count or last_accessed_at: being shown in search is still not being used for
+ * anything else (Simon, 25 Oct). Off, nothing is written, as before. Never throws: a search is answered whatever this does.
+ */
+async function stampSeenInSearch(env: Env, top: readonly string[]): Promise<void> {
+  const ids = top.map((id) => parseFragmentId(id)).filter((t): t is { table: string; id: string } => t?.table === "observations")
+    .map((t) => Number(t.id)).filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (!ids.length) return;
+  try {
+    if (!(await readMindFlag(env, "search_seen"))) return;
+    await dbOf(env).exec(`UPDATE observations SET seen_in_search_at = NOW() WHERE id IN (${marks(ids.length)})`, ids);
+  } catch (e) {
+    console.error(`[search_seen] ${ids.length} not stamped: ${e instanceof Error ? e.message : e}`);
+  }
 }
 
 /**
@@ -388,7 +413,8 @@ export async function searchMemories(
   // retiredProbe: internal. Given, the search runs only as far as its filters and sets `count` to how many retired
   // observations would be shown with include_expired (at most n_results), then returns "". Used to say "N older lines
   // do" honestly when nothing current matches (below).
-  opts: { entitySaid?: string; rendered?: string[]; retiredProbe?: { count: number } } = {},
+  // top (search_seen): given, it gets the vector ids of the SEARCH_SEEN_TOP highest ranked memories shown.
+  opts: { entitySaid?: string; rendered?: string[]; top?: string[]; retiredProbe?: { count: number } } = {},
 ): Promise<string> {
   const query = params.query as string;
   const n_results = Math.min(Number(params.n_results) || 10, MAX_N_RESULTS);
@@ -951,6 +977,7 @@ export async function searchMemories(
   }
 
   opts.rendered?.push(...shown.map((m) => m.id), ...identityHits.slice(0, carriedLimit).map((m) => m.id));
+  opts.top?.push(...shown.slice(0, SEARCH_SEEN_TOP).map((m) => m.id));
   const closest = closestPool.length >= SEARCH_CLOSEST_MIN ? closestBlock(closestPool, closestOpts) : "";
   // Ageing (n6): a quiet belief shown only in Closest is named too. (Nothing shown here is an access.)
   if (closest && opts.rendered) for (const id of closestShownIds(closestPool, closestOpts)) if (!opts.rendered.includes(id)) opts.rendered.push(id);

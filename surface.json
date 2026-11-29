@@ -726,6 +726,15 @@
           "data"
         ]
       }
+    },
+    {
+      "id": "0029_seen_in_search",
+      "sha256": "0d2c1059a1ce3c706525ef318d6f66c7cedee74ec01d0c51a0d29cc9e60263e2",
+      "touches": {
+        "observations": [
+          "alter-table"
+        ]
+      }
     }
   ],
   "routes": {
@@ -1259,6 +1268,9 @@
         "default": "off"
       },
       "reasons_kept": {
+        "default": "off"
+      },
+      "search_seen": {
         "default": "off"
       },
       "thread_areas": {
@@ -3587,6 +3599,9 @@
           "reason": {
             "maxLength": 50000,
             "type": "string"
+          },
+          "retract": {
+            "type": "number"
           },
           "told_by": {
             "maxLength": 500,

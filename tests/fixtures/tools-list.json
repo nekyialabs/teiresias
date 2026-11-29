@@ -1867,6 +1867,10 @@
      "description": "With kind moved (needed) or began: the model, as you name it, e.g. Opus 5.5",
      "maxLength": 50000
     },
+    "retract": {
+     "type": "number",
+     "description": "Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and say in what what was wrong. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth)"
+    },
     "allow_repeat": {
      "type": "boolean",
      "description": "Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice."

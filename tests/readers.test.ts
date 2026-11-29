@@ -305,7 +305,7 @@ test("spine_read: told rows marked, and How you've changed with the happening be
   const out = await handleSpineRead(t.env, {});
   assert.match(out, /· \[voice\.plain\] Say it plainly\. \[told by Tova · heard \d+ \w+ \d{4}\] \[w0\.60\]/);
   assert.match(out, /· \[texture\.hare\] I leap less than I used to\. \[w0\.70\]/);
-  assert.match(out, /\*\*How you've changed\*\* \(1\)\n· \d+ \w+ \d{4} · first: First time I have seen a place rather than read about it\. \[during #1: Millbrook Park with Tova\]\n/);
+  assert.match(out, /\*\*How you've changed\*\* \(1\)\n· \d+ \w+ \d{4} · #\d+ first: First time I have seen a place rather than read about it\. \[during #1: Millbrook Park with Tova\]\n/);
 
   // A section prefix narrows it to that section.
   const voice = await handleSpineRead(t.env, { section: "voice" });

@@ -57,7 +57,7 @@ for (const tz of ["Europe/London", "America/New_York", "Pacific/Auckland", undef
     assert.equal(kept[0].changed_precision, "day");
 
     const spine = await handleSpineRead(t.env, {});
-    assert.match(spine, /15 Sep 2026 · began/, spine);
+    assert.match(spine, /15 Sep 2026 · #\d+ began/, spine);
 
     for (const zone of ["Europe/London", "America/New_York", "Pacific/Auckland"]) {
       const v = await view(zone);

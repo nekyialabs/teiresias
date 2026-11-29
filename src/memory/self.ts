@@ -40,6 +40,7 @@ import {
   SELF_KEPT_CHANGE, SELF_WAS, SELF_CHANGED_WHEN, SELF_TOLD_BY, SELF_DURING, SELF_ONE_FEELING, SELF_NAME_NEEDS,
   SELF_NAME_TOO_LONG, SELF_PRONOUNS_TEXT, SELF_PRONOUNS_TOO_LONG, SELF_REASON_NEEDS, SELF_RACED, SELF_ALREADY_HERE,
   SELF_ON_MODEL, SELF_MOVED_NEEDS_MODEL, SELF_MODEL_ONLY_BEGAN_MOVED, SELF_DATED_KIND_NEEDS_WHEN,
+  SELF_RETRACTED, SELF_RETRACT_KIND, SELF_RETRACT_BAD_ID, SELF_RETRACT_NO_SUCH, SELF_RETRACT_ALREADY, SELF_RETRACT_ONLY,
 } from "../voice/compass";
 import { landingModel } from "./landings";
 import { readLabel } from "../voice/common";
@@ -219,6 +220,8 @@ export interface SelfMarkInput {
   howKnown?: string;
   toldBy?: string;
   landing?: number;
+  /** With kind retracted: the id of one of her self changes to take back (no new change is kept). */
+  retract?: number;
   /** With kind moved (needed) or began: the model, as the mind names it. */
   model?: string;
 }
@@ -336,6 +339,49 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
     affectId: written.affectId,
     model: landingModel(input.model),
   };
+}
+
+/** What retractSelfChange did: the change taken back, as it was, and the note it now carries. */
+export interface SelfRetractResult {
+  id: number;
+  kind: string | null;
+  what: string;
+  note: string;
+}
+
+/**
+ * self_mark with retract (the house's answer to question 7, 29 Nov 2026; writes audit #4): the mind takes back one of
+ * its own self changes. Nothing is deleted and nothing new is kept: the row gets retracted_at and a retraction note
+ * (what she says was wrong, and why when she gives a reason). Every reader that counts (Self's beginning and models,
+ * growth, the landing question, a happening's changes) already leaves a retracted change out; the ledger (spine_read,
+ * Self) still shows it, marked retracted. Its feeling, links and happening are left as they are.
+ */
+export async function retractSelfChange(env: Env, input: SelfMarkInput): Promise<SelfRetractResult> {
+  if (input.kind !== "retracted" || !text(input.what)) throw new SelfChangeRefused(SELF_RETRACT_KIND);
+  if (!(Number.isSafeInteger(input.retract) && input.retract! > 0)) throw new SelfChangeRefused(SELF_RETRACT_BAD_ID);
+  const others = [input.before, input.when, input.tz, input.model, input.toldBy, input.howKnown].some((v) => text(v))
+    || input.event !== undefined || input.felt !== undefined || input.landing !== undefined;
+  if (others) throw new SelfChangeRefused(SELF_RETRACT_ONLY);
+  const id = input.retract!;
+  const note = text(input.reason) ? `${text(input.what)} (${text(input.reason)})` : text(input.what)!;
+  return withTx(env, async (tx) => {
+    // The call's write receipt, first in the transaction (receipts.ts): a retried retraction is not applied twice.
+    await takeReceipt(tx);
+    const row = await tx.one<{ kind: string | null; what: string; retracted_at: unknown }>(
+      `SELECT kind, what, retracted_at FROM self_changes WHERE id = $1 FOR UPDATE`, [id]);
+    if (!row) throw new SelfChangeRefused(SELF_RETRACT_NO_SUCH(id));
+    if (row.retracted_at != null) {
+      const at = row.retracted_at instanceof Date ? row.retracted_at : new Date(String(row.retracted_at));
+      throw new SelfChangeRefused(SELF_RETRACT_ALREADY(id, at.toISOString().slice(0, 10)));
+    }
+    await tx.exec(`UPDATE self_changes SET retracted_at = NOW(), retraction_note = $2 WHERE id = $1`, [id, note]);
+    return { id, kind: row.kind, what: row.what, note };
+  });
+}
+
+/** "Retracted self change #4 (began): I began - why: ... It stays in your ledger, marked retracted ...". */
+export function describeSelfRetract(r: SelfRetractResult): string {
+  return SELF_RETRACTED(r.id, r.kind, r.what, r.note);
 }
 
 /** "Kept self change #4 (grew): I roar less than I used to - was: ... - during #12 - 1 feeling". */

@@ -49,6 +49,7 @@ Apps change how they take a server. The address and the secret are what do not c
   - `fade_question`: before a memory fades, `ritual_tend` asks the mind what it taught, with a week's grace. It needs `lessons` on (`docs/forgetting.md`).
   - `link_names`: with `links` on too, the night reads the mind's own memories for the names and aliases of its things and links them as low-weight mentions that count at once and that the mind can decline. No model, nothing sent. `graph_look` walk `names` is its dry run and works with the switch off (`docs/links.md`).
   - `proximity_evidence`: two things are offered as possibly related only when the mind's own memories name them together (at least 3, on at least 2 days), not because both are big. At night only, at most 5.
+  - `search_seen`: the three highest ranked memories each `mind_search` shows count as seen, for the deep pass only, so a memory the mind keeps finding by searching does not fade as untouched. Nothing else reads it (`docs/forgetting.md`).
   - `tool_log_trim`: the night deletes the tool log's rows older than 90 days. The hours of use are kept apart (`tool_hours`), so nothing fades sooner or later for it; what goes is each old call's detail.
   - `lesson_strength_rank` (needs `lessons`): a lesson's strength and fade weigh in search and in `lesson_keep`'s list.
   - The `cue` switch is in the list too. With it on, the cue keeps a count per day of how often it spoke, and nothing else (`docs/cue.md`, "What is stored").

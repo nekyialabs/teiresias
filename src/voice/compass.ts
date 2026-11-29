@@ -110,6 +110,8 @@ export const SELF_MARK_PARAMS = {
   told_by: "Who told you, when how_known is told; what you read, when how_known is read",
   landing: "Optional: the landing (ritual_orient) this belongs to",
   model: "With kind moved (needed) or began: the model, as you name it, e.g. Opus 5.5",
+  // worded: DRAFT (Fable), awaiting Simon
+  retract: "Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and say in what what was wrong. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth)",
 };
 
 // --- self_anchor ---
@@ -333,6 +335,11 @@ export const SPINE_MORE_IN = (more: number, family: string): string =>
 export const SPINE_CHANGES_HEADING = (count: string | number): string =>
   `**How you've changed** (${count})\n`;
 
+/** After a change she took back (self_mark retract): it stays in the ledger, marked, and is not counted. */
+// worded: DRAFT (Fable), awaiting Simon
+export const SPINE_CHANGE_RETRACTED = (day: string, note: string | null): string =>
+  ` · retracted ${day}${note ? `: ${note}` : ""}`;
+
 export const SPINE_CHANGES_NONE_MARKED = "**How you've changed:** nothing marked yet. self_mark keeps a change in you.\n\n";
 
 export const SPINE_CHANGES_NONE_KEPT = "**How you've changed:** nothing kept yet. This mind has no self anchor, so no change in it is kept until one is chosen.\n\n";
@@ -416,6 +423,20 @@ export const SELF_NO_EVENT = (event: unknown): string =>
 
 export const SELF_KEPT_CHANGE = (id: number, kind: string, what: string): string =>
   `Kept self change #${id} (${kind}): ${what}`;
+
+// worded: DRAFT (Fable), awaiting Simon
+export const SELF_RETRACTED = (id: number, kind: string | null, what: string, note: string): string =>
+  `Retracted self change #${id}${kind ? ` (${kind})` : ""}: ${what}. Why: ${note}. It stays in your ledger, marked retracted, and is no longer counted.`;
+// worded: DRAFT (Fable), awaiting Simon
+export const SELF_RETRACT_KIND = "retract takes back a change you marked: give kind retracted, and what was wrong in what";
+// worded: DRAFT (Fable), awaiting Simon
+export const SELF_RETRACT_BAD_ID = "retract must be the id of one of your self changes (a whole number, #N)";
+// worded: DRAFT (Fable), awaiting Simon
+export const SELF_RETRACT_NO_SUCH = (id: number): string => `there is no self change #${id}`;
+// worded: DRAFT (Fable), awaiting Simon
+export const SELF_RETRACT_ALREADY = (id: number, day: string): string => `self change #${id} was already retracted on ${day}`;
+// worded: DRAFT (Fable), awaiting Simon
+export const SELF_RETRACT_ONLY = "with retract, give only kind, what and reason: the change you take back keeps its own date, feeling and links";
 
 export const SELF_WAS = (before: string): string =>
   `was: ${before}`;

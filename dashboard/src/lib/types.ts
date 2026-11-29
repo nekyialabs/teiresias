@@ -196,6 +196,8 @@ export interface SelfChange {
   before: string | null;
   reason: string | null;
   part: "spine" | "compass" | "other";
+  /** When she took it back (self_mark retract) and what she said was wrong; null when she has not. Never counted. */
+  retracted: { at: string; note: string | null } | null;
 }
 
 /** GET /api/self/self and GET /api/admin/pride/mind/<slug>/self (src/http/screens/self.ts): who a mind is and how she has grown. */

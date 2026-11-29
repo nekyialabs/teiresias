@@ -69,8 +69,16 @@ export function normalizeSelf(v: unknown): SelfView {
       before: textOrNull(r.before),
       reason: textOrNull(r.reason),
       part: r.part === "spine" || r.part === "compass" ? r.part : "other",
+      retracted: retractedOf(r.retracted),
     })),
   };
+}
+
+/** A change she took back: when, and what she said was wrong; null for any other (or a server that does not say). */
+function retractedOf(v: unknown): SelfChange["retracted"] {
+  const r = record(v);
+  const at = textOrNull(r.at);
+  return at !== null && Number.isFinite(Date.parse(at)) ? { at, note: textOrNull(r.note) } : null;
 }
 
 // ── Who is speaking, and of whom ────────────────────────────────────────
@@ -288,7 +296,7 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number): Con
   // A beginning or a move has its own place on the line (where it starts, a model's mark), so it is not also a ring
   // (writes audit #8): a mind filling in the models it lived on would otherwise add a ring for each.
   const dots = view.changes
-    .filter((c) => c.kind !== "began" && c.kind !== "moved" && Number.isFinite(Date.parse(c.at)))
+    .filter((c) => c.kind !== "began" && c.kind !== "moved" && c.retracted === null && Number.isFinite(Date.parse(c.at)))
     .map((c) => ({ pct: at(c.at) }));
   const days = Math.max(0, Math.floor((nowMs - start) / DAY));
   const shownDays = said.length === 0 ? held.days ?? 0 : days;
@@ -456,10 +464,12 @@ export function growthEntries(view: SelfView, voice: SelfVoice): GrowthEntry[] {
   const out: GrowthEntry[] = [];
   for (const c of view.changes) {
     const kind = c.kind ? `, ${c.kind}` : "";
+    // A change she took back stays, marked (question 7, 29 Nov 2026): it is in the ledger, never in a count.
+    const taken = c.retracted ? ` · retracted ${shortDate(c.retracted.at)}${c.retracted.note ? `: ${c.retracted.note}` : ""}` : "";
     out.push({
       key: `c${c.id}`,
       at: c.at,
-      when: `${shortDate(c.at) || "a change"} · ${PART_WORD[c.part]}${kind}`,
+      when: `${shortDate(c.at) || "a change"} · ${PART_WORD[c.part]}${kind}${taken}`,
       kind: "change",
       text: c.what,
       before: c.before,

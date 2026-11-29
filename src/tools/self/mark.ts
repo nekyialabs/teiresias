@@ -3,7 +3,7 @@
 import type { MCPToolDefinition, Env } from "../../types";
 import { SELF_MARK_DESCRIPTION, SELF_MARK_PARAMS, SPINE_MARK_REFUSED } from "../../voice/compass";
 import { mcpContext } from "../../memory/context";
-import { describeSelfMark, markSelf, SelfChangeRefused, type SelfMarkInput } from "../../memory/self";
+import { describeSelfMark, describeSelfRetract, markSelf, retractSelfChange, SelfChangeRefused, type SelfMarkInput } from "../../memory/self";
 
 export const SELF_MARK_TOOL: MCPToolDefinition = {
   name: "self_mark",
@@ -30,7 +30,8 @@ export const SELF_MARK_TOOL: MCPToolDefinition = {
       how_known: { type: "string", enum: ["lived", "told", "read", "inferred"], description: SELF_MARK_PARAMS.how_known },
       told_by: { type: "string", description: SELF_MARK_PARAMS.told_by },
       landing: { type: "number", description: SELF_MARK_PARAMS.landing },
-      model: { type: "string", description: SELF_MARK_PARAMS.model }
+      model: { type: "string", description: SELF_MARK_PARAMS.model },
+      retract: { type: "number", description: SELF_MARK_PARAMS.retract }
     },
     required: ["kind", "what"]
   }
@@ -59,12 +60,16 @@ function feltParam(v: unknown): SelfMarkInput["felt"] {
 export async function handleSelfMark(env: Env, params: Record<string, unknown>): Promise<string> {
   // A first-person verb: a change the mind marks in itself is lived unless it says otherwise.
   const ctx = mcpContext({ knownAs: "lived" });
+  const input: SelfMarkInput = {
+    kind: optStr(params.kind), what: optStr(params.what), before: optStr(params.before), reason: optStr(params.reason),
+    when: optStr(params.when), tz: optStr(params.tz), event: optNum(params.event), felt: feltParam(params.felt),
+    howKnown: optStr(params.how_known), toldBy: optStr(params.told_by), landing: optNum(params.landing), model: optStr(params.model),
+    retract: optNum(params.retract),
+  };
   try {
-    return describeSelfMark(await markSelf(env, ctx, {
-      kind: optStr(params.kind), what: optStr(params.what), before: optStr(params.before), reason: optStr(params.reason),
-      when: optStr(params.when), tz: optStr(params.tz), event: optNum(params.event), felt: feltParam(params.felt),
-      howKnown: optStr(params.how_known), toldBy: optStr(params.told_by), landing: optNum(params.landing), model: optStr(params.model),
-    }));
+    // retract takes one of her changes back instead of keeping a new one (question 7, 29 Nov 2026).
+    if (input.retract !== undefined) return describeSelfRetract(await retractSelfChange(env, input));
+    return describeSelfMark(await markSelf(env, ctx, input));
   } catch (e) {
     if (e instanceof SelfChangeRefused) return SPINE_MARK_REFUSED(e.message);
     throw e;

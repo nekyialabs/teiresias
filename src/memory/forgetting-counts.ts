@@ -158,7 +158,7 @@ const DAY_MS = 86_400_000;
 export async function previewDeep(
   env: Env,
   policy: ForgettingPolicy,
-  opts: { now?: Date; days?: number[] } = {},
+  opts: { now?: Date; days?: number[]; seen?: boolean } = {},
 ): Promise<DeepPreview[]> {
   const now = opts.now ?? new Date();
   const out: DeepPreview[] = [];
@@ -167,7 +167,7 @@ export async function previewDeep(
     const ago = (days: number) => tsLiteral(new Date(at.getTime() - days * DAY_MS));
     const rows = await dbOf(env).many(`
       SELECT o.weight, COUNT(*)::int AS n FROM observations o
-      WHERE o.id IN (${archiveCandidatesSql(policy, ago)})
+      WHERE o.id IN (${archiveCandidatesSql(policy, ago, [], opts.seen ?? false)})
       GROUP BY o.weight
     `);
     const by = (w: string) => n(rows.find((r) => r.weight === w)?.n);

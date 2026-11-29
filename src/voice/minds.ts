@@ -263,6 +263,13 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOn: "Two things are now offered as possibly related only when they come up together in at least 3 of your memories, on at least 2 different days; once a night, never just for being big.",
     mindOff: "Closeness from shared memories is off again; things are offered by how much you hold about each, as before.",
   },
+  // worded: DRAFT (Fable), awaiting Simon
+  search_seen: {
+    label: "Search keeps from the deep",
+    admin: "The first three memories each search shows count as seen, for the night's deep pass only: a memory the mind keeps finding by searching is not moved to the deep as untouched. Nothing else changes: being shown in search still does not count as reading it, for ranking, novelty or anything else. Off: search is not a touch at all, as since 25 Oct.",
+    mindOn: "The first three memories a search of yours shows now count as seen, for the deep only: a memory you keep finding by searching stays out of the deep. It does not count as reading it anywhere else.",
+    mindOff: "Search no longer keeps memories from the deep; only what surfaces, what you open or sit with, and what you link does.",
+  },
   link_fade: {
     label: "Link fade",
     admin: "Lets links the daemon made, and the mind never confirmed, lose ranking weight if they are never followed. Never hidden or deleted.",

@@ -41,6 +41,7 @@ import { formatClock, formatDay } from "../shared/time";
 import { gatherDetailOf, type GatherDetail, type GatherSignal } from "../memory/gatherings";
 import { countsTowardCap, gatheringHeldSql } from "../shared/held-proposals";
 import { insertProposal } from "../memory/proposals";
+import { LINK_ABOUT_MIN_WEIGHT } from "../shared/constants";
 import { dbOf } from "../db";
 
 export const GATHER_PENDING_CAP = 3;
@@ -190,8 +191,10 @@ export interface PartOfCandidate {
 /**
  * Links rounds 4 and 5: journals that may be part of an event, for the night links to offer as `part_of` (round 3 added the kind).
  * Reads only. A journal is a candidate for an event when it was written the same local day as the event, is not already placed in
- * an event (journals.event_id) and is not the daemon's reading, and has a row (about or mentions, not declined) for at least one of
- * the event's things: its people and place, what the event is about, and the things of the observations gathered into it. The mind's
+ * an event (journals.event_id) and is not the daemon's reading, and is ABOUT at least one of the event's things: its people and place,
+ * what the event is about, and the things of the observations gathered into it. "About" is about_close's rule on both sides (round 2,
+ * links finding 6): an `about` row of at least LINK_ABOUT_MIN_WEIGHT, not declined. A mention (the name pass's, weight 0.2) never
+ * counts, so a journal that only names one of the event's people is not offered as part of it. The mind's
  * own self thing is in nearly every row and never counts, nor does a thing the mind closed. Only events of the last
  * `windowDays` are read; the best-shared pairs come first, then the newest event. No model, nothing written.
  */
@@ -210,6 +213,7 @@ export async function readEventPartOf(
       UNION
       SELECT me.mem_id::bigint, me.entity_id FROM memory_entities me
       WHERE me.mem_table = 'events' AND me.status IN ('confirmed', 'proposed') AND me.mem_id ~ '^[0-9]+$'
+        AND me.role = 'about' AND me.weight >= $4::real
       UNION
       SELECT ob.event_id, ob.entity_id FROM observations ob JOIN ev ON ev.id = ob.event_id
     ), things AS (
@@ -220,6 +224,7 @@ export async function readEventPartOf(
     ), jt AS (
       SELECT me.mem_id::bigint AS id, me.entity_id FROM memory_entities me
       WHERE me.mem_table = 'journals' AND me.status IN ('confirmed', 'proposed') AND me.mem_id ~ '^[0-9]+$'
+        AND me.role = 'about' AND me.weight >= $4::real
     )
     SELECT ev.id AS event_id, j.id AS journal_id, COUNT(DISTINCT t.entity_id) AS shared, MAX(size.n) AS of_things
     FROM ev
@@ -231,7 +236,7 @@ export async function readEventPartOf(
     GROUP BY ev.id, j.id, ev.at
     ORDER BY COUNT(DISTINCT t.entity_id)::float / MAX(size.n) DESC, ev.at DESC, j.id DESC
     LIMIT ${Math.max(1, Math.floor(o.limit))}
-  `, [since, o.timeZone, o.selfEntityId]);
+  `, [since, o.timeZone, o.selfEntityId, LINK_ABOUT_MIN_WEIGHT]);
   return (rows as Array<Record<string, unknown>>).map((r) => ({
     eventId: Number(r.event_id), journalId: Number(r.journal_id), shared: Number(r.shared), ofThings: Number(r.of_things),
   }));

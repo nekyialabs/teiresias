@@ -38,7 +38,7 @@ import { readSelf } from "../memory/self";
 import { insertProposal } from "../memory/proposals";
 import { aboutKindSpec, type AboutTable } from "../memory/memory-entities";
 import { canonicalEnd, endShape, type Endpoint } from "../memory/links";
-import { pairKeyOf, pairsTaken, endKey } from "../memory/link-ends";
+import { LINK_REOFFER_AFTER_DAYS, pairKeyOf, pairsTaken, endKey } from "../memory/link-ends";
 import {
   LINK_ABOUT_CLOSE_HOURS, LINK_ABOUT_CLOSE_NIGHTLY, LINK_ABOUT_MIN_WEIGHT, LINK_CURSOR_NIGHTLY, LINK_NEIGHBOURS,
   LINK_NIGHT_CANDIDATES, LINK_NIGHT_WINDOW_DAYS, LINK_OFFER_CONFIDENCE, LINK_PAIR_SCAN, LINK_PART_OF_NIGHTLY, LINK_PART_OF_WINDOW_DAYS,
@@ -244,7 +244,8 @@ async function journalVector(env: Env, id: number): Promise<{ vec: number[]; mod
 
 /**
  * Journals of the last LINK_NIGHT_WINDOW_DAYS that carry a mark (at most one link, or about a thing made in the window or on an active
- * thread), newest first, not yet weighed under this decider in this mode, nor passed over lately.
+ * thread), newest first, not yet weighed under this decider in this mode, nor passed over lately; and, in "on", any journal with a pair
+ * the night's allowance deferred and not weighed since, whatever its age or marks.
  */
 async function recentJournals(env: Env, now: Date, mode: PairMode, limit: number): Promise<Journal[]> {
   const since = new Date(now.getTime() - LINK_NIGHT_WINDOW_DAYS * 86_400_000).toISOString();
@@ -261,19 +262,21 @@ async function recentJournals(env: Env, now: Date, mode: PairMode, limit: number
         + (CASE WHEN EXISTS (SELECT 1 FROM memory_entities me JOIN thread_entities te ON te.entity_id = me.entity_id
                              JOIN threads t ON t.id = te.thread_id AND t.status = 'active'
                              WHERE me.mem_table = 'journals' AND me.mem_id = j.id::text AND me.status <> 'declined')
-                THEN 1 ELSE 0 END) AS tags
+                THEN 1 ELSE 0 END) AS tags,
+        ($4::text = 'on' AND ${openDeferredSql("'journals:' || j.id::text", "$3")}) AS deferred_open
       FROM journals j
-      WHERE COALESCE(j.known_as, '') <> 'derived' AND j.created_at > $2::timestamptz
-        AND (NOT EXISTS (
+      WHERE COALESCE(j.known_as, '') <> 'derived'
+        -- A journal with a pair the night's allowance deferred comes back whatever its age (round 2, links finding 14).
+        AND ((j.created_at > $2::timestamptz AND NOT EXISTS (
           SELECT 1 FROM judgments x
           WHERE x.pass = 'links' AND x.subject_type = 'memory_pair' AND x.question_set_version = $3
             AND x.cited ->> 'candidate' = 'journals:' || j.id::text
             AND ((x.chosen NOT IN ('${NO_PAIR}', '${NO_VECTOR}') AND COALESCE(x.cited ->> 'deferred', '') <> 'true' AND ($4::text = 'shadow' OR x.cited ->> 'mode' = 'on'))
               OR (x.chosen IN ('${NO_PAIR}', '${NO_VECTOR}')
-                  AND x.at > $5::timestamptz - make_interval(days => CASE WHEN x.chosen = '${NO_PAIR}' THEN $6::int ELSE $7::int END))))
+                  AND x.at > $5::timestamptz - make_interval(days => CASE WHEN x.chosen = '${NO_PAIR}' THEN $6::int ELSE $7::int END)))))
           OR ($4::text = 'on' AND ${openDeferredSql("'journals:' || j.id::text", "$3")}))
     ) c
-    WHERE c.tags > 0
+    WHERE c.tags > 0 OR c.deferred_open
     ORDER BY c.tags DESC, c.created_at DESC, c.id DESC
     LIMIT ${Math.max(1, Math.floor(limit))}
   `, [since, since, LINK_DECIDER_VERSION, mode, now.toISOString(), NOPAIR_RECHECK_DAYS, NOVECTOR_RECHECK_DAYS]);
@@ -533,6 +536,8 @@ function closeKindSql(table: AboutTable): string {
  * Pairs of memories about the same thing, written close in time, newest pair first within the window: the newer one recorded in the last
  * LINK_NIGHT_WINDOW_DAYS, the other at most LINK_ABOUT_CLOSE_HOURS before it. Both must be about it (see the header). Two observations
  * are left to the observation pass; a pair written in one second is one write. The best claim comes first (confidence), one row a pair.
+ * A pair already judged, offered or linked is left out before the LIMIT (round 2, links finding 12), as unavailable() would after it:
+ * otherwise the top of a busy thing's list could be all old pairs, and the night would see nothing new.
  */
 async function aboutClosePairs(ctx: Ctx, limit: number): Promise<Weighed[]> {
   const { env, now } = ctx;
@@ -550,16 +555,39 @@ async function aboutClosePairs(ctx: Ctx, limit: number): Promise<Weighed[]> {
       SELECT m.t, m.id, m.at, a.entity_id, a.weight FROM m JOIN a ON a.t = m.t AND a.id = m.id
       JOIN entities en ON en.id = a.entity_id AND en.closed_at IS NULL
       WHERE $5::int IS NULL OR a.entity_id <> $5::int
+    ), p AS (
+      SELECT n.t AS nt, n.id AS nid, n.at AS nat, o.t AS ot, o.id AS oid, o.at AS oat, n.entity_id,
+             LEAST(n.weight, o.weight) AS w, EXTRACT(EPOCH FROM (n.at - o.at)) / 3600.0 AS gap_hours,
+             -- pairKeyOf: the two "table:id" keys in code-unit order, joined by "|".
+             CASE WHEN (n.t || ':' || n.id) COLLATE "C" < (o.t || ':' || o.id) COLLATE "C"
+                  THEN n.t || ':' || n.id || '|' || o.t || ':' || o.id
+                  ELSE o.t || ':' || o.id || '|' || n.t || ':' || n.id END AS pair_key
+      FROM ma n JOIN ma o ON o.entity_id = n.entity_id AND NOT (o.t = n.t AND o.id = n.id)
+      WHERE n.at > $3::timestamptz AND o.at < n.at AND n.at - o.at >= INTERVAL '2 seconds'
+        AND n.at - o.at <= make_interval(hours => $4::int)
+        AND NOT (n.t = 'observations' AND o.t = 'observations')
     )
-    SELECT n.t AS nt, n.id AS nid, n.at AS nat, o.t AS ot, o.id AS oid, o.at AS oat, n.entity_id,
-           LEAST(n.weight, o.weight) AS w, EXTRACT(EPOCH FROM (n.at - o.at)) / 3600.0 AS gap_hours
-    FROM ma n JOIN ma o ON o.entity_id = n.entity_id AND NOT (o.t = n.t AND o.id = n.id)
-    WHERE n.at > $3::timestamptz AND o.at < n.at AND n.at - o.at >= INTERVAL '2 seconds'
-      AND n.at - o.at <= make_interval(hours => $4::int)
-      AND NOT (n.t = 'observations' AND o.t = 'observations')
-    ORDER BY LEAST(n.weight, o.weight) * (1 - 0.3 * EXTRACT(EPOCH FROM (n.at - o.at)) / ($4::int * 3600.0)) DESC, n.at DESC
+    SELECT p.* FROM p
+    -- Judged under this decider (judgedPairs: a deferred pair comes back, and in "on" only "on" rows count).
+    WHERE NOT EXISTS (
+        SELECT 1 FROM judgments j
+        WHERE j.subject_type = 'memory_pair' AND (j.cited ->> 'pair') = p.pair_key AND j.pass = 'links' AND j.question_set_version = $6
+          AND COALESCE(j.cited ->> 'deferred', '') <> 'true' AND ($7::text = 'shadow' OR j.cited ->> 'mode' = 'on'))
+      -- Offered (pairsTaken: an offer that expired long ago may be made again).
+      AND NOT EXISTS (
+        SELECT 1 FROM daemon_proposals dp
+        WHERE dp.pair_key = p.pair_key AND dp.proposal_type = 'link'
+          AND NOT (dp.status = 'expired' AND dp.resolved_at < NOW() - make_interval(days => $8::int)))
+      -- Linked, of any kind, or declined as a link (pairsTaken).
+      AND NOT EXISTS (
+        SELECT 1 FROM memory_links ml
+        WHERE NOT ml.shadow AND ml.status IN ('proposed', 'confirmed', 'declined')
+          AND ((ml.from_table = p.nt AND ml.from_id = p.nid AND ml.to_table = p.ot AND ml.to_id = p.oid)
+            OR (ml.from_table = p.ot AND ml.from_id = p.oid AND ml.to_table = p.nt AND ml.to_id = p.nid)))
+    ORDER BY p.w * (1 - 0.3 * p.gap_hours / $4::int) DESC, p.nat DESC
     LIMIT ${LINK_PAIR_SCAN * 4}
-  `, [earliest.toISOString(), LINK_ABOUT_MIN_WEIGHT, windowStart.toISOString(), LINK_ABOUT_CLOSE_HOURS, ctx.selfId]);
+  `, [earliest.toISOString(), LINK_ABOUT_MIN_WEIGHT, windowStart.toISOString(), LINK_ABOUT_CLOSE_HOURS, ctx.selfId,
+    LINK_DECIDER_VERSION, ctx.mode, LINK_REOFFER_AFTER_DAYS]);
   const best = new Map<string, Weighed>();
   for (const r of rows as Array<Record<string, unknown>>) {
     const newer: Endpoint = canonicalEnd({ table: r.nt as Endpoint["table"], id: String(r.nid) });
@@ -631,10 +659,13 @@ async function settle(ctx: Ctx, pairs: Weighed[], source: PairSource, cap: numbe
   return true;
 }
 
-/** Pairs weighed tonight by every source here (distinct pairs and candidates), against the night's bound. */
+/**
+ * Candidates weighed tonight by every source here, against the night's bound (LINK_NIGHT_CANDIDATES is candidates, each with up to
+ * LINK_NEIGHBOURS pairs). Round 2, links finding 2: this counted pairs, so eight journals with five neighbours each ended the night.
+ */
 async function weighedTonight(env: Env, callId: string): Promise<number> {
   const row = await dbOf(env).one(`
-    SELECT COUNT(DISTINCT COALESCE(cited ->> 'pair', cited ->> 'candidate')) AS n FROM judgments
+    SELECT COUNT(DISTINCT cited ->> 'candidate') AS n FROM judgments
     WHERE pass = 'links' AND subject_type = 'memory_pair' AND call_id = $1 AND chosen NOT IN ('${NO_PAIR}', '${NO_VECTOR}')
   `, [callId]);
   return Number(row?.n ?? 0);
@@ -665,14 +696,20 @@ export async function runMemoryPairs(
   }
   // The walk has its own nightly bound (LINK_CURSOR_NIGHTLY), so recent journals never starve it.
   if (!(await walkOldJournals(ctx))) return result;
+  // about_close and event_part_of draw on the same night's bound, in both modes (round 2, links finding 2): "on" used to look through
+  // LINK_PAIR_SCAN of each whatever the night had left, and keep a judgment for every one it could not offer, so one tick could end the
+  // night for the journals. Each takes what is left when it runs.
   const scanRoom = LINK_NIGHT_CANDIDATES - (await weighedTonight(env, o.callId));
   if (scanRoom > 0) {
     const close = await aboutClosePairs(ctx, LINK_PAIR_SCAN);
     const free = await unavailable(env, close.map((p) => [p.from, p.to] as [Endpoint, Endpoint]), mode);
-    if (!(await settle(ctx, close.filter((p) => !free.has(keyOf(p))).slice(0, mode === "on" ? LINK_PAIR_SCAN : scanRoom), "about_close", LINK_ABOUT_CLOSE_NIGHTLY))) return result;
+    if (!(await settle(ctx, close.filter((p) => !free.has(keyOf(p))).slice(0, scanRoom), "about_close", LINK_ABOUT_CLOSE_NIGHTLY))) return result;
+  }
+  const partRoom = LINK_NIGHT_CANDIDATES - (await weighedTonight(env, o.callId));
+  if (partRoom > 0) {
     const parts = await partOfPairs(ctx, LINK_PAIR_SCAN);
     const freeParts = await unavailable(env, parts.map((p) => [p.from, p.to] as [Endpoint, Endpoint]), mode, "part_of");
-    if (!(await settle(ctx, parts.filter((p) => !freeParts.has(keyOf(p))).slice(0, mode === "on" ? LINK_PAIR_SCAN : scanRoom), "event_part_of", LINK_PART_OF_NIGHTLY))) return result;
+    if (!(await settle(ctx, parts.filter((p) => !freeParts.has(keyOf(p))).slice(0, partRoom), "event_part_of", LINK_PART_OF_NIGHTLY))) return result;
   }
   return result;
 }

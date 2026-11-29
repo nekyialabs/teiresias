@@ -425,7 +425,7 @@ test("a pair the mind accepted is not offered again after its row was pruned and
   assert.deepEqual(await pending(), []);
 });
 
-test("each thing accepting leaves holds the pair alone, whichever way round: the accepted proposal and a confirmed resonates link", async () => {
+test("each thing accepting leaves holds the pair alone, whichever way round: the accepted proposal and a confirmed link of any kind", async () => {
   const garden = await entity("Garden");
   const tova = await entity("Tova");
   const mk = async (name: string) => ({ a: await obs(garden, `${name} a`), b: await obs(tova, `${name} b`) });
@@ -434,20 +434,24 @@ test("each thing accepting leaves holds the pair alone, whichever way round: the
   const acceptedBack = await mk("accepted the other way");
   const linked = await mk("linked");
   const linkedBack = await mk("linked the other way");
-  for (const x of [open, accepted, acceptedBack, linked, linkedBack]) await times(x.a, x.b, 2);
+  // Round 2, links finding 7: a pair she linked as anything (here "continues") is taken too. It used to be offered again,
+  // and accepting it wrote a second link between the same two memories.
+  const linkedOtherKind = await mk("linked as continues");
+  for (const x of [open, accepted, acceptedBack, linked, linkedBack, linkedOtherKind]) await times(x.a, x.b, 2);
 
   await t.db.query(`INSERT INTO daemon_proposals (proposal_type, from_obs_id, to_obs_id, status, reason) VALUES ('relation', $1, $2, 'accepted', 'before')`, [accepted.a, accepted.b]);
   await t.db.query(`INSERT INTO daemon_proposals (proposal_type, from_obs_id, to_obs_id, status, reason) VALUES ('relation', $1, $2, 'accepted', 'before')`, [acceptedBack.b, acceptedBack.a]);
   await link(linked.a, linked.b);
   await link(linkedBack.b, linkedBack.a);
+  await link(linkedOtherKind.a, linkedOtherKind.b, { kind: "continues" });
 
   const r = await runProposals(t.env);
   assert.deepEqual(await pending(), [["relation", open.a, open.b]]);
   assert.equal(r.strongestCoSurface.length, 1, "the taken ones are not patterns emerging");
 
-  // A link that is not a confirmed resonates does not hold the pair: proposed, declined, retracted, shadow, another kind.
+  // A link that is not confirmed does not hold the pair: proposed, declined, retracted, shadow.
   const loose = [];
-  for (const o of [{ status: "proposed" }, { status: "declined" }, { status: "retracted" }, { status: "proposed", shadow: true }, { kind: "continues" }]) {
+  for (const o of [{ status: "proposed" }, { status: "declined" }, { status: "retracted" }, { status: "proposed", shadow: true }]) {
     const x = await mk(`loose ${JSON.stringify(o)}`);
     await times(x.a, x.b, 2);
     await link(x.a, x.b, o);

@@ -30,6 +30,13 @@
  * A negation word up to three words before the cue now cancels it; such a
  * pair falls to the rules below (a contradiction, a continuation or nothing).
  *
+ * v4 (round 2, links finding 1, 29 Nov 2026): the three words stop at a
+ * sentence or clause end (. ! ? ; : , or a dash). v3 reached across them, so
+ * "The heater wasn't working yesterday. Fixed it this morning." and "I
+ * couldn't sleep, so I fixed the shelf." lost their fix, and the more
+ * naturally a mind wrote a fix, the likelier it was missed. A word's own
+ * hyphen ("half-fixed") is not a dash.
+ *
  * A contradicts at 0.55 sits under LINK_OFFER_CONFIDENCE, so only a supersede
  * relation is ever offered as a disagreement; the 0.55 is kept as a judgment.
  * The offer bar and the caps live in night-links.ts, not here.
@@ -78,7 +85,7 @@ export interface LinkDecision {
 export type LinkBars = Pick<SimilarityThresholds, "linkContinues" | "linkRestates">;
 
 /** The version stamped on every judgment this decider writes (question_set_version). */
-export const LINK_DECIDER_VERSION = "v3";
+export const LINK_DECIDER_VERSION = "v4";
 
 const HOUR_DAYS = 1 / 24;
 const CONTINUES_MAX_GAP_DAYS = 60;
@@ -136,13 +143,17 @@ const RESOLVE_CUE = /\b(?:resolved|sorted(?: it)? out|figured(?: it)? out|fixed)
 // Negation cues: the plan's four, and the contracted forms of "not".
 const NEGATION_CUE = /\b(?:not|never|no longer|stopped)\b|n[’']t\b/iu;
 
-// A resolve cue with a negation up to three words before it: "not fixed", "never figured it out", "nothing is resolved", "hasn't been sorted out".
+// Between two words within one clause: anything but a letter, a digit, or a sentence or clause end (. ! ? ; : , or a
+// dash). A hyphen inside a word ("half-fixed") joins, it does not end a clause (v4).
+const SAME_CLAUSE_GAP = String.raw`(?:[^\p{L}\p{N}.!?;:,\u2013\u2014-]|(?<=[\p{L}\p{N}])-(?=[\p{L}\p{N}]))+`;
+// A resolve cue with a negation up to three words before it, in the same clause: "not fixed", "never figured it out",
+// "nothing is resolved", "hasn't been sorted out". Never "wasn't working yesterday. Fixed it" (v4).
 const NEGATED_RESOLVE = new RegExp(
-  String.raw`(?:\b(?:not|never|nothing|no longer|yet to)|n[’']t)(?:\W+[\p{L}\p{N}’']+){0,3}?\W+(?:resolved|sorted|figured|fixed)\b`,
+  String.raw`(?:\b(?:not|never|nothing|no longer|yet to)|n[’']t)(?:${SAME_CLAUSE_GAP}[\p{L}\p{N}’']+){0,3}?${SAME_CLAUSE_GAP}(?:resolved|sorted|figured|fixed)\b`,
   "iu",
 );
 
-/** The newer memory says something was settled, and does not say it was not (v3). */
+/** The newer memory says something was settled, and does not say it was not, in the same clause (v3, v4). */
 export const hasResolveCue = (text: string): boolean => RESOLVE_CUE.test(text) && !NEGATED_RESOLVE.test(text);
 export const hasNegationCue = (text: string): boolean => NEGATION_CUE.test(text);
 

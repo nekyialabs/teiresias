@@ -212,7 +212,9 @@ changes. An offer of any other pair carries one more column, `pair_key` (migrati
 offer. `src/memory/link-ends.ts` is the one place that reads them.
 
 - **Accepted:** the link is written by `daemon:nightlinks`, confirmed by `self:tend`, as for two observations, in one transaction with the claim on the offer. A history kind
-  points from the later memory recorded to the earlier; `taught` goes to the lesson; `part_of` goes from the part to the whole.
+  points from the later memory recorded to the earlier; `taught` goes to the lesson; `part_of` goes from the part to the whole. The same holds for an offer of two
+  observations the mind keeps as `part_of`: a derivation link from the memory the offer comes from (the part) to the other, never put in time order (since round 2;
+  before, it was written as a history link).
 - **Rejected:** the row is kept with its `pair_key`, so the pair is never offered again, whatever becomes of either memory. Pending and expired offers go with a memory that is
   deleted (a trigger on every kind that can be an end, as 0017 does for an observation); answered ones stay. An expired offer can be made again after 60 days, as before.
 - **What an offer says:** `continues`, `restates` or `resolves` when the rules found a kind (journals); `together` when two memories belong together and the rules have no word
@@ -224,10 +226,15 @@ offer. `src/memory/link-ends.ts` is the one place that reads them.
 
 | Source | What it finds | Cap |
 |---|---|---|
-| journals | a journal of the last 3 days (that has at most one link, or is about a new thing or one on an active thread) beside older observations and journals close in the mind's own embedding space, and older memories about the same thing; the same pure rules decide | the night's candidates (40) and ticks (8), as observations |
+| journals | a journal of the last 3 days (that has at most one link, or is about a new thing or one on an active thread) beside older observations and journals close in the mind's own embedding space, and older memories about the same thing; the same pure rules decide | the night's candidates (40, each with up to 5 neighbours) and ticks (8), as observations |
 | cursor | the same for **old** journals, walking from the oldest and never back, against neighbours of any age; the pair is put right way round when kept | `LINK_CURSOR_NIGHTLY` (5) a night; one cursor for shadow and one for on |
 | about_close | memories about the same thing written at most 48 hours apart, of any two kinds but two observations; both must be **about** it (an `about` row of weight 0.6 or more, or an observation filed on it), never a mention, the mind's own self thing or a closed thing | `LINK_ABOUT_CLOSE_NIGHTLY` (2) a night, strongest first (the lighter weight, a little less for a longer gap) |
-| event_part_of | a journal written the same day as an event of the last 14 days, not already in one, about some of the event's things (its people, its place, what it is about, the things of its observations) | `LINK_PART_OF_NIGHTLY` (2) a night, by the share of the event's things |
+| event_part_of | a journal written the same day as an event of the last 14 days, not already in one, **about** some of the event's things (its people, its place, what it is about, the things of its observations), by about_close's rule on both sides: an `about` row of weight 0.6 or more, never a mention | `LINK_PART_OF_NIGHTLY` (2) a night, by the share of the event's things |
+
+**The night's bound is in candidates** (`LINK_NIGHT_CANDIDATES`, 40): a journal weighed with its five neighbours is one, not five, and about_close and
+event_part_of take what is left of the same bound when they run, in shadow and in on alike. Until round 2 (29 Nov 2026) it counted pairs, so eight journals ended the
+night, and "on" looked through 40 of each of the other two whatever was left. about_close leaves out a pair already judged, offered or linked before it takes its
+top 160, so a thing with many old pairs still shows its new ones.
 
 "The same thing" is read from about rows (`memory_entities`) as well as from an observation's own thing, for a mind with `links` on: an older observation about a thing a candidate
 is about is a neighbour, and two observations are the same thing when they share one. Lessons have no stored vector, so they are weighed only through the thing they are about
@@ -242,7 +249,8 @@ is about is a neighbour, and two observations are the same thing when they share
   counted) to nothing at `LINK_PENDING_CAP` (20), rounded up: 5 a night with up to 3 waiting, 3 with 10, 1 with 16 to 19, none at 20 (`src/daemon/night-links-queue.ts`).
   Until 27 Nov 2026 (audit 5) it was the mind's whole queue against `PROPOSAL_PENDING_CAP` (200), which the co-surface pass fills by design, so night links starved. One
   allowance is shared by every source and by the observation offers. A pair a cap held back is not judged: either left unweighed, or, when the allowance ran out inside one
-  memory's pairs, kept as deferred (`rule_did` null, `cited.deferred`), so that memory is weighed again for it on a later night. Shadow offers nothing and is not held back.
+  memory's pairs, kept as deferred (`rule_did` null, `cited.deferred`), so that memory is weighed again for it on a later night, however old it is by then (since round 2:
+  before, it had to be inside the 3-day window still). Shadow offers nothing and is not held back.
 - In **shadow** the pass keeps what it weighed and offers nothing; `mind_health` counts the pairs. Switched to on, it weighs again the pairs only shadow had seen.
 
 # The readers use them (links round 6)

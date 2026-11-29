@@ -475,7 +475,10 @@ const NIGHT_LINK_WRITER = "daemon:nightlinks";
  * readOwnLinks), so an overturned accepted without words quiets nothing. A
  * kind the mind chose is held to what that kind needs elsewhere: kept_despite
  * is refused with no reason, or for a memory with no overturn of the mind's
- * own standing.
+ * own standing. A structure kind is not history (round 2, links finding 10):
+ * part_of is written as a derivation link, as offered (`a`, the memory the
+ * offer comes from, is the part; `b` the larger), never put in time order,
+ * as writeNightLinkBetween does; taught needs a lesson, so it is refused here.
  */
 export async function writeNightLink(
   tx: Tx,
@@ -492,12 +495,14 @@ export async function writeNightLink(
   if (!fb) throw new LinkRefused(LINK_NO_SUCH(b));
   const aLater = (fa.at?.getTime() ?? 0) > (fb.at?.getTime() ?? 0)
     || ((fa.at?.getTime() ?? 0) === (fb.at?.getTime() ?? 0) && input.a > input.b);
-  const [from, to] = aLater ? [a, b] : [b, a];
-  await checkEndpoints(tx, from, to, "history", false, input.kind);
+  const structure = isStructureKind(input.kind);
+  const [from, to] = structure || aLater ? [a, b] : [b, a];
+  const family: LinkFamily = structure ? "derivation" : "history";
+  await checkEndpoints(tx, from, to, family, false, input.kind);
   // A kind the mind chose is held to what that kind needs everywhere else (writeOwnLink): kept_despite is for a reason, and for a memory it overturned.
   if (input.kind === KEPT_DESPITE && !(await overturnStands(tx, to))) throw new LinkRefused(LINK_KEPT_DESPITE_NOT_OVERTURNED(to));
   const w = await putLink(tx, {
-    from, to, family: "history", kind: input.kind, status: "confirmed", knownAs: "derived",
+    from, to, family, kind: input.kind, status: "confirmed", knownAs: "derived",
     writtenBy: NIGHT_LINK_WRITER, confirmedBy: ctx.actor, judgment: input.judgment, reason: text(input.reason),
   });
   // Accepting is following: full strength, and the clock restarts.

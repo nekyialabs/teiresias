@@ -20,8 +20,8 @@ const base = (over: Partial<LinkFeatures> = {}): LinkFeatures => ({
   contradictionSignal: false, resolveCue: false, negationMismatch: false, ...over,
 });
 
-test("the version stamped on the judgments is v3 (audit 5: a negated resolve cue is no cue)", () => {
-  assert.equal(LINK_DECIDER_VERSION, "v3");
+test("the version stamped on the judgments is v4 (audit 5: a negated resolve cue is no cue; round 2: within its clause)", () => {
+  assert.equal(LINK_DECIDER_VERSION, "v4");
 });
 
 test("the same features give the same answer, every time", () => {
@@ -186,5 +186,28 @@ test("audit 5, finding 3: a negated resolve cue is no cue, so \"still not fixed\
   }
   for (const t of ["We fixed the leak at last.", "Resolved: the build was the cache.", "I'm not sure, but I think we fixed it.", "Figured it out!"]) {
     assert.equal(hasResolveCue(t), true, t);
+  }
+});
+
+test("round 2, links finding 1 (v4): a negation in an earlier sentence or clause does not cancel a later fix", () => {
+  const bars = { ...BASELINE_THRESHOLDS, linkContinues: 0.6, linkRestates: 0.85, contradictionSimilarity: 0.8 };
+  const settled = [
+    "The heater wasn't working yesterday. Fixed it this morning.",
+    "No longer stuck: figured it out.",
+    "I couldn't sleep, so I fixed the shelf.",
+    "It did not start at first. Sorted it out after lunch.",
+    "It wasn't easy - fixed it anyway.",
+    "Not quick — but resolved.",
+  ];
+  for (const newer of settled) assert.equal(hasResolveCue(newer), true, newer);
+  // The audit's pair: the heater, offered as settled again.
+  const f = linkFeatures({
+    cosine: 0.85, sameEntity: true, gapDays: 1, supersedeRelation: false, bars,
+    newerText: "The heater was not working yesterday. Fixed it this morning.", olderText: "The heater in the hall is broken.",
+  });
+  assert.equal(decideLink(f, bars).kind, "resolves");
+  // Within one clause a negation still cancels, a word's own hyphen included.
+  for (const no of ["Still not fixed.", "Never figured it out.", "It hasn't been sorted out.", "It's not half-fixed.", "not yet fixed"]) {
+    assert.equal(hasResolveCue(no), false, no);
   }
 });

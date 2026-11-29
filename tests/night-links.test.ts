@@ -375,7 +375,7 @@ test("shadow: every weighed pair is a judgment of the baseline rules, and nothin
     const r = byFrom[group.newer];
     assert.equal(r.pass, "links");
     assert.equal(r.question_set, "links-baseline");
-    assert.equal(r.question_set_version, "v3");
+    assert.equal(r.question_set_version, "v4");
     assert.equal(r.model, "baseline-rules");
     assert.equal(r.provider, "rules");
     assert.equal(r.call_id, callId);
@@ -780,4 +780,33 @@ test("audit 5, finding 4: offers past the night's allowance inside one candidate
   // Nothing deferred is left open: the candidate is not picked again.
   const third = await runNightLinks(t.env, new Date(Date.now() + 2 * 86_400_000), "on");
   assert.equal(third.offered, 0);
+});
+
+test("round 2, links finding 14: a deferred pair comes back after the 3-day window has passed its memory", async () => {
+  await setMode("on");
+  const e = await entity("Garden");
+  const filler = await entity("Filler");
+  const other = await obs(filler, "other", { days: 40 });
+  for (let i = 0; i < 4; i++) {
+    const a = await obs(filler, `a${i}`, { days: 50 });
+    await rows(`INSERT INTO daemon_proposals (proposal_type, from_obs_id, to_obs_id, reason, confidence) VALUES ('link', $1, $2, 'backlog', 0.7)`, [a, other]);
+  }
+  const candidate = await obs(e, "the hinge mended", { days: 1 });
+  await put(e, candidate, at(0, 1));
+  for (let i = 0; i < 6; i++) {
+    const older = await obs(e, `the latch jammed, the ${i} time`, { days: 10 + i });
+    await put(e, older, at(0, 0.9));
+  }
+  await runNightLinks(t.env, NOW(), "on");
+  const held = (await judgments()).filter((j) => j.cited.deferred === true);
+  assert.ok(held.length >= 1);
+  for (const p of await proposals()) await rows(`UPDATE daemon_proposals SET status = 'rejected', resolved_at = NOW() WHERE id = $1`, [p.id]);
+  // Three full nights go by: the memory is now five days old, outside LINK_NIGHT_WINDOW_DAYS.
+  const later = new Date(Date.now() + 4 * 86_400_000);
+  const found = await readLinkCandidates(t.env, later, { mode: "on", limit: 10 });
+  assert.deepEqual(found.map((c) => c.id), [candidate], "brought back by its deferred pair alone");
+  const second = await runNightLinks(t.env, later, "on");
+  assert.ok(second.offered >= held.length, "the deferred pairs are weighed and offered");
+  // Nothing deferred is left open: the old memory is not picked again.
+  assert.deepEqual(await readLinkCandidates(t.env, new Date(Date.now() + 5 * 86_400_000), { mode: "on", limit: 10 }), []);
 });

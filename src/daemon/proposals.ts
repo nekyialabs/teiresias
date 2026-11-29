@@ -515,10 +515,12 @@ function rejectedStandsSql(): string {
  *   - the proposal, status 'accepted', from/to either way round. Retention
  *     never touches an accepted proposal (they are decisions), so it outlives
  *     the co_surfacing row retention prunes 90 days after relation_created.
- *   - a confirmed 'resonates' link between the two memories, either way round
- *     (keepTendPair, or the mind's own mind_link). A retracted or declined
- *     link is not one: the pair can be linked again. Shadow rows are the
- *     daemon measuring itself and never count.
+ *   - a confirmed link of any kind between the two memories, either way round
+ *     (keepTendPair, the mind's own mind_link, or a night link she accepted).
+ *     Until round 2 (links finding 7) only 'resonates' counted, so a pair she
+ *     had linked as 'continues' was offered again and accepting it wrote a
+ *     second link. A retracted or declined link is not one: the pair can be
+ *     linked again. Shadow rows are the daemon measuring itself and never count.
  *   - a relation between the two entities (the mind names its type). It is
  *     NOT read here: it is about the entities, not the pair, and one relation
  *     would hold back every pair across them (the proximity pass, which is
@@ -538,7 +540,7 @@ export function coSurfaceTakenSql(): string {
       )`,
     `EXISTS (
         SELECT 1 FROM memory_links ml
-        WHERE ml.status = 'confirmed' AND ml.shadow = false AND ml.kind = 'resonates'
+        WHERE ml.status = 'confirmed' AND ml.shadow = false
           AND ml.from_table = 'observations' AND ml.to_table = 'observations'
           AND ((ml.from_id = cs.obs_a_id::text AND ml.to_id = cs.obs_b_id::text)
             OR (ml.from_id = cs.obs_b_id::text AND ml.to_id = cs.obs_a_id::text))

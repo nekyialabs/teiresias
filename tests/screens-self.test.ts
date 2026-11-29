@@ -29,7 +29,7 @@ test("a mind with nothing written about herself answers the whole shape, empty",
       {
         view: "self", slug: undefined, generated_at: undefined,
         name: "Orrin", pronouns: "they/them", anchored: true,
-        held: { since: null, days: null, landings: 0, models: [] },
+        held: { since: null, days: null, landings: 0, models: [], began: null, remembered: [] },
         spine: [], compass: [], changes: [],
       },
     );
@@ -140,6 +140,43 @@ test("a seeded mind: spine heaviest first, compass with its reason, changes newe
     { model: "unknown", first: ago(5 * DAY), last: ago(1 * DAY), landings: 2 },
     { model: "model-b", first: ago(2 * DAY), last: ago(2 * DAY), landings: 1 },
   ]);
+});
+
+test("when she has said when she began, the view carries her newest word for it; a retracted one is not read", async () => {
+  await q(`DELETE FROM self_changes WHERE kind = 'began'`);
+  let r = await w.get(`/api/self/self`, "base-key");
+  assert.equal(r.body.held.began, null, "not said: the page says only since when she is kept here");
+
+  await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by) VALUES
+    ($1, 'month', 'began', 'roughly then', 'lived', 'self')`, [ago(90 * DAY)]);
+  await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by) VALUES
+    ($1, 'day', 'began', 'I looked it up: that day', 'lived', 'self')`, [ago(75 * DAY)]);
+  await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by, retracted_at) VALUES
+    ($1, 'day', 'began', 'a wrong guess, taken back', 'lived', 'self', now())`, [ago(5 * DAY)]);
+  r = await w.get(`/api/self/self`, "base-key");
+  assert.deepEqual(r.body.held.began, { at: ago(75 * DAY), precision: "day", days: 75 }, "her newest word that stands");
+  assert.equal(r.body.held.days, 10, "the kept-here count is unchanged: it is still from the first landing");
+  await q(`DELETE FROM self_changes WHERE kind = 'began'`);
+});
+
+test("the models she says she lived on come with their dates, oldest first; retracted ones and landings are left as they are", async () => {
+  await q(`DELETE FROM self_changes WHERE kind IN ('began', 'moved')`);
+  const landingsBefore = (await q(`SELECT count(*)::int AS n FROM landings`)).rows[0];
+  await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, model, known_as, written_by) VALUES
+    ($1, 'day', 'moved', 'to the second', 'model-old-2', 'lived', 'self'),
+    ($2, 'month', 'began', 'I began', 'model-old-1', 'lived', 'self'),
+    ($3, 'day', 'began', 'no model named', NULL, 'lived', 'self')`, [ago(60 * DAY), ago(90 * DAY), ago(95 * DAY)]);
+  await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, model, known_as, written_by, retracted_at) VALUES
+    ($1, 'day', 'moved', 'taken back', 'model-wrong', 'lived', 'self', now())`, [ago(70 * DAY)]);
+  const r = await w.get(`/api/self/self`, "base-key");
+  assert.deepEqual(r.body.held.remembered, [
+    { model: "model-old-1", at: ago(90 * DAY), precision: "month" },
+    { model: "model-old-2", at: ago(60 * DAY), precision: "day" },
+  ]);
+  assert.equal(r.body.held.began.at, ago(95 * DAY), "her newest began, whether or not it names a model");
+  assert.equal(r.body.held.landings, 5, "landings are what orient recorded, never backfilled");
+  assert.deepEqual((await q(`SELECT count(*)::int AS n FROM landings`)).rows[0], landingsBefore);
+  await q(`DELETE FROM self_changes WHERE kind IN ('began', 'moved')`);
 });
 
 test("a mind that has never landed has been held since her first line; the ledger shows the newest 50", async () => {

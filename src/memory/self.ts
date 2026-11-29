@@ -38,7 +38,9 @@ import {
   SELF_NOT_ANCHORED_YET, SELF_WHEN_UNREADABLE, SELF_WHEN_NOT_REAL, SELF_WHEN_FUTURE, SELF_NO_LANDING, SELF_NO_EVENT,
   SELF_KEPT_CHANGE, SELF_WAS, SELF_CHANGED_WHEN, SELF_TOLD_BY, SELF_DURING, SELF_ONE_FEELING, SELF_NAME_NEEDS,
   SELF_NAME_TOO_LONG, SELF_PRONOUNS_TEXT, SELF_PRONOUNS_TOO_LONG, SELF_REASON_NEEDS, SELF_RACED, SELF_ALREADY_HERE,
+  SELF_ON_MODEL, SELF_MOVED_NEEDS_MODEL, SELF_MODEL_ONLY_BEGAN_MOVED,
 } from "../voice/compass";
+import { landingModel } from "./landings";
 import { readLabel } from "../voice/common";
 import { SELF_CHANGE_KINDS, INTENSITIES, SELF_HOW_KNOWN } from "../shared/constants";
 import { dbOf, type Q } from "../db";
@@ -89,6 +91,8 @@ export interface SelfChange {
   affectId?: number | null;
   toldByEntityId?: number | null;
   toldByNote?: string | null;
+  /** The model a 'began' or 'moved' names (0027), cleaned by landingModel. */
+  model?: string | null;
 }
 
 /**
@@ -100,17 +104,21 @@ export async function insertSelfChange(tx: Tx, ctx: WriteContext, c: SelfChange)
   if (ctx.actor.startsWith("daemon:") || ctx.knownAs === "derived") {
     throw new SelfChangeRefused(SELF_DAEMON_CANT);
   }
+  // A move names the model it moved to, whichever door it came in by (self_mark checks first; episode_record's changed names none).
+  if (c.kind === "moved" && !c.model) throw new SelfChangeRefused(SELF_MOVED_NEEDS_MODEL);
   // With model_stamp on, the change also records which model made it (context.ts stampSql): "who wrote this line about me".
-  const stamp = stampSql(ctx.actor, 18);
+  // The model column (0027) is named only when there is one, so a change without one writes exactly as it always has.
+  const model = c.model ?? null;
+  const stamp = stampSql(ctx.actor, model === null ? 18 : 19);
   const row = await tx.one(`
     INSERT INTO self_changes (changed_at, changed_precision, kind, what, before_text, reason,
                               event_id, identity_id, compass_id, prediction_id, organ, affect_id,
-                              known_as, told_by_entity_id, told_by_note, written_by, landing_id${stamp.columns})
-    VALUES (COALESCE($1, NOW()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17${stamp.marks})
+                              known_as, told_by_entity_id, told_by_note, written_by, landing_id${model === null ? "" : ", model"}${stamp.columns})
+    VALUES (COALESCE($1, NOW()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17${model === null ? "" : ", $18"}${stamp.marks})
     RETURNING id
   `, [c.changedAt ?? null, c.changedAt ? c.changedPrecision ?? null : null, c.kind, c.what, c.before ?? null, c.reason ?? null,
     c.eventId ?? null, c.identityId ?? null, c.compassId ?? null, c.predictionId ?? null, c.organ, c.affectId ?? null,
-    ctx.knownAs, c.toldByEntityId ?? null, c.toldByNote ?? null, ctx.actor, ctx.landingId, ...stamp.values]);
+    ctx.knownAs, c.toldByEntityId ?? null, c.toldByNote ?? null, ctx.actor, ctx.landingId, ...(model === null ? [] : [model]), ...stamp.values]);
   return Number(row!.id);
 }
 
@@ -210,6 +218,8 @@ export interface SelfMarkInput {
   howKnown?: string;
   toldBy?: string;
   landing?: number;
+  /** With kind moved (needed) or began: the model, as the mind names it. */
+  model?: string;
 }
 
 export interface SelfMarkResult {
@@ -223,6 +233,7 @@ export interface SelfMarkResult {
   knownAs: string;
   toldBy: string | null;
   affectId: number | null;
+  model: string | null;
 }
 
 function validateMark(input: SelfMarkInput): string | null {
@@ -232,6 +243,9 @@ function validateMark(input: SelfMarkInput): string | null {
   if (input.howKnown === "told" && !text(input.toldBy)) return SELF_TOLD_NEEDS_TOLD_BY;
   if (input.event !== undefined && !(Number.isInteger(input.event) && input.event > 0)) return SELF_BAD_EVENT;
   if (input.landing !== undefined && !(Number.isInteger(input.landing) && input.landing > 0)) return SELF_BAD_LANDING;
+  const model = landingModel(input.model);
+  if (input.kind === "moved" && !model) return SELF_MOVED_NEEDS_MODEL;
+  if (model && input.kind !== "moved" && input.kind !== "began") return SELF_MODEL_ONLY_BEGAN_MOVED;
   if (input.felt !== undefined) {
     if (!text(input.felt?.words)) return SELF_FELT_NEEDS_WORDS;
     if (input.felt.intensity !== undefined && !isIn(INTENSITIES, input.felt.intensity)) return SELF_BAD_INTENSITY;
@@ -295,7 +309,7 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
     const id = await insertSelfChange(tx, markCtx, {
       kind: input.kind as SelfChangeKind, what: text(input.what)!, before: text(input.before), reason: text(input.reason),
       changedAt, changedPrecision: precision, organ: "self", eventId: input.event ?? null, affectId,
-      toldByEntityId: who.entityId, toldByNote: who.note,
+      toldByEntityId: who.entityId, toldByNote: who.note, model: landingModel(input.model),
     });
     return { id, affectId };
   });
@@ -311,12 +325,14 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
     knownAs,
     toldBy: knownAs === "told" || knownAs === "read" ? text(input.toldBy) : null,
     affectId: written.affectId,
+    model: landingModel(input.model),
   };
 }
 
 /** "Kept self change #4 (grew): I roar less than I used to - was: ... - during #12 - 1 feeling". */
 export function describeSelfMark(r: SelfMarkResult): string {
   const parts = [SELF_KEPT_CHANGE(r.id, r.kind, r.what)];
+  if (r.model) parts.push(SELF_ON_MODEL(r.model));
   if (r.before) parts.push(SELF_WAS(r.before));
   if (r.changedAt) {
     const iso = r.changedAt.toISOString();

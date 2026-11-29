@@ -316,7 +316,7 @@ test("with a self anchor the mind is placed in its own happening, and what chang
       known_as: "lived", written_by: "self", at: "2026-09-22T14:10:00.000Z", precision: "minute" });
 
   assert.equal(await handleEpisodeRecord(t.env, { title: "x", changed: { kind: "became", what: "y" } }),
-    "episode_record: changed.kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew. Nothing was written.");
+    "episode_record: changed.kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began (a move to another model is marked with self_mark). Nothing was written.");
 });
 
 test("the old forms answer exactly as before; the journal form keeps its emotion now; both may name a landing", async () => {

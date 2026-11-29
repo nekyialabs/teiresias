@@ -2,7 +2,8 @@
  * Self: who a mind is and how she has grown, from the words she keeps about herself.
  *
  * What it reads: who she anchored as herself (mind_self), her landings (since when this store has kept her, on which models;
- * the first landing here is when keeping began, not when she began),
+ * the first landing here is when keeping began, not when she began), when she says she began (her newest self change
+ * of kind 'began', 0027) and the models she says she lived on before (her 'began' and 'moved' changes that name one),
  * the spine (identity rows not archived), the compass with the reason it rests on and how often she stood by it, and
  * the ledger of changes to her own record (self_changes, newest 50).
  *
@@ -39,6 +40,10 @@ const textOrNull = (v: unknown): string | null => {
 interface Held {
   since: string | null;
   days: number | null;
+  /** When she says she began (her newest self change of kind 'began', not retracted), or null when she has not said. */
+  began: { at: string; precision: string | null; days: number } | null;
+  /** The models she says she lived on, with when (her 'began' and 'moved' changes that name one, not retracted), oldest first. */
+  remembered: Array<{ model: string; at: string; precision: string | null }>;
   landings: number;
   models: Array<{ model: string; first: string; last: string; landings: number }>;
 }
@@ -102,10 +107,34 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     [],
   );
 
+  // When she began, in her own word: her newest 'began' change (0027). The first landing above is only when keeping began.
+  const beganRow = await part(
+    () => db.one<{ at: unknown; precision: string | null }>(
+      `SELECT changed_at AS at, changed_precision AS precision FROM self_changes
+        WHERE kind = 'began' AND retracted_at IS NULL ORDER BY id DESC LIMIT 1`,
+    ),
+    null,
+  );
+  const beganAt = iso(beganRow?.at);
+  const rememberedRows = await part(
+    () => db.many<{ model: string; at: unknown; precision: string | null }>(
+      `SELECT model, changed_at AS at, changed_precision AS precision FROM self_changes
+        WHERE kind IN ('began', 'moved') AND model IS NOT NULL AND btrim(model) <> '' AND retracted_at IS NULL
+        ORDER BY changed_at, id`,
+    ),
+    [],
+  );
+
   const since = landings.first ?? firstWritten;
+  const daysSince = (at: string): number => Math.max(0, Math.floor((ctx.now.getTime() - new Date(at).getTime()) / 86_400_000));
   const held: Held = {
     since,
-    days: since ? Math.max(0, Math.floor((ctx.now.getTime() - new Date(since).getTime()) / 86_400_000)) : null,
+    days: since ? daysSince(since) : null,
+    began: beganAt ? { at: beganAt, precision: textOrNull(beganRow?.precision), days: daysSince(beganAt) } : null,
+    remembered: rememberedRows.flatMap((r) => {
+      const at = iso(r.at);
+      return at ? [{ model: String(r.model), at, precision: textOrNull(r.precision) }] : [];
+    }),
     landings: landings.count,
     models: landings.models.map((m) => ({ model: m.model, first: iso(m.first) ?? "", last: iso(m.last) ?? "", landings: num(m.c) })),
   };

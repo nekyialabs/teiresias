@@ -97,7 +97,7 @@ export const EPISODE_BAD_INTENSITY = `felt intensity must be one of ${INTENSITIE
 
 export const EPISODE_CHANGED_NEEDS_WHAT = "changed needs what";
 
-export const EPISODE_BAD_CHANGED_KIND = `changed.kind must be one of ${SELF_CHANGE_KINDS.join(", ")}`;
+export const EPISODE_BAD_CHANGED_KIND = `changed.kind must be one of ${SELF_CHANGE_KINDS.filter((k) => k !== "moved").join(", ")} (a move to another model is marked with self_mark)`;
 
 export const EPISODE_LINK_NEEDS_TO = "each link needs to (an event id)";
 

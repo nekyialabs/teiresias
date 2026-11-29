@@ -426,7 +426,7 @@ export const EVENT_LINKS = ["led_to", "about", "recalls", "same_as"] as const;
 export const INTENSITIES = ["whisper", "present", "strong", "overwhelming"] as const;
 
 export const SELF_CHANGE_KINDS = [
-  "first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew",
+  "first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew", "began", "moved",
 ] as const;
 
 // ---------------------------------------------------------------------------

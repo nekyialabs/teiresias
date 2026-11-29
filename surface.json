@@ -705,6 +705,15 @@
           "create-table"
         ]
       }
+    },
+    {
+      "id": "0027_self_began",
+      "sha256": "0ab65f5a8b3c9f19772fa29d0c6147b68c538575c6b2d125f1f624c80136cf12",
+      "touches": {
+        "self_changes": [
+          "alter-table"
+        ]
+      }
     }
   ],
   "routes": {
@@ -2088,7 +2097,8 @@
                   "shifted",
                   "retracted",
                   "lost",
-                  "grew"
+                  "grew",
+                  "began"
                 ],
                 "type": "string"
               },
@@ -3549,12 +3559,18 @@
               "shifted",
               "retracted",
               "lost",
-              "grew"
+              "grew",
+              "began",
+              "moved"
             ],
             "type": "string"
           },
           "landing": {
             "type": "number"
+          },
+          "model": {
+            "maxLength": 50000,
+            "type": "string"
           },
           "reason": {
             "maxLength": 50000,

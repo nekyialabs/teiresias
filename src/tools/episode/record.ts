@@ -310,7 +310,7 @@ export const EPISODE_RECORD_TOOL: MCPToolDefinition = {
         type: "object",
         description: EPISODE_RECORD_PARAMS.changed,
         properties: {
-          kind: { type: "string", enum: ["first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew"] },
+          kind: { type: "string", enum: ["first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew", "began"] },
           what: { type: "string" },
           before: { type: "string" }
         },

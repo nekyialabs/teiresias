@@ -19,6 +19,11 @@
 .sf-keyline { margin: 0; font-size: 13px; color: var(--text-2); }
 .sf-keyline .sf-tickmark { color: var(--blue-text); }
 .sf-keyline .sf-ringmark { color: var(--mind-2); }
+/* A model she says she lived on: a dashed mark. Where the house began keeping her: a quieter mark. */
+.sf-tick.remembered { background: none; border-left: 1px dashed var(--blue-text); }
+.sf-tick.kept { background: var(--text-3); }
+.sf-models .kept, .sf-models .kept .sf-tickmark { color: var(--text-3); }
+.sf-keyline .sf-keptmark { color: var(--text-3); }
 
 /* A section: its margin label, and its body. */
 .sf-section { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 28px; }

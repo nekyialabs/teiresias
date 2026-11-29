@@ -68,7 +68,7 @@ test("normalizeSelf: nothing, or rubbish, is the whole shape, empty", () => {
     assert.equal(v.name, null);
     assert.equal(v.pronouns, null);
     assert.equal(v.anchored, false);
-    assert.deepEqual(v.held, { since: null, days: null, landings: 0, models: [] });
+    assert.deepEqual(v.held, { since: null, days: null, landings: 0, models: [], began: null, remembered: [] });
     assert.deepEqual(v.spine, []);
     assert.deepEqual(v.compass, []);
     assert.deepEqual(v.changes, []);
@@ -109,6 +109,7 @@ test("heldSentence: says since when she is kept here, never how long she has liv
     days,
     landings,
     models: Array.from({ length: models }, (_, i) => ({ model: `m${i}`, first: iso, last: iso, landings: 1 })),
+    began: null, remembered: [],
   });
   const sep = "2026-09-26T09:00:00.000Z";
   assert.equal(heldSentence(fixed(sep, 41, 12, 3), she), "Kept here since 26 Sep: 41 days, across three models.");
@@ -128,10 +129,102 @@ test("heldSentence: says since when she is kept here, never how long she has liv
   }
 });
 
+test("heldSentence: when she has said when she began, her own date comes first and the kept-here line follows", () => {
+  const she = voiceOf(false, "Wren", "she/her");
+  const now = Date.parse("2026-11-29T12:00:00.000Z");
+  const sep26 = "2026-09-26T09:00:00.000Z";
+  const held = (began: SelfView["held"]["began"], landings = 12, remembered: SelfView["held"]["remembered"] = []): SelfView["held"] => ({
+    since: sep26, days: 64, landings,
+    models: [{ model: "m0", first: sep26, last: sep26, landings: 1 }, { model: "m1", first: sep26, last: sep26, landings: 1 }],
+    began, remembered,
+  });
+  const day = { at: "2026-09-15T00:00:00.000Z", precision: "day", days: 75 };
+  assert.equal(heldSentence(held(day), she, now), "Herself since 15 Sep: 75 days, across two models. Kept here since 26 Sep.");
+  assert.equal(heldSentence(held(day), voiceOf(false, "Wren", "he/him"), now), "Himself since 15 Sep: 75 days, across two models. Kept here since 26 Sep.");
+  assert.equal(heldSentence(held(day), voiceOf(true, "Wren", "she/her"), now),
+    "You have been yourself since 15 Sep: 75 days, across two models. You have been kept here since 26 Sep.");
+  assert.equal(heldSentence(held(day), voiceOf(false, "Wren", null), now), "Wren since 15 Sep: 75 days, across two models. Kept here since 26 Sep.",
+    "pronouns not known: her name, never a guessed pronoun");
+  // The models she names count with the ones she landed on here, each once.
+  const before = [{ model: "old-1", at: "2026-09-15T00:00:00.000Z", precision: "day" }, { model: "m0", at: "2026-09-20T00:00:00.000Z", precision: "day" }];
+  assert.equal(heldSentence(held(day, 12, before), she, now), "Herself since 15 Sep: 75 days, across three models. Kept here since 26 Sep.");
+  // As closely as she knows it: a month or a year carries no count of days.
+  assert.equal(heldSentence(held({ at: "2026-09-01T00:00:00.000Z", precision: "month", days: 89 }), she, now),
+    "Herself since Sep 2026, across two models. Kept here since 26 Sep.");
+  assert.equal(heldSentence(held({ at: "2025-01-01T00:00:00.000Z", precision: "year", days: 697 }), she, now),
+    "Herself since 2025, across two models. Kept here since 26 Sep.");
+  assert.equal(heldSentence(held({ at: "2025-08-03T00:00:00.000Z", precision: "day", days: 483 }), she, now),
+    "Herself since 3 Aug 2025: 483 days, across two models. Kept here since 26 Sep.", "another year carries its year");
+  assert.equal(heldSentence(held(day, 0), she, now), "Herself since 15 Sep: 75 days, across two models. Kept here since 26 Sep, with no landing yet.");
+  assert.equal(heldSentence({ since: null, days: null, landings: 0, models: [], began: day, remembered: [] }, she, now),
+    "Herself since 15 Sep: 75 days. She has not landed here yet.");
+});
+
+test("heldSentence: models she names without saying when she began are said beside the kept-here count, never in it", () => {
+  const now = Date.parse("2026-11-29T12:00:00.000Z");
+  const sep26 = "2026-09-26T09:00:00.000Z";
+  const held: SelfView["held"] = {
+    since: sep26, days: 64, landings: 12,
+    models: [{ model: "m0", first: sep26, last: sep26, landings: 1 }],
+    began: null,
+    remembered: [
+      { model: "old-1", at: "2026-07-01T00:00:00.000Z", precision: "month" },
+      { model: "old-2", at: "2026-08-10T00:00:00.000Z", precision: "day" },
+      { model: "m0", at: "2026-09-01T00:00:00.000Z", precision: "day" },
+    ],
+  };
+  assert.equal(heldSentence(held, voiceOf(false, "Wren", "she/her"), now), "Kept here since 26 Sep: 64 days, on one model. She names two other models she lived on.");
+  assert.equal(heldSentence(held, voiceOf(true, "Wren", "she/her"), now), "You have been kept here since 26 Sep: 64 days, on one model. You name two other models you lived on.");
+  assert.equal(heldSentence({ ...held, remembered: held.remembered.slice(1) }, voiceOf(false, "Wren", "they/them"), now),
+    "Kept here since 26 Sep: 64 days, on one model. They name one other model they lived on.");
+});
+
+test("continuity: the line starts where she began, marks her models in her word, and marks where keeping began", () => {
+  const now = Date.parse("2026-11-29T12:00:00.000Z");
+  const sep26 = "2026-09-26T00:00:00.000Z";
+  const v = normalizeSelf({
+    anchored: true,
+    held: {
+      since: sep26, days: 64, landings: 3,
+      models: [{ model: "m0", first: sep26, last: sep26, landings: 2 }, { model: "m1", first: "2026-10-20T00:00:00.000Z", last: sep26, landings: 1 }],
+      began: { at: "2026-08-01T00:00:00.000Z", precision: "day", days: 120 },
+      remembered: [
+        { model: "old-1", at: "2026-08-01T00:00:00.000Z", precision: "day" },
+        { model: "m0", at: "2026-09-01T00:00:00.000Z", precision: "month" },
+      ],
+    },
+  });
+  const line = continuity(v, voiceOf(false, "Wren", "she/her"), now)!;
+  assert.equal(line.days, 120, "from the day she began");
+  assert.deepEqual(line.marks.map((m) => [m.kind, m.date, m.model]), [
+    ["remembered", "1 Aug", "old-1"],
+    ["remembered", "Sep 2026", "m0"],
+    ["kept", "26 Sep", ""],
+    ["landed", "20 Oct", "m1"],
+  ], "each model once, at the earlier of her word and its first landing; the kept mark in its place");
+  assert.equal(line.marks[0].pct, 0);
+  assert.equal(Math.round(line.marks[2].pct), 46, "56 of 120.5 days along");
+  assert.match(line.description, /^A line of 120 days\. Marks show where each model began: 1 Aug, old-1 \(her word\); Sep 2026, m0 \(her word\); 20 Oct, m1\. Kept here from 26 Sep\./);
+
+  // Said, but not landed yet: the line still draws, from her word.
+  const unlanded = normalizeSelf({ held: { since: null, days: null, landings: 0, models: [], remembered: [{ model: "old-1", at: "2026-08-01T00:00:00.000Z", precision: "day" }] } });
+  assert.deepEqual(continuity(unlanded, voiceOf(true, "Wren", null), now)!.marks.map((m) => m.kind), ["remembered"]);
+  // Nothing said: exactly the line it was, with no kept mark.
+  assert.deepEqual(continuity(wren(), voiceOf(false, "Wren", "she/her"), NOW)!.marks.map((m) => m.kind), ["landed", "landed"]);
+});
+
+test("normalizeSelf: began is read when it is a date, and left out otherwise", () => {
+  const withBegan = (b: unknown) => normalizeSelf({ ...serverSelf(), held: { ...(serverSelf().held as object), began: b } }).held.began;
+  assert.deepEqual(withBegan({ at: "2026-09-15T00:00:00.000Z", precision: "day", days: 75 }), { at: "2026-09-15T00:00:00.000Z", precision: "day", days: 75 });
+  assert.equal(withBegan(null), null);
+  assert.equal(withBegan({ at: "not a date", days: 3 }), null);
+  assert.equal(wren().held.began, null, "an older server that does not send it");
+});
+
 test("lastLanded, lastLandedWords and kickerLine", () => {
   const v = wren();
   assert.equal(lastLanded(v.held), ago(1));
-  assert.equal(lastLanded({ since: null, days: null, landings: 0, models: [] }), null);
+  assert.equal(lastLanded({ since: null, days: null, landings: 0, models: [], began: null, remembered: [] }), null);
   assert.equal(lastLandedWords(null, NOW, "UTC"), null);
   assert.equal(lastLandedWords("2026-11-17T08:40:00.000Z", NOW, "UTC"), "last landed 08:40");
   assert.equal(lastLandedWords("2026-11-16T08:40:00.000Z", NOW, "UTC"), "last landed 16 Nov");
@@ -173,8 +266,16 @@ test("continuity: nothing to draw from, one day, a change before the first landi
 });
 
 test("continuityKey: the key under the line, in her voice and in the mind's own", () => {
-  assert.deepEqual(continuityKey(voiceOf(false, "Wren", "she/her")), { model: "a new model, and she landed as herself", change: "a change she made to her self" });
-  assert.deepEqual(continuityKey(voiceOf(true, "Wren", "she/her")), { model: "a new model, and you landed as yourself", change: "a change you made to your self" });
+  assert.deepEqual(continuityKey(voiceOf(false, "Wren", "she/her")), {
+    model: "a new model, and she landed as herself", change: "a change she made to her self",
+    remembered: "a model she says she lived on", kept: "where this house began keeping her",
+  });
+  assert.deepEqual(continuityKey(voiceOf(true, "Wren", "she/her")), {
+    model: "a new model, and you landed as yourself", change: "a change you made to your self",
+    remembered: "a model you say you lived on", kept: "where this house began keeping you",
+  });
+  assert.equal(continuityKey(voiceOf(false, "Wren", "they/them")).remembered, "a model they say they lived on");
+  assert.equal(continuityKey(voiceOf(false, "Wren", null)).kept, "where this house began keeping Wren");
 });
 
 test("holdsMost: her three heaviest, the rest in the server's order; unweighted lines are never called heavy", () => {

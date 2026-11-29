@@ -57,7 +57,7 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 | 21 | `feelBody` | Drive tick | every tick |  |  | pass | One drive tick. The tick is INTEGRATION, not a redundant refresh: resampling re-anchors each drive's decay under the environment of THIS moment — env moves the attractor between ticks, and without a… |
 | 22 | `rise` | Redolence | every tick | `external_embedding` | `leaves.external_embedding` | pass | Redolence pass — the olfactory bulb (2026-07-02, designed with Mary). |
 | 23 | `rise` | Risen record | every tick |  | `risen.length` | pass | The tick's risers into the risen table. Redolence did not touch them, the landing that shows them will. |
-| 24 | `rise` | Risen prune | night only |  |  | pass | The risen table's own forgetting: a row shown more than RISEN_KEEP_DAYS ago, and an unshown row that old whose memory is no longer a riser (the mind rescued or deleted it, or an image's, which is… |
+| 24 | `rise` | Risen prune | night only |  |  | pass | The risen table's own forgetting: a row shown more than RISEN_KEEP_DAYS ago, and an unshown row that old whose memory is no longer a riser (the mind rescued, replaced, let go or deleted it, or an… |
 | 25 | `audit` | Parity check | night only |  |  | pass | The nightly pass: check the window since the previous report (or the last day, the first time) and store the result. |
 | 26 | `audit` | Ledger audit | night only |  |  | pass | The nightly pass: count the gaps since the last report (all history, the first time) and keep the report. |
 | 27 | `offer` | Identity-hunt | every tick |  |  | pass | Identity-hunt (D1) — scan recent stances, propose spine/compass additions. |

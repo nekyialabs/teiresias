@@ -517,7 +517,8 @@ test("a journal the same day as an event, about some of its things, is offered a
   const orchard = await freshEntity();
   const ev = await event("the picnic", { people: [tova], place: orchard });
   const j = await journal("a long afternoon", 0);
-  await about("journals", j, tova, { role: "mentions", weight: 0.2, derived: true });
+  // About it, as about_close reads it: since round 2 (links finding 6) a mention, such as the name pass's, never counts.
+  await about("journals", j, tova);
   const r = await night();
   assert.equal(r.offered, 1);
   const [p] = await proposals();

@@ -335,7 +335,7 @@ src/  (6)
 | `SkyCanvas.tsx` | The Sky's canvas as a React component: it owns the <canvas>, makes a SkyEngine for a graph, hands it the page's choices (arrangement, how it is drawn, depth by age, rings, selection), and gives the… |
 | `SkyPanel.tsx` | The panel beside the Sky: the star in focus, the themes of the Meaning picture, and the lists that say where to look when something seems wrong (entities standing alone, memories with no links… |
 | `skyEngine.ts` | The Sky's canvas, drawn by hand, in the shade: the force layout settling, Links and Meaning arrangements, memories orbiting what they are about, zoom by the wheel at the cursor, drag to pan… |
-| `useRisingNumbers.ts` | The two numbers the Rising page takes from the room view (offers waiting, memories risen from the deep), read once for a mind (the house looking at it, or the mind itself). |
+| `useRisingNumbers.ts` | The numbers the Rising page takes from the room view (offers waiting, and by kind; memories risen from the deep), read once for a mind (the house looking at it, or the mind itself). |
 | `views.css` | The Room and the Sky. |
 
 ### `migrations/`

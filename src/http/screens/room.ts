@@ -9,7 +9,7 @@
 
 import { dbOf } from "../../db";
 import { OBSERVATION_LIVE } from "../../memory/unlinked";
-import { countOffersWaiting } from "../../memory/offers-waiting";
+import { countOffersWaitingByKind } from "../../memory/offers-waiting";
 import { getSubconsciousState } from "../../daemon/state";
 import { iso, isOn, mindFace, num, oneLine, readSwitches, type ScreenCtx } from "./common";
 import { memoryCounts, startOfToday, threadCounts } from "./lab";
@@ -65,7 +65,7 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
           ORDER BY j.created_at DESC, j.id DESC LIMIT 3)
        ORDER BY at DESC LIMIT 10`,
     ),
-    countOffersWaiting(ctx.env).then((c) => ({ c })),
+    countOffersWaitingByKind(ctx.env).then((k) => ({ k, c: Object.values(k).reduce((a, b) => a + b, 0) })),
     db.one(`SELECT dream_date AS d FROM dreams ORDER BY created_at DESC, id DESC LIMIT 1`),
     db.many<{ h: number; c: string }>(
       `SELECT extract(hour FROM (at AT TIME ZONE $1::text))::int AS h, count(*) AS c FROM tool_log WHERE at >= $2 GROUP BY 1`,
@@ -128,6 +128,8 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
         a: oneLine(p.obs_a, 80), b: oneLine(p.obs_b, 80), count: num(p.count),
       })),
       offers_waiting: num(offers?.c),
+      // The same offers by kind (proposal_type), adding up to offers_waiting: the Rising page says what waits by them.
+      offers_by_kind: offers?.k ?? {},
       // Not surfaced in 30+ days, as ritual_tend counts it (memory/unlinked.ts NOT_SURFACED_QUEUE_SQL). The key is older than the words.
       orphans: num(living?.orphan_count),
       risen_from_the_deep: living?.risen_from_the_deep?.length ?? 0,

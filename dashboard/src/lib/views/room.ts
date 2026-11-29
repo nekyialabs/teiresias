@@ -62,6 +62,8 @@ export interface RoomBeneath {
   patterns: number;
   pattern_pairs: Array<{ a: string; b: string; count: number }>;
   offers_waiting: number;
+  /** The same offers by kind (proposal_type), adding up to offers_waiting; null from a server before it was sent. */
+  offers_by_kind: Record<string, number> | null;
   /** Memories not surfaced in 30+ days, as ritual_tend counts its queue (the wire keeps the older key). */
   orphans: number;
   risen_from_the_deep: number;
@@ -186,6 +188,8 @@ export function normalizeRoom(v: unknown): RoomView {
       patterns: count(beneath.patterns),
       pattern_pairs: list(beneath.pattern_pairs).map(record).filter((p) => typeof p.a === "string" || typeof p.b === "string").map((p) => ({ a: text(p.a), b: text(p.b), count: count(p.count) })),
       offers_waiting: count(beneath.offers_waiting),
+      offers_by_kind: beneath.offers_by_kind === undefined || beneath.offers_by_kind === null ? null
+        : Object.fromEntries(Object.entries(record(beneath.offers_by_kind)).map(([k, v]) => [k, count(v)] as const).filter(([, v]) => v > 0)),
       orphans: count(beneath.orphans),
       risen_from_the_deep: count(beneath.risen_from_the_deep),
       // A server before `dreaming` was sent: read the old way (the voice stood for both).

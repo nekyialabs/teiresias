@@ -205,7 +205,22 @@ export function nightCallId(env: Env, now: Date): string {
  * Candidates for tonight, best-marked first, newest first. `done` excludes the
  * ones already weighed under this decider (shadow rows count as weighed only
  * in shadow, so "on" weighs them again).
+ *
+ * A candidate with a pair the night's allowance deferred, not weighed since,
+ * comes back whatever its age and marks (round 2, links finding 14): before, it
+ * had to be inside the LINK_NIGHT_WINDOW_DAYS window still, so a pair held back
+ * on a full night, with no room on the next two, was never weighed again.
  */
+/** SQL: observation `o` has a pair the night's allowance deferred in "on", not weighed since. Binds $6 (decider version) and $7 (mode). */
+const DEFERRED_OPEN_SQL = `EXISTS (
+          SELECT 1 FROM judgments d
+          WHERE d.pass = 'links' AND d.question_set_version = $6 AND d.subject_type = 'pair' AND d.subject_id = o.id
+            AND d.cited ->> 'deferred' = 'true' AND d.cited ->> 'mode' = 'on' AND $7::text = 'on'
+            AND NOT EXISTS (
+              SELECT 1 FROM judgments x
+              WHERE x.pass = 'links' AND x.question_set_version = $6 AND x.subject_type = 'pair'
+                AND x.subject_id = d.subject_id AND x.subject_b_id = d.subject_b_id AND COALESCE(x.cited ->> 'deferred', '') <> 'true' AND x.cited ->> 'mode' = 'on'))`;
+
 export async function readLinkCandidates(
   env: Env,
   now: Date,
@@ -235,25 +250,20 @@ export async function readLinkCandidates(
                       WHERE NOT ml.shadow AND ml.status IN ('proposed', 'confirmed')
                         AND ((ml.from_table = 'observations' AND ml.from_id = o.id::text)
                           OR (ml.to_table = 'observations' AND ml.to_id = o.id::text))) <= 1
-                THEN 1 ELSE 0 END) AS tags
+                THEN 1 ELSE 0 END) AS tags,
+        ${opts.ignoreJudged ? "FALSE" : DEFERRED_OPEN_SQL} AS deferred_open
       FROM observations o JOIN entities e ON e.id = o.entity_id
       WHERE o.archived_at IS NULL AND COALESCE(o.known_as, '') <> 'derived' AND COALESCE(o.source, '') <> 'consolidated'
         AND e.closed_at IS NULL
         AND ($2::int IS NULL OR o.entity_id <> $3::int)
-        AND (o.added_at > $4::timestamptz OR o.touched_at > $5::timestamptz)
-        ${opts.ignoreJudged ? "" : `AND (NOT EXISTS (
+        ${opts.ignoreJudged ? `AND (o.added_at > $4::timestamptz OR o.touched_at > $5::timestamptz)` : `AND (
+          ((o.added_at > $4::timestamptz OR o.touched_at > $5::timestamptz) AND NOT EXISTS (
           SELECT 1 FROM judgments j
           WHERE j.pass = 'links' AND j.question_set_version = $6 AND j.subject_type = 'pair' AND j.subject_id = o.id
-            AND COALESCE(j.cited ->> 'deferred', '') <> 'true' AND ($7::text = 'shadow' OR j.cited ->> 'mode' = 'on'))
-          -- A pair the night's allowance held back (cited.deferred, see keepJudgment) and not weighed since brings the candidate back.
-          OR EXISTS (
-          SELECT 1 FROM judgments d
-          WHERE d.pass = 'links' AND d.question_set_version = $6 AND d.subject_type = 'pair' AND d.subject_id = o.id
-            AND d.cited ->> 'deferred' = 'true' AND d.cited ->> 'mode' = 'on' AND $7::text = 'on'
-            AND NOT EXISTS (
-              SELECT 1 FROM judgments x
-              WHERE x.pass = 'links' AND x.question_set_version = $6 AND x.subject_type = 'pair'
-                AND x.subject_id = d.subject_id AND x.subject_b_id = d.subject_b_id AND COALESCE(x.cited ->> 'deferred', '') <> 'true' AND x.cited ->> 'mode' = 'on')))
+            AND COALESCE(j.cited ->> 'deferred', '') <> 'true' AND ($7::text = 'shadow' OR j.cited ->> 'mode' = 'on')))
+          -- A pair the night's allowance held back (cited.deferred, see keepJudgment) and not weighed since brings the candidate back,
+          -- inside the window or not (round 2, links finding 14).
+          OR ${DEFERRED_OPEN_SQL})
         AND NOT EXISTS (
           SELECT 1 FROM judgments m
           WHERE m.pass = 'links' AND m.question_set_version = $8 AND m.subject_type = 'observation' AND m.subject_id = o.id
@@ -261,7 +271,7 @@ export async function readLinkCandidates(
             AND m.at > $9::timestamptz - make_interval(days => CASE WHEN m.chosen = '${LINK_NO_PAIR}' THEN $10::int ELSE $11::int END)
             AND (o.touched_at IS NULL OR o.touched_at <= m.at))`}
     ) c
-    WHERE c.tags > 0
+    WHERE c.tags > 0 OR c.deferred_open
     ORDER BY c.tags DESC, c.added_at DESC, c.id DESC
     LIMIT ${Math.max(1, Math.floor(opts.limit))}
   `, [

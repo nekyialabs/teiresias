@@ -73,11 +73,13 @@ export const LINK_KIND = "link";
 export const LESSON_KIND = "lesson";
 /**
  * The kind a write offers when a long pair looks like a rewrite (memory/supersede.ts): from_obs_id is the older observation, to_obs_id the newer one.
- * Offered in ritual_tend; the mind's alone. It is under the shared pending cap and expires with the others (nothing is retired then: both stay).
+ * Offered in ritual_tend; the mind's alone. Its own cap (SUPERSEDE_PENDING_CAP), and it waits for the mind and never expires (round 2,
+ * cross-system X5): under the shared cap the daemon's own suggestions could fill the queue and a correction was dropped, and an
+ * expired one left the old fact current for good.
  */
 export const SUPERSEDE_KIND = "supersede";
-/** The kinds with a cap of their own, which take no place under the shared pending cap and never expire with the others: commitments, night links and lessons. */
-export const OWN_CAP_KINDS_SQL = [COMMITMENT_KIND, LINK_KIND, LESSON_KIND].map((k) => `'${k}'`).join(", ");
+/** The kinds with a cap of their own, which take no place under the shared pending cap and never expire with the others: commitments, night links, lessons and the mind's corrections. */
+export const OWN_CAP_KINDS_SQL = [COMMITMENT_KIND, LINK_KIND, LESSON_KIND, SUPERSEDE_KIND].map((k) => `'${k}'`).join(", ");
 
 /**
  * How many proposals count toward the shared pending cap (PROPOSAL_PENDING_CAP):
@@ -513,10 +515,12 @@ function rejectedStandsSql(): string {
  *   - the proposal, status 'accepted', from/to either way round. Retention
  *     never touches an accepted proposal (they are decisions), so it outlives
  *     the co_surfacing row retention prunes 90 days after relation_created.
- *   - a confirmed 'resonates' link between the two memories, either way round
- *     (keepTendPair, or the mind's own mind_link). A retracted or declined
- *     link is not one: the pair can be linked again. Shadow rows are the
- *     daemon measuring itself and never count.
+ *   - a confirmed link of any kind between the two memories, either way round
+ *     (keepTendPair, the mind's own mind_link, or a night link she accepted).
+ *     Until round 2 (links finding 7) only 'resonates' counted, so a pair she
+ *     had linked as 'continues' was offered again and accepting it wrote a
+ *     second link. A retracted or declined link is not one: the pair can be
+ *     linked again. Shadow rows are the daemon measuring itself and never count.
  *   - a relation between the two entities (the mind names its type). It is
  *     NOT read here: it is about the entities, not the pair, and one relation
  *     would hold back every pair across them (the proximity pass, which is
@@ -536,7 +540,7 @@ export function coSurfaceTakenSql(): string {
       )`,
     `EXISTS (
         SELECT 1 FROM memory_links ml
-        WHERE ml.status = 'confirmed' AND ml.shadow = false AND ml.kind = 'resonates'
+        WHERE ml.status = 'confirmed' AND ml.shadow = false
           AND ml.from_table = 'observations' AND ml.to_table = 'observations'
           AND ((ml.from_id = cs.obs_a_id::text AND ml.to_id = cs.obs_b_id::text)
             OR (ml.from_id = cs.obs_b_id::text AND ml.to_id = cs.obs_a_id::text))

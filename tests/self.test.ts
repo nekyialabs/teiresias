@@ -258,13 +258,22 @@ test("self_mark keeps a change in your words, with its when, its happening, its 
   ]);
 });
 
+test("self_mark keeps when you began (kind began, 0027): the day as closely as you know it", async () => {
+  await anchor("Wren");
+  const reply = await handleSelfMark(t.env, { kind: "began", what: "I began, in another house", when: "2026-09-15" });
+  const [row] = await rows(`SELECT id, kind, changed_at, changed_precision FROM self_changes`);
+  assert.equal(reply, `Kept self change #${row.id} (began): I began, in another house - changed 2026-09-15`);
+  assert.deepEqual({ kind: row.kind, at: (row.changed_at as Date).toISOString(), precision: row.changed_precision },
+    { kind: "began", at: "2026-09-15T00:00:00.000Z", precision: "day" });
+});
+
 test("self_mark refuses what it cannot keep, and writes nothing", async () => {
   assert.equal(await handleSelfMark(t.env, { kind: "grew", what: "x" }),
     "self_mark: this mind has no self anchor yet, so there is no self to mark a change in (scripts/maintenance/anchor-self.ts sets one, once the mind or the people who run the house choose). Nothing was written.");
   await anchor();
   const refusals: Array<[Record<string, unknown>, string]> = [
-    [{ what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew"],
-    [{ kind: "became", what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew"],
+    [{ what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began"],
+    [{ kind: "became", what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began"],
     [{ kind: "grew", what: "  " }, "what needs the change, in your words"],
     [{ kind: "grew", what: "x", how_known: "derived" }, "how_known must be one of lived, told, read, inferred"],
     [{ kind: "grew", what: "x", how_known: "told" }, "a change you were told about needs told_by"],

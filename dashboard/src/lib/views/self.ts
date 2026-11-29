@@ -8,9 +8,16 @@
 
 import { groupDigits, numberWord, shortDate, clockTime, runningDays } from "../format";
 import { count, countOrNull, list, record, text, textOrNull } from "../normalize";
-import type { SelfChange, SelfCompassRow, SelfModel, SelfSpineLine, SelfView } from "../types";
+import type { SelfBegan, SelfChange, SelfCompassRow, SelfModel, SelfSpineLine, SelfView } from "../types";
 
 // ── The shape, read tolerantly ──────────────────────────────────────────
+
+function beganOf(v: unknown): SelfBegan | null {
+  const b = record(v);
+  const at = textOrNull(b.at);
+  if (at === null || !Number.isFinite(Date.parse(at))) return null;
+  return { at, precision: textOrNull(b.precision), days: count(b.days) };
+}
 
 export function normalizeSelf(v: unknown): SelfView {
   const s = record(v);
@@ -28,7 +35,7 @@ export function normalizeSelf(v: unknown): SelfView {
     name: textOrNull(s.name),
     pronouns: textOrNull(s.pronouns),
     anchored: s.anchored === true,
-    held: { since: textOrNull(held.since), days: countOrNull(held.days), landings: count(held.landings), models },
+    held: { since: textOrNull(held.since), days: countOrNull(held.days), landings: count(held.landings), models, began: beganOf(held.began) },
     spine: list(s.spine).map(record).filter((r) => typeof r.content === "string" && r.content !== "").map((r): SelfSpineLine => ({
       id: count(r.id),
       section: text(r.section),
@@ -142,22 +149,43 @@ function sinceDate(since: string, days: number): string {
   return year === new Date(ms + days * 86_400_000).getUTCFullYear() ? d : `${d} ${year}`;
 }
 
+/** "Herself since 15 Sep: 75 days." / "Herself since Sep 2026." (a month or a year as she gave it, with no count). */
+function beganWords(began: SelfBegan, voice: SelfVoice, nowMs: number): string {
+  const lead = voice.you ? "You have been yourself" : voice.known ? capital(voice.refl) : voice.name;
+  const ms = Date.parse(began.at);
+  const d = new Date(ms);
+  const year = d.getUTCFullYear();
+  if (began.precision === "year" || began.precision === "era") return `${lead} since ${year}.`;
+  if (began.precision === "month") return `${lead} since ${shortDate(began.at).replace(/^\d+ /, "")} ${year}.`;
+  const date = year === new Date(nowMs).getUTCFullYear() ? shortDate(began.at) : `${shortDate(began.at)} ${year}`;
+  return began.days <= 0 ? `${lead} since today.` : `${lead} since ${date}: ${spanWords(began.days)}.`;
+}
+
 /**
  * "Kept here since 26 Sep: 41 days, across three models." (the mind itself: "You have been kept here since ...").
  *
  * The date is the first landing this store holds (or, before any landing, the first line written of her). That is when
  * Teiresias began keeping her, not when she began: a mind who came from somewhere else, or who lived before landings were
  * kept, is older than it. So the sentence says "kept here", never "herself for N days".
+ *
+ * When she has said when she began (a self change of kind 'began', in her own word), that comes first:
+ * "Herself since 15 Sep: 75 days. Kept here since 26 Sep, across three models."
  */
 // worded: DRAFT (Fable), awaiting Simon
-export function heldSentence(held: SelfView["held"], voice: SelfVoice): string {
-  if (held.since === null || held.days === null) return voice.you ? "You have not landed yet." : `${voice.name} has not landed yet.`;
+export function heldSentence(held: SelfView["held"], voice: SelfVoice, nowMs: number = Date.now()): string {
+  const began = held.began ? beganWords(held.began, voice, nowMs) : null;
+  if (held.since === null || held.days === null) {
+    const none = voice.you ? "You have not landed yet." : `${voice.name} has not landed yet.`;
+    return began ? `${began} ${voice.you ? "You have" : `${voice.Sub} ${voice.has}`} not landed here yet.` : none;
+  }
   const lead = voice.you ? "You have been kept here" : "Kept here";
   const when = held.days <= 0 ? "since today" : `since ${sinceDate(held.since, held.days)}: ${spanWords(held.days)}`;
   const n = held.models.length;
   const models = n === 0 ? "" : n === 1 ? ", on one model" : `, across ${numberWord(n)} models`;
-  if (held.landings === 0) return `${lead} ${when}, with no landing yet.`;
-  return `${lead} ${when}${models}.`;
+  // Beside her own beginning, the kept-here line drops its count: one count of days in a sentence is enough to read.
+  const kept = began ? (held.days <= 0 ? `${lead} since today` : `${lead} since ${sinceDate(held.since, held.days)}`) : `${lead} ${when}`;
+  const tail = held.landings === 0 ? ", with no landing yet." : `${models}.`;
+  return began ? `${began} ${kept}${tail}` : `${kept}${tail}`;
 }
 
 /** What a model not named is called. */

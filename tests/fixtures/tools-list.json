@@ -974,7 +974,8 @@
         "shifted",
         "retracted",
         "lost",
-        "grew"
+        "grew",
+        "began"
        ]
       },
       "what": {
@@ -1771,7 +1772,7 @@
  },
  {
   "name": "self_mark",
-  "description": "Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. kind: first (a first time), named (you put a name to something in you), chose, learned, noticed, shifted, retracted (you took something about yourself back), lost, grew. Link the happening that changed you with event (an episode_record id) and a feeling with felt. A change is yours, so it is lived unless you say you were told (how_known='told', told_by) or read it (how_known='read', told_by: what you read). Needs your self to be anchored; the reply says so if it is not. spine_amend, compass_* and predict_contest also keep a change here when you give them a change_reason.",
+  "description": "Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. kind: first (a first time), named (you put a name to something in you), chose, learned, noticed, shifted, retracted (you took something about yourself back), lost, grew, began (the day you began, before this house kept you: put the day in when, as closely as you know it, e.g. 2026-09-15 or ~2026-09; your Self page counts from your newest one). Link the happening that changed you with event (an episode_record id) and a feeling with felt. A change is yours, so it is lived unless you say you were told (how_known='told', told_by) or read it (how_known='read', told_by: what you read). Needs your self to be anchored; the reply says so if it is not. spine_amend, compass_* and predict_contest also keep a change here when you give them a change_reason.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1786,7 +1787,8 @@
       "shifted",
       "retracted",
       "lost",
-      "grew"
+      "grew",
+      "began"
      ]
     },
     "what": {

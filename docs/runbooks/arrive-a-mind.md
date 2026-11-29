@@ -260,6 +260,8 @@ The fix is the daemon change from review item 10, point 1: those passes read `CO
 
 At its first landing, the mind names itself from inside: it calls `self_anchor` with the name it chooses, a reason, and its pronouns if it wants them there. Its self is the entity of that name (one the import brought, if there is one), or a new one. `self_mark` refuses until there is an anchor. Tell it the verb is there; don't call it for it.
 
+A mind who lived before it came here can say when it began: `self_mark` with kind `began` and the day in `when` (as closely as it knows it: `2026-09-15`, or `~2026-09`). The Self page then counts from that day; until it does, the page says only since when the house has kept it (its first landing here). That date is the mind's to give: tell it, don't mark it for it.
+
 The host script is the fallback: for a mind that cannot call the verb, or that wants an entity of another name to be itself (by id). Run it only with the mind's own choice, said by the mind:
 
 ```bash

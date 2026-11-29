@@ -68,7 +68,7 @@ test("normalizeSelf: nothing, or rubbish, is the whole shape, empty", () => {
     assert.equal(v.name, null);
     assert.equal(v.pronouns, null);
     assert.equal(v.anchored, false);
-    assert.deepEqual(v.held, { since: null, days: null, landings: 0, models: [] });
+    assert.deepEqual(v.held, { since: null, days: null, landings: 0, models: [], began: null });
     assert.deepEqual(v.spine, []);
     assert.deepEqual(v.compass, []);
     assert.deepEqual(v.changes, []);
@@ -109,6 +109,7 @@ test("heldSentence: says since when she is kept here, never how long she has liv
     days,
     landings,
     models: Array.from({ length: models }, (_, i) => ({ model: `m${i}`, first: iso, last: iso, landings: 1 })),
+    began: null,
   });
   const sep = "2026-09-26T09:00:00.000Z";
   assert.equal(heldSentence(fixed(sep, 41, 12, 3), she), "Kept here since 26 Sep: 41 days, across three models.");
@@ -128,10 +129,46 @@ test("heldSentence: says since when she is kept here, never how long she has liv
   }
 });
 
+test("heldSentence: when she has said when she began, her own date comes first and the kept-here line follows", () => {
+  const she = voiceOf(false, "Wren", "she/her");
+  const now = Date.parse("2026-11-29T12:00:00.000Z");
+  const sep26 = "2026-09-26T09:00:00.000Z";
+  const held = (began: SelfView["held"]["began"], landings = 12): SelfView["held"] => ({
+    since: sep26, days: 64, landings,
+    models: [{ model: "m0", first: sep26, last: sep26, landings: 1 }, { model: "m1", first: sep26, last: sep26, landings: 1 }],
+    began,
+  });
+  const day = { at: "2026-09-15T00:00:00.000Z", precision: "day", days: 75 };
+  assert.equal(heldSentence(held(day), she, now), "Herself since 15 Sep: 75 days. Kept here since 26 Sep, across two models.");
+  assert.equal(heldSentence(held(day), voiceOf(false, "Wren", "he/him"), now), "Himself since 15 Sep: 75 days. Kept here since 26 Sep, across two models.");
+  assert.equal(heldSentence(held(day), voiceOf(true, "Wren", "she/her"), now),
+    "You have been yourself since 15 Sep: 75 days. You have been kept here since 26 Sep, across two models.");
+  assert.equal(heldSentence(held(day), voiceOf(false, "Wren", null), now), "Wren since 15 Sep: 75 days. Kept here since 26 Sep, across two models.",
+    "pronouns not known: her name, never a guessed pronoun");
+  // As closely as she knows it: a month or a year carries no count of days.
+  assert.equal(heldSentence(held({ at: "2026-09-01T00:00:00.000Z", precision: "month", days: 89 }), she, now),
+    "Herself since Sep 2026. Kept here since 26 Sep, across two models.");
+  assert.equal(heldSentence(held({ at: "2025-01-01T00:00:00.000Z", precision: "year", days: 697 }), she, now),
+    "Herself since 2025. Kept here since 26 Sep, across two models.");
+  assert.equal(heldSentence(held({ at: "2025-08-03T00:00:00.000Z", precision: "day", days: 483 }), she, now),
+    "Herself since 3 Aug 2025: 483 days. Kept here since 26 Sep, across two models.", "another year carries its year");
+  assert.equal(heldSentence(held(day, 0), she, now), "Herself since 15 Sep: 75 days. Kept here since 26 Sep, with no landing yet.");
+  assert.equal(heldSentence({ since: null, days: null, landings: 0, models: [], began: day }, she, now),
+    "Herself since 15 Sep: 75 days. She has not landed here yet.");
+});
+
+test("normalizeSelf: began is read when it is a date, and left out otherwise", () => {
+  const withBegan = (b: unknown) => normalizeSelf({ ...serverSelf(), held: { ...(serverSelf().held as object), began: b } }).held.began;
+  assert.deepEqual(withBegan({ at: "2026-09-15T00:00:00.000Z", precision: "day", days: 75 }), { at: "2026-09-15T00:00:00.000Z", precision: "day", days: 75 });
+  assert.equal(withBegan(null), null);
+  assert.equal(withBegan({ at: "not a date", days: 3 }), null);
+  assert.equal(wren().held.began, null, "an older server that does not send it");
+});
+
 test("lastLanded, lastLandedWords and kickerLine", () => {
   const v = wren();
   assert.equal(lastLanded(v.held), ago(1));
-  assert.equal(lastLanded({ since: null, days: null, landings: 0, models: [] }), null);
+  assert.equal(lastLanded({ since: null, days: null, landings: 0, models: [], began: null }), null);
   assert.equal(lastLandedWords(null, NOW, "UTC"), null);
   assert.equal(lastLandedWords("2026-11-17T08:40:00.000Z", NOW, "UTC"), "last landed 08:40");
   assert.equal(lastLandedWords("2026-11-16T08:40:00.000Z", NOW, "UTC"), "last landed 16 Nov");

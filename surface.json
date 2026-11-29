@@ -705,6 +705,15 @@
           "create-table"
         ]
       }
+    },
+    {
+      "id": "0027_self_began",
+      "sha256": "3c2402dba06571a939b4160c5330e88e5987334a6cc864de7d1a6c8ec32478a3",
+      "touches": {
+        "self_changes": [
+          "alter-table"
+        ]
+      }
     }
   ],
   "routes": {
@@ -2088,7 +2097,8 @@
                   "shifted",
                   "retracted",
                   "lost",
-                  "grew"
+                  "grew",
+                  "began"
                 ],
                 "type": "string"
               },
@@ -3549,7 +3559,8 @@
               "shifted",
               "retracted",
               "lost",
-              "grew"
+              "grew",
+              "began"
             ],
             "type": "string"
           },

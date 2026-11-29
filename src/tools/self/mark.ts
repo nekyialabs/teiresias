@@ -11,7 +11,7 @@ export const SELF_MARK_TOOL: MCPToolDefinition = {
   inputSchema: {
     type: "object",
     properties: {
-      kind: { type: "string", enum: ["first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew"] },
+      kind: { type: "string", enum: ["first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew", "began"] },
       what: { type: "string", description: SELF_MARK_PARAMS.what },
       before: { type: "string", description: SELF_MARK_PARAMS.before },
       reason: { type: "string", description: SELF_MARK_PARAMS.reason },

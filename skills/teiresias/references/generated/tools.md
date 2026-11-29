@@ -550,7 +550,7 @@ Available: core. Source: `src/tools/episode/record.ts`.
 | `felt[].toward` | string · max 500 chars | no | Who the feeling is toward, if anyone |
 | `felt[].at` | string · max 50000 chars | no |  |
 | `changed` | object | no | A change in you this happening brought. Kept in your self-change ledger with this happening as what changed you, once your self is anchored |
-| `changed.kind` | "first" \| "named" \| "chose" \| "learned" \| "noticed" \| "shifted" \| "retracted" \| "lost" \| "grew" | no |  |
+| `changed.kind` | "first" \| "named" \| "chose" \| "learned" \| "noticed" \| "shifted" \| "retracted" \| "lost" \| "grew" \| "began" | no |  |
 | `changed.what` | string · max 50000 chars | no |  |
 | `changed.before` | string · max 50000 chars | no |  |
 | `landing` | number | no | The landing (ritual_orient) this belongs to |
@@ -970,7 +970,7 @@ Available: core. Source: `src/tools/self/mark.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `kind` | "first" \| "named" \| "chose" \| "learned" \| "noticed" \| "shifted" \| "retracted" \| "lost" \| "grew" | yes |  |
+| `kind` | "first" \| "named" \| "chose" \| "learned" \| "noticed" \| "shifted" \| "retracted" \| "lost" \| "grew" \| "began" | yes |  |
 | `what` | string · max 50000 chars | yes | What changed, in your words |
 | `before` | string · max 50000 chars | no | Optional: how it was before |
 | `reason` | string · max 50000 chars | no | Optional: why it changed |

@@ -29,7 +29,7 @@ test("a mind with nothing written about herself answers the whole shape, empty",
       {
         view: "self", slug: undefined, generated_at: undefined,
         name: "Orrin", pronouns: "they/them", anchored: true,
-        held: { since: null, days: null, landings: 0, models: [] },
+        held: { since: null, days: null, landings: 0, models: [], began: null },
         spine: [], compass: [], changes: [],
       },
     );
@@ -140,6 +140,23 @@ test("a seeded mind: spine heaviest first, compass with its reason, changes newe
     { model: "unknown", first: ago(5 * DAY), last: ago(1 * DAY), landings: 2 },
     { model: "model-b", first: ago(2 * DAY), last: ago(2 * DAY), landings: 1 },
   ]);
+});
+
+test("when she has said when she began, the view carries her newest word for it; a retracted one is not read", async () => {
+  await q(`DELETE FROM self_changes WHERE kind = 'began'`);
+  let r = await w.get(`/api/self/self`, "base-key");
+  assert.equal(r.body.held.began, null, "not said: the page says only since when she is kept here");
+
+  await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by) VALUES
+    ($1, 'month', 'began', 'roughly then', 'lived', 'self')`, [ago(90 * DAY)]);
+  await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by) VALUES
+    ($1, 'day', 'began', 'I looked it up: that day', 'lived', 'self')`, [ago(75 * DAY)]);
+  await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by, retracted_at) VALUES
+    ($1, 'day', 'began', 'a wrong guess, taken back', 'lived', 'self', now())`, [ago(5 * DAY)]);
+  r = await w.get(`/api/self/self`, "base-key");
+  assert.deepEqual(r.body.held.began, { at: ago(75 * DAY), precision: "day", days: 75 }, "her newest word that stands");
+  assert.equal(r.body.held.days, 10, "the kept-here count is unchanged: it is still from the first landing");
+  await q(`DELETE FROM self_changes WHERE kind = 'began'`);
 });
 
 test("a mind that has never landed has been held since her first line; the ledger shows the newest 50", async () => {

@@ -145,6 +145,14 @@ export interface MeResponse extends ScreenEnvelope {
 }
 
 /** One model a mind has landed on: when it first did, when it last did, and how many times. */
+/** When a mind says she began (her own self change of kind 'began'), as precisely as she said it. */
+export interface SelfBegan {
+  at: string;
+  /** "day", "month", "year", ... as she gave it; null when not kept. */
+  precision: string | null;
+  days: number;
+}
+
 export interface SelfModel {
   model: string;
   first: string;
@@ -188,7 +196,7 @@ export interface SelfView extends ScreenEnvelope {
   name: string | null;
   pronouns: string | null;
   anchored: boolean;
-  held: { since: string | null; days: number | null; landings: number; models: SelfModel[] };
+  held: { since: string | null; days: number | null; landings: number; models: SelfModel[]; began: SelfBegan | null };
   spine: SelfSpineLine[];
   compass: SelfCompassRow[];
   changes: SelfChange[];

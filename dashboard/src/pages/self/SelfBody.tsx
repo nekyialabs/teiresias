@@ -97,7 +97,7 @@ export function SelfBody({ self, you, face, awake, weather, nowTo, after }: Self
           {name}
           <Light large breathing={awake} />
         </h1>
-        <p className="sf-say">{view.anchored ? heldSentence(view.held, voice) : copy.empty.unanchored}</p>
+        <p className="sf-say">{view.anchored ? heldSentence(view.held, voice, nowMs) : copy.empty.unanchored}</p>
         {line && <ContinuityLine line={line} key_={continuityKey(voice)} />}
       </div>
 

@@ -1642,8 +1642,9 @@ test("a run by hand writes no night log row: what it sends by day is told by day
 
 test("audit 5: the house way never gathers a heavy memory, and one made heavy while the model reads rolls the cluster back", async () => {
   // Five in a chain, the middle one heavy: the heavy one is out of the graph, so the chain splits into two of two, no cluster at all.
+  // Eleven memories, so the ten that are not heavy still pass the bar (round 2, fix 20: the bar counts only what this way gathers).
   let tova = await entity("Tova");
-  let m = await memories(tova, "Tova", 10);
+  let m = await memories(tova, "Tova", 11);
   await cluster(m.slice(0, 5));
   await t.db.query(`UPDATE observations SET weight = 'heavy' WHERE id = $1`, [m[2]]);
   let model = stubModel();
@@ -1654,7 +1655,7 @@ test("audit 5: the house way never gathers a heavy memory, and one made heavy wh
   // Beside a cluster of its own: the three others are gathered, the heavy one stays where it is, live and uncited.
   await reset();
   tova = await entity("Tova");
-  m = await memories(tova, "Tova", 10);
+  m = await memories(tova, "Tova", 11);
   await cluster(m.slice(0, 4));
   await t.db.query(`UPDATE observations SET weight = 'heavy' WHERE id = $1`, [m[3]]);
   model = stubModel();

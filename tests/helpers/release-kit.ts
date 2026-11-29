@@ -86,8 +86,9 @@ export async function buildCli(out: string, version: string, key: TrustedKey): P
           });
           build.onLoad({ filter: /src[\\/]updates[\\/]keys\.ts$/ }, (args) => {
             const text = readFileSync(args.path, "utf8");
-            const marker = "export const TRUSTED_RELEASE_KEYS: readonly TrustedKey[] = [];";
-            if (!text.includes(marker)) throw new Error("the key list in keys.ts is not where the kit looks for it");
+            // The list is swapped whole, whatever it holds (empty, or the owner's real keys), so the throwaway key is the only one.
+            const marker = /export const TRUSTED_RELEASE_KEYS: readonly TrustedKey\[\] = \[[^\]]*\];/;
+            if (!marker.test(text)) throw new Error("the key list in keys.ts is not where the kit looks for it");
             return { contents: text.replace(marker, `export const TRUSTED_RELEASE_KEYS: readonly TrustedKey[] = [${JSON.stringify(key)}];`), loader: "ts" };
           });
         },

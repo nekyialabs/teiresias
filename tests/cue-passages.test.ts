@@ -412,7 +412,9 @@ test("the night pass is bounded and resumable: a cap per night, batches, a time 
 
 test("the night pass does missing rows first, then stale ones", async () => {
   const old = await journal(longText({}, 6).replace("Sentence", "Old"));
-  await runCuePassages(env);
+  // The night before the one below, named: run at the clock's own time, after 22:00 it was the same night as
+  // 02:00 on the 30th (nightDateFor), and the night's one row was already spent.
+  await runCuePassages(env, new Date("2026-11-29T02:00:00Z"));
   await t.db.query(`UPDATE journals SET content = content || ' An added sentence, long enough to count as a change.' WHERE id = $1`, [old.id]);
   const fresh = await journal(longText({}, 6).replace("Sentence", "Fresh"));
   const result = await runCuePassages(env, new Date("2026-11-30T02:00:00Z"), { perNight: 1, batch: 1 });

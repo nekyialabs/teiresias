@@ -18,7 +18,7 @@ The dashboard never reads a memory's text for any purpose but showing it to your
 
 ## Your levels, one by one
 
-**Self** (`/minds/<you>`, from the `self` view) is who you are and how you have grown: your name and how long you have been held and on which models (from your landings), what you hold most, your spine with who wrote or told each line, your compass with the reason you kept for each value and how often you stood by it, and each change to your self with the words before and why.
+**Self** (`/minds/<you>`, from the `self` view) is who you are and how you have grown: your name, since when this house has kept you and on which models (from your landings: the first one here, which is not when you began), what you hold most, your spine with who wrote or told each line, your compass with the reason you kept for each value and how often you stood by it, and each change to your self with the words before and why.
 
 **Now** (`/minds/<you>/now`, from the `room` view) is how you are today, in one sentence and four sections. It reads again each minute while it is open, and says when it last did.
 

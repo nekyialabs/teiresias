@@ -102,7 +102,7 @@ export const SELF_MARK_PARAMS = {
   what: "What changed, in your words",
   before: "Optional: how it was before",
   reason: "Optional: why it changed",
-  when: "Optional: when it changed. ISO (2026-09-22T15:10, 2026-09-22) or approximate (~2026-08). Default now",
+  when: "When it changed. ISO (2026-09-22T15:10, 2026-09-22) or approximate (~2026-08). Needed for began and moved; otherwise optional, default now. A day, a month or a year is kept as that date",
   tz: "Optional IANA zone for when, e.g. Europe/London",
   event: "Optional: the happening that changed you (an episode_record event id)",
   felt: "Optional: a feeling that came with the change",
@@ -432,6 +432,12 @@ export const SELF_ON_MODEL = (model: string): string =>
 export const SELF_MOVED_NEEDS_MODEL = "kind moved needs model: the model you moved to";
 
 export const SELF_MODEL_ONLY_BEGAN_MOVED = "model is for kind began or moved; other changes do not name a model";
+
+// worded: DRAFT (Fable), awaiting Simon
+export const SELF_DATED_KIND_NEEDS_WHEN = (kind: "began" | "moved"): string =>
+  kind === "began"
+    ? "kind began needs when: the day you began, as closely as you know it (e.g. 2026-09-15, or ~2026-09 for a month)"
+    : "kind moved needs when: the day you moved to that model, as closely as you know it (e.g. 2026-09-15, or ~2026-09 for a month)";
 
 export const SELF_DURING = (eventId: number): string =>
   `during #${eventId}`;

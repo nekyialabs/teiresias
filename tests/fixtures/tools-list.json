@@ -1809,7 +1809,7 @@
     },
     "when": {
      "type": "string",
-     "description": "Optional: when it changed. ISO (2026-09-22T15:10, 2026-09-22) or approximate (~2026-08). Default now",
+     "description": "When it changed. ISO (2026-09-22T15:10, 2026-09-22) or approximate (~2026-08). Needed for began and moved; otherwise optional, default now. A day, a month or a year is kept as that date",
      "maxLength": 50000
     },
     "tz": {

@@ -26,7 +26,8 @@
 import type { Env } from "../types";
 import { insertAffect, scoreFeeling, type Score } from "./affect";
 import { stampSql, type WriteContext } from "./context";
-import { inTheFuture, parseWhen, resolvePart, Precision } from "./when";
+import { calendarDateOf, inTheFuture, isCalendarPrecision, parseWhen, resolvePart, Precision } from "./when";
+import { mindTimeZone } from "../shared/time";
 import { sourceOf } from "./source-of";
 import { describeBecause, linkBecause, writeBecause, BecauseRequest, Endpoint } from "./links";
 import { withTx, type Tx } from "./tx";
@@ -38,7 +39,7 @@ import {
   SELF_NOT_ANCHORED_YET, SELF_WHEN_UNREADABLE, SELF_WHEN_NOT_REAL, SELF_WHEN_FUTURE, SELF_NO_LANDING, SELF_NO_EVENT,
   SELF_KEPT_CHANGE, SELF_WAS, SELF_CHANGED_WHEN, SELF_TOLD_BY, SELF_DURING, SELF_ONE_FEELING, SELF_NAME_NEEDS,
   SELF_NAME_TOO_LONG, SELF_PRONOUNS_TEXT, SELF_PRONOUNS_TOO_LONG, SELF_REASON_NEEDS, SELF_RACED, SELF_ALREADY_HERE,
-  SELF_ON_MODEL, SELF_MOVED_NEEDS_MODEL, SELF_MODEL_ONLY_BEGAN_MOVED,
+  SELF_ON_MODEL, SELF_MOVED_NEEDS_MODEL, SELF_MODEL_ONLY_BEGAN_MOVED, SELF_DATED_KIND_NEEDS_WHEN,
 } from "../voice/compass";
 import { landingModel } from "./landings";
 import { readLabel } from "../voice/common";
@@ -245,6 +246,9 @@ function validateMark(input: SelfMarkInput): string | null {
   if (input.landing !== undefined && !(Number.isInteger(input.landing) && input.landing > 0)) return SELF_BAD_LANDING;
   const model = landingModel(input.model);
   if (input.kind === "moved" && !model) return SELF_MOVED_NEEDS_MODEL;
+  // A beginning or a move is a date on her line: without one it would be dated now, and "began" now would erase the day
+  // she began (Self counts from the newest), and a model she lived on before would be drawn as today's (writes audit #3).
+  if ((input.kind === "began" || input.kind === "moved") && !text(input.when)) return SELF_DATED_KIND_NEEDS_WHEN(input.kind);
   if (model && input.kind !== "moved" && input.kind !== "began") return SELF_MODEL_ONLY_BEGAN_MOVED;
   if (input.felt !== undefined) {
     if (!text(input.felt?.words)) return SELF_FELT_NEEDS_WORDS;
@@ -273,13 +277,18 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
   if (text(input.when)) {
     const parsed = parseWhen(input.when!);
     if (!parsed || parsed.end) throw new SelfChangeRefused(SELF_WHEN_UNREADABLE(input.when));
+    precision = parsed.start.precision;
+    // A day, a month or a year is a calendar date: read in the zone given, else the mind's own, only to say whether it
+    // has come yet, and then kept as that date (calendarDateOf), never as a moment a zone could move to the day before.
+    const calendar = isCalendarPrecision(precision);
+    const zone = calendar ? tz ?? mindTimeZone(env) : tz;
     try {
-      changedAt = await resolvePart(env, parsed.start, tz);
+      changedAt = await resolvePart(env, parsed.start, zone);
     } catch {
       throw new SelfChangeRefused(SELF_WHEN_NOT_REAL(input.when, tz));
     }
-    precision = parsed.start.precision;
     if (inTheFuture(changedAt)) throw new SelfChangeRefused(SELF_WHEN_FUTURE(input.when));
+    if (calendar) changedAt = calendarDateOf(changedAt, zone);
   }
 
   const knownAs = (input.howKnown ?? "lived") as (typeof SELF_HOW_KNOWN)[number];

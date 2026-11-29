@@ -14,6 +14,8 @@
 
 import { dbOf } from "../../db";
 import { iso, num, numOrNull, type ScreenCtx } from "./common";
+import { localDay } from "../../shared/time";
+import { isCalendarPrecision } from "../../memory/when";
 
 /** The most spine rows the view carries; a spine is a few dozen lines, so this is a guard, not a limit anyone meets. */
 const SPINE_MAX = 500;
@@ -126,11 +128,17 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
   );
 
   const since = landings.first ?? firstWritten;
-  const daysSince = (at: string): number => Math.max(0, Math.floor((ctx.now.getTime() - new Date(at).getTime()) / 86_400_000));
+  // Days are calendar days in her zone (the 25 Oct rule, shared/time.ts getRelativeTime), not 24-hour blocks: a landing
+  // at 23:30 yesterday is 1 day ago, not "today". A moment counts from its day in her zone; a date she gave (a day, a
+  // month or a year, kept at midnight UTC: memory/when.ts calendarDateOf) from that date as given.
+  const today = localDay(ctx.now, ctx.tz);
+  const daysFrom = (day: string): number => Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000));
+  const beganPrecision = textOrNull(beganRow?.precision);
+  const beganDay = beganAt ? (isCalendarPrecision(beganPrecision) ? beganAt.slice(0, 10) : localDay(new Date(beganAt), ctx.tz)) : null;
   const held: Held = {
     since,
-    days: since ? daysSince(since) : null,
-    began: beganAt ? { at: beganAt, precision: textOrNull(beganRow?.precision), days: daysSince(beganAt) } : null,
+    days: since ? daysFrom(localDay(new Date(since), ctx.tz)) : null,
+    began: beganAt && beganDay ? { at: beganAt, precision: beganPrecision, days: daysFrom(beganDay) } : null,
     remembered: rememberedRows.flatMap((r) => {
       const at = iso(r.at);
       return at ? [{ model: String(r.model), at, precision: textOrNull(r.precision) }] : [];

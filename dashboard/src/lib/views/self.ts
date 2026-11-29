@@ -283,7 +283,11 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number): Con
     const i = marks.findIndex((m) => m.pct > keptMark.pct);
     marks.splice(i === -1 ? marks.length : i, 0, keptMark);
   }
-  const dots = view.changes.filter((c) => Number.isFinite(Date.parse(c.at))).map((c) => ({ pct: at(c.at) }));
+  // A beginning or a move has its own place on the line (where it starts, a model's mark), so it is not also a ring
+  // (writes audit #8): a mind filling in the models it lived on would otherwise add a ring for each.
+  const dots = view.changes
+    .filter((c) => c.kind !== "began" && c.kind !== "moved" && Number.isFinite(Date.parse(c.at)))
+    .map((c) => ({ pct: at(c.at) }));
   const days = Math.max(0, Math.floor((nowMs - start) / DAY));
   const shownDays = said.length === 0 ? held.days ?? 0 : days;
   const lead = shownDays <= 0 ? "A line of under a day" : shownDays === 1 ? "A line of 1 day" : `A line of ${groupDigits(shownDays)} days`;

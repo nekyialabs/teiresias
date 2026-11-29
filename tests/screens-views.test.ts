@@ -175,7 +175,7 @@ test("lab: instruments and counts", async () => {
   assert.equal(c.spine, 2);
   assert.equal(c.compass, 1);
   assert.equal(c.lessons.kept, 1);
-  assert.deepEqual(c.predictions, { open: 1, next_due: predictionDueOf(w.now) });
+  assert.deepEqual(c.predictions, { open: 1, next_due: predictionDueOf(w.now), overdue: 0, overdue_since: null });
   assert.equal(c.weather.days.length, 14);
   assert.equal(c.weather.now, "easy");
   assert.equal(c.weather.fronts, 0);

@@ -218,12 +218,12 @@ test("a section changes only its own keys in the shared address", () => {
 
 test("the landing's heading says when, in the mind's own day", () => {
   const mind = { name: "Wren", timezone: "UTC", pronouns: "she/her" } as never;
-  assert.deepEqual(landingHeading({ last_landing: { at: hoursAgo(1), model: null, client: null }, mind }, NOW), { title: "What she was handed at 09:00", sub: "her last landing" });
-  assert.equal(landingHeading({ last_landing: { at: hoursAgo(20), model: null, client: null }, mind }, NOW).title, "What she was handed yesterday at 14:00");
-  assert.equal(landingHeading({ last_landing: { at: hoursAgo(24 * 5), model: null, client: null }, mind }, NOW).title, "What she was handed on 12 Nov");
-  assert.equal(landingHeading({ last_landing: null, mind }, NOW).title, "What she was handed");
+  // The heading names no time: the body names the time of the landing it shows (round 2, fix 19).
+  assert.deepEqual(landingHeading({ last_landing: { at: hoursAgo(1), model: null, client: null }, mind }), { title: "What she was handed", sub: "her landings, word for word" });
+  assert.equal(landingHeading({ last_landing: { at: hoursAgo(24 * 5), model: null, client: null }, mind }).title, "What she was handed");
+  assert.deepEqual(landingHeading({ last_landing: null, mind }), { title: "What she was handed", sub: "her landing" });
   const nameless = { name: "Orrin", timezone: "UTC", pronouns: null } as never;
-  assert.deepEqual(landingHeading({ last_landing: null, mind: nameless }, NOW), { title: "What Orrin was handed", sub: "the landing" });
+  assert.deepEqual(landingHeading({ last_landing: null, mind: nameless }), { title: "What Orrin was handed", sub: "the landing" });
 });
 
 test("the Records rows say what is kept in plain counts and each opens its table", () => {
@@ -239,7 +239,7 @@ test("the Records rows say what is kept in plain counts and each opens its table
   assert.equal(rows[2].what, "Open, with 3 resolved and 2 stale.");
   assert.equal(rows[4].value, "5 lines");
   assert.equal(rows[4].what, "What she holds as true of herself.");
-  assert.equal(rows[7].what, "Open; the next is due 2026-11-30.");
+  assert.equal(rows[7].what, "Open; next due 30 Nov.");
   const one = recordRows(normalizeCounts({ spine: 1 }), "Orrin", null);
   assert.equal(one[4].value, "1 line");
   assert.equal(one[0].what, "Things Orrin kept, in Orrin's own words.");

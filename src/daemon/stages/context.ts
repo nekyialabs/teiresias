@@ -56,12 +56,15 @@ export interface TickAnalysis {
   contextClusters: ReturnType<typeof computeContextClusters> | null;
 }
 
-/** The counts orient shows, read after the passes (./snapshot surfaceCompass). */
+/**
+ * The counts orient shows, read after the passes (./snapshot surfaceCompass). Null is a count that could not be read: it is
+ * kept as unknown, never as 0, so a reader says it was not read (round 2, fix 19).
+ */
 export interface OrientCounts {
-  pendingProposals: number;
-  orphanCount: number;
-  noveltyDist: { high: number; medium: number; low: number };
-  unackedStartles: number;
+  pendingProposals: number | null;
+  orphanCount: number | null;
+  noveltyDist: { high: number; medium: number; low: number } | null;
+  unackedStartles: number | null;
 }
 
 /**
@@ -93,9 +96,11 @@ export interface TickFound {
   /** propose: how many identity or compass additions the hunt proposed. */
   identityHuntProposed: number;
   /** snapshot: threads gone still. */
-  staleThreads: StaleThreadSnapshot;
+  /** Null when the pass failed: not read, never "none stale". */
+  staleThreads: StaleThreadSnapshot | null;
   /** snapshot: how recently each compass row was asserted. */
-  compassExercise: CompassExerciseSnapshot;
+  /** Null when the pass failed: not read, never "all fresh". */
+  compassExercise: CompassExerciseSnapshot | null;
   /** snapshot: the counts orient shows. */
   counts: OrientCounts;
 }
@@ -176,9 +181,9 @@ export async function openTick(env: Env, now: Date): Promise<TickContext> {
       drivesGauge: undefined,
       risen: [],
       identityHuntProposed: 0,
-      staleThreads: { cooling: 0, stale: 0, graveyard: 0, samples: [] },
-      compassExercise: { fresh: 0, stale: 0, unexercised: 0, unexercised_ids: [] },
-      counts: { pendingProposals: 0, orphanCount: 0, noveltyDist: { high: 0, medium: 0, low: 0 }, unackedStartles: 0 },
+      staleThreads: null,
+      compassExercise: null,
+      counts: { pendingProposals: null, orphanCount: null, noveltyDist: null, unackedStartles: null },
     },
   };
 }

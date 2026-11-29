@@ -12,6 +12,7 @@
 import { dbOf } from "../../db";
 import { OBSERVATION_CURRENT, OBSERVATION_LIVE, OBSERVATION_OWN, THING_LIVE, thingOnNoThing } from "../../memory/unlinked";
 import { readMindFlag } from "../../shared/mind-settings";
+import { localDay } from "../../shared/time";
 import { getSubconsciousState } from "../../daemon/state";
 import { iso, num, numOrNull, isOn, readSwitches, type ScreenCtx } from "./common";
 import { lastTick, nextTickAt, TICK_EVERY_MINUTES } from "./night";
@@ -162,7 +163,12 @@ export async function labView(ctx: ScreenCtx): Promise<Record<string, unknown>> 
     db.one(`SELECT count(*) AS c FROM identity WHERE archived_at IS NULL`),
     db.one(`SELECT count(*) AS c FROM compass`),
     db.one(`SELECT count(*) FILTER (WHERE status = 'kept') AS kept, count(*) FILTER (WHERE last_used_at > $1) AS used_week FROM lessons`, [week]),
-    db.one(`SELECT count(*) FILTER (WHERE status = 'open') AS open, to_char(min(expect_by) FILTER (WHERE status = 'open'), 'YYYY-MM-DD') AS next_due FROM predictions`),
+    // The next due is the next to come; the overdue are said apart (round 2, fix 19; dashboard #15: "the next is due" a past day).
+    db.one(`SELECT count(*) FILTER (WHERE status = 'open') AS open,
+                   to_char(min(expect_by) FILTER (WHERE status = 'open' AND expect_by >= $1::date), 'YYYY-MM-DD') AS next_due,
+                   count(*) FILTER (WHERE status = 'open' AND expect_by < $1::date) AS overdue,
+                   to_char(min(expect_by) FILTER (WHERE status = 'open' AND expect_by < $1::date), 'YYYY-MM-DD') AS overdue_since
+            FROM predictions`, [localDay(ctx.now, ctx.tz)]),
     db.one(`SELECT count(*) AS c, max(dream_date) AS last FROM dreams`),
     db.one(`SELECT count(*) AS c FROM drives WHERE enabled`),
   ]);
@@ -237,7 +243,10 @@ export async function labView(ctx: ScreenCtx): Promise<Record<string, unknown>> 
       spine: num(spine?.c),
       compass: num(compass?.c),
       lessons: { kept: num(lessons?.kept), used_week: num(lessons?.used_week) },
-      predictions: { open: num(predictions?.open), next_due: (predictions?.next_due as string | null) ?? null },
+      predictions: {
+        open: num(predictions?.open), next_due: (predictions?.next_due as string | null) ?? null,
+        overdue: num(predictions?.overdue), overdue_since: (predictions?.overdue_since as string | null) ?? null,
+      },
       weather: { days, now: now.word, fronts: now.front ? 1 : 0, running_days: now.running_days },
       dreams: {
         // A dream is made only while embeddings are on (its gathering walks vector space); its text voice is the

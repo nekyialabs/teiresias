@@ -65,6 +65,9 @@ export interface HouseSummary {
   failedIn: string[];
   /** Names of the minds whose daemon the server says is late. */
   lateIn: string[];
+  /** Readable minds with a tick on record, and the names of those with none (round 2, fix 19; dashboard #10). */
+  ticked: number;
+  neverTickedIn: string[];
   attention: number;
   /** Minds on the list that could not be read just now. */
   unavailable: number;
@@ -94,6 +97,8 @@ export function summarise(home: HomeResponse): HouseSummary {
     failedPasses: failed.reduce((n, c) => n + (c.last_tick?.passes_failed ?? 0), 0),
     failedIn: failed.map((c) => c.mind.name),
     lateIn: ok.filter(isLate).map((c) => c.mind.name),
+    ticked: ok.filter((c) => c.last_tick).length,
+    neverTickedIn: ok.filter((c) => !c.last_tick).map((c) => c.mind.name),
     attention: t.attention,
     unavailable: (home.minds ?? []).length - ok.length,
   };
@@ -127,6 +132,14 @@ export function needsYou(card: HomeCard): boolean {
   return isReadable(card) ? (card.attention ?? []).length > 0 : true;
 }
 
+/**
+ * A new mind: read, nothing on its card, and no tick, landing or call on record yet (round 2, fix 19; dashboard #16). It
+ * is neither "well" nor coral "never ran": it has not begun.
+ */
+export function isNew(card: HomeCard): boolean {
+  return isReadable(card) && !needsYou(card) && !card.last_tick && !card.last_landing?.at && !card.last_seen;
+}
+
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 function nameOf(card: HomeCard): string {
@@ -150,11 +163,14 @@ export function houseLine(home: HomeResponse): string {
   const cards = home.minds ?? [];
   if (cards.length === 0) return "No mind lives here yet.";
   const need = cards.filter(needsYou);
-  const well = cards.length - need.length;
-  if (need.length === 0) return cards.length === 1 ? `${nameOf(cards[0])} is well.` : "Every mind is well.";
-  const ask = `${namesOf(need)} ${need.length === 1 ? "needs" : "need"} you.`;
-  if (well === 0) return ask;
-  return `${cap(numberWord(well))} ${well === 1 ? "mind is" : "minds are"} well. ${ask}`;
+  const fresh = cards.filter(isNew);
+  const well = cards.length - need.length - fresh.length;
+  const isNewSaid = fresh.length ? `${namesOf(fresh)} ${fresh.length === 1 ? "is" : "are"} new.` : "";
+  const ask = need.length ? `${namesOf(need)} ${need.length === 1 ? "needs" : "need"} you.` : "";
+  const wellSaid = well === 0 ? ""
+    : need.length === 0 && fresh.length === 0 ? (cards.length === 1 ? `${nameOf(cards[0])} is well.` : "Every mind is well.")
+    : `${cap(numberWord(well))} ${well === 1 ? "mind is" : "minds are"} well.`;
+  return [wellSaid, isNewSaid, ask].filter(Boolean).join(" ");
 }
 
 /** "The house · Tuesday 17 Nov · 16:02", in the zone given (the machine's own when none). */
@@ -210,8 +226,9 @@ export function cardFacts(card: HomeCardOk, nowMs: number = Date.now()): Fact[] 
     {
       label: "Last tick",
       value: t ? whenLabel(t.at, nowMs, card.mind.timezone) : "none",
-      note: !t ? "never ran" : failed > 0 ? `${plural(failed, "pass", "passes")} failed` : late ? "late" : null,
-      tone: !t || failed > 0 || late ? "bad" : "ok",
+      // A new mind has not begun: "no tick yet", plain, not coral "never ran" under "is well" (round 2, fix 19; #16).
+      note: !t ? (isNew(card) ? "no tick yet" : "never ran") : failed > 0 ? `${plural(failed, "pass", "passes")} failed` : late ? "late" : null,
+      tone: !t ? (isNew(card) ? "plain" : "bad") : failed > 0 || late ? "bad" : "ok",
     },
     { label: "Needs a look", value: groupDigits(look), note: look > 0 ? "said above" : null, tone: look > 0 ? "bad" : "ok" },
     { label: "In 7 days", value: groupDigits(card.memories?.week ?? 0), note: null, tone: "plain" },
@@ -226,14 +243,18 @@ export function cardFacts(card: HomeCardOk, nowMs: number = Date.now()): Fact[] 
 export function houseFacts(s: HouseSummary, nowMs: number = Date.now(), timeZone?: string): Fact[] {
   const fail = failureNote(s);
   const late = !fail.bad && s.lateIn.length > 0;
+  // A mind with no tick is not "ticked by" (round 2, fix 19; dashboard #10): the strip says how many did, and who has not.
+  const never = s.neverTickedIn;
+  const tickLabel = s.minds <= 1 || s.ticked === 0 ? "Last tick" : never.length ? `${s.ticked} of ${s.minds} minds ticked by` : "Every mind ticked by";
+  const neverNote = never.length ? `${never.length > 3 ? `${never.length} minds` : never.join(", ")} ${never.length === 1 ? "hasn't" : "haven't"} ticked yet` : null;
   return [
     { label: "Minds", value: groupDigits(s.minds), note: connectedNote(s), tone: "plain" },
     { label: "Memories", value: groupDigits(s.memories), note: todayNote(s), tone: "plain" },
     {
-      label: s.minds > 1 ? "Every mind ticked by" : "Last tick",
+      label: tickLabel,
       value: s.lastTick ? whenLabel(s.lastTick, nowMs, timeZone) : "none",
-      note: late ? `late (${s.lateIn.join(", ")})` : fail.text,
-      tone: fail.bad || late || !s.lastTick ? "bad" : "ok",
+      note: late ? `late (${s.lateIn.join(", ")})` : fail.bad ? fail.text : neverNote ?? fail.text,
+      tone: fail.bad || late ? "bad" : never.length || !s.lastTick ? "plain" : "ok",
     },
     { label: "Needs a look", value: groupDigits(s.attention), note: attentionNote(s), tone: s.attention > 0 ? "bad" : "ok" },
   ];

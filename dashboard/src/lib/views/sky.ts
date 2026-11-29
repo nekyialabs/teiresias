@@ -412,6 +412,20 @@ export interface SkyLookup {
   memory: (id: number) => SkyMemory | undefined;
   /** Drawn lines at an entity (relations), or a memory's confirmed links. */
   degreeOfEntity: (id: number) => number;
+  /** The distinct other things an entity is linked to: two relations to one thing are one, a relation to itself is none. */
+  othersOfEntity: (id: number) => number;
+}
+
+/**
+ * Whether a drawn thing stands alone: the server's set (memory/unlinked.ts: no live memory, relation or about row). Past the
+ * list's cut, a drawn thing with no line and no memory is taken as alone (an about row cannot be seen here). The star's mark,
+ * the heading's count and the panel all ask this one question (round 2, fix 19; dashboard #5).
+ */
+export function standsAlone(sky: SkyView, e: Pick<SkyEntity, "id" | "memories">, lines: number, alone?: ReadonlySet<number>): boolean {
+  const named = alone ?? new Set(sky.check.alone.items.map((x) => x.id));
+  if (named.has(e.id)) return true;
+  const listCut = sky.check.alone.total > sky.check.alone.items.length;
+  return listCut && lines === 0 && e.memories === 0 && !sky.truncated.entities && !sky.truncated.relations;
 }
 
 /** Index a sky for selection: by id, with the count of relations at each entity. */
@@ -419,11 +433,25 @@ export function lookupOf(sky: SkyView): SkyLookup {
   const ents = new Map(sky.entities.map((e) => [e.id, e]));
   const mems = new Map(sky.memories.items.map((m) => [m.id, m]));
   const degree = new Map<number, number>();
+  const others = new Map<number, Set<number>>();
+  const meet = (a: number, b: number): void => {
+    if (a === b) return;
+    const set = others.get(a) ?? new Set<number>();
+    set.add(b);
+    others.set(a, set);
+  };
   for (const r of sky.relations) {
     degree.set(r.from, (degree.get(r.from) ?? 0) + 1);
     degree.set(r.to, (degree.get(r.to) ?? 0) + 1);
+    meet(r.from, r.to);
+    meet(r.to, r.from);
   }
-  return { entity: (id) => ents.get(id), memory: (id) => mems.get(id), degreeOfEntity: (id) => degree.get(id) ?? 0 };
+  return {
+    entity: (id) => ents.get(id),
+    memory: (id) => mems.get(id),
+    degreeOfEntity: (id) => degree.get(id) ?? 0,
+    othersOfEntity: (id) => others.get(id)?.size ?? 0,
+  };
 }
 
 const sentenceCase = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -442,10 +470,8 @@ export function selectionInfo(sky: SkyView, lookup: SkyLookup, sel: SkySelection
       };
     }
     const lines = lookup.degreeOfEntity(e.id);
-    // Alone is the server's (memory/unlinked.ts): no live memory, relation or about row. Past the list's cut, a drawn thing with no
-    // line and no memory is taken as alone (an about row cannot be seen here).
-    const listCut = sky.check.alone.total > sky.check.alone.items.length;
-    const isAlone = alone.has(e.id) || (listCut && lines === 0 && e.memories === 0 && !sky.truncated.entities && !sky.truncated.relations);
+    const othersOf = lookup.othersOfEntity(e.id);
+    const isAlone = standsAlone(sky, e, lines, alone);
     return {
       title: e.name,
       kindLabel: e.kind ?? "entity",
@@ -453,7 +479,10 @@ export function selectionInfo(sky: SkyView, lookup: SkyLookup, sel: SkySelection
       facts: `${plural(e.memories, "memory", "memories")} · ${plural(lines, "line", "lines")}${e.tier && e.tier !== "active" ? ` · ${e.tier}` : ""}${e.closed ? " · closed" : ""}`,
       text: isAlone
         ? `No memory on this, and nothing links it to anything else in ${ownerSky}.`
-        : `Linked to ${lines} other ${lines === 1 ? "thing" : "things"} in ${ownerSky}.`,
+        // worded: DRAFT (Fable), awaiting Simon. Distinct things, not relations: two lines to one thing are one thing (round 2, fix 19).
+        : othersOf === 0
+          ? `Not linked to any other thing in ${ownerSky}.`
+          : `Linked to ${groupDigits(othersOf)} other ${othersOf === 1 ? "thing" : "things"} in ${ownerSky}.`,
       flag: isAlone ? "Standing alone" : "",
       drawn: true,
       memoryId: null,

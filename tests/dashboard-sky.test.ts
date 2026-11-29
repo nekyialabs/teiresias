@@ -308,14 +308,23 @@ test("sky: what the panel says of the selected star", () => {
   assert.equal(info("ent", 12345).drawn, false);
 });
 
-test("sky: an entity looks alone only when the server says so, or when nothing was cut and no line was drawn", () => {
-  const raw = rawSky({ check: { alone: { total: 0, items: [] }, unlinked: { total: 0, items: [] }, unembedded: { total: 0, items: [] } } });
+test("sky: a star is marked alone as the panel says it: the server's set, or past the list's cut a thing with no line and no memory", () => {
+  const empty = { total: 0, items: [] };
+  const raw = rawSky({ check: { alone: empty, unlinked: empty, unembedded: empty } });
   const whole = normalizeSky(raw);
   const g = buildGraph(whole, null);
-  assert.equal((g.flags[g.entityIndex.get(4)!] & F_ALONE) !== 0, true, "no line drawn, nothing cut");
-  const cut = normalizeSky({ ...raw, truncated: { entities: true, relations: false, memories: false, links: false } });
-  const g2 = buildGraph(cut, null);
-  assert.equal((g2.flags[g2.entityIndex.get(4)!] & F_ALONE) !== 0, false, "a line to a cut entity would not show: do not guess");
+  const aloneMark = (graph: ReturnType<typeof buildGraph>, id: number) => (graph.flags[graph.entityIndex.get(id)!] & F_ALONE) !== 0;
+  // Round 2, fix 19 (dashboard #5): the star was marked alone for having no line drawn while the panel beside it said it was not.
+  assert.equal(aloneMark(g, 4), false, "the server names none alone: no star is marked alone");
+  const panel = (sky: SkyView) => selectionInfo(sky, lookupOf(sky), { type: "ent", id: 4 }, "her sky", checkLists(sky)).flag;
+  assert.equal(panel(whole), "", "and the panel agrees");
+
+  const pastCut = normalizeSky({ ...raw, check: { alone: { total: 9, items: [] }, unlinked: empty, unembedded: empty } });
+  assert.equal(aloneMark(buildGraph(pastCut, null), 4), true, "past the list's cut, no line and no memory: alone");
+  assert.equal(panel(pastCut), "Standing alone", "and the panel agrees");
+  const cut = normalizeSky({ ...raw, check: { alone: { total: 9, items: [] }, unlinked: empty, unembedded: empty }, truncated: { entities: true, relations: false, memories: false, links: false } });
+  assert.equal(aloneMark(buildGraph(cut, null), 4), false, "a line to a cut entity would not show: do not guess");
+  assert.equal(aloneMark(buildGraph(sky(), null), 4), true, "named by the server: alone");
 });
 
 // ── Meaning ─────────────────────────────────────────────────────────────
@@ -1110,8 +1119,9 @@ test("rising: the head of a mind's page names her sky and counts what is in it; 
   assert.equal(risingHead(true, "Wren", "she/her", counts, null).say, null);
 
   const one = risingHead(false, "Wren", "she/her", { stars: 1, memories: 1, alone: 1 }, null);
-  assert.equal(one.lede, "One star and 1 memory. One stands alone at the edge.");
-  assert.equal(risingHead(false, "Wren", "she/her", { stars: 5, memories: 9, alone: 0 }, null).lede, "Five stars and 9 memories.");
+  assert.equal(one.lede, "One star and one memory. One stands alone at the edge.");
+  assert.equal(risingHead(false, "Wren", "she/her", { stars: 5, memories: 9, alone: 0 }, null).lede, "Five stars and nine memories.");
+  assert.equal(risingHead(false, "Wren", "she/her", { stars: 0, memories: 0, alone: 0 }, null).lede, "No stars and no memories.", "one way of saying both counts");
 });
 
 test("rising: what waits under the sky says how many offers wait and, in general words, what they are (no server kinds)", () => {
@@ -1160,8 +1170,8 @@ test("rising, dashboard finding 6 (R2): the offers are said by kind, never all a
 test("rising: surfacing says what rose from the deep, or nothing", () => {
   assert.equal(surfacingSection(false, null), null);
   assert.equal(surfacingSection(false, { offers: 3, risen: 0 }), null);
-  assert.equal(surfacingSection(false, { offers: 0, risen: 1 })!.body, "One memory has risen from the deep lately.");
-  assert.equal(surfacingSection(true, { offers: 0, risen: 4 })!.body, "Four memories have risen from the deep into your sky lately.");
+  assert.equal(surfacingSection(false, { offers: 0, risen: 1 })!.body, "One memory has risen from the deep in the last day.");
+  assert.equal(surfacingSection(true, { offers: 0, risen: 4 })!.body, "Four memories have risen from the deep into your sky in the last day.");
   assert.equal(surfacingSection(false, { offers: 0, risen: 4 })!.label, "Surfacing");
 });
 

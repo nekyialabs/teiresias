@@ -74,7 +74,7 @@ function Floor({ card }: { card: HomeCardOk }) {
     ? storyOf({ name, a: answering, memories: card.memories.total, client: answering.last?.client ?? null, nextTick: calls.data.ticks.next_expected, timezone: tz, nowMs })
     : null;
   const last = answering ? lastCallParts(answering, card, nowMs) : null;
-  const heading = landingHeading(card, nowMs);
+  const heading = landingHeading(card);
   const down = downWords(card, answering);
 
   return (

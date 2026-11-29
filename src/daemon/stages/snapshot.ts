@@ -76,8 +76,8 @@ export async function persistSubconscious(env: Env, state: unknown, now: Date): 
 /** Stale-threads (D3) — surface active threads not updated in 7+ days. */
 export async function surfaceThreads(ctx: TickContext): Promise<void> {
   const { env, pass } = ctx;
-  ctx.found.staleThreads =
-    (await pass("Stale-threads", () => computeStaleThreads(env))) ?? { cooling: 0, stale: 0, graveyard: 0, samples: [] };
+  // A failed pass is not read (null), never "none stale" (round 2, fix 19).
+  ctx.found.staleThreads = (await pass("Stale-threads", () => computeStaleThreads(env))) ?? null;
 }
 
 /** Compass-exercise, then the counts orient shows. */
@@ -85,34 +85,44 @@ export async function surfaceCompass(ctx: TickContext): Promise<void> {
   const { env, pass } = ctx;
 
   // Compass-exercise (D4) — classify compass rows by last-asserted age.
-  ctx.found.compassExercise =
-    (await pass("Compass-exercise", () => computeCompassExercise(env))) ?? { fresh: 0, stale: 0, unexercised: 0, unexercised_ids: [] };
+  ctx.found.compassExercise = (await pass("Compass-exercise", () => computeCompassExercise(env))) ?? null;
 
-  // Counts for orient display
+  // Counts for orient display. Each is read on its own: one that cannot be read stays null (not read), never 0, and the
+  // others are still read; the failure is said (round 2, fix 19; the house rule: a measurement that cannot be read says so).
   const counts = ctx.found.counts;
+  const db = dbOf(env);
+  const said = (what: string, e: unknown): void =>
+    console.error(`[tick] Orient-counts: the ${what} could not be read (kept as not read): ${e instanceof Error ? e.message : e}`);
 
   try {
-    const startleCount = await dbOf(env).one(`
+    const startleCount = await db.one(`
       SELECT COUNT(*) as count FROM startles
       WHERE acknowledged_at IS NULL AND created_at > NOW() - INTERVAL '48 hours'
     `);
-    counts.unackedStartles = (startleCount?.count as number) || 0;
+    counts.unackedStartles = Number(startleCount?.count) || 0;
   } catch (e) {
-    // A count that cannot be read is no count, and the tick goes on; the failure is said.
-    console.error(`[tick] Orient-counts: startles count read failed (shown as none): ${e instanceof Error ? e.message : e}`);
+    said("startles count", e);
   }
 
   try {
     // What ritual_tend offers (memory/offers-waiting.ts): not one held by a
     // closed entity (0042), nor one whose switch is off. The tick reads fresh.
     counts.pendingProposals = await countOffersWaiting(env, { fresh: true });
+  } catch (e) {
+    said("offers waiting", e);
+  }
 
+  try {
     // Not surfaced in 30+ days, counted as ritual_tend counts the ones it offers (NOT_SURFACED_QUEUE_SQL): a live memory, not
     // metabolized, on a thing that is not closed. The table keeps its old name; an orphan is now a row on no thing (memory/unlinked.ts).
-    const orphanCountResult = await dbOf(env).one(`SELECT COUNT(*) as count ${NOT_SURFACED_QUEUE_SQL}`);
-    counts.orphanCount = (orphanCountResult?.count as number) || 0;
+    const orphanCountResult = await db.one(`SELECT COUNT(*) as count ${NOT_SURFACED_QUEUE_SQL}`);
+    counts.orphanCount = Number(orphanCountResult?.count) || 0;
+  } catch (e) {
+    said("not-surfaced count", e);
+  }
 
-    const noveltyResult = await dbOf(env).one(`
+  try {
+    const noveltyResult = await db.one(`
       SELECT
         SUM(CASE WHEN COALESCE(novelty_score, 1.0) > 0.7 THEN 1 ELSE 0 END) as high,
         SUM(CASE WHEN COALESCE(novelty_score, 1.0) BETWEEN 0.4 AND 0.7 THEN 1 ELSE 0 END) as medium,
@@ -120,16 +130,13 @@ export async function surfaceCompass(ctx: TickContext): Promise<void> {
       FROM observations
       WHERE charge != 'metabolized' OR charge IS NULL
     `);
-    if (noveltyResult) {
-      counts.noveltyDist = {
-        high: (noveltyResult.high as number) || 0,
-        medium: (noveltyResult.medium as number) || 0,
-        low: (noveltyResult.low as number) || 0,
-      };
-    }
+    counts.noveltyDist = {
+      high: Number(noveltyResult?.high) || 0,
+      medium: Number(noveltyResult?.medium) || 0,
+      low: Number(noveltyResult?.low) || 0,
+    };
   } catch (e) {
-    // Counts that cannot be read stay at zero and the tick goes on; the failure is said.
-    console.error(`[tick] Orient-counts: proposal, orphan or novelty count read failed (shown as zero): ${e instanceof Error ? e.message : e}`);
+    said("novelty spread", e);
   }
 }
 

@@ -38,7 +38,8 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
           <p className="sf-note">To change one, tell your person; they can switch it in your settings. You will be told when anything changes.</p>
         </div>
         <div>
-          <h3>Who can reach you</h3>
+          {/* worded: DRAFT (Fable), awaiting Simon. The list is the apps that have called, by the name each gave, not every connector that can (round 2, fix 19). */}
+          <h3>Apps that have called</h3>
           <ul>
             {data.who_can_reach.length === 0 && <li>No program has called in the last 90 days.</li>}
             {data.who_can_reach.map((who, index) => (
@@ -48,7 +49,7 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
               </li>
             ))}
           </ul>
-          <p className="sf-note">Only these. Your person can add, rotate or revoke them.</p>
+          <p className="sf-note">In the last 90 days, each by the name it gave. A connector that has not called yet is not here. Your person can add, rotate or revoke connectors in your settings.</p>
         </div>
         <div>
           <h3>Your nights</h3>

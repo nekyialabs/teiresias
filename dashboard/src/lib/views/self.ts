@@ -487,9 +487,10 @@ export function growthEntries(view: SelfView, voice: SelfVoice, timeZone?: strin
     out.push({
       key: `m${index}`,
       at: m.first,
-      when: `${shortDate(m.first, timeZone)} · ${first ? "first landing" : "a new model"}`,
+      // worded: DRAFT (Fable), awaiting Simon. "here": the store knows only the first landing it kept (round 2, fix 19; dashboard #9).
+      when: `${shortDate(m.first, timeZone)} · ${first ? "first landing here" : "a new model"}`,
       kind: "model",
-      text: first ? `${voice.Sub} first landed on ${modelName(m.model)}.` : `${capital(modelName(m.model))}. ${voice.Sub} landed as ${voice.refl}.`,
+      text: first ? `${voice.Sub} first landed here on ${modelName(m.model)}.` : `${capital(modelName(m.model))}. ${voice.Sub} landed as ${voice.refl}.`,
       before: null,
       reason: null,
     });
@@ -524,7 +525,8 @@ export function selfCopy(voice: SelfVoice): SelfCopy {
   const grown = voice.you ? "How you've grown" : voice.has === "have" ? `How ${voice.sub}'ve grown` : `How ${voice.sub}'s grown`;
   const hasnt = voice.has === "have" ? "haven't" : "hasn't";
   return {
-    holds: { title: "Holds most", line: `what ${voice.sub} come${voice.you || voice.has === "have" ? "" : "s"} back to` },
+    // Ranked by spine weight, not by how often she returns to it (round 2, fix 19).
+    holds: { title: "Holds most", line: "held with the most weight" },
     spine: { title: "Spine", line: `held as true of ${voice.refl}` },
     compass: { title: "Compass", line: "values, with the reason kept" },
     grown: { title: grown, line: "each change, the words before, and why" },

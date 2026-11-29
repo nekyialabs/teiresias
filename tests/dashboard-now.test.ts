@@ -97,8 +97,8 @@ test("now: the section labels follow who is speaking", () => {
   assert.equal(nowLabels(wren).carrying, "what she means to do");
   assert.equal(nowLabels(unknown).carrying, "what Orrin means to do");
   assert.equal(nowLabels(me).carrying, "what you have said you will do");
-  assert.equal(nowLabels(me).toward, "how you feel about people");
-  assert.equal(nowLabels(wren).toward, "how she feels about people");
+  assert.equal(nowLabels(me).toward, "how you feel about people and things");
+  assert.equal(nowLabels(wren).toward, "how she feels about people and things");
 });
 
 const thread = (over: Record<string, unknown>) => ({ id: "1", kind: "question", priority: "medium", label: "Ask Ada.", age_days: 3, resurface_at: null, waiting_on: null, ...over }) as never;
@@ -186,7 +186,7 @@ test("now: the three newest things written", () => {
 
 test("now: the line at the foot, down to Rising", () => {
   const b = (over: Record<string, unknown>) => ({ patterns: 0, pattern_pairs: [], offers_waiting: 0, orphans: 0, risen_from_the_deep: 0, dreams: { model_voice: false, last_date: null }, ...over }) as never;
-  assert.equal(risingLine(wren, b({ offers_waiting: 16, risen_from_the_deep: 2 })), "16 offers wait for her. Two have risen from the deep.");
+  assert.equal(risingLine(wren, b({ offers_waiting: 16, risen_from_the_deep: 2 })), "16 offers wait for her. Two have risen from the deep in the last day.");
   assert.equal(risingLine(me, b({ offers_waiting: 1 })), "One offer waits for you.");
   assert.equal(risingLine(unknown, b({ offers_waiting: 3 })), "Three offers wait for Orrin.");
   assert.equal(risingLine(wren, b({})), "Nothing is rising just now.");

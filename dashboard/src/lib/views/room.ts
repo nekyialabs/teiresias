@@ -68,8 +68,8 @@ export interface RoomBeneath {
   offers_waiting: number;
   /** The same offers by kind (proposal_type), adding up to offers_waiting; null from a server before it was sent. */
   offers_by_kind: Record<string, number> | null;
-  /** Memories not surfaced in 30+ days, as ritual_tend counts its queue (the wire keeps the older key). */
-  orphans: number;
+  /** Memories not surfaced in 30+ days, as ritual_tend counts its queue (the wire keeps the older key); null: not read. */
+  orphans: number | null;
   risen_from_the_deep: number;
   /** dreaming: a dream can be made (search by meaning is on); model_voice: a model words it, else the plain template. */
   dreams: { dreaming: boolean; model_voice: boolean; last_date: string | null };
@@ -194,7 +194,7 @@ export function normalizeRoom(v: unknown): RoomView {
       offers_waiting: count(beneath.offers_waiting),
       offers_by_kind: beneath.offers_by_kind === undefined || beneath.offers_by_kind === null ? null
         : Object.fromEntries(Object.entries(record(beneath.offers_by_kind)).map(([k, v]) => [k, count(v)] as const).filter(([, v]) => v > 0)),
-      orphans: count(beneath.orphans),
+      orphans: countOrNull(beneath.orphans),
       risen_from_the_deep: count(beneath.risen_from_the_deep),
       // A server before `dreaming` was sent: read the old way (the voice stood for both).
       dreams: {
@@ -353,7 +353,9 @@ export function beneathLine(b: RoomBeneath): string {
   if (b.patterns > 0) parts.push(`${plural(b.patterns, "pattern", "patterns")} returning`);
   if (b.offers_waiting > 0) parts.push(`${plural(b.offers_waiting, "offer", "offers")} waiting`);
   if (b.risen_from_the_deep > 0) parts.push(`${b.risen_from_the_deep} risen from the deep`);
-  if (b.orphans > 0) parts.push(`${plural(b.orphans, "memory", "memories")} not surfaced in a month`);
+  // worded: DRAFT (Fable), awaiting Simon. A count the tick could not read says so, never 0 (round 2, fix 19).
+  if (b.orphans === null) parts.push("not surfaced in a month: not read");
+  else if (b.orphans > 0) parts.push(`${plural(b.orphans, "memory", "memories")} not surfaced in a month`);
   if (!b.dreams.dreaming) parts.push("no dreams (search by meaning is off)");
   else {
     const voice = b.dreams.model_voice ? "" : " (plain template)";

@@ -353,12 +353,12 @@ test("growthEntries: changes and models together, newest first; the old words an
   assert.equal(entries[3].before, "no name");
   assert.equal(entries[3].text, "I took the name Wren");
   assert.equal(entries[3].when.split(" · ")[1], "spine, named");
-  assert.equal(entries[4].text, "She first landed on model-a.");
-  assert.match(entries[4].when, /· first landing$/);
+  assert.equal(entries[4].text, "She first landed here on model-a.");
+  assert.match(entries[4].when, /· first landing here$/);
 
   const you = growthEntries(wren(), voiceOf(true, "Wren", "she/her"));
   assert.equal(you[1].text, "Model-b. You landed as yourself.");
-  assert.equal(you[4].text, "You first landed on model-a.");
+  assert.equal(you[4].text, "You first landed here on model-a.");
 });
 
 test("growthEntries: no kind, no landings, a model not named, and nothing at all", () => {
@@ -366,7 +366,7 @@ test("growthEntries: no kind, no landings, a model not named, and nothing at all
   const v = normalizeSelf({ changes: [{ id: 1, at: ago(3), what: "something", part: "spine" }], held: { models: [{ model: "unknown", first: ago(9), last: ago(9), landings: 1 }] } });
   const entries = growthEntries(v, she);
   assert.equal(entries[0].when.split(" · ")[1], "spine");
-  assert.equal(entries[1].text, "She first landed on a model not named.");
+  assert.equal(entries[1].text, "She first landed here on a model not named.");
   assert.equal(modelName("unknown"), "a model not named");
   assert.equal(modelName("opus"), "opus");
   assert.deepEqual(growthEntries(normalizeSelf({}), she), []);
@@ -380,7 +380,7 @@ test("changesNote: said when the server's newest fifty are all there is", () => 
 
 test("selfCopy: the section words and the empty places, for her, for them, and for the mind itself", () => {
   const she = selfCopy(voiceOf(false, "Wren", "she/her"));
-  assert.deepEqual([she.holds.title, she.holds.line], ["Holds most", "what she comes back to"]);
+  assert.deepEqual([she.holds.title, she.holds.line], ["Holds most", "held with the most weight"]);
   assert.equal(she.spine.line, "held as true of herself");
   assert.equal(she.grown.title, "How she's grown");
   assert.equal(she.empty.unanchored, "She hasn't anchored herself yet; her self begins when she does.");
@@ -390,12 +390,12 @@ test("selfCopy: the section words and the empty places, for her, for them, and f
   assert.equal(she.readOnly, null);
 
   const they = selfCopy(voiceOf(false, "Orrin", "they/them"));
-  assert.equal(they.holds.line, "what they come back to");
+  assert.equal(they.holds.line, "held with the most weight");
   assert.equal(they.grown.title, "How they've grown");
   assert.equal(they.empty.unanchored, "They haven't anchored themself yet; their self begins when they do.");
 
   const you = selfCopy(voiceOf(true, "Wren", "she/her"));
-  assert.equal(you.holds.line, "what you come back to");
+  assert.equal(you.holds.line, "held with the most weight");
   assert.equal(you.spine.line, "held as true of yourself");
   assert.equal(you.grown.title, "How you've grown");
   assert.equal(you.empty.unanchored, "You haven't anchored yourself yet; your self begins when you do.");

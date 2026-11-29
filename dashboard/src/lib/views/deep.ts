@@ -38,13 +38,18 @@ interface Move {
   at: string | null;
 }
 
-/** The moves down that were hers by her own choice: the rule is `let_go`. Newest first, as the server sorts them. */
+/**
+ * The moves down that were hers by her own choice and still stand: the rule is `let_go`, newest first, as the server sorts them.
+ * The server's let_go state gives each memory once; a memory seen twice here (an older server's page) is told once, by its newest.
+ */
 function letGoMoves(moves: RecordsPage | null): Move[] {
   if (!moves) return [];
   const out: Move[] = [];
+  const seen = new Set<number>();
   for (const r of moves.rows) {
     const id = num(r.observation_id);
-    if (id === null || r.move !== "to_deep" || r.rule !== "let_go") continue;
+    if (id === null || r.move !== "to_deep" || r.rule !== "let_go" || seen.has(id)) continue;
+    seen.add(id);
     out.push({ id, rule: "let_go", reason: str(r.reason), at: str(r.at) });
   }
   return out;
@@ -122,12 +127,14 @@ export interface LetGo {
   items: LetGoItem[];
   empty: string | null;
   unread: string | null;
+  /** "The newest three of twelve." when more are let go than are shown; null otherwise. */
+  more: string | null;
 }
 
 // worded: DRAFT (Fable), awaiting Simon
 /** tz: the mind's zone, for the day she let one go (the UTC day without it). */
 export function letGoOf(who: Who, d: DeepData, show = 3, tz?: string): LetGo {
-  if (!d.moves) return { items: [], empty: null, unread: "What was let go could not be read just now." };
+  if (!d.moves) return { items: [], empty: null, unread: "What was let go could not be read just now.", more: null };
   const held = new Map(archivedRows(d.archived).map((a) => [a.id, a]));
   const complete = whole(d.archived);
   const items: LetGoItem[] = [];
@@ -139,7 +146,10 @@ export function letGoOf(who: Who, d: DeepData, show = 3, tz?: string): LetGo {
     if (items.length >= show) break;
   }
   const empty = items.length === 0 ? (who.you ? "You have not let anything go yet." : `${who.name} has not let anything go yet.`) : null;
-  return { items, empty, unread: null };
+  // The page read is one of 100; its total is every memory let go now, so a longer list is said, not hidden (round 2, fix 19).
+  const total = d.moves.state === "let_go" ? Math.max(d.moves.total, items.length) : letGoMoves(d.moves).length;
+  const more = items.length > 0 && total > items.length ? `The newest ${numberWord(items.length)} of ${numberWord(total)}.` : null;
+  return { items, empty, unread: null, more };
 }
 
 // ── Dreams ──────────────────────────────────────────────────────────────
@@ -204,7 +214,15 @@ const DOING: Record<string, string> = {
   Commitments: "Listened for promises made.",
   "Lesson proposals": "Drafted lessons.",
   "Parity check": "Checked the records agree.",
+  // round 2, fix 19 (dashboard #12): the night-only passes, said once they count
+  "Meaning projection": "Placed the memories in the picture of what they mean.",
+  "Cue commonness": "Weighed how common each memory is.",
+  "Cue passages": "Cut long memories into passages.",
+  "Name pass": "Linked the names of things where they are mentioned.",
 };
+
+/** A tick is late past two ticks' time, as the server says it (src/http/screens/home.ts LATE_TICKS, a tick every 30 minutes). */
+const LATE_AFTER_MS = 2 * 30 * 60_000;
 
 function passOf(p: TickPass): NightPass {
   const failed = p.status === "fail";
@@ -240,7 +258,11 @@ export function nightOf(d: DeepData, tz: string, show = 5): Night {
   let next: string | null = null;
   if (d.lab.next_tick_expected) {
     const when = Date.parse(d.lab.next_tick_expected);
-    next = Number.isFinite(when) && when < d.nowMs ? "The next is due now." : `The next is about ${whenWords(d.lab.next_tick_expected, d.nowMs, tz).replace(/^at /, "")}.`;
+    // worded: DRAFT (Fable), awaiting Simon. Three days late was "The next is due now." (round 2, fix 19; dashboard #14).
+    const lastMs = Date.parse(t.at);
+    next = !Number.isFinite(when) || when >= d.nowMs
+      ? `The next is about ${whenWords(d.lab.next_tick_expected, d.nowMs, tz).replace(/^at /, "")}.`
+      : Number.isFinite(lastMs) && d.nowMs - lastMs > LATE_AFTER_MS ? "The next is late: none has run since." : "The next is due now.";
   }
   const passes = worthTelling(t, show);
   const shown = t.passes > 0

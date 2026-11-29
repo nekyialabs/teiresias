@@ -60,18 +60,19 @@ export interface SubconsciousState {
     connected_entities: number;
   };
   living_surface?: {
-    pending_proposals: number;
-    orphan_count: number;
-    novelty_distribution: { high: number; medium: number; low: number };
+    // Null: the tick could not read the count, not "none" (round 2, fix 19). A snapshot from before then holds 0 there.
+    pending_proposals: number | null;
+    orphan_count: number | null;
+    novelty_distribution: { high: number; medium: number; low: number } | null;
     strongest_co_surface: StrongestCoSurface[];
     bond_warmth?: BondWarmth[];
     identity_hunt_proposed?: number;
-    stale_threads?: StaleThreadSnapshot;
-    compass_exercise?: CompassExerciseSnapshot;
+    stale_threads?: StaleThreadSnapshot | null;
+    compass_exercise?: CompassExerciseSnapshot | null;
     risen_from_the_deep?: RisenMemory[];
     weather_front?: { kind: "heavy" | "bright"; days: number; avg_valence: number } | null;
     modulation?: AffectModulation;
-    unacked_startles?: number;
+    unacked_startles?: number | null;
     /**
      * Drive gauge (DRIVE-LAYER-SPEC §1.3). Absent when the pass didn't run
      * (failed); `{ drives: [], note: 'no drives walked in yet' }` when

@@ -13,7 +13,7 @@
 
 import { clockTime, groupDigits, plural, possessiveOf } from "../format";
 import type { HomeCardOk } from "../types";
-import type { LabCounts } from "./lab";
+import { predictionDates, type LabCounts } from "./lab";
 import type { CallRow, CallsPage } from "./logs";
 import { whenLabel } from "./units";
 
@@ -321,17 +321,18 @@ export function storyOf(input: { name: string; a: Answering; memories: number; c
 
 // ── What she was handed ─────────────────────────────────────────────────
 
-/** "What she was handed at 08:40" (today), "... yesterday at 21:40", "... on 12 Oct"; without a landing just "What she was handed". */
-export function landingHeading(card: Pick<HomeCardOk, "last_landing" | "mind">, nowMs: number): { title: string; sub: string } {
-  const { sub } = wordsFor(card.mind.pronouns);
+/**
+ * "What she was handed": the heading names no time. The body shows whichever landing is chosen (any tool, any of the kept ones,
+ * or a preview) and names its own time beside the tools; a time here, from the house's last landing, could be another one
+ * (round 2, fix 19; dashboard's smaller items).
+ */
+// worded: DRAFT (Fable), awaiting Simon
+export function landingHeading(card: Pick<HomeCardOk, "last_landing" | "mind">): { title: string; sub: string } {
+  const { sub, poss } = wordsFor(card.mind.pronouns);
   const who = sub ?? card.mind.name;
-  const at = card.last_landing?.at ?? null;
   const base = `What ${who} was handed`;
-  if (!at) return { title: base, sub: sub ? `${wordsFor(card.mind.pronouns).poss} landing` : "the landing" };
-  const when = whenLabel(at, nowMs, card.mind.timezone);
-  const time = clockTime(at, card.mind.timezone);
-  const phrase = when.startsWith("today ") ? `at ${time}` : when.startsWith("yesterday ") ? `yesterday at ${time}` : `on ${when}`;
-  return { title: `${base} ${phrase}`, sub: sub ? `${wordsFor(card.mind.pronouns).poss} last landing` : "the last landing" };
+  if (!card.last_landing?.at) return { title: base, sub: sub ? `${poss} landing` : "the landing" };
+  return { title: base, sub: sub ? `${poss} landings, word for word` : "the landings, word for word" };
 }
 
 // ── Records ─────────────────────────────────────────────────────────────
@@ -360,13 +361,13 @@ export function recordRows(c: LabCounts, name: string, pronouns: string | null |
     { key: "memories", label: "Memories", value: groupDigits(c.memories.total), what: `Things ${she} kept, in ${own} own words.${memoryNote}`, table: "observations" },
     { key: "entities", label: "Entities", value: groupDigits(c.entities), what: "People and places that appear in them (the stars).", table: "entities" },
     { key: "threads", label: "Threads", value: groupDigits(c.threads.open), what: `Open, with ${groupDigits(c.threads.resolved)} resolved${c.threads.stale > 0 ? ` and ${groupDigits(c.threads.stale)} stale` : ""}.`, table: "threads" },
-    { key: "episodes", label: "Episodes", value: groupDigits(c.episodes.total), what: `Moments ${she} set down, ${groupDigits(c.episodes.week)} this week.`, table: "events" },
+    { key: "episodes", label: "Episodes", value: groupDigits(c.episodes.total), what: `Moments ${she} set down, ${groupDigits(c.episodes.week)} in 7 days.`, table: "events" },
     { key: "spine", label: "Spine", value: c.spine === 1 ? "1 line" : `${groupDigits(c.spine)} lines`, what: `What ${she} holds as true of ${herself}.`, table: "identity" },
     { key: "compass", label: "Compass", value: groupDigits(c.compass), what: "Values, each with its reason.", table: "compass" },
-    { key: "lessons", label: "Lessons", value: groupDigits(c.lessons.kept), what: `${groupDigits(c.lessons.used_week)} used this week.`, table: "lessons" },
+    { key: "lessons", label: "Lessons", value: groupDigits(c.lessons.kept), what: `${groupDigits(c.lessons.used_week)} used in 7 days.`, table: "lessons" },
     {
       key: "predictions", label: "Predictions", value: groupDigits(c.predictions.open),
-      what: c.predictions.next_due ? `Open; the next is due ${c.predictions.next_due}.` : "Open.", table: "predictions",
+      what: ["Open", ...predictionDates(c.predictions)].join("; ") + ".", table: "predictions",
     },
   ];
 }

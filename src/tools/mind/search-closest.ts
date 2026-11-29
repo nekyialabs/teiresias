@@ -22,9 +22,9 @@
  *   - A mind that is armed for ageing is told of a quiet belief it is shown:
  *     the caller adds the vector ids of the lines printed (closestShownIds)
  *     to what it reports as rendered.
- *   - Showing a result here does not count as an access: only what the
- *     sections show is tracked (recordAccessTracking), as before. A result
- *     that appears only in Closest is not bumped.
+ *   - Showing a result here does not count as an access, and neither does
+ *     a section's (since 25 Oct mind_search writes no access at all:
+ *     search.ts). A result that appears only in Closest is not bumped.
  *   - Entity named (search-entity.ts): the questions that
  *     name an entity ("who is Wren to me") are the ones where the memories
  *     filed under it sit a few places down by cosine. If none of them is among

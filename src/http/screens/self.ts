@@ -1,8 +1,9 @@
 /**
  * Self: who a mind is and how she has grown, from the words she keeps about herself.
  *
- * What it reads: who she anchored as herself (mind_self), her landings (since when this store has kept her, on which models;
- * the first landing here is when keeping began, not when she began), when she says she began (her newest self change
+ * What it reads: who she anchored as herself (mind_self), her landings (since when this store has kept her, on which models
+ * with one model however it was spelled, and how many landings named none; the first landing here is when keeping
+ * began, not when she began), when she says she began (her newest self change
  * of kind 'began', 0027) and the models she says she lived on before (her 'began' and 'moved' changes that name one),
  * the spine (identity rows not archived), the compass with the reason it rests on and how often she stood by it, and
  * the ledger of changes to her own record (self_changes, newest 50).
@@ -14,6 +15,9 @@
 
 import { dbOf } from "../../db";
 import { iso, num, numOrNull, type ScreenCtx } from "./common";
+import { localDay } from "../../shared/time";
+import { isCalendarPrecision } from "../../memory/when";
+import { groupModels, modelKey } from "../../shared/model-name";
 
 /** The most spine rows the view carries; a spine is a few dozen lines, so this is a guard, not a limit anyone meets. */
 const SPINE_MAX = 500;
@@ -40,11 +44,16 @@ const textOrNull = (v: unknown): string | null => {
 interface Held {
   since: string | null;
   days: number | null;
+  /** The newest landing, whether or not it named a model, or null when she has not landed. */
+  last: string | null;
+  /** How many landings named no model: not a model, so not in `models` or any count of them. */
+  unnamed: number;
   /** When she says she began (her newest self change of kind 'began', not retracted), or null when she has not said. */
   began: { at: string; precision: string | null; days: number } | null;
   /** The models she says she lived on, with when (her 'began' and 'moved' changes that name one, not retracted), oldest first. */
   remembered: Array<{ model: string; at: string; precision: string | null }>;
   landings: number;
+  /** Each model she landed on here, one entry however it was spelled (the family rule), oldest first. */
   models: Array<{ model: string; first: string; last: string; landings: number }>;
 }
 
@@ -58,14 +67,26 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
 
   const landings = await part(
     async () => {
-      const total = await db.one<{ c: unknown; first: unknown }>(`SELECT count(*) AS c, min(landed_at) AS first FROM landings`);
-      const models = await db.many<{ model: string; first: unknown; last: unknown; c: unknown }>(
-        `SELECT COALESCE(NULLIF(btrim(model), ''), 'unknown') AS model, min(landed_at) AS first, max(landed_at) AS last, count(*) AS c
-           FROM landings GROUP BY 1 ORDER BY min(landed_at), 1`,
+      const total = await db.one<{ c: unknown; first: unknown; last: unknown; unnamed: unknown }>(
+        `SELECT count(*) AS c, min(landed_at) AS first, max(landed_at) AS last,
+                count(*) FILTER (WHERE model IS NULL OR btrim(model) = '') AS unnamed
+           FROM landings`,
       );
-      return { count: num(total?.c), first: iso(total?.first), models };
+      const spellings = await db.many<{ model: string; first: unknown; last: unknown; c: unknown }>(
+        `SELECT btrim(model) AS model, min(landed_at) AS first, max(landed_at) AS last, count(*) AS c
+           FROM landings WHERE model IS NOT NULL AND btrim(model) <> '' GROUP BY 1 ORDER BY min(landed_at), 1`,
+      );
+      // One model is one model however it was named (shared/model-name.ts, the family rule): "Opus 5.5", "opus 5.5" and
+      // "claude-opus-5-5" are one, under the spelling she landed with most. A landing that named no model is not a model:
+      // it is counted apart (unnamed), never as one more.
+      const models = groupModels(spellings, (r) => r.model, (r) => num(r.c)).map(({ model, items }) => {
+        const firsts = items.map((r) => iso(r.first)).filter((x): x is string => x !== null).sort();
+        const lasts = items.map((r) => iso(r.last)).filter((x): x is string => x !== null).sort();
+        return { model, first: firsts[0] ?? "", last: lasts[lasts.length - 1] ?? "", landings: items.reduce((n, r) => n + num(r.c), 0) };
+      }).sort((a, b) => a.first.localeCompare(b.first) || a.model.localeCompare(b.model));
+      return { count: num(total?.c), first: iso(total?.first), last: iso(total?.last), unnamed: num(total?.unnamed), models };
     },
-    { count: 0, first: null as string | null, models: [] as Array<{ model: string; first: unknown; last: unknown; c: unknown }> },
+    { count: 0, first: null as string | null, last: null as string | null, unnamed: 0, models: [] as Array<{ model: string; first: string; last: string; landings: number }> },
   );
 
   const spineRows = await part(
@@ -125,18 +146,33 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     [],
   );
 
+  // A model she names in her own word is written the way she landed on it, when she did, else the way she named it
+  // first: so the page's models (landed or said) are one list with one name for each model.
+  const spelling = new Map<string, string>();
+  for (const m of landings.models) spelling.set(modelKey(m.model), m.model);
+  for (const r of rememberedRows) if (!spelling.has(modelKey(String(r.model)))) spelling.set(modelKey(String(r.model)), String(r.model).trim());
+  const spelled = (model: string): string => spelling.get(modelKey(model)) ?? model;
+
   const since = landings.first ?? firstWritten;
-  const daysSince = (at: string): number => Math.max(0, Math.floor((ctx.now.getTime() - new Date(at).getTime()) / 86_400_000));
+  // Days are calendar days in her zone (the 25 Oct rule, shared/time.ts getRelativeTime), not 24-hour blocks: a landing
+  // at 23:30 yesterday is 1 day ago, not "today". A moment counts from its day in her zone; a date she gave (a day, a
+  // month or a year, kept at midnight UTC: memory/when.ts calendarDateOf) from that date as given.
+  const today = localDay(ctx.now, ctx.tz);
+  const daysFrom = (day: string): number => Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000));
+  const beganPrecision = textOrNull(beganRow?.precision);
+  const beganDay = beganAt ? (isCalendarPrecision(beganPrecision) ? beganAt.slice(0, 10) : localDay(new Date(beganAt), ctx.tz)) : null;
   const held: Held = {
     since,
-    days: since ? daysSince(since) : null,
-    began: beganAt ? { at: beganAt, precision: textOrNull(beganRow?.precision), days: daysSince(beganAt) } : null,
+    days: since ? daysFrom(localDay(new Date(since), ctx.tz)) : null,
+    began: beganAt && beganDay ? { at: beganAt, precision: beganPrecision, days: daysFrom(beganDay) } : null,
     remembered: rememberedRows.flatMap((r) => {
       const at = iso(r.at);
-      return at ? [{ model: String(r.model), at, precision: textOrNull(r.precision) }] : [];
+      return at ? [{ model: spelled(String(r.model)), at, precision: textOrNull(r.precision) }] : [];
     }),
     landings: landings.count,
-    models: landings.models.map((m) => ({ model: m.model, first: iso(m.first) ?? "", last: iso(m.last) ?? "", landings: num(m.c) })),
+    last: landings.last,
+    unnamed: landings.unnamed,
+    models: landings.models,
   };
 
   return {

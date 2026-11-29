@@ -714,6 +714,18 @@
           "alter-table"
         ]
       }
+    },
+    {
+      "id": "0028_self_change_dates",
+      "sha256": "acdeb9fa03f798f7ae1b151fe109adcb9c5218a94d5ed12fe2d87f1067dec88f",
+      "touches": {
+        "affect": [
+          "data"
+        ],
+        "self_changes": [
+          "data"
+        ]
+      }
     }
   ],
   "routes": {

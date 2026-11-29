@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-764 files; 759 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+767 files; 762 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -12,9 +12,9 @@ Folders are listed in path order, so a folder's files come right after the folde
 
 | Folder | Files | Without a doc comment |
 |---|---|---|
-| `src/` | 454 | 15 |
+| `src/` | 455 | 15 |
 | `scripts/` | 91 | 0 |
-| `migrations/` | 54 | 0 |
+| `migrations/` | 56 | 0 |
 | `dashboard/src/` | 165 | 0 |
 
 ## The tree
@@ -39,8 +39,8 @@ dashboard/src/  (2)
   styles/  (2)
   views/  (7)
 migrations/  (1)
-  postgres/  (27)
-    down/  (26)
+  postgres/  (28)
+    down/  (27)
 scripts/  (6)
   demo/  (5)
   install/  (2)
@@ -67,7 +67,7 @@ src/  (6)
   memory/  (60)
   minds/  (10)
   service/  (4)
-  shared/  (51)
+  shared/  (52)
     data/  (1)
   tools/
     active/  (10)
@@ -225,7 +225,7 @@ src/  (6)
 |---|---|
 | `FloorNav.tsx` | The floor's own contents: one row of links to its sections, held at the top of the window while you read, with the section you are in lit. |
 | `Section.tsx` | One plain section of the floor: a margin label (the heading and a few words under it) and the body beside it. |
-| `Story.tsx` | The plain story at the head of the floor when a mind is not answering (or a night pass failed): what the house saw, what is safe, what it cannot tell, and the steps. |
+| `Story.tsx` | The plain story at the head of the floor when a mind is not answering, her calls are refused or fail, or a night pass failed: what the house saw, what is safe, what it cannot tell, and the steps. |
 | `useScrollToAnchor.ts` | Scroll to the section an address names (lib/views/floor.ts `anchorOf`) when the page opens on it and when the fragment changes. |
 | `useSectionParams.ts` | useSectionParams: the floor's address is one query shared by its sections (the Landing's tool, the Database's table, the Logs' filter), so a section reads all of it and writes only its own keys… |
 
@@ -375,6 +375,7 @@ src/  (6)
 | `0025_tool_hours.sql` | tool_hours: one row for each hour (UTC) in which the mind made a tool call, kept when tool_log is trimmed (audit 27 Nov 2026, forgetting finding 10 and tool_log finding 5). |
 | `0026_embed_attempts.sql` | Embedding backfill (27 Nov 2026, the optimisation plan's A5). |
 | `0027_self_began.sql` | A mind can say when it began, and on which models it lived before this house kept it (29 Nov 2026). |
+| `0028_self_change_dates.sql` | A self change dated to a day, a month or a year keeps the date the mind gave (cross-system audit, 29 Nov 2026: the date rule). |
 
 ### `migrations/postgres/down/`
 
@@ -406,6 +407,7 @@ src/  (6)
 | `0025.down.sql` | Takes back 0025_tool_hours.sql: tool_hours, its triggers on tool_log and their functions go. |
 | `0026.down.sql` | Takes back 0026_embed_attempts.sql: the counts of failed embeds go, and the backfill tries every row every tick again. |
 | `0027.down.sql` | Takes back 0027_self_began.sql: 'began' and 'moved' leave the kinds a self change can have, and the model column goes. |
+| `0028.down.sql` | Takes back 0028_self_change_dates.sql. |
 
 ### `scripts/`
 
@@ -921,6 +923,7 @@ src/  (6)
 | `memo.ts` | A small keep-for-a-while cache: one owner for what five modules wrote by hand (Phase 2 D1, item 4) as `known && Date.now() - known.at < MS`. |
 | `mind-helpers.ts` | Cross-cutting helpers used by many MCP tool handlers: - `getEmbedding` — embed a document with the mind's embedding provider (Workers AI EmbeddingGemma 2 unless its mind_settings name another… |
 | `mind-settings.ts` | Per-mind switches (mind_settings). |
+| `model-name.ts` | One rule for whether two model names are one model (cross-system audit X9; the house's answer to question 8, 29 Nov 2026: the family rule). |
 | `negation.ts` | Negation in feeling words (bug 26, 25 Oct 2026). |
 | `newer-first.ts` | The current fact before the one it replaced, in a list of results. |
 | `observation-vector.ts` | The one place an observation's vector is built: text, id and metadata. |

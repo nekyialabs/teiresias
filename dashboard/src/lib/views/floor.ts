@@ -84,18 +84,28 @@ export const SILENT_HOURS = 24;
 /** The newest this many calls all refused or failed make a trouble of their own. */
 export const FAILING_RUN = 3;
 
+/**
+ * What the house can see is wrong. A run of refused or failed calls is not silence: a call is logged only after it has
+ * passed the secret and reached the tools (src/mcp/protocol.ts), so such a run proves the connection works and the mind
+ * is being answered, by a tool that said no (refused, and told her why) or broke (failed). Only silence may be a secret.
+ */
 export type Trouble =
-  | { kind: "failing"; run: number; newest: string | null }
+  | { kind: "failing"; run: number; refused: number; failed: number; newest: string | null }
   | { kind: "silent"; last: string }
   | { kind: "night"; text: string };
 
 export interface Answering {
-  /** "answering" and "new" (no call yet) are quiet; the others open the page with a story. */
-  verdict: "answering" | "new" | "not-answering" | "night";
+  /**
+   * "answering" and "new" (no call yet) are quiet; the others open the page with a story. "not-answering" is silence
+   * only; "refusing" is calls that reach her and are refused or fail.
+   */
+  verdict: "answering" | "new" | "not-answering" | "refusing" | "night";
   chip: { tone: "green" | "amber" | "plain"; word: string };
   last: CallRow | null;
   today: number;
   failedToday: number;
+  /** Calls the tools refused today: counted apart from failures, as the Logs do. */
+  refusedToday: number;
   troubles: Trouble[];
 }
 
@@ -116,14 +126,17 @@ export function failingRun(rows: readonly CallRow[]): number {
  * her last call and today's counts; and the troubles it can see, which are the newest calls all refused or failed, a long
  * silence, or a failed or late night pass. It cannot see a connector turned away at the door: nothing of that is kept.
  */
-export function answeringOf(input: { card: CardFacts; calls: Pick<CallsPage, "rows" | "today" | "failed_today">; nowMs: number }): Answering {
+export function answeringOf(input: { card: CardFacts; calls: Pick<CallsPage, "rows" | "today" | "failed_today"> & Partial<Pick<CallsPage, "refused_today">>; nowMs: number }): Answering {
   const { card, calls, nowMs } = input;
   const last = calls.rows[0] ?? null;
   const lastAt = last?.at ?? card.last_seen ?? null;
   const troubles: Trouble[] = [];
 
   const run = failingRun(calls.rows);
-  if (run >= FAILING_RUN) troubles.push({ kind: "failing", run, newest: last?.at ?? null });
+  if (run >= FAILING_RUN) {
+    const refused = calls.rows.slice(0, run).filter((row) => row.result === "refused").length;
+    troubles.push({ kind: "failing", run, refused, failed: run - refused, newest: last?.at ?? null });
+  }
 
   const lastMs = lastAt ? Date.parse(lastAt) : Number.NaN;
   const silent = Number.isFinite(lastMs) && nowMs - lastMs >= SILENT_HOURS * 3_600_000;
@@ -137,16 +150,25 @@ export function answeringOf(input: { card: CardFacts; calls: Pick<CallsPage, "ro
     troubles.push({ kind: "night", text: `${plural(card.last_tick.passes_failed, "pass", "passes")} failed at the last tick.` });
   }
 
-  const calling = troubles.some((t) => t.kind === "failing" || t.kind === "silent");
+  const silence = troubles.some((t) => t.kind === "silent");
+  const failing = troubles.find((t): t is Extract<Trouble, { kind: "failing" }> => t.kind === "failing");
   const night = troubles.some((t) => t.kind === "night");
   const never = !lastAt;
-  const verdict: Answering["verdict"] = calling ? "not-answering" : night ? "night" : never ? "new" : "answering";
-  const chip: Answering["chip"] = calling
+  const verdict: Answering["verdict"] = silence ? "not-answering" : failing ? "refusing" : night ? "night" : never ? "new" : "answering";
+  const chip: Answering["chip"] = silence
     ? { tone: "amber", word: "not answering" }
-    : never
-      ? { tone: "plain", word: "no call yet" }
-      : { tone: "green", word: "answering" };
-  return { verdict, chip, last, today: calls.today, failedToday: calls.failed_today, troubles };
+    : failing
+      ? { tone: "amber", word: failing.failed === 0 ? "calls refused" : "calls failing" }
+      : never
+        ? { tone: "plain", word: "no call yet" }
+        : { tone: "green", word: "answering" };
+  return { verdict, chip, last, today: calls.today, failedToday: calls.failed_today, refusedToday: calls.refused_today ?? 0, troubles };
+}
+
+/** The line under the chip: "12 calls today · 1 failed · 4 refused" (refused and failed are two things, as on the Logs). */
+// worded: DRAFT (Fable), awaiting Simon
+export function todayWords(a: Pick<Answering, "today" | "failedToday" | "refusedToday">): string {
+  return `${groupDigits(a.today)} ${a.today === 1 ? "call" : "calls"} today · ${groupDigits(a.failedToday)} failed · ${groupDigits(a.refusedToday)} refused`;
 }
 
 /**
@@ -195,13 +217,13 @@ export function lastCallParts(a: Answering, card: Pick<HomeCardOk, "last_seen" |
 
 // ── The story, when she is not answering ────────────────────────────────
 
-export type StepId = "secret" | "paste" | "wait" | "logs" | "again";
+export type StepId = "secret" | "paste" | "wait" | "logs" | "again" | "keep";
 
 export interface Step {
   id: StepId;
   text: string;
-  /** A link the step offers: her settings (where connectors are), or the logs further down. */
-  action: { to: "settings" | "logs"; label: string } | null;
+  /** A link the step offers: her settings (where connectors are), or the logs further down (`filter`: only those calls). */
+  action: { to: "settings" | "logs"; label: string; filter?: "refused" | "failed" } | null;
   hint: string | null;
 }
 
@@ -228,14 +250,44 @@ const MEMORIES_SAFE = (name: string, n: number): string => `${name}'s ${n === 1 
 // worded: DRAFT (Fable), awaiting Simon
 export function storyOf(input: { name: string; a: Answering; memories: number; client: string | null; nextTick: string | null; timezone: string; nowMs: number }): Story | null {
   const { name, a, memories, client, nextTick, timezone, nowMs } = input;
-  const calling = a.troubles.find((t) => t.kind === "failing" || t.kind === "silent");
+  const silent = a.troubles.find((t): t is Extract<Trouble, { kind: "silent" }> => t.kind === "silent");
+  const failing = a.troubles.find((t): t is Extract<Trouble, { kind: "failing" }> => t.kind === "failing");
   const night = a.troubles.find((t) => t.kind === "night");
-  if (!calling && !night) return null;
+  if (!silent && !failing && !night) return null;
 
   const safe = memories > 0 ? `Nothing is lost: ${MEMORIES_SAFE(name, memories)}.` : null;
   const nightLine = night && night.kind === "night" ? night.text : null;
 
-  if (!calling) {
+  if (!silent && failing) {
+    // Calls that reach her and are refused or fail: the connection works, so nothing here is about a secret.
+    const what = failing.failed === 0 ? "refused" : failing.refused === 0 ? "failed" : "refused or failed";
+    const newest = failing.newest ? `, the newest at ${whenLabel(failing.newest, nowMs, timezone)}` : "";
+    return {
+      lead: `Calls reach ${name}, but the last ${failing.run} were ${what}${newest}.`,
+      detail: safe,
+      cannotTell: failing.failed === 0
+        ? `A refused call is a tool saying no and telling ${name} why: a write it already has, or something it cannot take. The connection and its secret work.`
+        : `A failed call is a tool that broke while answering. The connection and its secret work: these calls reached ${name}.`,
+      steps: [
+        {
+          id: "logs",
+          text: `See what was ${what}, and why.`,
+          action: { to: "logs", label: "Open the logs", filter: failing.failed === 0 ? "refused" : "failed" },
+          hint: "Each call says what the tool answered.",
+        },
+        {
+          id: "keep",
+          text: "Keep the secret as it is.",
+          action: null,
+          hint: `A new secret would not help: ${name}'s calls are getting through.${failing.failed > 0 ? " A tool that keeps failing is worth telling whoever looks after the house." : ""}`,
+        },
+      ],
+      also: nightLine ? `Also: ${nightLine}` : null,
+      waiting: null,
+    };
+  }
+
+  if (!silent) {
     const again = nextTick ? `It tries again at ${clockTime(nextTick, timezone)}.` : "It tries again at the next tick.";
     return {
       lead: `${name} is answering, but the night's work needs a look. ${nightLine}`,
@@ -250,10 +302,7 @@ export function storyOf(input: { name: string; a: Answering; memories: number; c
     };
   }
 
-  const lead =
-    calling.kind === "failing"
-      ? `${name}'s last ${calling.run} calls were refused or failed${calling.newest ? `, the newest at ${whenLabel(calling.newest, nowMs, timezone)}` : ""}.`
-      : `${name} hasn't made a call since ${whenLabel(calling.last, nowMs, timezone)}.`;
+  const lead = `${name} hasn't made a call since ${whenLabel(silent.last, nowMs, timezone)}.`;
   const app = client ?? "the app";
   return {
     lead,

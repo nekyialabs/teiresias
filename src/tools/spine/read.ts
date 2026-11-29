@@ -58,6 +58,7 @@ import {
   SPINE_CHANGES_NONE_MARKED, SPINE_CHANGES_NONE_KEPT,
 } from "../../voice/compass";
 import { readSelf } from "../../memory/self";
+import { isCalendarPrecision } from "../../memory/when";
 import { asDate, badge, readMarks, queryRows, whenOf, Mark } from "../../memory/marks";
 import { readSideOn, spineLineage, withBlock } from "../../memory/lineage";
 import { ageingKey, quietFoundLine, readAgeingLens } from "../../memory/ageing";
@@ -207,7 +208,9 @@ async function gatherChanges(env: Env, rows: SpineRow[], sectionFilter: string |
 function changeLine(c: SelfChangeLine): string {
   // A change is dated to the day, or coarser when that is all that was given.
   const precision = c.precision === "month" || c.precision === "year" || c.precision === "era" ? c.precision : "day";
-  const when = whenOf(c.at, null, precision, null, null);
+  // A change she dated to a day, a month or a year is that date, kept at midnight UTC (memory/when.ts calendarDateOf):
+  // read in UTC, so no zone moves it. A moment is shown by its day in the house's zone, as before.
+  const when = whenOf(c.at, null, precision, isCalendarPrecision(c.precision) ? "UTC" : null, null);
   const kind = [c.kind, c.where ? `(${c.where})` : null].filter(Boolean).join(" ");
   const during = c.event ? ` [during #${c.event.id}${c.event.title ? `: ${oneLine(c.event.title, 80)}` : ""}]` : "";
   return `· ${when} · ${kind ? `${kind}: ` : ""}${oneLine(c.what, 200)}${badge(c.mark)}${during}`;

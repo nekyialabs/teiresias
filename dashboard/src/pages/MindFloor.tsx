@@ -5,9 +5,9 @@
  * the page one after another; the address's fragment scrolls to one: `#landing`, `#records`, `#logs` (and `#database`). The old
  * addresses (/lab, /lab/landing...) come here (lib/routes.ts).
  *
- * When she is not answering (the newest calls refused or failed, a long silence, or a night pass that failed) the page opens
- * with the plain story and its steps (lib/views/floor.ts). Only what the views hold is said: whether a connector was turned
- * away at the door is not kept, and the page says so.
+ * When she is not answering (a long silence), her newest calls were refused or failed (they reached her, so the secret
+ * works), or a night pass failed, the page opens with the plain story and its steps (lib/views/floor.ts). Only what the
+ * views hold is said: whether a connector was turned away at the door is not kept, and the page says so.
  */
 
 import "./floor.css";
@@ -18,7 +18,7 @@ import { isReadable } from "../lib/home";
 import { mindPath } from "../lib/routes";
 import type { HomeCardOk } from "../lib/types";
 import { getLab, getLogs } from "../lib/views/calls";
-import { anchorOf, answeringOf, downWords, floorTitle, floorWhisper, landingHeading, lastCallParts, storyOf, thereWords } from "../lib/views/floor";
+import { anchorOf, answeringOf, downWords, floorTitle, floorWhisper, landingHeading, lastCallParts, storyOf, thereWords, todayWords } from "../lib/views/floor";
 import { MindPage } from "../shell/MindPage";
 import { useRoster } from "../state/Roster";
 import { useResource } from "../state/useResource";
@@ -102,9 +102,7 @@ function Floor({ card }: { card: HomeCardOk }) {
                 <span>{name} has not made a call yet.</span>
               )}
             </div>
-            <p className="muted floor-flat">
-              <span className="mono">{answering.today}</span> {answering.today === 1 ? "call" : "calls"} today · <span className="mono">{answering.failedToday}</span> refused or failed
-            </p>
+            <p className="muted floor-flat mono">{todayWords(answering)}</p>
           </div>
         )}
         {lab.state === "ready" && lab.data && <InstrumentLines view={lab.data} reload={lab.reload} reloading={lab.reloading} />}

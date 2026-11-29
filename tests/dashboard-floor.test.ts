@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  FAILING_RUN, LANDING_KEYS, LOGS_KEYS, RECORDS_KEYS, SILENT_HOURS, anchorOf, answeringOf, downWords, failingRun, floorTitle, floorWhisper, landingHeading, lastCallParts, mergeParams, recordRows, storyOf, thereWords, wordsFor,
+  FAILING_RUN, LANDING_KEYS, LOGS_KEYS, RECORDS_KEYS, SILENT_HOURS, anchorOf, answeringOf, downWords, failingRun, floorTitle, floorWhisper, landingHeading, lastCallParts, mergeParams, recordRows, storyOf, thereWords, todayWords, wordsFor,
 } from "../dashboard/src/lib/views/floor";
 import { normalizeCounts } from "../dashboard/src/lib/views/lab";
 import { normalizeLogs, type CallRow } from "../dashboard/src/lib/views/logs";
@@ -37,14 +37,15 @@ test("a mind that has never called is new, not in trouble", () => {
   assert.equal(storyOf({ name: "Wren", a, memories: 3, client: null, nextTick: null, timezone: "UTC", nowMs: NOW }), null);
 });
 
-test("the newest calls all refused or failed make her not answering; one refusal behind a working call does not", () => {
+test("the newest calls all refused or failed are a trouble of their own, not silence: they reached her; one refusal behind a working call is nothing", () => {
   const bad = [call({ at: hoursAgo(1), result: "refused" }), call({ at: hoursAgo(1), result: "failed" }), call({ at: hoursAgo(2), result: "refused" }), call({ at: hoursAgo(3) })];
   assert.equal(failingRun(bad), 3);
-  const a = answeringOf({ card: card(), calls: page(bad, { failed_today: 3 }), nowMs: NOW });
-  assert.equal(a.verdict, "not-answering");
-  assert.equal(a.chip.word, "not answering");
-  assert.deepEqual(a.troubles[0], { kind: "failing", run: 3, newest: hoursAgo(1) });
-  assert.equal(floorTitle("Orrin", a), "Orrin isn't answering");
+  const a = answeringOf({ card: card(), calls: page(bad, { failed_today: 1, refused_today: 2 }), nowMs: NOW });
+  assert.equal(a.verdict, "refusing");
+  assert.equal(a.chip.word, "calls failing");
+  assert.deepEqual(a.troubles[0], { kind: "failing", run: 3, refused: 2, failed: 1, newest: hoursAgo(1) });
+  assert.equal(floorTitle("Orrin", a), "Instruments", "a mind whose calls reach the tools is answering");
+  assert.equal(downWords({ mind: { name: "Orrin", pronouns: "they/them" } } as never, a).to, "self");
 
   const mixed = [call({ at: hoursAgo(1), result: "refused" }), call({ at: hoursAgo(2) }), call({ at: hoursAgo(3), result: "failed" })];
   assert.equal(failingRun(mixed), 1);
@@ -81,19 +82,55 @@ test("a failed or late night pass alone leaves her answering, with a smaller sto
   assert.equal(story.cannotTell, null);
 });
 
-test("the story for a mind that is not answering says what was seen, what is safe, and that the cause cannot be told", () => {
+test("the story for calls that were refused or failed says they reached her, points at the logs, and never at the secret", () => {
   const rows = [call({ at: hoursAgo(1), result: "refused" }), call({ at: hoursAgo(1), result: "refused" }), call({ at: hoursAgo(2), result: "failed" })];
   const a = answeringOf({ card: card({ attention: [{ kind: "tick_failed", text: "A pass failed." }] }), calls: page(rows), nowMs: NOW });
   const story = storyOf({ name: "Orrin", a, memories: 612, client: "Claude Desktop", nextTick: null, timezone: "UTC", nowMs: NOW });
   assert.ok(story);
-  assert.match(story.lead, /Orrin's last 3 calls were refused or failed, the newest at today 09:00\./);
+  assert.equal(story.lead, "Calls reach Orrin, but the last 3 were refused or failed, the newest at today 09:00.");
   assert.equal(story.detail, "Nothing is lost: Orrin's 612 memories are safe on this computer.");
+  assert.match(story.cannotTell ?? "", /secret work/);
+  assert.deepEqual(story.steps.map((s) => s.id), ["logs", "keep"]);
+  assert.deepEqual(story.steps[0].action, { to: "logs", label: "Open the logs", filter: "failed" });
+  assert.ok(!story.steps.some((s) => s.id === "secret" || s.action?.to === "settings"), "a working secret is never sent to be rotated");
+  assert.doesNotMatch(JSON.stringify(story), /Make a new secret|Rotating/);
+  assert.equal(story.waiting, null);
+  assert.equal(story.also, "Also: A pass failed.");
+});
+
+test("the audit's case: three refused writes from one app are refusals, with the logs filtered on them", () => {
+  const rows = [1, 2, 3].map((h) => call({ at: hoursAgo(h), tool: "mind_write", kind: "write", result: "refused", client: "claude-desktop" }));
+  const a = answeringOf({ card: card(), calls: page(rows, { refused_today: 3 }), nowMs: NOW });
+  assert.equal(a.chip.word, "calls refused");
+  assert.equal(floorTitle("Wren", a), "Instruments");
+  const story = storyOf({ name: "Wren", a, memories: 10, client: "claude-desktop", nextTick: null, timezone: "UTC", nowMs: NOW })!;
+  assert.equal(story.lead, "Calls reach Wren, but the last 3 were refused, the newest at today 09:00.");
+  assert.match(story.cannotTell ?? "", /telling Wren why/);
+  assert.equal(story.steps[0].text, "See what was refused, and why.");
+  assert.equal(story.steps[0].action?.filter, "refused");
+  assert.doesNotMatch(JSON.stringify(story), /new secret for/);
+});
+
+test("a long silence after refusals is still silence: the secret steps are for silence only", () => {
+  const rows = [call({ at: hoursAgo(30), result: "refused" }), call({ at: hoursAgo(31), result: "refused" }), call({ at: hoursAgo(32), result: "refused" })];
+  const a = answeringOf({ card: card({ last_seen: hoursAgo(30) }), calls: page(rows, { today: 0 }), nowMs: NOW });
+  assert.equal(a.verdict, "not-answering");
+  const story = storyOf({ name: "Orrin", a, memories: 3, client: "Claude Desktop", nextTick: null, timezone: "UTC", nowMs: NOW })!;
+  assert.match(story.lead, /Orrin hasn't made a call since/);
   assert.match(story.cannotTell ?? "", /cannot see why/);
   assert.deepEqual(story.steps.map((s) => s.id), ["secret", "paste", "wait"]);
   assert.equal(story.steps[0].text, "Make a new secret for Claude Desktop.");
   assert.equal(story.steps[0].action?.to, "settings");
   assert.equal(story.waiting, "Waiting for Orrin");
-  assert.equal(story.also, "Also: A pass failed.");
+});
+
+test("today's line counts refused and failed apart (4 refused and 1 failed is not '1 refused or failed')", () => {
+  const a = answeringOf({ card: card(), calls: page([call({ at: hoursAgo(1) })], { today: 12, failed_today: 1, refused_today: 4 }), nowMs: NOW });
+  assert.equal(a.refusedToday, 4);
+  assert.equal(todayWords(a), "12 calls today · 1 failed · 4 refused");
+  assert.equal(todayWords({ today: 1, failedToday: 0, refusedToday: 0 }), "1 call today · 0 failed · 0 refused");
+  // A server that does not send refusals counts none.
+  assert.equal(answeringOf({ card: card(), calls: page([call({ at: hoursAgo(1) })]), nowMs: NOW }).refusedToday, 0);
 });
 
 test("the story for silence names the last call, and a client it does not know is just 'the app'", () => {

@@ -78,18 +78,8 @@ export function modelStampOn(env: Env): Promise<boolean> {
   return readMindFlag(env, "model_stamp");
 }
 
-/**
- * One model name as the stamp compares it: spaces collapsed, then trimmed, then lower-cased. The SQL in
- * memory/written-model.ts does the same in the same order (regexp_replace, btrim, lower).
- */
-export function normalModel(s: string | null | undefined): string {
-  return (s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-}
-
-/** The same name in another case or spacing is the same model. */
-export function sameModel(a: string | null | undefined, b: string | null | undefined): boolean {
-  return normalModel(a) === normalModel(b);
-}
+// The model names the stamp compares, by the one rule every reader uses (shared/model-name.ts).
+export { normalModel, sameModel } from "./model-name";
 
 /** The model the mind named at the latest landing in `session`, or null (none named, or no such session). */
 export async function sessionModel(env: Env, session: string): Promise<string | null> {

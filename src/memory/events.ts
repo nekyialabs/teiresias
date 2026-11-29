@@ -60,7 +60,7 @@ import { withTx, type Tx } from "./tx";
 import { takeReceipt } from "./receipts";
 import { enrichProjection, insertAffect, scoreFeeling, type Score } from "./affect";
 import { insertSelfChange, readSelf, SelfChangeKind } from "./self";
-import { formatWhen, inTheFuture, parseWhen, resolvePart, whenPart, WHEN_TIME, type Precision, type WhenPart } from "./when";
+import { calendarDateOf, formatWhen, inTheFuture, isCalendarPrecision, parseWhen, resolvePart, whenPart, WHEN_TIME, type Precision, type WhenPart } from "./when";
 import { sourceOf } from "./source-of";
 import { distinctMerged, mergedIntoTx, MergedName } from "./aliases";
 import { MERGED_NAME_ATTACHED } from "../voice/memory";
@@ -471,7 +471,8 @@ export async function recordEvent(env: Env, ctx: WriteContext, input: EventInput
       changedKept = await insertSelfChange(tx, { ...eventCtx, knownAs: "lived" }, {
         kind: (input.changed.kind as SelfChangeKind | undefined) ?? null, what: text(input.changed.what)!,
         before: text(input.changed.before), reason: text(input.changed.reason),
-        changedAt: at, changedPrecision: at ? precision : null,
+        // A change dated to a day, a month or a year keeps that date (the date rule, memory/when.ts calendarDateOf).
+        changedAt: at && isCalendarPrecision(precision) ? calendarDateOf(at, tz) : at, changedPrecision: at ? precision : null,
         organ: "episode", eventId,
       });
     }

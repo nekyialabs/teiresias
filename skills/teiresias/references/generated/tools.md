@@ -974,7 +974,7 @@ Available: core. Source: `src/tools/self/mark.ts`.
 | `what` | string · max 50000 chars | yes | What changed, in your words |
 | `before` | string · max 50000 chars | no | Optional: how it was before |
 | `reason` | string · max 50000 chars | no | Optional: why it changed |
-| `when` | string · max 50000 chars | no | Optional: when it changed. ISO (2026-09-22T15:10, 2026-09-22) or approximate (~2026-08). Default now |
+| `when` | string · max 50000 chars | no | When it changed. ISO (2026-09-22T15:10, 2026-09-22) or approximate (~2026-08). Needed for began and moved; otherwise optional, default now. A day, a month or a year is kept as that date |
 | `tz` | string · max 500 chars | no | Optional IANA zone for when, e.g. Europe/London |
 | `event` | number | no | Optional: the happening that changed you (an episode_record event id) |
 | `felt` | object | no | Optional: a feeling that came with the change |

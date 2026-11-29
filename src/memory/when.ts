@@ -8,6 +8,7 @@
 
 import type { Env } from "../types";
 import { MONTHS } from "../shared/text";
+import { localDay } from "../shared/time";
 import { EPISODE_WHEN_UNTIL } from "../voice/episodes";
 import {
   HAPPENED_BAD_PRECISION, HAPPENED_ENDS_BEFORE, HAPPENED_FUTURE, HAPPENED_NEEDS_AT, HAPPENED_NOT_REAL, HAPPENED_UNREADABLE,
@@ -76,6 +77,24 @@ export async function resolvePart(env: Env, part: WhenPart, tz: string | null): 
     : await dbOf(env).one(`SELECT ($1::timestamp AT TIME ZONE $2) AS at`, [part.local, tz ?? "UTC"]);
   const at = row?.at;
   return at instanceof Date ? at : new Date(String(at));
+}
+
+/** The precisions that name a calendar date, not a moment: a day, a month, a year, an era. */
+export const CALENDAR_PRECISIONS: readonly string[] = ["day", "month", "year", "era"];
+
+export function isCalendarPrecision(precision: string | null | undefined): boolean {
+  return precision != null && CALENDAR_PRECISIONS.includes(precision);
+}
+
+/**
+ * A calendar date kept as one (cross-system audit, 29 Nov 2026: the date rule). A day, a month or a year is a date,
+ * not a moment, so it is kept at midnight UTC of the date it names in `tz` (the zone it was given in, or read in), and
+ * it reads back as that same date with UTC getters wherever the reader is. Kept at local midnight instead, 2026-09-15
+ * given in Europe/London was 2026-09-14 23:00 UTC, and every reader that took the date in UTC said the day before. The
+ * affect stream keeps a memory's source_date the same way (affect_origin), and readHappened a relation's.
+ */
+export function calendarDateOf(at: Date, tz: string | null): Date {
+  return new Date(`${localDay(at, tz ?? "UTC")}T00:00:00.000Z`);
 }
 
 // A few minutes of grace for clocks that disagree.

@@ -11,7 +11,7 @@ export const SELF_MARK_TOOL: MCPToolDefinition = {
   inputSchema: {
     type: "object",
     properties: {
-      kind: { type: "string", enum: ["first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew", "began"] },
+      kind: { type: "string", enum: ["first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew", "began", "moved"] },
       what: { type: "string", description: SELF_MARK_PARAMS.what },
       before: { type: "string", description: SELF_MARK_PARAMS.before },
       reason: { type: "string", description: SELF_MARK_PARAMS.reason },
@@ -29,7 +29,8 @@ export const SELF_MARK_TOOL: MCPToolDefinition = {
       },
       how_known: { type: "string", enum: ["lived", "told", "read", "inferred"], description: SELF_MARK_PARAMS.how_known },
       told_by: { type: "string", description: SELF_MARK_PARAMS.told_by },
-      landing: { type: "number", description: SELF_MARK_PARAMS.landing }
+      landing: { type: "number", description: SELF_MARK_PARAMS.landing },
+      model: { type: "string", description: SELF_MARK_PARAMS.model }
     },
     required: ["kind", "what"]
   }
@@ -62,7 +63,7 @@ export async function handleSelfMark(env: Env, params: Record<string, unknown>):
     return describeSelfMark(await markSelf(env, ctx, {
       kind: optStr(params.kind), what: optStr(params.what), before: optStr(params.before), reason: optStr(params.reason),
       when: optStr(params.when), tz: optStr(params.tz), event: optNum(params.event), felt: feltParam(params.felt),
-      howKnown: optStr(params.how_known), toldBy: optStr(params.told_by), landing: optNum(params.landing),
+      howKnown: optStr(params.how_known), toldBy: optStr(params.told_by), landing: optNum(params.landing), model: optStr(params.model),
     }));
   } catch (e) {
     if (e instanceof SelfChangeRefused) return SPINE_MARK_REFUSED(e.message);

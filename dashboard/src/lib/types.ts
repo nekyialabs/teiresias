@@ -153,6 +153,13 @@ export interface SelfBegan {
   days: number;
 }
 
+/** A model she says she lived on (her own 'began' or 'moved' change that names one), with when, as precisely as she said it. */
+export interface SelfRemembered {
+  model: string;
+  at: string;
+  precision: string | null;
+}
+
 export interface SelfModel {
   model: string;
   first: string;
@@ -196,7 +203,7 @@ export interface SelfView extends ScreenEnvelope {
   name: string | null;
   pronouns: string | null;
   anchored: boolean;
-  held: { since: string | null; days: number | null; landings: number; models: SelfModel[]; began: SelfBegan | null };
+  held: { since: string | null; days: number | null; landings: number; models: SelfModel[]; began: SelfBegan | null; remembered: SelfRemembered[] };
   spine: SelfSpineLine[];
   compass: SelfCompassRow[];
   changes: SelfChange[];

@@ -202,7 +202,8 @@ export function validateEventInput(input: EventInput): string | null {
     if (f.intensity !== undefined && !isIn(INTENSITIES, f.intensity)) return EPISODE_BAD_INTENSITY;
   }
   if (input.changed !== undefined && !text(input.changed?.what)) return EPISODE_CHANGED_NEEDS_WHAT;
-  if (input.changed?.kind !== undefined && !isIn(SELF_CHANGE_KINDS, input.changed.kind)) {
+  // 'moved' names a model, which changed cannot carry: a move is marked with self_mark.
+  if (input.changed?.kind !== undefined && (!isIn(SELF_CHANGE_KINDS, input.changed.kind) || input.changed.kind === "moved")) {
     return EPISODE_BAD_CHANGED_KIND;
   }
   for (const l of input.links ?? []) {

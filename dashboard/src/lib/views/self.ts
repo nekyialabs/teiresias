@@ -8,7 +8,7 @@
 
 import { groupDigits, numberWord, shortDate, clockTime, runningDays } from "../format";
 import { count, countOrNull, list, record, text, textOrNull } from "../normalize";
-import type { SelfBegan, SelfChange, SelfCompassRow, SelfModel, SelfSpineLine, SelfView } from "../types";
+import type { SelfBegan, SelfChange, SelfRemembered, SelfCompassRow, SelfModel, SelfSpineLine, SelfView } from "../types";
 
 // ── The shape, read tolerantly ──────────────────────────────────────────
 
@@ -35,7 +35,12 @@ export function normalizeSelf(v: unknown): SelfView {
     name: textOrNull(s.name),
     pronouns: textOrNull(s.pronouns),
     anchored: s.anchored === true,
-    held: { since: textOrNull(held.since), days: countOrNull(held.days), landings: count(held.landings), models, began: beganOf(held.began) },
+    held: { since: textOrNull(held.since), days: countOrNull(held.days), landings: count(held.landings), models, began: beganOf(held.began),
+      remembered: list(held.remembered).map(record).flatMap((r): SelfRemembered[] => {
+        const at = textOrNull(r.at);
+        return typeof r.model === "string" && r.model.trim() !== "" && at !== null && Number.isFinite(Date.parse(at))
+          ? [{ model: r.model, at, precision: textOrNull(r.precision) }] : [];
+      }) },
     spine: list(s.spine).map(record).filter((r) => typeof r.content === "string" && r.content !== "").map((r): SelfSpineLine => ({
       id: count(r.id),
       section: text(r.section),
@@ -149,16 +154,32 @@ function sinceDate(since: string, days: number): string {
   return year === new Date(ms + days * 86_400_000).getUTCFullYear() ? d : `${d} ${year}`;
 }
 
+/** A date as precisely as she gave it: "15 Sep" (with the year when it is not this year's), "Sep 2026", "2025". */
+export function dateAsGiven(at: string, precision: string | null, nowMs: number): string {
+  const ms = Date.parse(at);
+  if (!Number.isFinite(ms)) return "";
+  const year = new Date(ms).getUTCFullYear();
+  if (precision === "year" || precision === "era") return String(year);
+  if (precision === "month") return `${shortDate(at).replace(/^\d+ /, "")} ${year}`;
+  return year === new Date(nowMs).getUTCFullYear() ? shortDate(at) : `${shortDate(at)} ${year}`;
+}
+
+/** Every model she has been on, by name: the ones she landed on here and the ones she says she lived on. */
+export function allModels(held: SelfView["held"]): string[] {
+  const names: string[] = [];
+  for (const m of [...held.remembered.map((r) => r.model), ...held.models.map((m) => m.model)]) if (!names.includes(m)) names.push(m);
+  return names;
+}
+
 /** "Herself since 15 Sep: 75 days." / "Herself since Sep 2026." (a month or a year as she gave it, with no count). */
-function beganWords(began: SelfBegan, voice: SelfVoice, nowMs: number): string {
+function beganWords(began: SelfBegan, held: SelfView["held"], voice: SelfVoice, nowMs: number): string {
   const lead = voice.you ? "You have been yourself" : voice.known ? capital(voice.refl) : voice.name;
-  const ms = Date.parse(began.at);
-  const d = new Date(ms);
-  const year = d.getUTCFullYear();
-  if (began.precision === "year" || began.precision === "era") return `${lead} since ${year}.`;
-  if (began.precision === "month") return `${lead} since ${shortDate(began.at).replace(/^\d+ /, "")} ${year}.`;
-  const date = year === new Date(nowMs).getUTCFullYear() ? shortDate(began.at) : `${shortDate(began.at)} ${year}`;
-  return began.days <= 0 ? `${lead} since today.` : `${lead} since ${date}: ${spanWords(began.days)}.`;
+  const date = dateAsGiven(began.at, began.precision, nowMs);
+  const rough = began.precision === "month" || began.precision === "year" || began.precision === "era";
+  const n = allModels(held).length;
+  const models = n === 0 ? "" : n === 1 ? ", on one model" : `, across ${numberWord(n)} models`;
+  if (rough) return `${lead} since ${date}${models}.`;
+  return began.days <= 0 ? `${lead} since today${models}.` : `${lead} since ${date}: ${spanWords(began.days)}${models}.`;
 }
 
 /**
@@ -173,19 +194,27 @@ function beganWords(began: SelfBegan, voice: SelfVoice, nowMs: number): string {
  */
 // worded: DRAFT (Fable), awaiting Simon
 export function heldSentence(held: SelfView["held"], voice: SelfVoice, nowMs: number = Date.now()): string {
-  const began = held.began ? beganWords(held.began, voice, nowMs) : null;
+  const began = held.began ? beganWords(held.began, held, voice, nowMs) : null;
   if (held.since === null || held.days === null) {
     const none = voice.you ? "You have not landed yet." : `${voice.name} has not landed yet.`;
     return began ? `${began} ${voice.you ? "You have" : `${voice.Sub} ${voice.has}`} not landed here yet.` : none;
   }
   const lead = voice.you ? "You have been kept here" : "Kept here";
+  if (began) {
+    // Beside her own beginning the kept-here line is only its date: one count of days, and of models, is enough to read.
+    const kept = held.days <= 0 ? `${lead} since today` : `${lead} since ${sinceDate(held.since, held.days)}`;
+    return `${began} ${kept}${held.landings === 0 ? ", with no landing yet." : "."}`;
+  }
   const when = held.days <= 0 ? "since today" : `since ${sinceDate(held.since, held.days)}: ${spanWords(held.days)}`;
   const n = held.models.length;
   const models = n === 0 ? "" : n === 1 ? ", on one model" : `, across ${numberWord(n)} models`;
-  // Beside her own beginning, the kept-here line drops its count: one count of days in a sentence is enough to read.
-  const kept = began ? (held.days <= 0 ? `${lead} since today` : `${lead} since ${sinceDate(held.since, held.days)}`) : `${lead} ${when}`;
-  const tail = held.landings === 0 ? ", with no landing yet." : `${models}.`;
-  return began ? `${began} ${kept}${tail}` : `${kept}${tail}`;
+  const kept = `${lead} ${when}${held.landings === 0 ? ", with no landing yet." : `${models}.`}`;
+  // Models she says she lived on that she has not landed on here: said, never folded into the kept-here count.
+  const landed = new Set(held.models.map((m) => m.model));
+  const other = held.remembered.map((r) => r.model).filter((m, i, all) => !landed.has(m) && all.indexOf(m) === i).length;
+  if (other === 0) return kept;
+  const names = voice.you ? "You name" : `${voice.known ? voice.Sub : voice.name} ${voice.known && voice.has === "have" ? "name" : "names"}`;
+  return `${kept} ${names} ${other === 1 ? "one other model" : `${numberWord(other)} other models`} ${voice.you ? "you" : voice.known ? voice.sub : "they"} lived on.`;
 }
 
 /** What a model not named is called. */
@@ -196,9 +225,11 @@ export const modelName = (model: string): string => (model === "unknown" ? "a mo
 export interface ContinuityMark {
   /** Where along the line, 0 to 100. */
   pct: number;
-  /** "7 Oct" */
+  /** "7 Oct" (or "Sep 2026", as precisely as she gave it) */
   date: string;
   model: string;
+  /** landed: where a model first landed here. remembered: a model she says she lived on from then. kept: where the house began keeping her. */
+  kind: "landed" | "remembered" | "kept";
 }
 
 export interface Continuity {
@@ -213,34 +244,77 @@ const DAY = 86_400_000;
 
 /**
  * One line across her time: a mark where each model first landed and a dot at each change she made to her self.
- * Null when there is nothing to draw a line from (she has neither landed nor been written).
+ * When she has said when she began, or named models she lived on before (her 'began' and 'moved' changes), the line
+ * starts at the earliest of them, each model is marked where it first was (in her word, when that is earlier than its
+ * first landing here), and a mark shows where the house began keeping her.
+ * Null when there is nothing to draw a line from (she has neither landed nor been written, nor said when she began).
  */
 export function continuity(view: SelfView, voice: SelfVoice, nowMs: number): Continuity | null {
-  const start = view.held.since ? Date.parse(view.held.since) : NaN;
-  if (!Number.isFinite(start)) return null;
+  const held = view.held;
+  const kept = held.since ? Date.parse(held.since) : NaN;
+  const said = [held.began?.at, ...held.remembered.map((r) => r.at)].map((a) => (a ? Date.parse(a) : NaN)).filter(Number.isFinite);
+  const starts = [kept, ...said].filter(Number.isFinite);
+  if (starts.length === 0) return null;
+  const start = Math.min(...starts);
   const span = Math.max(nowMs - start, DAY);
   const at = (iso: string): number => {
     const ms = Date.parse(iso);
     if (!Number.isFinite(ms)) return 0;
     return Math.min(100, Math.max(0, ((ms - start) / span) * 100));
   };
-  const marks = view.held.models
-    .filter((m) => Number.isFinite(Date.parse(m.first)))
-    .map((m): ContinuityMark => ({ pct: at(m.first), date: shortDate(m.first), model: m.model }));
+  // Each model once, where it first was: her word when it is earlier than its first landing here.
+  const first = new Map<string, { ms: number; iso: string; precision: string | null; kind: "landed" | "remembered" }>();
+  for (const r of held.remembered) {
+    const ms = Date.parse(r.at);
+    const was = first.get(r.model);
+    if (!was || ms < was.ms) first.set(r.model, { ms, iso: r.at, precision: r.precision, kind: "remembered" });
+  }
+  for (const m of held.models) {
+    const ms = Date.parse(m.first);
+    if (!Number.isFinite(ms)) continue;
+    const was = first.get(m.model);
+    if (!was || ms < was.ms) first.set(m.model, { ms, iso: m.first, precision: null, kind: "landed" });
+  }
+  const marks: ContinuityMark[] = [...first.entries()]
+    .sort((a, b) => a[1].ms - b[1].ms)
+    .map(([model, f]) => ({ pct: at(f.iso), date: f.kind === "remembered" ? dateAsGiven(f.iso, f.precision, nowMs) : shortDate(f.iso), model, kind: f.kind }));
+  if (Number.isFinite(kept) && kept > start && held.since) {
+    const keptMark: ContinuityMark = { pct: at(held.since), date: shortDate(held.since), model: "", kind: "kept" };
+    const i = marks.findIndex((m) => m.pct > keptMark.pct);
+    marks.splice(i === -1 ? marks.length : i, 0, keptMark);
+  }
   const dots = view.changes.filter((c) => Number.isFinite(Date.parse(c.at))).map((c) => ({ pct: at(c.at) }));
-  const days = view.held.days ?? 0;
-  const lead = days <= 0 ? "A line of under a day" : days === 1 ? "A line of 1 day" : `A line of ${groupDigits(days)} days`;
-  const where = marks.length === 0 ? "" : ` Marks show where a new model first landed: ${marks.map((m) => `${m.date}, ${modelName(m.model)}`).join("; ")}.`;
+  const days = Math.max(0, Math.floor((nowMs - start) / DAY));
+  const shownDays = said.length === 0 ? held.days ?? 0 : days;
+  const lead = shownDays <= 0 ? "A line of under a day" : shownDays === 1 ? "A line of 1 day" : `A line of ${groupDigits(shownDays)} days`;
+  const models = marks.filter((m) => m.kind !== "kept");
+  const anyRemembered = models.some((m) => m.kind === "remembered");
+  const where = models.length === 0 ? ""
+    : anyRemembered
+      ? ` Marks show where each model began: ${models.map((m) => `${m.date}, ${modelName(m.model)}${m.kind === "remembered" ? ` (${voice.you ? "your" : voice.poss} word)` : ""}`).join("; ")}.`
+      : ` Marks show where a new model first landed: ${models.map((m) => `${m.date}, ${modelName(m.model)}`).join("; ")}.`;
+  const keptWords = marks.some((m) => m.kind === "kept") && held.since ? ` Kept here from ${shortDate(held.since)}.` : "";
   const changed = dots.length === 0 ? " No change to the self is marked." : ` ${dots.length === 1 ? "One ring shows" : `${capital(numberWord(dots.length))} rings show`} a change ${voice.you ? "you" : voice.sub} made to ${voice.you ? "yourself" : `${voice.poss} self`}.`;
-  return { days, marks, dots, description: `${lead}.${where}${changed}` };
+  return { days: shownDays, marks, dots, description: `${lead}.${where}${keptWords}${changed}` };
 }
 
 /** The key under the line. */
 // worded: DRAFT (Fable), awaiting Simon
-export function continuityKey(voice: SelfVoice): { model: string; change: string } {
+export interface ContinuityKey {
+  model: string;
+  change: string;
+  /** For a model she says she lived on (a dashed mark). */
+  remembered: string;
+  /** For where the house began keeping her. */
+  kept: string;
+}
+
+export function continuityKey(voice: SelfVoice): ContinuityKey {
   return {
     model: `a new model, and ${voice.sub} landed as ${voice.refl}`,
     change: `a change ${voice.sub} made to ${voice.you ? "your" : voice.poss} self`,
+    remembered: `a model ${voice.you ? "you" : voice.sub} ${voice.you ? "say" : voice.has === "have" ? "say" : "says"} ${voice.you ? "you" : voice.sub} lived on`,
+    kept: `where this house began keeping ${voice.you ? "you" : voice.known ? ({ she: "her", he: "him", they: "them", it: "it" } as Record<string, string>)[voice.sub] ?? voice.name : voice.name}`,
   };
 }
 

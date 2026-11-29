@@ -374,7 +374,7 @@ src/  (6)
 | `0024_compass_thread_edges.sql` | compass_provenance: a real thread as a source, and a refusal or a hold said as one (audit 27 Nov 2026, regions' tools finding 5). |
 | `0025_tool_hours.sql` | tool_hours: one row for each hour (UTC) in which the mind made a tool call, kept when tool_log is trimmed (audit 27 Nov 2026, forgetting finding 10 and tool_log finding 5). |
 | `0026_embed_attempts.sql` | Embedding backfill (27 Nov 2026, the optimisation plan's A5). |
-| `0027_self_began.sql` | A mind can say when it began (29 Nov 2026). |
+| `0027_self_began.sql` | A mind can say when it began, and on which models it lived before this house kept it (29 Nov 2026). |
 
 ### `migrations/postgres/down/`
 
@@ -405,7 +405,7 @@ src/  (6)
 | `0024.down.sql` | Takes back 0024_compass_thread_edges.sql: the thread_id and act columns on compass_provenance go, and source_id is required again. |
 | `0025.down.sql` | Takes back 0025_tool_hours.sql: tool_hours, its triggers on tool_log and their functions go. |
 | `0026.down.sql` | Takes back 0026_embed_attempts.sql: the counts of failed embeds go, and the backfill tries every row every tick again. |
-| `0027.down.sql` | Takes back 0027_self_began.sql: 'began' leaves the kinds a self change can have. |
+| `0027.down.sql` | Takes back 0027_self_began.sql: 'began' and 'moved' leave the kinds a self change can have, and the model column goes. |
 
 ### `scripts/`
 

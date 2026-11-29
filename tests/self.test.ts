@@ -267,13 +267,32 @@ test("self_mark keeps when you began (kind began, 0027): the day as closely as y
     { kind: "began", at: "2026-09-15T00:00:00.000Z", precision: "day" });
 });
 
+test("self_mark keeps the models you lived on before (kind moved, and began, naming a model), cleaned as a landing's model is", async () => {
+  await anchor("Wren");
+  const began = await handleSelfMark(t.env, { kind: "began", what: "I began", when: "2026-07-01", model: "model-old" });
+  const moved = await handleSelfMark(t.env, { kind: "moved", what: "I moved", when: "~2026-08", model: "  # model-new\n" });
+  const rows_ = await rows<{ id: number; kind: string; model: string; changed_precision: string }>(`SELECT id, kind, model, changed_precision FROM self_changes ORDER BY id`);
+  assert.deepEqual(rows_.map((r) => [r.kind, r.model, r.changed_precision]), [["began", "model-old", "day"], ["moved", "model-new", "month"]]);
+  assert.equal(began, `Kept self change #${rows_[0].id} (began): I began - on model-old - changed 2026-07-01`);
+  assert.equal(moved, `Kept self change #${rows_[1].id} (moved): I moved - on model-new - changed 2026-08`);
+
+  // A move needs its model; a model belongs only to began and moved; nothing is written for either.
+  assert.match(await handleSelfMark(t.env, { kind: "moved", what: "I moved", when: "2026-08-01" }), /kind moved needs model/);
+  assert.match(await handleSelfMark(t.env, { kind: "moved", what: "I moved", model: "  " }), /kind moved needs model/);
+  assert.match(await handleSelfMark(t.env, { kind: "grew", what: "x", model: "model-a" }), /model is for kind began or moved/);
+  assert.equal(await count("self_changes"), 2);
+  // A change with no model writes as it always did.
+  await handleSelfMark(t.env, { kind: "grew", what: "I grew" });
+  assert.equal((await rows<{ model: string | null }>(`SELECT model FROM self_changes WHERE kind = 'grew'`))[0].model, null);
+});
+
 test("self_mark refuses what it cannot keep, and writes nothing", async () => {
   assert.equal(await handleSelfMark(t.env, { kind: "grew", what: "x" }),
     "self_mark: this mind has no self anchor yet, so there is no self to mark a change in (scripts/maintenance/anchor-self.ts sets one, once the mind or the people who run the house choose). Nothing was written.");
   await anchor();
   const refusals: Array<[Record<string, unknown>, string]> = [
-    [{ what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began"],
-    [{ kind: "became", what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began"],
+    [{ what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began, moved"],
+    [{ kind: "became", what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began, moved"],
     [{ kind: "grew", what: "  " }, "what needs the change, in your words"],
     [{ kind: "grew", what: "x", how_known: "derived" }, "how_known must be one of lived, told, read, inferred"],
     [{ kind: "grew", what: "x", how_known: "told" }, "a change you were told about needs told_by"],

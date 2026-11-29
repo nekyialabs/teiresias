@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import { ErrorNote, Light, Loading } from "../../kit";
 import {
   changesNote, compassCards, continuity, continuityKey, growthEntries, heldSentence, holdsMost, kickerLine, modelName, selfCopy, spineGroups, spineNote,
-  thresholdLine, voiceOf, type Continuity,
+  thresholdLine, voiceOf, type Continuity, type ContinuityKey,
 } from "../../lib/views/self";
 import type { SelfView } from "../../lib/types";
 import type { Resource } from "../../state/useResource";
@@ -42,12 +42,15 @@ export function SelfSection({ id, title, line, children }: { id: string; title: 
   );
 }
 
-function ContinuityLine({ line, key_ }: { line: Continuity; key_: { model: string; change: string } }) {
+function ContinuityLine({ line, key_ }: { line: Continuity; key_: ContinuityKey }) {
+  const remembered = line.marks.some((m) => m.kind === "remembered");
+  const kept = line.marks.some((m) => m.kind === "kept");
+  const landed = line.marks.some((m) => m.kind === "landed");
   return (
     <figure className="sf-line">
       <div className="sf-track" role="img" aria-label={line.description}>
         <div className="sf-rule" />
-        {line.marks.map((m, i) => <span key={`t${i}`} className="sf-tick" style={{ left: `${m.pct}%` }} />)}
+        {line.marks.map((m, i) => <span key={`t${i}`} className={`sf-tick ${m.kind}`} style={{ left: `${m.pct}%` }} />)}
         <span className="sf-start" />
         {line.dots.map((d, i) => <span key={`d${i}`} className="sf-ring" style={{ left: `${d.pct}%` }} />)}
         <Light breathing className="sf-now" />
@@ -56,16 +59,19 @@ function ContinuityLine({ line, key_ }: { line: Continuity; key_: { model: strin
         <figcaption>
           <ol className="sf-models">
             {line.marks.map((m, i) => (
-              <li key={i}>
-                <span className="sf-tickmark" aria-hidden="true">│</span>
-                <span className="mono">{m.date}</span> · {modelName(m.model)}
+              <li key={i} className={m.kind}>
+                <span className="sf-tickmark" aria-hidden="true">{m.kind === "remembered" ? "┆" : "│"}</span>
+                <span className="mono">{m.date}</span> · {m.kind === "kept" ? "kept here from" : modelName(m.model)}
               </li>
             ))}
           </ol>
         </figcaption>
       )}
       <p className="sf-keyline">
-        <span className="sf-tickmark" aria-hidden="true">│</span> {key_.model} &nbsp; <span className="sf-ringmark" aria-hidden="true">○</span> {key_.change}
+        {(landed || !remembered) && <><span className="sf-tickmark" aria-hidden="true">│</span> {key_.model} &nbsp;</>}
+        {remembered && <><span className="sf-tickmark" aria-hidden="true">┆</span> {key_.remembered} &nbsp;</>}
+        {kept && <><span className="sf-keptmark" aria-hidden="true">│</span> {key_.kept} &nbsp;</>}
+        <span className="sf-ringmark" aria-hidden="true">○</span> {key_.change}
       </p>
     </figure>
   );

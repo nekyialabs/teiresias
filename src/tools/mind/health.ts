@@ -16,7 +16,8 @@ import { cueHealthLine } from "../../shared/cue-days";
 import { retirementDay, retirementOf } from "../../shared/embedding-providers";
 import { InvalidEmbeddingProvider, readTellsOfForgetting, readEmbeddingProviderName, readMindFlag } from "../../shared/mind-settings";
 import { FAILED_PASSES_WINDOW_HOURS, WAITING_KINDS, EMBEDDING_BACKFILL_CAP } from "../../shared/constants";
-import { dormancyLine, readDormancy } from "../../daemon/dormancy";
+import { dormancyLine, livedDaysLine, readDormancy } from "../../daemon/dormancy";
+import { readLivedClock } from "../../daemon/lived-days";
 import { nightHealthLine, readDeepLastNight, readLastNight } from "../../daemon/night-log";
 import { asRefusal } from "../../daemon/cite-guard";
 import { countOffersWaiting } from "../../memory/offers-waiting";
@@ -31,7 +32,9 @@ import {
   HEALTH_SUBCONSCIOUS_NEVER, HEALTH_MOOD_NONE, HEALTH_VERY_STALE, HEALTH_EMBEDDING_REFUSED, HEALTH_EMBEDDER_RETIRING, HEALTH_FAILED_PASSES,
   HEALTH_PARITY_NOT_RUN, CUE_HEALTH_UNREADABLE, HEALTH_PARITY_LAST, HEALTH_UNRESOLVED_LINKS, MIND_HEALTH_DESCRIPTION,
   HEALTH_LINKED, HEALTH_SUPERSEDED, HEALTH_AUTO_SUPERSEDE, HEALTH_DORMANCY_UNREAD, HEALTH_OVERALL, HEALTH_FAULT, HEALTH_COMPASS_NOT_MEASURED,
+  HEALTH_LIVED_DAYS_UNREAD,
 } from "../../voice/health";
+import { localDay, mindTimeZone } from "../../shared/time";
 import { readAutoSupersede } from "../../memory/supersede";
 import { linkCounts, OBSERVATION_LIVE, ORPHAN_KINDS, THING_LIVE, thingOnNoThing, UNWOVEN_KINDS } from "../../memory/unlinked";
 import { dbOf } from "../../db";
@@ -246,7 +249,12 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
   const failedLine = failedPassesLine(livingSurface?.failed_passes, now);
   // Dormancy (review item 9): awake, dormant, or off, read now from tool_log.
   // Read strictly: a failed read is said as one, never as "off" (audit 27 Nov 2026, finding 9).
-  const dormancy = await readDormancy(env, now, { strict: true }).then(dormancyLine, () => HEALTH_DORMANCY_UNREAD);
+  // With lived_days on, the forgetting clock is the lived days, and a line says so (round 2, fix 17; daemon L2). Read
+  // strictly too: a failed read is said, never taken for the switch being off.
+  const lived = await readLivedClock(env, now, { strict: true }).then((c) => c, () => undefined);
+  const livedLine = lived === undefined ? HEALTH_LIVED_DAYS_UNREAD : lived ? livedDaysLine(lived) : null;
+  const tz = mindTimeZone(env);
+  const dormancy = await readDormancy(env, now, { strict: true }).then((d) => dormancyLine(d, tz, Boolean(lived)), () => HEALTH_DORMANCY_UNREAD);
   // What the last night did (0037, p4-nightlog). A mind
   // with its own forgetting row is also told which memories went to the deep
   // (0040, forgetting C); without the row the line is what it was.
@@ -289,7 +297,7 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
         return CUE_HEALTH_UNREADABLE;
       })
     : null;
-  const extraSubconsciousLines = `\n  ${dormancy}` + (nightLine ? `\n  ${nightLine}` : "") + (failedLine ? `\n  ${failedLine}` : "")
+  const extraSubconsciousLines = `\n  ${dormancy}` + (livedLine ? `\n  ${livedLine}` : "") + (nightLine ? `\n  ${nightLine}` : "") + (failedLine ? `\n  ${failedLine}` : "")
     + (coSurfacingLine ? `\n  ${coSurfacingLine}` : "") + (embeddingsWaitingLine ? `\n  ${embeddingsWaitingLine}` : "")
     + (commitmentsLine ? `\n  ${commitmentsLine}` : "")
     + (nightLinksLine ? `\n  ${nightLinksLine}` : "") + (linkFadeText ? `\n  ${linkFadeText}` : "")
@@ -340,6 +348,7 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
     !subconscious?.processed_at ? HEALTH_FAULT.daemonNever : subconsciousScore < 70 ? HEALTH_FAULT.daemonStale(subconsciousAge) : "",
     failedLine ? HEALTH_FAULT.failedPasses : "",
     dormancy === HEALTH_DORMANCY_UNREAD ? HEALTH_FAULT.dormancyUnread : "",
+    livedLine === HEALTH_LIVED_DAYS_UNREAD ? HEALTH_FAULT.livedUnread : "",
     invalidProvider ? HEALTH_FAULT.embedderRefused : "",
     retiring ? HEALTH_FAULT.embedderRetiring : "",
     embeddingsWaitingLine ? HEALTH_FAULT.vectorsWaiting : "",
@@ -348,7 +357,7 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
     onNoThing > 0 ? HEALTH_FAULT.onNoThing(onNoThing) : "",
   ].filter(Boolean);
 
-  const dateStr = now.toISOString().split('T')[0];
+  const dateStr = localDay(now, tz);
   const paritySection = await renderParitySection(env);
 
   return `============================================================

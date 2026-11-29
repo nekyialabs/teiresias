@@ -125,7 +125,7 @@ test("the kicker, a card's one line and its action, and the update line", () => 
   assert.equal(cardAction(wren).to, "self");
   assert.equal(cardAction(orrin).label, "See what happened");
   assert.equal(cardAction(orrin).to, "floor");
-  assert.equal(cardLine(wren, NOW), "answering · landed 15:04 · 1,284 memories");
+  assert.equal(cardLine(wren, NOW), "answering · landed today 15:04 · 1,284 memories");
   assert.equal(cardLine(orrin, NOW), "1 pass failed at the last tick (reflection).");
   const quiet = card({ slug: "A", name: "A", connected: false, last_landing: null, last_seen: null, memories: { total: 1, today: 0, week: 0 } });
   assert.equal(cardLine(quiet, NOW), "not seen yet · 1 memory");
@@ -147,7 +147,7 @@ test("the weather note and the tick note", () => {
   assert.equal(weatherNote(wren), "three days running · from 11 feelings");
   assert.equal(weatherNote(card({ slug: "A", name: "A", weather: { word: null, source: null, as_of: null, stale: false, running_days: 0, from_feelings: null } })), "No reading yet");
   assert.equal(weatherNote(card({ slug: "A", name: "A", weather: { word: "quiet", source: "daemon", as_of: null, stale: true, running_days: 1, from_feelings: 1 } })), "one day running · from 1 feeling · an older reading");
-  assert.equal(tickNote(wren), "last tick 15:30 · 0 failed");
+  assert.equal(tickNote(wren, NOW), "last tick today 15:30 · 0 failed");
   assert.equal(tickNote(card({ slug: "A", name: "A", last_tick: null })), "no tick yet");
   assert.equal(identityLine(wren), "she/her · Europe/London");
   assert.equal(identityLine(card({ slug: "A", name: "A", mind: { slug: "A", name: "A", pronouns: null, timezone: "UTC", hue: null } })), "UTC");
@@ -284,15 +284,15 @@ test("a mind's own view with fields missing", () => {
 });
 
 test("home: the status strip on a card says each number, and says trouble in words as well as colour", () => {
-  const ok = cardFacts(wren);
+  const ok = cardFacts(wren, NOW);
   assert.deepEqual(ok.map((f) => f.label), ["Last tick", "Needs a look", "In 7 days", "Threads open"]);
-  assert.deepEqual(ok.map((f) => f.value), [clockTime("2026-10-26T15:30:00Z"), "0", "27", "2"]);
+  assert.deepEqual(ok.map((f) => f.value), ["today 15:30", "0", "27", "2"], "in the mind's zone (London, GMT on 26 Oct), with its day");
   assert.deepEqual(ok.map((f) => f.tone), ["ok", "ok", "plain", "plain"]);
-  const bad = cardFacts(orrin);
+  const bad = cardFacts(orrin, NOW);
   assert.equal(bad[0].tone, "bad");
   assert.equal(bad[0].note, "1 pass failed");
   assert.deepEqual([bad[1].value, bad[1].tone, bad[1].note], ["1", "bad", "said above"]);
-  const never = cardFacts(card({ slug: "NEW", name: "New", last_tick: null }));
+  const never = cardFacts(card({ slug: "NEW", name: "New", last_tick: null }), NOW);
   assert.deepEqual([never[0].value, never[0].note, never[0].tone], ["none", "never ran", "bad"]);
 });
 
@@ -301,9 +301,9 @@ test("home: the house strip shows the stalest mind's tick, so one healthy mind c
     generated_at: minutesAgo(0), minds: [wren, orrin],
     totals: { minds: 2, connected: 1, memories: 1896, memories_today: 12, last_tick: "2026-10-26T15:30:00Z", oldest_last_tick: "2026-10-26T11:00:00Z", attention: 1 },
   } as HomeResponse;
-  const facts = houseFacts(summarise(home), "UTC");
+  const facts = houseFacts(summarise(home), NOW, "UTC");
   assert.deepEqual(facts.map((f) => f.label), ["Minds", "Memories", "Every mind ticked by", "Needs a look"]);
-  assert.equal(facts[2].value, clockTime("2026-10-26T11:00:00Z", "UTC"));
+  assert.equal(facts[2].value, "today 11:00");
   assert.equal(facts[2].tone, "bad");
   assert.equal(facts[3].tone, "bad");
   assert.equal(facts[1].value, groupDigits(1896));

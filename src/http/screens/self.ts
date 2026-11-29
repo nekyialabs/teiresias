@@ -121,8 +121,8 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
   );
 
   const changeRows = await part(
-    () => db.many<{ id: unknown; at: unknown; kind: string | null; what: string; before: string | null; reason: string | null; identity_id: unknown; compass_id: unknown; retracted_at: unknown; retraction_note: string | null }>(
-      `SELECT id, changed_at AS at, kind, what, before_text AS before, reason, identity_id, compass_id, retracted_at, retraction_note
+    () => db.many<{ id: unknown; at: unknown; precision: string | null; kind: string | null; what: string; before: string | null; reason: string | null; identity_id: unknown; compass_id: unknown; retracted_at: unknown; retraction_note: string | null }>(
+      `SELECT id, changed_at AS at, changed_precision AS precision, kind, what, before_text AS before, reason, identity_id, compass_id, retracted_at, retraction_note
          FROM self_changes ORDER BY changed_at DESC, id DESC LIMIT ${CHANGES_MAX}`,
     ),
     [],
@@ -189,7 +189,7 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
       reason: textOrNull(r.reason), stood_by: num(r.stood_by), last: iso(r.last), since: iso(r.since),
     })),
     changes: changeRows.map((r) => ({
-      id: num(r.id), at: iso(r.at) ?? "", kind: textOrNull(r.kind), what: r.what, before: textOrNull(r.before), reason: textOrNull(r.reason),
+      id: num(r.id), at: iso(r.at) ?? "", precision: textOrNull(r.precision), kind: textOrNull(r.kind), what: r.what, before: textOrNull(r.before), reason: textOrNull(r.reason),
       // A change she took back stays in the ledger, marked (question 7, 29 Nov 2026); null when she has not.
       retracted: iso(r.retracted_at) ? { at: iso(r.retracted_at)!, note: textOrNull(r.retraction_note) } : null,
       part: r.identity_id !== null && r.identity_id !== undefined ? "spine" : r.compass_id !== null && r.compass_id !== undefined ? "compass" : "other",

@@ -20,7 +20,8 @@ export const EPISODE_RECORD_PARAMS = {
   title: "The happening's name, e.g. 'A picnic by the lake with Sam'. Makes this the event form",
   kind: "Default happening",
   when: "When it happened: ISO time or date ('2026-09-22T15:10', '2026-09-22'), an interval ('2026-09-22T15:10/16:40'), or approximate ('~2026-08'); the detail given sets the precision. Leave it out if you don't know",
-  tz: "Time zone the time is in, e.g. Europe/London (UTC if neither this nor an offset is given)",
+  // worded: DRAFT (Fable), awaiting Simon (round 2, fix 17: a bare time is read in the mind's zone, not UTC)
+  tz: "Time zone the time is in, e.g. Europe/London (your own zone if neither this nor an offset is given)",
   where: "The place, by name; a new name becomes a place",
   who: "Who was there. A new name becomes a person",
   who_item_role: "Default with",

@@ -526,7 +526,7 @@ Available: core. Source: `src/tools/episode/record.ts`.
 | `title` | string · max 500 chars | no | The happening's name, e.g. 'A picnic by the lake with Sam'. Makes this the event form |
 | `kind` | "happening" \| "conversation" \| "session" \| "reading" \| "making" \| "milestone" | no | Default happening |
 | `when` | string · max 50000 chars | no | When it happened: ISO time or date ('2026-09-22T15:10', '2026-09-22'), an interval ('2026-09-22T15:10/16:40'), or approximate ('~2026-08'); the detail given sets the precision. Leave it out if you don't know |
-| `tz` | string · max 500 chars | no | Time zone the time is in, e.g. Europe/London (UTC if neither this nor an offset is given) |
+| `tz` | string · max 500 chars | no | Time zone the time is in, e.g. Europe/London (your own zone if neither this nor an offset is given) |
 | `where` | string · max 500 chars | no | The place, by name; a new name becomes a place |
 | `who` | array<object> · max 100 items | no | Who was there. A new name becomes a person |
 | `who[].name` | string · max 500 chars | no |  |
@@ -744,8 +744,8 @@ Available: core. Source: `src/tools/mind/search.ts`.
 | `source` | string · max 500 chars | no | Filter by source (e.g., 'gpt_recovery', 'conversation', 'realization') |
 | `entity` | string · max 500 chars | no | Filter by entity name (e.g., a person or project you've written about) |
 | `weight` | "light" \| "medium" \| "heavy" | no | Filter by emotional weight |
-| `date_from` | string · max 50000 chars | no | From YYYY-MM-DD, by when it happened, in house days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from |
-| `date_to` | string · max 50000 chars | no | To YYYY-MM-DD, by when it happened, in house days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from |
+| `date_from` | string · max 50000 chars | no | From YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from |
+| `date_to` | string · max 50000 chars | no | To YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from |
 | `type` | "observation" \| "entity" \| "journal" \| "thread" \| "identity" | no | Filter by memory type (thread = open threads, identity = spine rows) |
 | `include_expired` | boolean | no | Include superseded/expired observations (default: false) |
 | `how_known` | "lived" \| "told" \| "read" \| "inferred" \| "derived" \| "unknown" | no | Only memories known this way (a memory with no mark is 'unknown') |

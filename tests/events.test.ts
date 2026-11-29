@@ -231,8 +231,10 @@ test("when: precision follows what was given; approximate months and plain dates
   assert.deepEqual(parseWhen("2026-09-22T15:10:05+01:00/2026-09-23")!.start,
     { local: "2026-09-22 15:10:05", offset: "+01:00", precision: "minute", hasDay: true });
   assert.equal(parseWhen("2026/16:40"), null, "a bare end time needs a start day");
-  assert.equal(formatWhen(new Date("2026-09-22T23:30:00Z"), new Date("2026-09-23T01:00:00Z"), "minute", null),
+  assert.equal(formatWhen(new Date("2026-09-22T23:30:00Z"), new Date("2026-09-23T01:00:00Z"), "minute", "UTC"),
     "22 Sep 2026 23:30 to 23 Sep 2026 01:00");
+  // With no zone given, a moment is said on the mind's clock (round 2, fix 17): the house's outside a mind's call.
+  assert.equal(formatWhen(new Date("2026-09-22T23:30:00Z"), new Date("2026-09-23T01:00:00Z"), "minute", null), "23 Sep 2026 00:30-02:00");
 });
 
 test("a told happening names its teller; a teller who is not an entity is a note, never a new entity", async () => {
@@ -280,7 +282,8 @@ test("the telling is a journal of the happening; old observations join as facets
   });
   const id = Number(/^Kept #(\d+)/.exec(reply)![1]);
   const [journal] = await rows(`SELECT id, content, emotion, tags, known_as, written_by, event_id, happened_precision FROM journals`);
-  assert.equal(reply, `Kept #${id}: From the bottom of the stair (22 Sep 2026 19:00) - 1 facet (1 lived) - telling in journal ${journal.id} - 1 link`);
+  // 19:00Z, said on the mind's clock (London, in summer): 20:00 (round 2, fix 17; it was said in UTC).
+  assert.equal(reply, `Kept #${id}: From the bottom of the stair (22 Sep 2026 20:00) - 1 facet (1 lived) - telling in journal ${journal.id} - 1 link`);
   assert.deepEqual({ ...journal, id: undefined }, {
     id: undefined, content: "A poem about the stair.", emotion: "tender", tags: '["poem"]',
     known_as: "lived", written_by: "self", event_id: id, happened_precision: "minute",

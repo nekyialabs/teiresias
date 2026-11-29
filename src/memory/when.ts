@@ -8,7 +8,7 @@
 
 import type { Env } from "../types";
 import { MONTHS } from "../shared/text";
-import { localDay } from "../shared/time";
+import { clockZone, localDay, mindTimeZone } from "../shared/time";
 import { EPISODE_WHEN_UNTIL } from "../voice/episodes";
 import {
   HAPPENED_BAD_PRECISION, HAPPENED_ENDS_BEFORE, HAPPENED_FUTURE, HAPPENED_NEEDS_AT, HAPPENED_NOT_REAL, HAPPENED_UNREADABLE,
@@ -69,12 +69,16 @@ export function parseWhen(raw: string): { start: WhenPart; end: WhenPart | null 
 /**
  * The instant a part names. Postgres does the arithmetic, so a zone's
  * daylight saving is right on either side of the change. With no offset and
- * no tz the time is read as UTC.
+ * no tz, a time of day is read in the mind's zone (the date rule's rule 5,
+ * round 2 fix 17: "14:30" from a London mind in summer is 14:30 there, where
+ * it was read as UTC and kept as 15:30), and a day, a month or a year at
+ * midnight UTC, the calendar date it names.
  */
 export async function resolvePart(env: Env, part: WhenPart, tz: string | null): Promise<Date> {
+  const zone = tz ?? (isCalendarPrecision(part.precision) ? "UTC" : mindTimeZone(env));
   const row = part.offset
     ? await dbOf(env).one(`SELECT ($1::timestamptz) AS at`, [`${part.local}${part.offset}`])
-    : await dbOf(env).one(`SELECT ($1::timestamp AT TIME ZONE $2) AS at`, [part.local, tz ?? "UTC"]);
+    : await dbOf(env).one(`SELECT ($1::timestamp AT TIME ZONE $2) AS at`, [part.local, zone]);
   const at = row?.at;
   return at instanceof Date ? at : new Date(String(at));
 }
@@ -115,7 +119,8 @@ export const HAPPENED_PRECISIONS = ["minute", "hour", "day", "month", "year", "e
 /**
  * A row's date as the mind gives it in three fields (a relation's happened_at,
  * happened_until, happened_precision), read the way `when` is: whenPart and
- * resolvePart, a time as UTC unless it carries an offset, and not in the
+ * resolvePart, a time in the mind's zone unless it carries an offset, a
+ * date as the calendar date it names, and not in the
  * future. The precision is the start's granularity unless the mind names one
  * (era, say, for a 1990). Returns the dates, or the sentence that refuses
  * them. Nothing given is all null.
@@ -156,19 +161,28 @@ export async function readHappened(
   return { at: start.date, until, precision };
 }
 
+/**
+ * The zone a kept time is read back in: the zone it was given in, else, for a calendar date, UTC (it is kept at
+ * midnight UTC of the date it names, and no zone moves it), else, for a moment, the mind's (shared/time.ts clockZone).
+ */
+export function zoneFor(precision: string | null | undefined, tz: string | null): string {
+  return tz ?? (isCalendarPrecision(precision) ? "UTC" : clockZone());
+}
+
 /** Wall-clock parts of an instant in a zone. */
-function wall(d: Date, tz: string | null): { y: number; mo: number; d: number; hm: string } {
+function wall(d: Date, tz: string): { y: number; mo: number; d: number; hm: string } {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: tz ?? "UTC", year: "numeric", month: "numeric", day: "numeric",
+    timeZone: tz, year: "numeric", month: "numeric", day: "numeric",
     hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).formatToParts(d);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return { y: Number(get("year")), mo: Number(get("month")), d: Number(get("day")), hm: `${get("hour")}:${get("minute")}` };
 }
 
-/** '22 Sep 2026 15:10-16:40', 'Sep 2026', '2026', in the zone it was given in (UTC otherwise). */
-export function formatWhen(at: Date | null, until: Date | null, precision: Precision | null, tz: string | null): string | null {
+/** '22 Sep 2026 15:10-16:40', 'Sep 2026', '2026', in the zone it was given in (otherwise zoneFor: a date as given, a moment in the mind's zone). */
+export function formatWhen(at: Date | null, until: Date | null, precision: Precision | null, given: string | null): string | null {
   if (!at) return null;
+  const tz = zoneFor(precision, given);
   const a = wall(at, tz);
   const day = `${a.d} ${MONTHS[a.mo - 1]} ${a.y}`;
   let out = precision === "year" ? `${a.y}` : precision === "month" ? `${MONTHS[a.mo - 1]} ${a.y}`

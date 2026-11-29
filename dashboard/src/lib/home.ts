@@ -5,6 +5,7 @@
 
 import { ago, clockTime, groupDigits, nameFromSlug, numberWord, plural, runningDays } from "./format";
 import type { HomeCard, HomeCardOk, HomeResponse } from "./types";
+import { whenLabel } from "./views/units";
 
 export function isReadable(card: HomeCard): card is HomeCardOk {
   return card.available === true;
@@ -19,12 +20,15 @@ export function attentionCount(card: HomeCard): number {
   return isReadable(card) ? (card.attention ?? []).length : 0;
 }
 
-/** The chip on a card: connected (a call in the last ten minutes), last seen, or not yet seen. */
+/** The chip on a card: connected (a call in the last ten minutes), last seen, or not yet seen. Days are the mind's calendar days. */
 export function presenceOf(card: HomeCardOk, nowMs: number): { connected: boolean; text: string } {
-  if (card.connected) return { connected: true, text: `connected · ${ago(card.last_seen, nowMs)}` };
+  if (card.connected) return { connected: true, text: `connected · ${ago(card.last_seen, nowMs, card.mind.timezone)}` };
   if (!card.last_seen) return { connected: false, text: "not seen yet" };
-  return { connected: false, text: `last seen ${ago(card.last_seen, nowMs)}` };
+  return { connected: false, text: `last seen ${ago(card.last_seen, nowMs, card.mind.timezone)}` };
 }
+
+/** Whether the server said this mind's daemon is late (no tick for two ticks' time: LATE_TICKS, src/http/screens/home.ts). */
+const isLate = (card: HomeCardOk): boolean => (card.attention ?? []).some((a) => a.kind === "tick_late");
 
 /** The second line under the weather word: "three days running · from 11 feelings". */
 export function weatherNote(card: HomeCardOk): string {
@@ -38,11 +42,11 @@ export function weatherNote(card: HomeCardOk): string {
   return parts.join(" · ");
 }
 
-/** "last tick 15:30 · 0 failed", or "no tick yet" before the daemon has run. */
-export function tickNote(card: HomeCardOk): string {
+/** "last tick today 15:30 · 0 failed" (the day said, in the mind's zone), or "no tick yet" before the daemon has run. */
+export function tickNote(card: HomeCardOk, nowMs: number = Date.now()): string {
   const t = card.last_tick;
   if (!t) return "no tick yet";
-  return `last tick ${clockTime(t.at, card.mind.timezone)} · ${t.passes_failed} failed`;
+  return `last tick ${whenLabel(t.at, nowMs, card.mind.timezone)} · ${t.passes_failed} failed`;
 }
 
 /** The line under a card's name: pronouns and zone, the parts that are known. */
@@ -59,6 +63,8 @@ export interface HouseSummary {
   failedPasses: number;
   /** Names of the minds whose last tick had a failed pass. */
   failedIn: string[];
+  /** Names of the minds whose daemon the server says is late. */
+  lateIn: string[];
   attention: number;
   /** Minds on the list that could not be read just now. */
   unavailable: number;
@@ -87,6 +93,7 @@ export function summarise(home: HomeResponse): HouseSummary {
     lastTick: t.oldest_last_tick ?? t.last_tick,
     failedPasses: failed.reduce((n, c) => n + (c.last_tick?.passes_failed ?? 0), 0),
     failedIn: failed.map((c) => c.mind.name),
+    lateIn: ok.filter(isLate).map((c) => c.mind.name),
     attention: t.attention,
     unavailable: (home.minds ?? []).length - ok.length,
   };
@@ -161,11 +168,12 @@ export function cardAction(card: HomeCardOk): { label: string; to: "self" | "flo
   return needsYou(card) ? { label: "See what happened", to: "floor", urgent: true } : { label: `Go to ${card.mind.name}`, to: "self", urgent: false };
 }
 
-/** The line under the weather word: "answering · landed 08:40 · 162 memories", or what wants a look, in its own words. */
+/** The line under the weather word: "answering · landed today 08:40 · 162 memories", or what wants a look, in its own words. */
 export function cardLine(card: HomeCardOk, nowMs: number): string {
   if ((card.attention ?? []).length > 0) return card.attention.map((a) => a.text).join(" ");
   const parts: string[] = [card.connected ? "answering" : presenceOf(card, nowMs).text];
-  if (card.last_landing?.at) parts.push(`landed ${clockTime(card.last_landing.at, card.mind.timezone)}`);
+  // With its day (round 2, dashboard #8): a landing five days ago was "landed 08:40".
+  if (card.last_landing?.at) parts.push(`landed ${whenLabel(card.last_landing.at, nowMs, card.mind.timezone)}`);
   parts.push(plural(card.memories?.total ?? 0, "memory", "memories"));
   return parts.join(" · ");
 }
@@ -188,17 +196,22 @@ export interface Fact {
   tone: FactTone;
 }
 
-/** A mind's card: last tick, needs a look, memories in 7 days, threads open. Times are the person's own clock, as the house strip's are, so the cards and the strip agree. */
-export function cardFacts(card: HomeCardOk): Fact[] {
+/**
+ * A mind's card: last tick, needs a look, memories in 7 days, threads open. The card speaks in one zone, the mind's, as
+ * its other lines do; a time is given its day ("today 15:30", "yesterday 21:40", "26 Nov"), and a late tick is not in
+ * the "ok" tone (round 2, dashboard #8: a tick three days old read "15:30", ok).
+ */
+export function cardFacts(card: HomeCardOk, nowMs: number = Date.now()): Fact[] {
   const t = card.last_tick;
   const failed = t?.passes_failed ?? 0;
   const look = (card.attention ?? []).length;
+  const late = t !== null && t !== undefined && isLate(card);
   return [
     {
       label: "Last tick",
-      value: t ? clockTime(t.at) : "none",
-      note: !t ? "never ran" : failed > 0 ? `${plural(failed, "pass", "passes")} failed` : null,
-      tone: !t || failed > 0 ? "bad" : "ok",
+      value: t ? whenLabel(t.at, nowMs, card.mind.timezone) : "none",
+      note: !t ? "never ran" : failed > 0 ? `${plural(failed, "pass", "passes")} failed` : late ? "late" : null,
+      tone: !t || failed > 0 || late ? "bad" : "ok",
     },
     { label: "Needs a look", value: groupDigits(look), note: look > 0 ? "said above" : null, tone: look > 0 ? "bad" : "ok" },
     { label: "In 7 days", value: groupDigits(card.memories?.week ?? 0), note: null, tone: "plain" },
@@ -206,17 +219,21 @@ export function cardFacts(card: HomeCardOk): Fact[] {
   ];
 }
 
-/** The house, under the plain line: minds (and how many answer), memories (and today), when every mind had ticked by, needs a look. */
-export function houseFacts(s: HouseSummary, timeZone?: string): Fact[] {
+/**
+ * The house, under the plain line: minds (and how many answer), memories (and today), when every mind had ticked by,
+ * needs a look. The tick is given its day in the zone given (the machine's own when none), and a late one is not "ok".
+ */
+export function houseFacts(s: HouseSummary, nowMs: number = Date.now(), timeZone?: string): Fact[] {
   const fail = failureNote(s);
+  const late = !fail.bad && s.lateIn.length > 0;
   return [
     { label: "Minds", value: groupDigits(s.minds), note: connectedNote(s), tone: "plain" },
     { label: "Memories", value: groupDigits(s.memories), note: todayNote(s), tone: "plain" },
     {
       label: s.minds > 1 ? "Every mind ticked by" : "Last tick",
-      value: s.lastTick ? clockTime(s.lastTick, timeZone) : "none",
-      note: fail.text,
-      tone: fail.bad || !s.lastTick ? "bad" : "ok",
+      value: s.lastTick ? whenLabel(s.lastTick, nowMs, timeZone) : "none",
+      note: late ? `late (${s.lateIn.join(", ")})` : fail.text,
+      tone: fail.bad || late || !s.lastTick ? "bad" : "ok",
     },
     { label: "Needs a look", value: groupDigits(s.attention), note: attentionNote(s), tone: s.attention > 0 ? "bad" : "ok" },
   ];

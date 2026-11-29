@@ -27,7 +27,7 @@ import type { Env } from "../types";
 import { insertAffect, scoreFeeling, type Score } from "./affect";
 import { stampSql, type WriteContext } from "./context";
 import { calendarDateOf, inTheFuture, isCalendarPrecision, parseWhen, resolvePart, Precision } from "./when";
-import { mindTimeZone } from "../shared/time";
+import { localDay, mindTimeZone } from "../shared/time";
 import { sourceOf } from "./source-of";
 import { describeBecause, linkBecause, writeBecause, BecauseRequest, Endpoint } from "./links";
 import { withTx, type Tx } from "./tx";
@@ -372,7 +372,7 @@ export async function retractSelfChange(env: Env, input: SelfMarkInput): Promise
     if (!row) throw new SelfChangeRefused(SELF_RETRACT_NO_SUCH(id));
     if (row.retracted_at != null) {
       const at = row.retracted_at instanceof Date ? row.retracted_at : new Date(String(row.retracted_at));
-      throw new SelfChangeRefused(SELF_RETRACT_ALREADY(id, at.toISOString().slice(0, 10)));
+      throw new SelfChangeRefused(SELF_RETRACT_ALREADY(id, localDay(at, mindTimeZone(env))));
     }
     await tx.exec(`UPDATE self_changes SET retracted_at = NOW(), retraction_note = $2 WHERE id = $1`, [id, note]);
     return { id, kind: row.kind, what: row.what, note };

@@ -42,7 +42,8 @@
 
 import type { Env } from "../types";
 import type { WriteContext } from "./context";
-import { inTheFuture, parseWhen, resolvePart, Precision } from "./when";
+import { inTheFuture, parseWhen, resolvePart, zoneFor, Precision } from "./when";
+import { formatDay } from "../shared/time";
 import { sourceOf } from "./source-of";
 import { readSelf, insertSelfChange } from "./self";
 import { withTx } from "./tx";
@@ -575,7 +576,16 @@ export interface EntryRow {
   toldBy: string | null;
   recordedAt: Date;
   happenedAt: Date | null;
+  precision: string | null;
   retired: boolean;
+}
+
+/**
+ * '14 Nov 2025': the day an entry happened, else the day it was kept. A day, a month or a year given is that date (kept
+ * at midnight UTC); a moment's day is the mind's (round 2, fix 17), never the house's.
+ */
+export function entryDay(e: Pick<EntryRow, "happenedAt" | "precision" | "recordedAt">): string {
+  return e.happenedAt ? formatDay(e.happenedAt, zoneFor(e.precision ?? "day", null)) : formatDay(e.recordedAt);
 }
 
 function entryOf(r: Record<string, unknown>): EntryRow {
@@ -585,12 +595,13 @@ function entryOf(r: Record<string, unknown>): EntryRow {
     fields: ((typeof r.fields === "string" ? JSON.parse(r.fields) : r.fields) ?? {}) as Record<string, unknown>,
     status: (r.status as string | null) ?? null, outcome: (r.outcome as string | null) ?? null,
     knownAs: String(r.known_as), toldBy: (r.teller as string | null) ?? null,
-    recordedAt: asDate(r.recorded_at)!, happenedAt: asDate(r.happened_at), retired: r.retired_at != null,
+    recordedAt: asDate(r.recorded_at)!, happenedAt: asDate(r.happened_at), precision: (r.happened_precision as string | null) ?? null,
+    retired: r.retired_at != null,
   };
 }
 
 const ENTRY_SELECT = `
-  SELECT e.id, e.organ, e.verb, e.body, e.fields, e.status, e.outcome, e.known_as, e.recorded_at, e.happened_at,
+  SELECT e.id, e.organ, e.verb, e.body, e.fields, e.status, e.outcome, e.known_as, e.recorded_at, e.happened_at, e.happened_precision,
          COALESCE(t.name, e.told_by_note) AS teller, o.retired_at
   FROM organ_entries e
   JOIN organs o ON o.name = e.organ

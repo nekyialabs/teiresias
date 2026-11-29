@@ -821,8 +821,8 @@ function weekOf(row: Record<string, unknown>): AgeingWeek {
 const repetitionRate = (w: Pick<AgeingWeek, "offered" | "repeated">): number | null =>
   w.offered > 0 ? w.repeated / w.offered : null;
 
-/** A day 'YYYY-MM-DD' as "28 Sep 2026". */
-const dayWords = (day: string): string => formatDay(new Date(`${day}T12:00:00Z`));
+/** A day 'YYYY-MM-DD' as "28 Sep 2026": the date as given, read in UTC so no mind's zone moves it (round 2, fix 17). */
+const dayWords = (day: string): string => formatDay(new Date(`${day}T00:00:00Z`), "UTC");
 
 // ---------------------------------------------------------------------------
 // Orient (Ghost 3)

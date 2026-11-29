@@ -195,6 +195,8 @@ export interface SelfChange {
   what: string;
   before: string | null;
   reason: string | null;
+  /** How precisely it was kept: day, month, year or era is a calendar date (shown as given); minute, hour or none, a moment. Null from an older server. */
+  precision: string | null;
   part: "spine" | "compass" | "other";
   /** When she took it back (self_mark retract) and what she said was wrong; null when she has not. Never counted. */
   retracted: { at: string; note: string | null } | null;

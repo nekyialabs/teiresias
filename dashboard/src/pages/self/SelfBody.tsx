@@ -86,11 +86,11 @@ export function SelfBody({ self, you, face, awake, weather, nowTo, after }: Self
   const name = view.name ?? face.name;
   const voice = voiceOf(you, name, view.pronouns ?? face.pronouns);
   const copy = selfCopy(voice);
-  const line = continuity(view, voice, nowMs);
+  const line = continuity(view, voice, nowMs, face.timezone);
   const { holds, rest } = holdsMost(view.spine);
   const groups = spineGroups(rest);
-  const cards = compassCards(view.compass);
-  const grown = growthEntries(view, voice);
+  const cards = compassCards(view.compass, face.timezone);
+  const grown = growthEntries(view, voice, face.timezone, nowMs);
   const cap = changesNote(view);
   const threshold = thresholdLine(weather.word, weather.running_days);
 
@@ -103,7 +103,7 @@ export function SelfBody({ self, you, face, awake, weather, nowTo, after }: Self
           {name}
           <Light large breathing={awake} />
         </h1>
-        <p className="sf-say">{view.anchored ? heldSentence(view.held, voice, nowMs) : copy.empty.unanchored}</p>
+        <p className="sf-say">{view.anchored ? heldSentence(view.held, voice, nowMs, face.timezone) : copy.empty.unanchored}</p>
         {line && <ContinuityLine line={line} key_={continuityKey(voice)} />}
       </div>
 

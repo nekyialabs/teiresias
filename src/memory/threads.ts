@@ -10,7 +10,7 @@
 import type { Env } from "../types";
 import { bestEffort, syncThreadVector } from "../shared/carried-vectors";
 import { generateId } from "../shared/text";
-import { houseDay } from "../shared/time";
+import { houseDay, mindTimeZone } from "../shared/time";
 import { populateThreadEntities, resolveEntityNames, setThreadTags, type ThreadDb } from "../shared/thread-entities";
 import { THREAD_TITLE_MAX, THREAD_APPEND_LINE_MAX, THREAD_CONTENT_MAX, THREAD_PRIORITIES } from "../shared/constants";
 import { readMindFlag } from "../shared/mind-settings";
@@ -229,7 +229,8 @@ export async function appendToThread(env: Env, ctx: WriteContext, threadId: stri
   if (!body) return { ok: false, reason: "empty" };
   if (body.length > THREAD_APPEND_LINE_MAX) return { ok: false, reason: "line_too_long", length: body.length };
   const who = ctx.actor === "self" ? "" : ` ${ctx.actor}`;
-  const line = `[${houseDay(new Date())}${who}] ${body}`;
+  // The line's day is the mind's (round 2, fix 17; writes #11), not the house's.
+  const line = `[${houseDay(new Date(), mindTimeZone(env))}${who}] ${body}`;
   const added = `\n${line}`;
   // With a write receipt in play (receipts.ts) the line goes on a transaction that takes it first, and hands it back if no thread took it.
   const done = await receiptedWrite(env, async (db) => {
@@ -446,7 +447,7 @@ export async function mergeThreads(env: Env, ctx: WriteContext, fromId: string, 
   if (!fromId || !intoId) return { ok: false, message: THREAD_MERGE_NEEDS };
   if (fromId === intoId) return { ok: false, message: THREAD_MERGE_SELF(fromId) };
   const who = ctx.actor === "self" ? "" : ` ${ctx.actor}`;
-  const stamp = `${houseDay(new Date())}${who}`;
+  const stamp = `${houseDay(new Date(), mindTimeZone(env))}${who}`;
   const why = typeof note === "string" && note.trim() ? note.trim() : null;
 
   const outcome = await withTx(env, async (tx): Promise<AmendResult> => {

@@ -7,6 +7,7 @@
 import { ErrorNote, Loading } from "../kit";
 import { getOwnSelf } from "../lib/api";
 import { ago, clockTime, plural, shortDate } from "../lib/format";
+import { whenLabel } from "../lib/views/units";
 import { ownPath } from "../lib/routes";
 import type { MeResponse } from "../lib/types";
 import { useSelf } from "../shell/MindShell";
@@ -30,7 +31,7 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
             {data.what_leaves.map((flow) => (
               <li key={flow.key}>
                 <span>{flow.label}</span>
-                <span className={flow.on ? "sf-state on" : "sf-state"}>{flow.on ? `on${flow.chosen_at ? ` · chosen ${shortDate(flow.chosen_at)}` : ""}` : "off"}</span>
+                <span className={flow.on ? "sf-state on" : "sf-state"}>{flow.on ? `on${flow.chosen_at ? ` · chosen ${shortDate(flow.chosen_at, tz)}` : ""}` : "off"}</span>
               </li>
             ))}
           </ul>
@@ -43,7 +44,7 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
             {data.who_can_reach.map((who, index) => (
               <li key={`${who.client ?? "unnamed"}-${index}`}>
                 <span>{who.client ?? "A program that did not say who it was"}</span>
-                <span className="sf-state">last called {ago(who.last_called, now)}</span>
+                <span className="sf-state">last called {ago(who.last_called, now, tz)}</span>
               </li>
             ))}
           </ul>
@@ -53,7 +54,7 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
           <h3>Your nights</h3>
           <ul>
             <li>
-              <span>{nights.last_tick ? `Last tick ${clockTime(nights.last_tick.at, tz)}` : "No tick yet"}</span>
+              <span>{nights.last_tick ? `Last tick ${whenLabel(nights.last_tick.at, now, tz)}` : "No tick yet"}</span>
               {nights.last_tick && (
                 <span className={nights.last_tick.passes_ok < nights.last_tick.passes ? "sf-state bad" : "sf-state"}>
                   {nights.last_tick.passes_ok} of {nights.last_tick.passes} passes worked

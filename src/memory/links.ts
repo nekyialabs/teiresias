@@ -91,7 +91,7 @@ import type { WriteContext } from "./context";
 import { deleteRecorded } from "./removals";
 import { withTx, type Tx } from "./tx";
 import { readMindFlag } from "../shared/mind-settings";
-import { HOUSE_TZ } from "../shared/time";
+import { mindTimeZone } from "../shared/time";
 import { touchLinks } from "./link-fade";
 import { dropAboutOf } from "./memory-entities";
 import { LINK_TABLES, ALL_LINK_KINDS, STRUCTURE_LINK_KINDS, BECAUSE_MAX, KEPT_DESPITE } from "../shared/constants";
@@ -870,7 +870,7 @@ export async function readEnds(env: Env, ends: Endpoint[]): Promise<Map<string, 
   return out;
 }
 
-/** The memories recorded on one house day, a few of each table, for the mind to pick one by id. Never derived ones. */
+/** The memories recorded on one day of the mind's, a few of each table, for the mind to pick one by id. Never derived ones. */
 export async function readDay(env: Env, day: string, only: LinkTable | null, per = 8): Promise<Array<{ e: Endpoint; words: string }>> {
   const out: Array<{ e: Endpoint; words: string }> = [];
   for (const table of only ? [only] : LINK_TABLES) {
@@ -880,7 +880,7 @@ export async function readDay(env: Env, day: string, only: LinkTable | null, per
       WHERE (${s.at} AT TIME ZONE $1)::date = $2::date AND NOT COALESCE(${s.derived}, FALSE)
       ORDER BY ${s.at}, id
       LIMIT ${per}
-    `, [HOUSE_TZ, day]);
+    `, [mindTimeZone(env), day]);
     for (const row of r) {
       out.push({ e: { table, id: String(row.id) }, words: String(row.words ?? "") });
     }

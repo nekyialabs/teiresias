@@ -5,7 +5,7 @@
  * Pure, no DOM and no React: tests/dashboard-room.test.ts holds it.
  */
 
-import { clockTime, groupDigits, numberWord, plural, shortDate } from "../format";
+import { clockTime, dayKey, groupDigits, numberWord, plural, shortDate } from "../format";
 import { count, countOrNull, faceOf, flag, list, record, text, textOrNull } from "../normalize";
 import type { MindFace, ScreenEnvelope } from "../types";
 
@@ -306,12 +306,12 @@ export function threadChip(t: RoomThread): { text: string; tone: ChipToneName } 
   return { text: t.kind ?? t.priority ?? "thread", tone: "plain" };
 }
 
-/** "open 3 days · set high, untouched 24 days · back 28 Oct · waiting on Ada", the parts that are known. */
-export function threadMeta(t: RoomThread): string {
+/** "open 3 days · set high, untouched 24 days · back 28 Oct · waiting on Ada", the parts that are known. tz: the mind's zone, for the day it comes back. */
+export function threadMeta(t: RoomThread, tz?: string): string {
   const parts: string[] = [];
   if (t.age_days !== null) parts.push(t.age_days < 1 ? "opened today" : `open ${plural(t.age_days, "day", "days")}`);
   if (t.stored_priority && t.decayed_from_days != null) parts.push(`set ${t.stored_priority}, untouched ${plural(t.decayed_from_days, "day", "days")}`);
-  if (t.resurface_at) parts.push(`back ${shortDate(t.resurface_at)}`);
+  if (t.resurface_at) parts.push(`back ${shortDate(t.resurface_at, tz)}`);
   if (t.waiting_on) parts.push(`waiting on ${t.waiting_on}`);
   return parts.join(" · ");
 }
@@ -362,20 +362,12 @@ export function beneathLine(b: RoomBeneath): string {
   return parts.join(" · ");
 }
 
-function dayKey(ms: number, tz: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  } catch {
-    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  }
-}
-
 /** The time column of "Lately": "15:24" for today, "25 Oct" for another day. */
 export function latelyTime(at: string | null, nowMs: number, tz: string): string {
   if (!at) return "";
   const ms = Date.parse(at);
   if (!Number.isFinite(ms)) return "";
-  return dayKey(ms, tz) === dayKey(nowMs, tz) ? clockTime(at, tz) : shortDate(at);
+  return dayKey(ms, tz) === dayKey(nowMs, tz) ? clockTime(at, tz) : shortDate(at, tz);
 }
 
 /** The faint tail of a "Lately" row: "Ada · warm", "journal". */

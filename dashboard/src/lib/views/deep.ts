@@ -10,7 +10,7 @@
  * `Who` (lib/views/now.ts) is the one thing that tells them apart. Pure: no DOM, no React (tests/dashboard-deep.test.ts).
  */
 
-import { clockTime, numberWord, plural, shortDate } from "../format";
+import { clockTime, dayKey, numberWord, plural, shortDate } from "../format";
 import type { LabView } from "./lab";
 import { her2, type Who } from "./now";
 import type { Cell, RecordsPage } from "./records";
@@ -88,7 +88,8 @@ export interface Fading {
 }
 
 // worded: DRAFT (Fable), awaiting Simon
-export function fadingOf(d: DeepData, show = 3): Fading {
+/** tz: the mind's zone, for the day a memory moved down (the UTC day without it). */
+export function fadingOf(d: DeepData, show = 3, tz?: string): Fading {
   const total = Math.max(d.lab.counts.memories.archived, d.archived?.total ?? 0);
   const said =
     total === 0
@@ -101,7 +102,7 @@ export function fadingOf(d: DeepData, show = 3): Fading {
   const items = archivedRows(d.archived)
     .filter((a) => !letGo.has(a.id))
     .slice(0, show)
-    .map((a): FadingItem => ({ id: a.id, text: a.text, note: a.at ? `moved down ${shortDate(a.at)}` : "moved down" }));
+    .map((a): FadingItem => ({ id: a.id, text: a.text, note: a.at ? `moved down ${shortDate(a.at, tz)}` : "moved down" }));
   return { said, items, unread: null };
 }
 
@@ -124,7 +125,8 @@ export interface LetGo {
 }
 
 // worded: DRAFT (Fable), awaiting Simon
-export function letGoOf(who: Who, d: DeepData, show = 3): LetGo {
+/** tz: the mind's zone, for the day she let one go (the UTC day without it). */
+export function letGoOf(who: Who, d: DeepData, show = 3, tz?: string): LetGo {
   if (!d.moves) return { items: [], empty: null, unread: "What was let go could not be read just now." };
   const held = new Map(archivedRows(d.archived).map((a) => [a.id, a]));
   const complete = whole(d.archived);
@@ -133,7 +135,7 @@ export function letGoOf(who: Who, d: DeepData, show = 3): LetGo {
     const mem = held.get(m.id) ?? null;
     // A memory that is not in the archive any more was brought back up: it is not let go now.
     if (!mem && complete) continue;
-    items.push({ id: m.id, text: mem?.text ?? null, reason: m.reason, note: m.at ? `let go ${shortDate(m.at)}` : "let go" });
+    items.push({ id: m.id, text: mem?.text ?? null, reason: m.reason, note: m.at ? `let go ${shortDate(m.at, tz)}` : "let go" });
     if (items.length >= show) break;
   }
   const empty = items.length === 0 ? (who.you ? "You have not let anything go yet." : `${who.name} has not let anything go yet.`) : null;
@@ -218,19 +220,11 @@ function worthTelling(t: Tick, show: number): NightPass[] {
   return [...failed, ...did].slice(0, show).map(passOf);
 }
 
-function dayKey(ms: number, tz: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  } catch {
-    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  }
-}
-
 /** "at 15:30" for today, "on 9 Nov at 15:30" for another day. */
 function whenWords(at: string, nowMs: number, tz: string): string {
   const ms = Date.parse(at);
   if (!Number.isFinite(ms)) return "at a time not known";
-  return dayKey(ms, tz) === dayKey(nowMs, tz) ? `at ${clockTime(at, tz)}` : `on ${shortDate(at)} at ${clockTime(at, tz)}`;
+  return dayKey(ms, tz) === dayKey(nowMs, tz) ? `at ${clockTime(at, tz)}` : `on ${shortDate(at, tz)} at ${clockTime(at, tz)}`;
 }
 
 export function nightOf(d: DeepData, tz: string, show = 5): Night {

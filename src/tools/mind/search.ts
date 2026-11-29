@@ -61,8 +61,9 @@ import {
 import { CARRIED_SOURCE_TYPES } from "../../shared/carried-vectors";
 import { BASELINE_THRESHOLDS, thresholdsForResult, type SimilarityThresholds } from "../../shared/thresholds";
 import type { VectorMatch } from "../../vectors";
-import { searchOrganEntries, type EntryRow } from "../../memory/organs";
-import { formatDay, houseDay } from "../../shared/time";
+import { entryDay, searchOrganEntries, type EntryRow } from "../../memory/organs";
+import { houseDay } from "../../shared/time";
+import { zoneFor } from "../../memory/when";
 import { onFirstLine, MergedName } from "../../memory/aliases";
 import { resolveEntity } from "../../memory/entity-resolve";
 import { describeFragmentProvenance, parseFragmentId, type LatentFragment } from "../../memory/dreams";
@@ -337,7 +338,7 @@ async function organSection(env: Env, params: Record<string, unknown>): Promise<
     const told = e.knownAs === "told" ? SEARCH_ORGAN_TOLD(e.toldBy) : e.knownAs === "read" ? ` [${readLabel(e.toldBy)}]` : "";
     const status = e.status === "open" ? SEARCH_ORGAN_OPEN : e.status === "closed" ? SEARCH_ORGAN_CLOSED(e.outcome ? `: ${e.outcome}` : "") : "";
     const organ = SEARCH_ORGAN_NAME(e.organ, e.retired);
-    return `· [${organ} #${e.id}, ${formatDay(e.happenedAt ?? e.recordedAt)}]${told} ${e.body}${fields ? ` (${fields})` : ""}${status}`;
+    return `· [${organ} #${e.id}, ${entryDay(e)}]${told} ${e.body}${fields ? ` (${fields})` : ""}${status}`;
   });
   return SEARCH_ORGANS_HEADING(lines.join("\n"));
 }
@@ -370,7 +371,7 @@ interface ObsDetail {
 }
 
 /**
- * Whether a row or a happening falls within [from, to], house days, both
+ * Whether a row or a happening falls within [from, to], the mind's days, both
  * inclusive. By when it happened where it says (a span meets the range if
  * any of it does). Where it does not, its recorded time bounds the happening
  * from above only: it happened by then, so it can meet `to`; nothing says it
@@ -378,16 +379,18 @@ interface ObsDetail {
  * import, a re-embedding) is never taken for the happening.
  */
 export function inDateRange(
-  happened: { at: Date | null; until: Date | null },
+  happened: { at: Date | null; until: Date | null; precision?: string | null; tz?: string | null },
   recorded: Date | null,
   from: string | undefined,
   to: string | undefined,
 ): boolean {
   const ok = (d: Date | null): d is Date => !!d && Number.isFinite(d.getTime());
   if (ok(happened.at)) {
+    // A date kept as one is that date; a moment's day is the mind's (round 2, fix 17), as whenOf says them.
+    const zone = zoneFor(happened.precision ?? "day", happened.tz ?? null);
     const end = ok(happened.until) ? happened.until : happened.at;
-    if (from && houseDay(end) < from) return false;
-    if (to && houseDay(happened.at) > to) return false;
+    if (from && houseDay(end, zone) < from) return false;
+    if (to && houseDay(happened.at, zone) > to) return false;
     return true;
   }
   if (from) return false;
@@ -680,7 +683,7 @@ export async function searchMemories(
     }
     if (filterHowKnown && knownAs(f.mark, f.derivedShape) !== filterHowKnown) return false;
     if ((filterDateFrom || filterDateTo) && !inDateRange(
-      { at: f.mark?.happenedAt ?? null, until: f.mark?.happenedUntil ?? null },
+      { at: f.mark?.happenedAt ?? null, until: f.mark?.happenedUntil ?? null, precision: f.mark?.precision },
       f.mark?.recordedAt ?? (f.recorded ? new Date(f.recorded) : null),
       filterDateFrom, filterDateTo,
     )) return false;
@@ -820,7 +823,7 @@ export async function searchMemories(
   const happenings = await readHappenings(env, [...eventHits.keys(), ...shown.map(memberEvent).filter((e): e is number => e !== null)]);
   const keepHappening = (h: Happening): boolean => {
     if (filterHowKnown && h.knownAs !== filterHowKnown) return false;
-    if ((filterDateFrom || filterDateTo) && !inDateRange({ at: h.at, until: h.until }, h.recordedAt, filterDateFrom, filterDateTo)) return false;
+    if ((filterDateFrom || filterDateTo) && !inDateRange({ at: h.at, until: h.until, precision: h.precision, tz: h.tz }, h.recordedAt, filterDateFrom, filterDateTo)) return false;
     // The observation filters narrow what a happening is found by, not what it holds.
     if (filterKeyword && !`${h.title} ${h.gist ?? ""}`.toLowerCase().includes(filterKeyword.toLowerCase())) return false;
     return !(filterSource || filterEntity || filterWeight);

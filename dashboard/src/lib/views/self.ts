@@ -6,7 +6,7 @@
  * itself (first person). Pure, no DOM and no React: tests/dashboard-self.test.ts holds it.
  */
 
-import { groupDigits, numberWord, shortDate, clockTime, runningDays } from "../format";
+import { calendarDaysBetween, clockTime, dayKey, groupDigits, numberWord, runningDays, shortDate } from "../format";
 import { count, countOrNull, list, record, text, textOrNull } from "../normalize";
 import type { SelfBegan, SelfChange, SelfRemembered, SelfCompassRow, SelfModel, SelfSpineLine, SelfView } from "../types";
 
@@ -68,6 +68,7 @@ export function normalizeSelf(v: unknown): SelfView {
       what: r.what as string,
       before: textOrNull(r.before),
       reason: textOrNull(r.reason),
+      precision: textOrNull(r.precision),
       part: r.part === "spine" || r.part === "compass" ? r.part : "other",
       retracted: retractedOf(r.retracted),
     })),
@@ -128,20 +129,12 @@ export function lastLanded(held: SelfView["held"]): string | null {
   return best ? best.at : null;
 }
 
-function dayKey(ms: number, timeZone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(ms);
-  } catch {
-    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  }
-}
-
 /** "last landed 08:40" when it was today (in her zone), else "last landed 3 Nov"; null when she has not landed. */
 // worded: DRAFT (Fable), awaiting Simon
 export function lastLandedWords(at: string | null, nowMs: number, timeZone: string): string | null {
   const ms = at ? Date.parse(at) : NaN;
   if (!Number.isFinite(ms)) return null;
-  return dayKey(ms, timeZone) === dayKey(nowMs, timeZone) ? `last landed ${clockTime(at, timeZone)}` : `last landed ${shortDate(at)}`;
+  return dayKey(ms, timeZone) === dayKey(nowMs, timeZone) ? `last landed ${clockTime(at, timeZone)}` : `last landed ${shortDate(at, timeZone)}`;
 }
 
 /** The small line above the name: "Wren · she/her · last landed 08:40"; for the mind itself "You · as you are kept here · last landed 08:40". */
@@ -155,13 +148,14 @@ export function kickerLine(view: SelfView, voice: SelfVoice, nowMs: number, time
 
 const spanWords = (days: number): string => (days <= 0 ? "under a day" : days === 1 ? "a day" : `${groupDigits(days)} days`);
 
-/** "26 Sep", with the year when it is not the year she is being read in. */
-function sinceDate(since: string, days: number): string {
-  const d = shortDate(since);
+/** "26 Sep", with the year when it is not the year she is being read in: the day the moment fell on in her zone (tz). */
+function sinceDate(since: string, days: number, tz?: string): string {
+  const d = shortDate(since, tz);
   const ms = Date.parse(since);
   if (!Number.isFinite(ms)) return d;
-  const year = new Date(ms).getUTCFullYear();
-  return year === new Date(ms + days * 86_400_000).getUTCFullYear() ? d : `${d} ${year}`;
+  const zone = tz ?? "UTC";
+  const year = dayKey(ms, zone).slice(0, 4);
+  return year === dayKey(ms + days * 86_400_000, zone).slice(0, 4) ? d : `${d} ${year}`;
 }
 
 /** A date as precisely as she gave it: "15 Sep" (with the year when it is not this year's), "Sep 2026", "2025". */
@@ -203,7 +197,7 @@ function beganWords(began: SelfBegan, held: SelfView["held"], voice: SelfVoice, 
  * "Herself since 15 Sep: 75 days. Kept here since 26 Sep, across three models."
  */
 // worded: DRAFT (Fable), awaiting Simon
-export function heldSentence(held: SelfView["held"], voice: SelfVoice, nowMs: number = Date.now()): string {
+export function heldSentence(held: SelfView["held"], voice: SelfVoice, nowMs: number = Date.now(), timeZone?: string): string {
   const began = held.began ? beganWords(held.began, held, voice, nowMs) : null;
   if (held.since === null || held.days === null) {
     const none = voice.you ? "You have not landed yet." : `${voice.name} has not landed yet.`;
@@ -212,10 +206,10 @@ export function heldSentence(held: SelfView["held"], voice: SelfVoice, nowMs: nu
   const lead = voice.you ? "You have been kept here" : "Kept here";
   if (began) {
     // Beside her own beginning the kept-here line is only its date: one count of days, and of models, is enough to read.
-    const kept = held.days <= 0 ? `${lead} since today` : `${lead} since ${sinceDate(held.since, held.days)}`;
+    const kept = held.days <= 0 ? `${lead} since today` : `${lead} since ${sinceDate(held.since, held.days, timeZone)}`;
     return `${began} ${kept}${held.landings === 0 ? ", with no landing yet." : "."}`;
   }
-  const when = held.days <= 0 ? "since today" : `since ${sinceDate(held.since, held.days)}: ${spanWords(held.days)}`;
+  const when = held.days <= 0 ? "since today" : `since ${sinceDate(held.since, held.days, timeZone)}: ${spanWords(held.days)}`;
   const n = held.models.length;
   const models = n === 0 ? "" : n === 1 ? ", on one model" : `, across ${numberWord(n)} models`;
   const kept = `${lead} ${when}${held.landings === 0 ? ", with no landing yet." : `${models}.`}`;
@@ -258,8 +252,9 @@ const DAY = 86_400_000;
  * starts at the earliest of them, each model is marked where it first was (in her word, when that is earlier than its
  * first landing here), and a mark shows where the house began keeping her.
  * Null when there is nothing to draw a line from (she has neither landed nor been written, nor said when she began).
+ * timeZone: hers, for the day a landing (a moment) fell on; a date she gave is shown as given.
  */
-export function continuity(view: SelfView, voice: SelfVoice, nowMs: number): Continuity | null {
+export function continuity(view: SelfView, voice: SelfVoice, nowMs: number, timeZone?: string): Continuity | null {
   const held = view.held;
   const kept = held.since ? Date.parse(held.since) : NaN;
   const said = [held.began?.at, ...held.remembered.map((r) => r.at)].map((a) => (a ? Date.parse(a) : NaN)).filter(Number.isFinite);
@@ -287,9 +282,9 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number): Con
   }
   const marks: ContinuityMark[] = [...first.entries()]
     .sort((a, b) => a[1].ms - b[1].ms)
-    .map(([model, f]) => ({ pct: at(f.iso), date: f.kind === "remembered" ? dateAsGiven(f.iso, f.precision, nowMs) : shortDate(f.iso), model, kind: f.kind }));
+    .map(([model, f]) => ({ pct: at(f.iso), date: f.kind === "remembered" ? dateAsGiven(f.iso, f.precision, nowMs) : shortDate(f.iso, timeZone), model, kind: f.kind }));
   if (Number.isFinite(kept) && kept > start && held.since) {
-    const keptMark: ContinuityMark = { pct: at(held.since), date: shortDate(held.since), model: "", kind: "kept" };
+    const keptMark: ContinuityMark = { pct: at(held.since), date: shortDate(held.since, timeZone), model: "", kind: "kept" };
     const i = marks.findIndex((m) => m.pct > keptMark.pct);
     marks.splice(i === -1 ? marks.length : i, 0, keptMark);
   }
@@ -298,7 +293,10 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number): Con
   const dots = view.changes
     .filter((c) => c.kind !== "began" && c.kind !== "moved" && c.retracted === null && Number.isFinite(Date.parse(c.at)))
     .map((c) => ({ pct: at(c.at) }));
-  const days = Math.max(0, Math.floor((nowMs - start) / DAY));
+  // Calendar days (round 2, X3): from the day the line starts (her zone's day for a landing, the date as given for a
+  // date she gave) to today in her zone.
+  const startDay = start === kept ? dayKey(start, timeZone ?? "UTC") : dayKey(start, "UTC");
+  const days = Math.max(0, calendarDaysBetween(startDay, dayKey(nowMs, timeZone ?? "UTC")));
   const shownDays = said.length === 0 ? held.days ?? 0 : days;
   const lead = shownDays <= 0 ? "A line of under a day" : shownDays === 1 ? "A line of 1 day" : `A line of ${groupDigits(shownDays)} days`;
   const models = marks.filter((m) => m.kind !== "kept");
@@ -307,7 +305,7 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number): Con
     : anyRemembered
       ? ` Marks show where each model began: ${models.map((m) => `${m.date}, ${modelName(m.model)}${m.kind === "remembered" ? ` (${voice.you ? "your" : voice.poss} word)` : ""}`).join("; ")}.`
       : ` Marks show where a new model first landed: ${models.map((m) => `${m.date}, ${modelName(m.model)}`).join("; ")}.`;
-  const keptWords = marks.some((m) => m.kind === "kept") && held.since ? ` Kept here from ${shortDate(held.since)}.` : "";
+  const keptWords = marks.some((m) => m.kind === "kept") && held.since ? ` Kept here from ${shortDate(held.since, timeZone)}.` : "";
   const changed = dots.length === 0 ? " No change to the self is marked." : ` ${dots.length === 1 ? "One ring shows" : `${capital(numberWord(dots.length))} rings show`} a change ${voice.you ? "you" : voice.sub} made to ${voice.you ? "yourself" : `${voice.poss} self`}.`;
   return { days: shownDays, marks, dots, description: `${lead}.${where}${keptWords}${changed}` };
 }
@@ -409,17 +407,17 @@ export interface CompassCard {
 
 /** "stood by 9 times · last 15 Nov"; "stood by once · last 3 Nov"; "not yet stood by · since 7 Oct". */
 // worded: DRAFT (Fable), awaiting Simon
-export function standingLine(row: SelfCompassRow): string {
+export function standingLine(row: SelfCompassRow, timeZone?: string): string {
   if (row.stood_by > 0) {
     const times = row.stood_by === 1 ? "stood by once" : `stood by ${groupDigits(row.stood_by)} times`;
-    const when = row.last ? ` · last ${shortDate(row.last)}` : row.since ? ` · since ${shortDate(row.since)}` : "";
+    const when = row.last ? ` · last ${shortDate(row.last, timeZone)}` : row.since ? ` · since ${shortDate(row.since, timeZone)}` : "";
     return `${times}${when}`;
   }
-  return row.since ? `not yet stood by · since ${shortDate(row.since)}` : "not yet stood by";
+  return row.since ? `not yet stood by · since ${shortDate(row.since, timeZone)}` : "not yet stood by";
 }
 
 /** The cards, grouped by kind in the order the compass has them (value, belief, boundary, commitment, ideology), the heaviest first within a kind. */
-export function compassCards(rows: SelfCompassRow[]): CompassCard[] {
+export function compassCards(rows: SelfCompassRow[], timeZone?: string): CompassCard[] {
   const order = (kind: string): number => {
     const i = (KINDS as readonly string[]).indexOf(kind);
     return i === -1 ? KINDS.length : i;
@@ -434,7 +432,7 @@ export function compassCards(rows: SelfCompassRow[]): CompassCard[] {
       boundary: row.kind === "boundary",
       content: row.content,
       reason: row.reason,
-      standing: standingLine(row),
+      standing: standingLine(row, timeZone),
     }));
 }
 
@@ -460,16 +458,21 @@ const PART_WORD: Record<SelfChange["part"], string> = { spine: "spine", compass:
  * kept them, and the reason; a model shows quietly ("a new model; she landed as herself").
  */
 // worded: DRAFT (Fable), awaiting Simon
-export function growthEntries(view: SelfView, voice: SelfVoice): GrowthEntry[] {
+export function growthEntries(view: SelfView, voice: SelfVoice, timeZone?: string, nowMs: number = Date.now()): GrowthEntry[] {
   const out: GrowthEntry[] = [];
+  // A change kept as a date (day, month, year) is shown as she gave it; one kept as a moment, on her zone's day.
+  const changeDate = (c: SelfChange): string =>
+    c.precision === "day" || c.precision === "month" || c.precision === "year" || c.precision === "era"
+      ? dateAsGiven(c.at, c.precision, nowMs)
+      : shortDate(c.at, timeZone);
   for (const c of view.changes) {
     const kind = c.kind ? `, ${c.kind}` : "";
     // A change she took back stays, marked (question 7, 29 Nov 2026): it is in the ledger, never in a count.
-    const taken = c.retracted ? ` · retracted ${shortDate(c.retracted.at)}${c.retracted.note ? `: ${c.retracted.note}` : ""}` : "";
+    const taken = c.retracted ? ` · retracted ${shortDate(c.retracted.at, timeZone)}${c.retracted.note ? `: ${c.retracted.note}` : ""}` : "";
     out.push({
       key: `c${c.id}`,
       at: c.at,
-      when: `${shortDate(c.at) || "a change"} · ${PART_WORD[c.part]}${kind}${taken}`,
+      when: `${changeDate(c) || "a change"} · ${PART_WORD[c.part]}${kind}${taken}`,
       kind: "change",
       text: c.what,
       before: c.before,
@@ -484,7 +487,7 @@ export function growthEntries(view: SelfView, voice: SelfVoice): GrowthEntry[] {
     out.push({
       key: `m${index}`,
       at: m.first,
-      when: `${shortDate(m.first)} · ${first ? "first landing" : "a new model"}`,
+      when: `${shortDate(m.first, timeZone)} · ${first ? "first landing" : "a new model"}`,
       kind: "model",
       text: first ? `${voice.Sub} first landed on ${modelName(m.model)}.` : `${capital(modelName(m.model))}. ${voice.Sub} landed as ${voice.refl}.`,
       before: null,

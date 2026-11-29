@@ -19,12 +19,15 @@
  * from each observation's projection, the entity, weight and archive state
  * from the observation it projects, which the stream does not carry. Rows
  * written in over HTTP (written_by 'http:%') are left out: they are not the
- * mind's own feeling.
+ * mind's own feeling. Nor, while mood_own_feelings is on (round 2, daemon M5),
+ * is a feeling the mind was told or read: a person does not sit heavy in the
+ * mind on grief that was theirs (probe H). The rule is mood's (ownFeelingsSql).
  */
 
 import type { Env } from "../types";
 import { emotionKeys } from "../shared/feeling-words";
 import { computeCoreAffect, loadMindLexicon, lookup, textureBandOf, type Lexicon, type TextureBand } from "./affect";
+import { ownFeelingsSql } from "./mood";
 import { dbOf } from "../db";
 
 /**
@@ -60,6 +63,7 @@ export async function readSomaticMarkers(
   env: Env,
   mind?: Lexicon
 ): Promise<Map<number, SomaticMarker> | null> {
+  const own = await ownFeelingsSql(env, "a");
   const sql = `
     SELECT o.id AS obs_id, o.entity_id, a.words AS emotion, o.weight
     FROM affect a
@@ -67,6 +71,7 @@ export async function readSomaticMarkers(
     WHERE a.legacy_table = 'observations'
       AND a.retracted_at IS NULL
       AND a.written_by NOT LIKE 'http:%'
+      AND ${own}
       AND o.archived_at IS NULL
       AND o.entity_id IS NOT NULL
     ORDER BY o.id

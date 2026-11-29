@@ -119,13 +119,15 @@ export function tallyFeelings(rows: Iterable<FeelingRow>, recentSince: Date | nu
 
 /**
  * The mind's own feelings only, when mood_own_feelings is on (audit 27 Nov 2026; one helper, round 2 daemon M5): a
- * feeling it was told, read or inferred is someone else's, as the mood cloud reads it (daemon/mood-cloud.ts). lived
- * and unknown (older rows, no writer on record) are its own. An SQL condition to AND onto affect rows (alias: the
- * table's alias, e.g. "a"); "TRUE" when the switch is off, so every feeling counts as before.
+ * feeling it was told, read or inferred is someone else's, as the mood cloud reads it (daemon/mood-cloud.ts), and a
+ * gist the night wrote (derived) is not a feeling at all. lived and unknown (older rows, no writer on record; an
+ * observation with no known_as is one) are its own. An SQL condition to AND onto affect or observations rows (alias:
+ * the table's alias, e.g. "a"); "TRUE" when the switch is off, so every feeling counts as before. Read by mood, a
+ * day's weather, the somatic markers and the dream's seed.
  */
 export async function ownFeelingsSql(env: Env, alias = ""): Promise<string> {
   const col = alias ? `${alias}.known_as` : "known_as";
-  return (await readMindSwitch(env, "mood_own_feelings")) ? `${col} IN ('lived', 'unknown')` : "TRUE";
+  return (await readMindSwitch(env, "mood_own_feelings")) ? `COALESCE(${col}, 'unknown') IN ('lived', 'unknown')` : "TRUE";
 }
 
 /** The SQL to keep the organs mood reads and order them as it does: memory, journal, weather. */

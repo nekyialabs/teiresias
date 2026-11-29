@@ -55,6 +55,8 @@ import { thresholdsForResult } from "../shared/thresholds";
 import { CARRIED_SOURCE_TYPES } from "../shared/carried-vectors";
 import { DREAM_UNVECTORIZED } from "../shared/unembedded";
 import { getSubconsciousState } from "./state";
+import { ownFeelingsSql } from "./mood";
+import { OBSERVATION_LIVE } from "../memory/unlinked";
 import { composeManifestDream, type DreamMaterial } from "./dream-compose";
 import { deleteDream, parseFragmentId, writeDream } from "../memory/dreams";
 import { ageingKey, logOffers, readAgeingLens, shapePool, type MayBoost } from "../memory/ageing";
@@ -291,6 +293,41 @@ export function dreamSeeds(m: DreamSeedMaterial): { emotionSeed: string; seeds: 
 }
 
 /**
+ * The dream's first material: the week's feelings, heaviest first, and what is still unresolved (charge active or
+ * processing). The mind's own feelings of the week (round 2, daemon M5): while mood_own_feelings is on, not a feeling
+ * it was told or read, nor a gist the night wrote, as mood reads them (ownFeelingsSql). Both are live memories only,
+ * never one in the deep or one replaced.
+ */
+export async function readDreamSeedRows(env: Env): Promise<{ emotional: Array<Record<string, unknown>>; unresolved: Array<Record<string, unknown>> }> {
+  const own = await ownFeelingsSql(env, "o");
+  const emotional = await dbOf(env).many(`
+    SELECT o.content, o.emotion, o.weight, e.name as entity_name
+    FROM observations o
+    JOIN entities e ON o.entity_id = e.id
+    WHERE o.added_at > NOW() - INTERVAL '7 days'
+    AND o.emotion IS NOT NULL
+    AND ${OBSERVATION_LIVE}
+    AND ${own}
+    ORDER BY
+      CASE o.weight WHEN 'heavy' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END DESC,
+      o.added_at DESC
+    LIMIT 5
+  `);
+
+  const unresolved = await dbOf(env).many(`
+    SELECT o.content, o.emotion, o.weight, e.name as entity_name
+    FROM observations o
+    JOIN entities e ON o.entity_id = e.id
+    WHERE o.charge IN ('active', 'processing')
+    AND ${OBSERVATION_LIVE}
+    ORDER BY
+      CASE o.weight WHEN 'heavy' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END DESC
+    LIMIT 5
+  `);
+  return { emotional: emotional as Array<Record<string, unknown>>, unresolved: unresolved as Array<Record<string, unknown>> };
+}
+
+/**
  * Step 3, one seed: the matches that fall in the dream zone and are not
  * already in tonight's pool. A match is marked seen only when it is ADMITTED
  * (item 16, 25 Oct 2026): it used to be marked before the band test, so a
@@ -402,29 +439,8 @@ export async function processDream(
     }
   }
 
-  // Step 1: Gather emotional seed
-  const recentEmotional = await dbOf(env).many(`
-    SELECT o.content, o.emotion, o.weight, e.name as entity_name
-    FROM observations o
-    JOIN entities e ON o.entity_id = e.id
-    WHERE o.added_at > NOW() - INTERVAL '7 days'
-    AND o.emotion IS NOT NULL
-    ORDER BY
-      CASE o.weight WHEN 'heavy' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END DESC,
-      o.added_at DESC
-    LIMIT 5
-  `);
-
-  const unresolved = await dbOf(env).many(`
-    SELECT o.content, o.emotion, o.weight, e.name as entity_name
-    FROM observations o
-    JOIN entities e ON o.entity_id = e.id
-    WHERE o.charge IN ('active', 'processing')
-    AND o.archived_at IS NULL
-    ORDER BY
-      CASE o.weight WHEN 'heavy' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END DESC
-    LIMIT 5
-  `);
+  // Step 1: Gather emotional seed, and what is still unresolved.
+  const { emotional: recentEmotional, unresolved } = await readDreamSeedRows(env);
 
   // The mood and the drives: the snapshot the last tick left. A tick that
   // could not read the mood left none: the dream is seeded without one.

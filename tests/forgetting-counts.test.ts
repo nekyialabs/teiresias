@@ -92,12 +92,12 @@ test("forgetting counts: each signal counted from the schema, and nothing change
   });
   assert.deepEqual(await snapshot(), beforeRows);
 
-  const text = renderForgetting("SILAS", c);
-  assert.match(text, /^== SILAS ==\nlive observations: 9\nlive orphans: 6 \(67%\)/);
+  const text = renderForgetting("CORIN", c);
+  assert.match(text, /^== CORIN ==\nlive observations: 9\nlive orphans: 6 \(67%\)/);
   assert.match(text, /newest 2 pairs, old id -> superseded by: \d+->\d+, \d+->\d+$/);
   assert.doesNotMatch(text, /\bx\b/, "no content, ids only");
 
   const plainCounts = await countForgetting(t.env, { now: NOW });
   assert.equal(plainCounts.samplePairs, undefined);
-  assert.doesNotMatch(renderForgetting("GRAIN", plainCounts), /pairs/);
+  assert.doesNotMatch(renderForgetting("RUSTY", plainCounts), /pairs/);
 });

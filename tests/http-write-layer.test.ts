@@ -87,7 +87,7 @@ test("httpContext: undeclared is http:unknown / unknown; a declared slug is kept
   assert.equal(ctx({ "X-Mind-Actor": "Dashboard" }).actor, "http:dashboard");
   assert.equal(ctx({ "X-Mind-Actor": " resonant-sync " }).actor, "http:resonant-sync");
   // An 'http:' prefix is not doubled.
-  assert.equal(ctx({ "X-Mind-Actor": "http:curl.maud" }).actor, "http:curl.maud");
+  assert.equal(ctx({ "X-Mind-Actor": "http:curl.tova" }).actor, "http:curl.tova");
   // Nothing a header says can make a row look like the mind's or a daemon's.
   assert.equal(ctx({ "X-Mind-Actor": "daemon:consolidation" }).actor, "http:unknown");
   assert.equal(ctx({ "X-Mind-Actor": "self" }).actor, "http:self");
@@ -108,8 +108,8 @@ test("CORS preflight lets a browser send the provenance headers", () => {
 // --- observations ------------------------------------------------------------------
 
 test("POST /api/observations: same row and reply as before, provenance beside it", async () => {
-  const maud = await entity("Maud");
-  const body = { entity_id: maud, content: "hums when she cooks", emotion: "Warm!" };
+  const tova = await entity("Tova");
+  const body = { entity_id: tova, content: "hums when she cooks", emotion: "Warm!" };
   const res = await handleApiObservations(req("POST", "/api/observations", body), t.env, parts("/api/observations"));
   assert.equal(res.status, 201);
   const reply = await res.json() as Record<string, unknown>;
@@ -121,26 +121,26 @@ test("POST /api/observations: same row and reply as before, provenance beside it
   );
   assert.equal(obs.id, reply.id);
   assert.deepEqual({ ...obs, id: undefined }, {
-    id: undefined, entity_id: maud, content: "hums when she cooks", weight: "medium", emotion: "Warm", charge: "fresh",
+    id: undefined, entity_id: tova, content: "hums when she cooks", weight: "medium", emotion: "Warm", charge: "fresh",
     salience: "active", certainty: "believed", source: "conversation", context: "default", valid_from: null,
     ...UNDECLARED,
   });
 
   const [vector] = await rows<{ id: string; metadata: Record<string, unknown> }>(`SELECT id, metadata FROM embeddings`);
-  assert.equal(vector.id, `obs-${maud}-${obs.id}`);
+  assert.equal(vector.id, `obs-${tova}-${obs.id}`);
   const { added_at, ...meta } = vector.metadata;
   assert.ok(added_at);
   // The one shape of an observation's vector (shared/observation-vector.ts, audit 6): the door's defaults for what it does not take.
   assert.deepEqual(meta, {
-    source: "observation", entity: "Maud", content: "hums when she cooks", weight: "medium",
+    source: "observation", entity: "Tova", content: "hums when she cooks", weight: "medium",
     context: "default", certainty: "believed", observation_source: "conversation",
   });
 });
 
 test("POST /api/observations records a declared actor, and known_as stays unknown", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   await handleApiObservations(
-    req("POST", "/api/observations", { entity_id: maud, content: "saw the heron" },
+    req("POST", "/api/observations", { entity_id: tova, content: "saw the heron" },
       { "X-Mind-Actor": "dashboard", "X-Mind-Known-As": "lived" }),
     t.env, parts("/api/observations")
   );
@@ -149,10 +149,10 @@ test("POST /api/observations records a declared actor, and known_as stays unknow
 });
 
 test("sit, resolve and bulk: same replies, and the sit row lands with its update", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const ids: number[] = [];
   for (const c of ["a", "b", "c"]) {
-    ids.push((await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, $2) RETURNING id`, [maud, c]))[0].id);
+    ids.push((await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, $2) RETURNING id`, [tova, c]))[0].id);
   }
 
   const sit = await handleApiObservations(
@@ -186,9 +186,9 @@ test("sit, resolve and bulk: same replies, and the sit row lands with its update
 });
 
 test("bulk weight is all or none", async () => {
-  const maud = await entity("Maud");
-  const id = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'x') RETURNING id`, [maud]))[0].id;
-  const second = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'y') RETURNING id`, [maud]))[0].id;
+  const tova = await entity("Tova");
+  const id = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'x') RETURNING id`, [tova]))[0].id;
+  const second = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'y') RETURNING id`, [tova]))[0].id;
   // The second statement fails (a trigger refuses that row); the first must not stay.
   await t.db.exec(`
     CREATE OR REPLACE FUNCTION refuse_second() RETURNS TRIGGER AS $$ BEGIN RAISE EXCEPTION 'refused'; END; $$ LANGUAGE plpgsql;
@@ -208,9 +208,9 @@ test("bulk weight is all or none", async () => {
 });
 
 test("POST /api/dreams/orphans/:id/surface clears the queue and resets novelty together", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const id = (await rows<{ id: number }>(
-    `INSERT INTO observations (entity_id, content, novelty_score, last_surfaced_at) VALUES ($1, 'x', 0.1, NOW()) RETURNING id`, [maud]
+    `INSERT INTO observations (entity_id, content, novelty_score, last_surfaced_at) VALUES ($1, 'x', 0.1, NOW()) RETURNING id`, [tova]
   ))[0].id;
   await t.db.query(`INSERT INTO orphan_observations (observation_id) VALUES ($1)`, [id]);
   const res = await handleApiOrphans(req("POST", `/api/orphans/${id}/surface`), t.env, parts(`/api/orphans/${id}/surface`));
@@ -222,15 +222,15 @@ test("POST /api/dreams/orphans/:id/surface clears the queue and resets novelty t
 // --- relations, identity, threads, context, entities, images --------------------------
 
 test("POST /api/relations stays unchecked, and records the actor", async () => {
-  await entity("Maud");
-  const body = { from_entity: "Maud", to_entity: "Nobody Yet", relation_type: "waits_for" };
+  await entity("Tova");
+  const body = { from_entity: "Tova", to_entity: "Nobody Yet", relation_type: "waits_for" };
   const res = await handleApiRelations(req("POST", "/api/relations", body, { "X-Mind-Actor": "dashboard" }), t.env, parts("/api/relations"));
   assert.equal(res.status, 201);
   const reply = await res.json() as Record<string, unknown>;
   const [rel] = await rows(`SELECT id, from_entity, to_entity, relation_type, from_context, to_context, store_in, to_entity_id, ${PROV} FROM relations`);
   assert.equal(rel.id, reply.id);
   assert.deepEqual({ ...rel, id: undefined }, {
-    id: undefined, from_entity: "Maud", to_entity: "Nobody Yet", relation_type: "waits_for",
+    id: undefined, from_entity: "Tova", to_entity: "Nobody Yet", relation_type: "waits_for",
     from_context: "default", to_context: "default", store_in: "default", to_entity_id: null, ...DASHBOARD,
   });
 
@@ -295,13 +295,13 @@ test("entities: create as before; a rename carries its edges in one transaction;
   const res = await handleApiEntities(req("POST", "/api/entities", { name: "Linnet", entity_type: "person" }), t.env, parts("/api/entities"));
   assert.equal(res.status, 201);
   const { id } = await res.json() as { id: number };
-  await entity("Maud");
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Linnet', 'Maud', 'knows')`);
+  await entity("Tova");
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Linnet', 'Tova', 'knows')`);
 
-  const put = await handleApiEntities(req("PUT", `/api/entities/${id}`, { name: "Linnet Hale", salience: "foundational" }), t.env, parts(`/api/entities/${id}`));
-  assert.deepEqual(await put.json(), { id, name: "Linnet Hale", salience: "foundational" });
-  assert.deepEqual((await rows(`SELECT name, salience FROM entities WHERE id = $1`, [id]))[0], { name: "Linnet Hale", salience: "foundational" });
-  assert.deepEqual((await rows(`SELECT from_entity, from_entity_id FROM relations`))[0], { from_entity: "Linnet Hale", from_entity_id: id });
+  const put = await handleApiEntities(req("PUT", `/api/entities/${id}`, { name: "Linnet Lusk", salience: "foundational" }), t.env, parts(`/api/entities/${id}`));
+  assert.deepEqual(await put.json(), { id, name: "Linnet Lusk", salience: "foundational" });
+  assert.deepEqual((await rows(`SELECT name, salience FROM entities WHERE id = $1`, [id]))[0], { name: "Linnet Lusk", salience: "foundational" });
+  assert.deepEqual((await rows(`SELECT from_entity, from_entity_id FROM relations`))[0], { from_entity: "Linnet Lusk", from_entity_id: id });
   assert.equal((await rows(`SELECT 1 FROM embeddings WHERE id = $1`, [`entity-${id}`])).length, 1);
 
   const missing = await handleApiEntities(req("PUT", `/api/entities/999999`, { name: "x" }), t.env, parts(`/api/entities/999999`));
@@ -311,7 +311,7 @@ test("entities: create as before; a rename carries its edges in one transaction;
 // --- proposals: the same engine behind ritual_tend and the Observatory ----------------
 
 test("accepting a proposal over HTTP records the HTTP actor; ritual_tend records self:tend", async () => {
-  const a = await entity("Maud");
+  const a = await entity("Tova");
   const b = await entity("Linnet");
   const p1 = (await rows<{ id: number }>(
     `INSERT INTO daemon_proposals (proposal_type, from_entity_id, to_entity_id, reason) VALUES ('proximity', $1, $2, 'r') RETURNING id`, [a, b]

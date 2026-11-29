@@ -17,7 +17,7 @@ import { EXTERNAL_FLOWS } from "../src/voice/common";
 // These fixtures craft their cosines against the baseline bars, not the Workers bars.
 holdBaselineBarsForTests();
 
-// Phase 6 b2 (Grain): reflection and consolidation ask Cloudflare Workers AI,
+// Phase 6 b2 (Rusty): reflection and consolidation ask Cloudflare Workers AI,
 // not Google Gemini. No network: env.WORKERS_AI is a stub per test, and so is the embedder.
 
 const real = { error: console.error };

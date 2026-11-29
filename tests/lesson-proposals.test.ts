@@ -7,7 +7,7 @@
  *
  * The text model and the lesson writer (P1's keepLesson) are stubs, so this
  * holds before and after P1's body lands. A mind with external_consolidation
- * off (Grain) must send nothing: the stub model counts its calls.
+ * off (Rusty) must send nothing: the stub model counts its calls.
  */
 
 import assert from "node:assert/strict";
@@ -341,7 +341,7 @@ test("a voice that throws fails the pass and writes nothing; an answer that cann
   }
 });
 
-test("Grain: with external_consolidation off the pass reads nothing and sends nothing, whatever lesson_proposals says", async () => {
+test("Rusty: with external_consolidation off the pass reads nothing and sends nothing, whatever lesson_proposals says", async () => {
   await withLessonsOn();
   await setting("external_consolidation", false);
   await shape();
@@ -375,7 +375,7 @@ async function offer(ids: number[], extra: Record<string, unknown> = {}): Promis
 
 const tend = () => mcpContext({ actor: "self:tend", knownAs: "lived" });
 
-test("the section: Silas's heading, intro and offer line; none when none wait; a rejected one is not shown", async () => {
+test("the section: Corin's heading, intro and offer line; none when none wait; a rejected one is not shown", async () => {
   assert.deepEqual(await lessonOffersSection(t.env), { count: 0, text: "" });
   const { ids } = await shape();
   const id = await offer(ids);

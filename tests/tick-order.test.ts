@@ -162,7 +162,7 @@ function zoneAt(hour: number): string {
 
 /** A memory archived a month ago, and a fresh one with its very words: the fresh one is a cue that raises the old. */
 async function seedRiser(): Promise<void> {
-  const entity = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  const entity = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
   const obs = async (content: string, age: string, archived: string | null) => {
     const id = (await t.db.query<{ id: number }>(
       `INSERT INTO observations (entity_id, content, emotion, weight, added_at, archived_at) VALUES ($1, $2, 'tender', 'heavy', NOW() - $3::interval, ${archived ? "NOW() - $4::interval" : "NULL"}) RETURNING id`,
@@ -170,7 +170,7 @@ async function seedRiser(): Promise<void> {
     )).rows[0].id;
     await vectorUpsert(dbOf(t.env), [{
       id: `obs-${entity}-${id}`, values: await fakeEmbed(null, content), model: WORKERS_EMBEDDING_MODEL,
-      metadata: { source: "observation", entity: "Maud", content, weight: "heavy" },
+      metadata: { source: "observation", entity: "Tova", content, weight: "heavy" },
     }]);
   };
   await obs(LAMP, "400 days", "30 days");
@@ -331,12 +331,12 @@ test("by the house default the cue's passages do not run: no pass, no embed call
   await t.db.exec(`DELETE FROM embedding_passages`);
   // A long live memory with a vector: the one the passages pass would cut up and send to the embedder if it ran.
   const long = `LONGMARK ${"The lamp she kept on in the old flat, and the stairs that keep arriving at the same landing. ".repeat(6)}`;
-  const entity = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`)).rows[0].id;
+  const entity = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`)).rows[0].id;
   const id = (await t.db.query<{ id: number }>(
     `INSERT INTO observations (entity_id, content, emotion, weight, added_at) VALUES ($1, $2, 'tender', 'heavy', NOW() - interval '2 days') RETURNING id`, [entity, long])).rows[0].id;
   await vectorUpsert(dbOf(t.env), [{
     id: `obs-${entity}-${id}`, values: await fakeEmbed(null, long), model: WORKERS_EMBEDDING_MODEL,
-    metadata: { source: "observation", entity: "Maud", content: long, weight: "heavy" },
+    metadata: { source: "observation", entity: "Tova", content: long, weight: "heavy" },
   }]);
   embedTexts = [];
   const passes = await tick();

@@ -7,11 +7,11 @@ import type { Env } from "../src/types";
 const SNAPSHOT = { dominant: "clear", valence: 0.71, arousal: 0.29 };
 
 test("free text splits into phrases without the filler", () => {
-  assert.deepEqual(selfReadTokens("I'm quiet, a little unsteady and proud. Grateful toward Maud"), [
+  assert.deepEqual(selfReadTokens("I'm quiet, a little unsteady and proud. Grateful toward Tova"), [
     "quiet",
     "unsteady",
     "proud",
-    "grateful toward maud",
+    "grateful toward tova",
   ]);
 });
 
@@ -48,7 +48,7 @@ test("the self-read is stored with the snapshot it met", async () => {
 const ANXIOUS = { dominant: "anxious", valence: -0.5, arousal: 0.7 };
 
 test("negation never counts as agreement", () => {
-  // Silas's case.
+  // Corin's case.
   const out = compareSelfRead("I am not anxious", ANXIOUS);
   assert.doesNotMatch(out, /close/);
   assert.match(out, /1 negated phrase set aside/);

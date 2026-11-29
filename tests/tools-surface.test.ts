@@ -296,7 +296,7 @@ test("gists (round 5): ritual_tend's description and content say what a gist is 
     : t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('forgetting', $1::jsonb)
                   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [value]);
   try {
-    // A row without propose (Grain's shape), or none: what each was listed before.
+    // A row without propose (Rusty's shape), or none: what each was listed before.
     await row(`{"touch":["edit","link"]}`);
     resetToolSurfaceForTests();
     assert.deepEqual(await listTools(t.env), served(forgettingTools(TOOLS, true)));
@@ -483,7 +483,7 @@ test("organ_grow validates at grow time: reserved prefixes, drives, types, caps,
 });
 
 test("a growth waits in ritual_tend; only the mind accepts it; then the verbs appear, write organ_entries only, and show in search and orient", async () => {
-  const selfId = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Silas', 'self') RETURNING id`))[0].id;
+  const selfId = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Corin', 'self') RETURNING id`))[0].id;
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [selfId]);
   await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Aberdyfi', 'place')`);
 
@@ -521,7 +521,7 @@ test("a growth waits in ritual_tend; only the mind accepts it; then the verbs ap
   assert.deepEqual((def.inputSchema as any).properties.level.enum, ["high", "low"]);
   const before = await Promise.all(["observations", "entities", "affect", "identity", "compass", "events", "journals"].map(count));
   assert.match(await call("tide_log_note", { body: "spring tide over the slipway", level: "high", place: "Aberdyfi", height: 5.2 }), /^Kept in tide_log: entry #\d+\.$/);
-  assert.match(await call("tide_log_note", { body: "slack water", level: "low", place: "Borth", how_known: "told", told_by: "Maud" }),
+  assert.match(await call("tide_log_note", { body: "slack water", level: "low", place: "Borth", how_known: "told", told_by: "Tova" }),
     /Kept in tide_log: entry #\d+, told\.\n\(No entity named 'Borth': kept as a name only\.\)/);
   assert.deepEqual(await Promise.all(["observations", "entities", "affect", "identity", "compass", "events", "journals"].map(count)), before);
   const entries = await rows<{ known_as: string; written_by: string; entity_id: number | null; fields: any; told_by_note: string | null }>(
@@ -531,15 +531,15 @@ test("a growth waits in ritual_tend; only the mind accepts it; then the verbs ap
   assert.ok(entries[0].entity_id);
   assert.deepEqual(entries[0].fields, { level: "high", place: "Aberdyfi", height: 5.2 });
   assert.equal(entries[1].entity_id, null);
-  assert.equal(entries[1].told_by_note, "Maud");
+  assert.equal(entries[1].told_by_note, "Tova");
 
   assert.match(await call("tide_log_note", { level: "sideways", body: "x" }), /level must be one of high, low.*Nothing was written/);
   assert.match(await call("tide_log_note", { body: "x" }), /level is required/);
   assert.match(await call("tide_log_note", { body: "x", level: "high", colour: "grey" }), /colour is not a field of tide_log_note/);
   assert.match(await call("tide_log_note", { body: "x", level: "high", when: "2999-01-01" }), /in the future/);
-  assert.match(await call("tide_log_note", { list: true }), /tide_log, newest first:\n#\d+ \[.*\] note: slack water \(level: low, place: Borth\) \(told by Maud\)/);
+  assert.match(await call("tide_log_note", { list: true }), /tide_log, newest first:\n#\d+ \[.*\] note: slack water \(level: low, place: Borth\) \(told by Tova\)/);
 
-  // Search finds the entries; orient shows the growth, for Maud.
+  // Search finds the entries; orient shows the growth, for Tova.
   const found = await handleMindSearch(t.env, { query: "spring tide slipway" });
   assert.match(found, /### From your grown organs\n· \[tide_log #\d+, \d+ \w+ \d{4}\] spring tide over the slipway \(level: high, place: Aberdyfi, height: 5\.2\)/);
   assert.doesNotMatch(await handleMindSearch(t.env, { query: "spring tide", entity: "Aberdyfi" }), /grown organs/);

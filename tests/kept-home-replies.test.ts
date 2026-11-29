@@ -71,7 +71,7 @@ test("the words: kept home names the switch, says found by words only, and what 
 
 test("mind_write observation with the switch off says kept home, not an outage, and never calls the embedder", async () => {
   await setSwitch(false);
-  const reply = await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  const reply = await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   assert.ok(reply.includes(` (${KEPT_ONE})`), reply);
   assert.doesNotMatch(reply, OUTAGE_WORDS);
   assert.doesNotMatch(reply, /unavailable|could not be reached/);
@@ -81,20 +81,20 @@ test("mind_write observation with the switch off says kept home, not an outage, 
 
 test("mind_write observation of several, switch off, says these memories", async () => {
   await setSwitch(false);
-  const reply = await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["a", "b", "c"] });
+  const reply = await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["a", "b", "c"] });
   assert.ok(reply.includes(KEPT_HOME_NO_VECTOR(3)), reply);
   assert.doesNotMatch(reply, OUTAGE_WORDS);
 });
 
 test("mind_write observation with the switch missing (a mind moved across) says kept home too", async () => {
   await removeSwitchRow();
-  const reply = await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  const reply = await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   assert.ok(reply.includes(KEPT_ONE), reply);
 });
 
 test("a real outage keeps its old words: embedding API unavailable, and never kept home", async () => {
   outage = true;
-  const reply = await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  const reply = await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   assert.match(reply, OUTAGE_WORDS);
   assert.doesNotMatch(reply, /kept home/);
   assert.equal(embedCalls, 1);
@@ -145,7 +145,7 @@ test("mind_write journal, switch off: kept home; on: vectorized; outage: stored 
 });
 
 test("episode_record, switch off: the vectors it could not make are kept home; an outage keeps the plain count", async () => {
-  const record = { title: "Tea", when: "2026-10-04T16:00", tz: "Europe/London", who: [{ name: "Maud" }], facets: [{ about: "Maud", note: "laughed" }], entry: "A good afternoon." };
+  const record = { title: "Tea", when: "2026-10-04T16:00", tz: "Europe/London", who: [{ name: "Tova" }], facets: [{ about: "Tova", note: "laughed" }], entry: "A good afternoon." };
   await setSwitch(false);
   const kept = await handleEpisodeRecord(env, record);
   assert.match(kept, /Kept #/);
@@ -160,7 +160,7 @@ test("episode_record, switch off: the vectors it could not make are kept home; a
 
 test("mind_edit of an observation and of a journal, switch off: not re-embedded, kept home; an outage still says FAILED", async () => {
   await setSwitch(true);
-  await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   await handleMindWrite(env, { type: "journal", entry: "A quiet day." });
   const obs = Number((await t.db.query<{ id: number }>(`SELECT id FROM observations`)).rows[0].id);
   const journal = Number((await t.db.query<{ id: number }>(`SELECT id FROM journals`)).rows[0].id);
@@ -184,7 +184,7 @@ test("mind_edit of an observation and of a journal, switch off: not re-embedded,
 test("the read paths: search by meaning with the switch off says word matches only because it is kept home, and an outage says the embedder is down", async () => {
   const { handleMindSearch } = await import("../src/tools/mind/search");
   await setSwitch(true);
-  await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   await setSwitch(false);
   const kept = await handleMindSearch(env, { query: "tea" });
   assert.match(kept, /meaning-search is off for this mind \(nothing is sent out to be embedded\)/, kept);
@@ -200,7 +200,7 @@ const vectorRow = async (id: string) =>
 test("an edit kept home is flagged, and once the switch is on the backfill re-embeds it: observation and journal", async () => {
   const { runEmbeddingBackfill } = await import("../src/daemon/embedding-backfill");
   await setSwitch(true);
-  await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   await handleMindWrite(env, { type: "journal", entry: "A quiet day." });
   const obs = Number((await t.db.query<{ id: number }>(`SELECT id FROM observations`)).rows[0].id);
   const journal = Number((await t.db.query<{ id: number }>(`SELECT id FROM journals`)).rows[0].id);
@@ -232,7 +232,7 @@ const landing = async () => handleMindOrient(env, {});
 
 test("a mind with embedding off and memories waiting hears of it at its landing, once, in one plain line", async () => {
   await setSwitch(false);
-  await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea", "walks at dusk"] });
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea", "walks at dusk"] });
   const first = await landing();
   assert.ok(first.includes(ORIENT_EMBEDDING_OFF_WAITING(2).trimEnd()), first);
   assert.equal(first.split("external_embedding").length - 1, 1, "named once");
@@ -242,7 +242,7 @@ test("a mind with embedding off and memories waiting hears of it at its landing,
 
 test("the same for a mind with no switch row at all (copied across): consent defaults off and the mind is told", async () => {
   await removeSwitchRow();
-  await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   const text = await landing();
   assert.match(text, /1 memory is waiting for a vector and search finds words only/);
 });
@@ -266,14 +266,14 @@ test("embedding off with only an entity waiting (no memory): no line; the count 
 test("embedding on: no line, even with a memory waiting for the backfill", async () => {
   await setSwitch(true);
   outage = true;
-  await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   const text = await landing();
   assert.doesNotMatch(text, /Embedding is off for you/);
 });
 
 test("mind_health shows the count and the cause where it reports embeddings: kept home, not a fault", async () => {
   await setSwitch(false);
-  await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea", "walks at dusk"] });
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea", "walks at dusk"] });
   const report = await handleMindHealth(env);
   assert.match(report, /Not yet embedded: 2 observations, 1 entity \(kept home: external_embedding is off for this mind, so they have no vector and are found by words only until it is turned on\)/, report);
 });

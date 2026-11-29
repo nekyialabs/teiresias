@@ -48,7 +48,7 @@ beforeEach(async () => {
   await hintLogsSettled();
   await t.db.exec(`DELETE FROM cue_hint_shown; DELETE FROM cue_days; DELETE FROM mind_self; DELETE FROM memory_entities; DELETE FROM entity_aliases; DELETE FROM observations; DELETE FROM journals;
     DELETE FROM entities; DELETE FROM mind_settings WHERE key IN ('cue', 'cue_mode', 'cue_hint_always_here', 'links', 'external_embedding', 'name_allow')`);
-  for (const [name, type] of [["Tamsin", "person"], ["Orrin", "place"], ["Bramble", "project"], ["Thistle", "object"], ["Quill", "self"]] as const) {
+  for (const [name, type] of [["Tamsin", "person"], ["Orrin", "place"], ["Bramble", "project"], ["Thistle", "object"], ["Bryce", "self"]] as const) {
     id[name] = (await dbOf(env).one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id`, [name, type]))!.id;
   }
   await setting("cue", true);
@@ -208,18 +208,18 @@ test("the always here list: names (any case, or an alias) and ids never hint; a 
     await setting("cue_hint_always_here", junk);
     assert.deepEqual(await shown(), ["Tamsin", "Orrin", "Bramble"], `junk ${JSON.stringify(junk)}`);
   }
-  assert.deepEqual([...parseAlwaysHere(["Maud Ann", "  maud   ann ", 4, "x"]).names].sort(), ["maud ann", "x"]);
+  assert.deepEqual([...parseAlwaysHere(["Tova Ann", "  tova   ann ", 4, "x"]).names].sort(), ["tova ann", "x"]);
   assert.deepEqual([...parseAlwaysHere(["a", 4, 4.5, -1]).ids], [4]);
 });
 
 test("the mind's own self is never hinted, whatever it keeps", async () => {
   await setting("cue_mode", "hint");
-  await keep("Quill", "2026-11-01T10:00:00Z");
+  await keep("Bryce", "2026-11-01T10:00:00Z");
   await keep("Tamsin", "2026-11-01T10:00:00Z");
-  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'self')`, [id.Quill]);
-  const result = await hintFor(env, { message: "Quill told Tamsin about it" });
+  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'self')`, [id.Bryce]);
+  const result = await hintFor(env, { message: "Bryce told Tamsin about it" });
   assert.deepEqual(result.things.map((x) => x.name), ["Tamsin"]);
-  assert.ok(result.skipped.some((s) => s.name === "Quill" && s.reason === "self"));
+  assert.ok(result.skipped.some((s) => s.name === "Bryce" && s.reason === "self"));
 });
 
 test("the mind's allow list (name_allow) reaches the hint: a common word it allowed is hinted, by its case rule", async () => {

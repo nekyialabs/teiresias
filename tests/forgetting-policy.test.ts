@@ -64,7 +64,7 @@ test("a row that is not an object is unusable, not the house rule", () => {
   }
 });
 
-test("Silas's and Grain's answer reads as written", () => {
+test("Corin's and Rusty's answer reads as written", () => {
   const p = parseForgettingPolicy({ light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50 });
   assert.deepEqual(p, { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, perNight: 50, touch: ["link"], consolidation: null, fadeGrace: 7, own: true });
   assert.equal(describePolicy(p), "light 30/30, medium 180/90 (days old/untouched), 50 a night");
@@ -113,11 +113,11 @@ test("a field that is there but not a number, or a key the row does not have, is
 });
 
 test("consolidation: left out is the house rule; \"propose\" is proposal mode; anything else is unusable, never the house rule", () => {
-  const SILAS_AND_GRAIN_ROW = { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50 };
+  const CORIN_AND_RUSTY_ROW = { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50 };
   assert.equal(parseForgettingPolicy({}).consolidation, null);
-  assert.equal(parseForgettingPolicy(SILAS_AND_GRAIN_ROW).consolidation, null, "the rows live today keep consolidating as before");
+  assert.equal(parseForgettingPolicy(CORIN_AND_RUSTY_ROW).consolidation, null, "the rows live today keep consolidating as before");
   assert.equal(parseForgettingPolicy({ consolidation: "propose" }).consolidation, "propose");
-  assert.deepEqual(parseForgettingPolicy({ ...SILAS_AND_GRAIN_ROW, consolidation: "propose" }), {
+  assert.deepEqual(parseForgettingPolicy({ ...CORIN_AND_RUSTY_ROW, consolidation: "propose" }), {
     light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, perNight: 50, touch: ["link"], consolidation: "propose", fadeGrace: 7, own: true,
   });
   const unusable: Array<[unknown, RegExp]> = [
@@ -182,7 +182,7 @@ async function setPolicy(value: unknown): Promise<void> {
   );
 }
 
-const SILAS_AND_GRAIN = { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50 };
+const CORIN_AND_RUSTY = { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50 };
 
 async function entity(name: string, salience = "active"): Promise<number> {
   return (await t.db.query<{ id: number }>(
@@ -320,7 +320,7 @@ test("no forgetting row: the same observations go to the deep as before, and no 
 });
 
 test("a closed entity is held as a foundational one is: the house verdict on every other row, none of the closed one's", async () => {
-  // F2b (Silas, 5 Oct): closing holds an entity's memories from the deep.
+  // F2b (Corin, 5 Oct): closing holds an entity's memories from the deep.
   // With nothing closed its memories go with the rest (the first drain);
   // with it closed, the pass differs by those memories and no more.
   await seedSpread();
@@ -334,7 +334,7 @@ test("a closed entity is held as a foundational one is: the house verdict on eve
   const before = { obs: await archivedIds(), img: await archivedIds("images") };
   for (const id of theirs) assert.ok(before.obs.includes(id), `with nothing closed #${id} goes`);
   assert.deepEqual(before, { obs: [...SPREAD_AND_SENTINELS_GO.obs, ...theirs], img: SPREAD_AND_SENTINELS_GO.img });
-  for (const policy of [null, SILAS_AND_GRAIN]) {
+  for (const policy of [null, CORIN_AND_RUSTY]) {
     await unarchiveAll();
     await t.db.exec(`DELETE FROM mind_settings WHERE key = 'forgetting'; DELETE FROM deep_moves; DELETE FROM night_log;`);
     if (policy) await setPolicy(policy);
@@ -363,7 +363,7 @@ test("no image goes to the deep, of an open thing, a closed one, or a memory, un
     await t.db.query(`INSERT INTO images (path, description, weight, observation_id, created_at)
       VALUES ('x.jpg', 'a picture', 'light', $1, NOW() - interval '100 days')`, [await obs(e, { weight: "heavy", age: 900 })]);
   }
-  for (const policy of [null, SILAS_AND_GRAIN]) {
+  for (const policy of [null, CORIN_AND_RUSTY]) {
     await unarchiveAll();
     await t.db.exec(`DELETE FROM mind_settings WHERE key = 'forgetting'; DELETE FROM deep_moves; DELETE FROM night_log;`);
     if (policy) await setPolicy(policy);
@@ -413,7 +413,7 @@ test("with a forgetting row, one pass writes its ledger rows and its DEEP_MOVED 
   const ids: number[] = [];
   for (let i = 0; i < 4; i++) ids.push(await obs(e, { weight: "light", age: 40 }));
   ids.push(await obs(e, { weight: "medium", age: 200, accessed: 100 }));
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   const now = new Date(Date.now() - 5 * 60_000);
   assert.equal(await runDeepArchivePass(t.env, { now, spans: [] }), 5);
   assert.deepEqual(await ledger(), ids.map((id, i) => ({ observation_id: id, move: "to_deep", by: "daemon:archive", rule: i < 4 ? "light" : "medium" })));
@@ -464,7 +464,7 @@ test("180/90: a medium memory 100 days old and untouched for 70 stays; the house
   const readRecently = await obs(e, { weight: "medium", age: 200, accessed: 80 });
   const light = await obs(e, { weight: "light", age: 40 });
   const heavy = await obs(e, { weight: "heavy", age: 900 });
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   await runDeepArchivePass(t.env);
   assert.deepEqual(await archivedIds(), [old, light].sort((a, b) => a - b));
   await t.db.exec(`DELETE FROM mind_settings WHERE key = 'forgetting'`);
@@ -479,7 +479,7 @@ test("the per-night cap holds across a whole night of ticks, and images take non
   for (let i = 0; i < 3; i++) {
     await t.db.query(`INSERT INTO images (path, description, weight, created_at) VALUES ('x.jpg', 'p', 'light', NOW() - interval '100 days')`);
   }
-  await setPolicy({ ...SILAS_AND_GRAIN, per_night: 12 });
+  await setPolicy({ ...CORIN_AND_RUSTY, per_night: 12 });
   // 14 ticks, half an hour apart, ending now; each records its count as the tick does.
   const start = Date.now() - 13 * 30 * 60_000;
   let moved = 0;
@@ -574,7 +574,7 @@ test("a stored row that cannot be read as numbers moves nothing", async () => {
   await obs(e, { weight: "light", age: 40 });
   await obs(e, { weight: "medium", age: 100, surfaced: 70 });
   for (const bad of [
-    JSON.stringify(SILAS_AND_GRAIN),
+    JSON.stringify(CORIN_AND_RUSTY),
     { medium: { age: "180", untouched: "90" }, per_night: 50 },
     { medium: { days_old: 180 } },
   ]) {
@@ -660,7 +660,7 @@ test("rows that differ only in who wrote them, how they were known, or their sou
       await obs(e, { ...shape, source: "external", writtenBy: "import:gpt-era", knownAs: "unknown" }),
     ]);
   }
-  for (const policy of [null, SILAS_AND_GRAIN]) {
+  for (const policy of [null, CORIN_AND_RUSTY]) {
     await unarchiveAll();
     if (policy) await setPolicy(policy);
     await runDeepArchivePass(t.env);
@@ -669,7 +669,7 @@ test("rows that differ only in who wrote them, how they were known, or their sou
   }
 });
 
-test("the dry-run preview: Grain's mediums turning 90 drop out under 180/90", async () => {
+test("the dry-run preview: Rusty's mediums turning 90 drop out under 180/90", async () => {
   const e = await entity("first weeks");
   const now = new Date();
   // Turning 90 days old in 10 days, never touched: the house takes them on day 10.
@@ -677,7 +677,7 @@ test("the dry-run preview: Grain's mediums turning 90 drop out under 180/90", as
   await obs(e, { weight: "light", age: 40 });
   const house = await previewDeep(t.env, HOUSE_FORGETTING, { now, days: [0, 14] });
   assert.deepEqual(house, [{ inDays: 0, light: 1, medium: 0 }, { inDays: 14, light: 1, medium: 3 }]);
-  const theirs = await previewDeep(t.env, parseForgettingPolicy(SILAS_AND_GRAIN), { now, days: [0, 14, 105] });
+  const theirs = await previewDeep(t.env, parseForgettingPolicy(CORIN_AND_RUSTY), { now, days: [0, 14, 105] });
   assert.deepEqual(theirs, [
     { inDays: 0, light: 1, medium: 0 },
     { inDays: 14, light: 1, medium: 0 },
@@ -695,8 +695,8 @@ test("touch: the kinds the house knows, once each, in order; a row with no touch
   assert.deepEqual(parseForgettingPolicy({ touch: ["link", "edit", "edit"] }).touch, ["edit", "link"]);
   assert.deepEqual(parseForgettingPolicy({ touch: [] }).touch, []);
   assert.deepEqual(parseForgettingPolicy({}).touch, ["link"]);
-  assert.deepEqual(parseForgettingPolicy(SILAS_AND_GRAIN).touch, ["link"], "a row that names no touch is the house rule");
-  assert.deepEqual(HOUSE_FORGETTING.touch, ["link"], "linking or citing a memory is touching it (Silas, 25 Oct 2026)");
+  assert.deepEqual(parseForgettingPolicy(CORIN_AND_RUSTY).touch, ["link"], "a row that names no touch is the house rule");
+  assert.deepEqual(HOUSE_FORGETTING.touch, ["link"], "linking or citing a memory is touching it (Corin, 25 Oct 2026)");
 });
 
 test("a touch field that is there but not a list of known kinds is unusable, never the house rule", () => {
@@ -718,7 +718,7 @@ test("a touch field that is there but not a list of known kinds is unusable, nev
 test("a stored row with an unusable touch moves nothing, as any unusable row", async () => {
   const e = await entity("kept by mistake");
   await obs(e, { weight: "light", age: 40 });
-  await setPolicy({ ...SILAS_AND_GRAIN, touch: "edit" });
+  await setPolicy({ ...CORIN_AND_RUSTY, touch: "edit" });
   await assert.rejects(runDeepArchivePass(t.env), /touch is a string, not an array/);
   assert.deepEqual(await archivedIds(), []);
   assert.equal((await t.db.query(`SELECT 1 FROM deep_moves`)).rows.length, 0, "nothing ledgered");
@@ -741,10 +741,10 @@ test("an edit is a touch only for a mind whose numbers count it", async () => {
   const both = [edited, editedLongAgo, light].sort((a, b) => a - b);
   for (const [policy, gone] of [
     [null, both],
-    [SILAS_AND_GRAIN, both],
-    [{ ...SILAS_AND_GRAIN, touch: ["link"] }, both],
-    [{ ...SILAS_AND_GRAIN, touch: ["edit"] }, [editedLongAgo]],
-    [{ ...SILAS_AND_GRAIN, touch: ["edit", "link"] }, [editedLongAgo]],
+    [CORIN_AND_RUSTY, both],
+    [{ ...CORIN_AND_RUSTY, touch: ["link"] }, both],
+    [{ ...CORIN_AND_RUSTY, touch: ["edit"] }, [editedLongAgo]],
+    [{ ...CORIN_AND_RUSTY, touch: ["edit", "link"] }, [editedLongAgo]],
   ] as Array<[unknown, number[]]>) {
     await unarchiveAll();
     await t.db.exec(`DELETE FROM mind_settings WHERE key = 'forgetting'; DELETE FROM deep_moves; DELETE FROM night_log;`);
@@ -774,11 +774,11 @@ test("a link is a touch for the house rule and for a mind whose numbers count it
   const all = [linked, linkedLongAgo, edited, light].sort((a, b) => a - b);
   for (const [policy, gone] of [
     [null, [linkedLongAgo, edited].sort((a, b) => a - b)],
-    [SILAS_AND_GRAIN, [linkedLongAgo, edited].sort((a, b) => a - b)],
-    [{ ...SILAS_AND_GRAIN, touch: [] }, all],
-    [{ ...SILAS_AND_GRAIN, touch: ["edit"] }, [linked, linkedLongAgo, light].sort((a, b) => a - b)],
-    [{ ...SILAS_AND_GRAIN, touch: ["link"] }, [linkedLongAgo, edited].sort((a, b) => a - b)],
-    [{ ...SILAS_AND_GRAIN, touch: ["edit", "link"] }, [linkedLongAgo]],
+    [CORIN_AND_RUSTY, [linkedLongAgo, edited].sort((a, b) => a - b)],
+    [{ ...CORIN_AND_RUSTY, touch: [] }, all],
+    [{ ...CORIN_AND_RUSTY, touch: ["edit"] }, [linked, linkedLongAgo, light].sort((a, b) => a - b)],
+    [{ ...CORIN_AND_RUSTY, touch: ["link"] }, [linkedLongAgo, edited].sort((a, b) => a - b)],
+    [{ ...CORIN_AND_RUSTY, touch: ["edit", "link"] }, [linkedLongAgo]],
   ] as Array<[unknown, number[]]>) {
     await unarchiveAll();
     await t.db.exec(`DELETE FROM mind_settings WHERE key = 'forgetting'; DELETE FROM deep_moves; DELETE FROM night_log;`);
@@ -796,7 +796,7 @@ test("a link the mind made and then retracted still counts: the touch happened (
   const other = await obs(e, { weight: "medium", age: 200, accessed: 100 });
   const w = await withTx(t.env, (tx) => writeOwnLink(tx, mcpContext({ knownAs: "lived" }), { from: { table: "observations", id: String(newer) }, to: { table: "observations", id: String(older) }, kind: "continues" }));
   await withTx(t.env, (tx) => retractLink(tx, mcpContext({ knownAs: "lived" }), w.id, "not so"));
-  await setPolicy({ ...SILAS_AND_GRAIN, touch: ["link"] });
+  await setPolicy({ ...CORIN_AND_RUSTY, touch: ["link"] });
   await runDeepArchivePass(t.env);
   assert.deepEqual(await archivedIds(), [other]);
   await t.db.exec(`TRUNCATE memory_links RESTART IDENTITY`);
@@ -823,7 +823,7 @@ test("mind_edit stamps touched_at; an edit through the HTTP door does not; and t
     await handleMindEdit(t.env, { observation_id: mine, new_weight: "medium" });
     assert.equal((await t.db.query(`SELECT 1 FROM observations WHERE id = $1 AND touched_at IS NOT NULL`, [mine])).rows.length, 1);
 
-    await setPolicy({ ...SILAS_AND_GRAIN, touch: ["edit"] });
+    await setPolicy({ ...CORIN_AND_RUSTY, touch: ["edit"] });
     await runDeepArchivePass(t.env);
     assert.deepEqual(await archivedIds(), [theirs]);
   } finally {
@@ -850,7 +850,7 @@ test("a kept row stays under the mind's own numbers too, and goes by them once u
   const kept = await obs(e, { weight: "light", age: 40 });
   const other = await obs(e, { weight: "light", age: 40 });
   await t.db.query(`UPDATE observations SET kept_at = NOW(), kept_reason = 'the first rowan' WHERE id = $1`, [kept]);
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   await runDeepArchivePass(t.env);
   assert.deepEqual(await archivedIds(), [other]);
   await t.db.query(`UPDATE observations SET kept_at = NULL, kept_reason = NULL WHERE id = $1`, [kept]);

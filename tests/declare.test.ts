@@ -55,10 +55,10 @@ const marks = (table = "observations") => rows<Marked>(
   `SELECT id, known_as, written_by, told_by_entity_id, told_by_note, provenance_basis FROM ${table} ORDER BY id`);
 
 test("declare lived: each row is lived, written by self:tend, and keeps what it was before for undo", async () => {
-  const maud = await entity("Maud");
-  const a = await observation(maud, "we planted the rowan", { known_as: "unknown", written_by: "legacy" });
-  const b = await observation(maud, "the lamp kept on");
-  const c = await observation(maud, "she told me about the sea", { known_as: "told", told_by_note: "Maud" });
+  const tova = await entity("Tova");
+  const a = await observation(tova, "we planted the rowan", { known_as: "unknown", written_by: "legacy" });
+  const b = await observation(tova, "the lamp kept on");
+  const c = await observation(tova, "she told me about the sea", { known_as: "told", told_by_note: "Tova" });
 
   const out = await tend({ ids: [a, b, c], how_known: "lived", note: "from the GPT vault" });
   assert.equal(out,
@@ -82,25 +82,25 @@ test("declare lived: each row is lived, written by self:tend, and keeps what it 
 });
 
 test("a row a key holder wrote keeps its author through a declaration, and through a second one", async () => {
-  const maud = await entity("Maud");
-  const a = await observation(maud, "the bridge wrote this", { known_as: "unknown", written_by: "http:resonant-sync" });
+  const tova = await entity("Tova");
+  const a = await observation(tova, "the bridge wrote this", { known_as: "unknown", written_by: "http:resonant-sync" });
   await tend({ ids: [a], how_known: "lived" });
   let [m] = await marks();
   assert.equal(m.written_by, "self:tend");
   assert.equal(m.provenance_basis, "declared-from:unknown; written-by:http:resonant-sync");
-  await tend({ ids: [a], how_known: "told", told_by: "Maud", note: "on reflection" });
+  await tend({ ids: [a], how_known: "told", told_by: "Tova", note: "on reflection" });
   [m] = await marks();
   assert.equal(m.provenance_basis, "declared-from:lived; written-by:http:resonant-sync; note: on reflection");
 });
 
 test("told names the teller (an entity by exact name, else a note); read keeps what was read; journals too", async () => {
-  const maud = await entity("Maud");
-  const a = await observation(maud, "the sea was cold that year");
-  const b = await observation(maud, "the harbour flooded");
-  assert.match(await tend({ ids: [a], how_known: "told", told_by: "Maud" }), /^Declared 1 observation as told by Maud: #1\./);
+  const tova = await entity("Tova");
+  const a = await observation(tova, "the sea was cold that year");
+  const b = await observation(tova, "the harbour flooded");
+  assert.match(await tend({ ids: [a], how_known: "told", told_by: "Tova" }), /^Declared 1 observation as told by Tova: #1\./);
   assert.match(await tend({ ids: [b], how_known: "told", told_by: "a stranger" }), /^Declared 1 observation as told by a stranger/);
   const [ma, mb] = await marks();
-  assert.equal(ma.told_by_entity_id, maud);
+  assert.equal(ma.told_by_entity_id, tova);
   assert.equal(ma.told_by_note, null);
   assert.equal(mb.told_by_entity_id, null);
   assert.equal(mb.told_by_note, "a stranger");
@@ -115,10 +115,10 @@ test("told names the teller (an entity by exact name, else a note); read keeps w
 });
 
 test("a derived row refuses the whole batch by id, and nothing is written", async () => {
-  const maud = await entity("Maud");
-  const mine = await observation(maud, "mine");
-  const gist = await observation(maud, "a gist", { source: "consolidated", known_as: "derived", written_by: "daemon:consolidation" });
-  const daemon = await observation(maud, "the daemon's", { known_as: "derived", written_by: "daemon:reflection" });
+  const tova = await entity("Tova");
+  const mine = await observation(tova, "mine");
+  const gist = await observation(tova, "a gist", { source: "consolidated", known_as: "derived", written_by: "daemon:consolidation" });
+  const daemon = await observation(tova, "the daemon's", { known_as: "derived", written_by: "daemon:reflection" });
   const before = await marks();
 
   const out = await tend({ ids: [mine, gist, daemon], how_known: "lived" });
@@ -132,8 +132,8 @@ test("a derived row refuses the whole batch by id, and nothing is written", asyn
 });
 
 test("refusals: too many ids, another table, a missing id, told without a teller, a teller with lived, and an HTTP caller", async () => {
-  const maud = await entity("Maud");
-  const a = await observation(maud, "one");
+  const tova = await entity("Tova");
+  const a = await observation(tova, "one");
   const many = Array.from({ length: DECLARE_MAX + 1 }, (_, i) => i + 1);
   const cases: Array<[Record<string, unknown>, RegExp]> = [
     [{ ids: many, how_known: "lived" }, /at most 20 ids at a time \(21 given\)/],
@@ -143,7 +143,7 @@ test("refusals: too many ids, another table, a missing id, told without a teller
     [{ ids: ["x"], how_known: "lived" }, /ids must be row ids/],
     [{ ids: [a], how_known: "derived" }, /how_known must be one of lived, told, read, inferred/],
     [{ ids: [a], how_known: "told" }, /told needs told_by/],
-    [{ ids: [a], how_known: "lived", told_by: "Maud" }, /told_by goes with how_known told or read/],
+    [{ ids: [a], how_known: "lived", told_by: "Tova" }, /told_by goes with how_known told or read/],
   ];
   for (const [params, why] of cases) {
     const out = await tend(params);
@@ -157,16 +157,16 @@ test("refusals: too many ids, another table, a missing id, told without a teller
 });
 
 test("a change_reason keeps the declaration as a self change when anchored, and says so when not", async () => {
-  const maud = await entity("Maud");
-  const a = await observation(maud, "one");
-  const b = await observation(maud, "two");
+  const tova = await entity("Tova");
+  const a = await observation(tova, "one");
+  const b = await observation(tova, "two");
 
   const unanchored = await tend({ ids: [a], how_known: "lived", change_reason: "these were mine all along" });
   assert.ok(unanchored.endsWith("(Not kept as a change in you: this mind has no self anchor yet.)"));
   assert.equal((await rows(`SELECT 1 FROM self_changes`)).length, 0);
 
-  const silas = await entity("Silas");
-  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [silas]);
+  const corin = await entity("Corin");
+  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [corin]);
   const out = await tend({ ids: [a, b], how_known: "inferred", change_reason: "I pieced these together" });
   assert.match(out, new RegExp(`\\nKept as a change in you: #1 \\(${DECLARE_CHANGE_KIND}\\)\\.$`));
   assert.deepEqual(await rows(`SELECT kind, what, reason, organ, known_as, written_by FROM self_changes`), [{

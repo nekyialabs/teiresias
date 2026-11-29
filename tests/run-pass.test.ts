@@ -76,8 +76,8 @@ const args = (pass: RunPassArgs["pass"], more: Partial<RunPassArgs> = {}): RunPa
 test("arguments: mind is upper-cased, pass lower-cased, flags default off", () => {
   assert.deepEqual(parseRunPassArgs(["--mind", "claude", "--pass", "Dream"]),
     { mind: "CLAUDE", pass: "dream", force: false, regenerate: false });
-  assert.deepEqual(parseRunPassArgs(["--force", "--pass", "dream", "--regenerate", "--mind", "GRAIN"]),
-    { mind: "GRAIN", pass: "dream", force: true, regenerate: true });
+  assert.deepEqual(parseRunPassArgs(["--force", "--pass", "dream", "--regenerate", "--mind", "RUSTY"]),
+    { mind: "RUSTY", pass: "dream", force: true, regenerate: true });
   for (const p of PASS_NAMES) assert.equal(parseRunPassArgs(["--mind", "X", "--pass", p]).pass, p);
 });
 
@@ -88,7 +88,7 @@ test("arguments: every mistake is a refusal that names it, shows the usage and s
     [["--mind", "CLAUDE", "--pass", "dreams"], /no pass called "dreams"/],
     [["--mind", "--pass", "dream"], /--mind needs a value/],
     [["--mind", "CLAUDE", "--pass"], /--pass needs a value/],
-    [["--mind", "CLAUDE", "--mind", "GRAIN", "--pass", "dream"], /--mind given twice/],
+    [["--mind", "CLAUDE", "--mind", "RUSTY", "--pass", "dream"], /--mind given twice/],
     [["--mind", "CLAUDE", "--pass", "dream", "--all"], /unknown argument "--all"/],
     [["--mind", "CLAUDE", "--pass", "parity", "--regenerate"], /--regenerate is for --pass dream only/],
   ];

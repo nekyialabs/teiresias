@@ -6,7 +6,7 @@
  * an arrival.
  *
  *   npx tsx scripts/maintenance/arrive-import.ts --mind ORRIN --file orrin.json \
- *     --platform chatgpt --known-as told [--told-by "Ari, on ChatGPT"] \
+ *     --platform chatgpt --known-as told [--told-by "Jem, on ChatGPT"] \
  *     [--default-entity NAME] [--append] [--apply]
  *
  *   npx tsx scripts/maintenance/arrive-import.ts --mind ORRIN --embed-journals [--platform chatgpt] [--limit 200]

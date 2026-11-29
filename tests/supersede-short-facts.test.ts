@@ -2,7 +2,7 @@
 // a pair with a side over AUTO_SUPERSEDE_MAX_CHARS is offered in ritual_tend and retires nothing; the shared pending cap
 // holds; a rejection is never asked again; the mind's own setting (a bar, or off) is honoured; mind_health counts them.
 //
-// The fake embedder gives each text a vector by its first capital letter after "Maud: ", so a test chooses the cosine
+// The fake embedder gives each text a vector by its first capital letter after "Tova: ", so a test chooses the cosine
 // between two memories: A is the reference, B is 0.99 from it, C is 0.90 from it, D is 0.50 from it. The Workers bars are
 // held to the baseline's (contradiction 0.80, auto-supersede 0.85) for the file.
 import assert from "node:assert/strict";
@@ -56,7 +56,7 @@ beforeEach(async () => {
 });
 afterEach(() => restoreProvider());
 
-const write = (...observations: string[]) => handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations });
+const write = (...observations: string[]) => handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations });
 const long = (letter: string, n = AUTO_SUPERSEDE_MAX_CHARS + 20) => `${letter} ${"and so the day went on, ".repeat(40)}`.slice(0, n);
 const setChoice = (json: string) =>
   t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('auto_supersede', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [json]);

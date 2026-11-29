@@ -1,4 +1,4 @@
-// What a mind could not do from the graph tools (Grain, filling his graph):
+// What a mind could not do from the graph tools (Rusty, filling his graph):
 // keep another name for an entity (graph_shape alias_add, alias_remove),
 // date a relation (mind_write happened_at, happened_until, happened_precision)
 // and read an entity's id from the survey. Aliases are the same rows a merge
@@ -79,9 +79,9 @@ test("alias_add by entity_id, and the alias shows on look (entity and person)", 
   assert.match(viaAlias, /^## UK Meteor Network/);
   assert.match(viaAlias, /Also known as/);
 
-  const person = await entity("Maud Hale", "person");
+  const person = await entity("Tova Lusk", "person");
   await shape({ action: "alias_add", entity_id: person, alias: "M" });
-  assert.match(await look("Maud Hale"), /Also known as:\*\* M\n/);
+  assert.match(await look("Tova Lusk"), /Also known as:\*\* M\n/);
 
   await entity("Plain");
   assert.doesNotMatch(await look("Plain"), /Also known as/);

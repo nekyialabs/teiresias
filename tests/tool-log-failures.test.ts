@@ -101,7 +101,7 @@ test("a thrown handler is an isError result, logged ok=false as an exception, an
   assert.ok(!res.result.content[0].text.includes(SECRET), res.result.content[0].text);
   assert.deepEqual(await logged(), [{ tool: "boom", ok: false, err: "exception" }]);
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /^\[mcp\] SILAS boom threw \(exception\)/);
+  assert.match(errors[0], /^\[mcp\] CORIN boom threw \(exception\)/);
   assert.ok(!errors[0].includes(SECRET), errors[0]);
 });
 
@@ -186,7 +186,7 @@ test("isRefusal: the two refusal forms, and nothing else", () => {
   assert.equal(isRefusal("Error: Entity 'x' not found"), true);
   assert.equal(isRefusal("## Search Results\n\nNothing was written. was in a memory"), false);
   assert.equal(isRefusal("Errors of mine I keep coming back to"), false);
-  assert.equal(isRefusal("Stored observation #4 on Maud."), false);
+  assert.equal(isRefusal("Stored observation #4 on Tova."), false);
   // The phrase has to end the text; a reading that quotes it is an answer.
   assert.equal(isRefusal("note: she said 'Nothing was written.' and laughed\nand then we slept"), false);
   assert.equal(isRefusal("Error correction is what the night is for"), false);

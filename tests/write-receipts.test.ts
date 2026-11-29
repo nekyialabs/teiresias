@@ -114,7 +114,7 @@ function heldBeforeTransaction(): { env: Env; reached: Promise<void>; release: (
 
 function deferred<T = void>() { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; }
 
-const OBS = { type: "observation", entity_name: "Maud", observations: ["She likes the window seat."] };
+const OBS = { type: "observation", entity_name: "Tova", observations: ["She likes the window seat."] };
 
 // --- the key ---
 
@@ -135,7 +135,7 @@ test("the key is the tool, the actor and the canonical arguments: sorted keys, s
 
 test("a retried mind_write observation writes nothing and returns the first reply with the line", async () => {
   const first = await call("mind_write", OBS);
-  assert.match(first.text, /^Added 1 observation to 'Maud'/);
+  assert.match(first.text, /^Added 1 observation to 'Tova'/);
   assert.doesNotMatch(first.text, /already written/);
   const again = await call("mind_write", OBS);
   assert.ok(again.text.startsWith(first.text), "the original reply comes back whole");
@@ -155,11 +155,11 @@ test("the same with the embedder down, where the contradiction check cannot hide
 });
 
 test("key order does not make a different call; spacing does (a retry resends the same bytes)", async () => {
-  await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["a thing"] });
-  const again = await call("mind_write", { observations: ["a thing"], entity_name: "Maud", type: "observation" });
+  await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["a thing"] });
+  const again = await call("mind_write", { observations: ["a thing"], entity_name: "Tova", type: "observation" });
   assert.match(again.text, /already written/);
   assert.equal(await count("observations"), 1);
-  const spaced = await call("mind_write", { observations: ["a thing "], entity_name: "Maud", type: "observation" });
+  const spaced = await call("mind_write", { observations: ["a thing "], entity_name: "Tova", type: "observation" });
   assert.doesNotMatch(spaced.text, /already written/);
   assert.equal(await count("observations"), 2);
 });
@@ -190,7 +190,7 @@ test("a retried journal, relation and entity-with-observations are each written 
 
 test("a retried episode_record (an event with facets, feelings, a journal) writes one event", async () => {
   const args = {
-    title: "Found the window seat", when: "2026-10-20T15:00:00Z", who: [{ name: "Maud" }], facets: [{ about: "Maud", note: "Sat there all afternoon." }],
+    title: "Found the window seat", when: "2026-10-20T15:00:00Z", who: [{ name: "Tova" }], facets: [{ about: "Tova", note: "Sat there all afternoon." }],
     felt: [{ words: "warm" }], entry: "A good afternoon.",
   };
   const first = await call("episode_record", args);
@@ -265,18 +265,18 @@ test("tools/list shows allow_repeat on the tools that take receipts, and on no o
 
 test("a write the database refuses leaves no receipt, so the corrected retry is written", async () => {
   await failing("observations", "NEW.content = 'FAIL'", async () => {
-    const failed = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["FAIL"] });
+    const failed = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["FAIL"] });
     assert.ok(failed.isError);
   });
   assert.deepEqual(await receipts(), [], "the claim went back with the rolled-back transaction");
   assert.equal(await count("entities"), 0, "and no empty entity");
-  const retry = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["FAIL"] });
+  const retry = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["FAIL"] });
   assert.doesNotMatch(retry.text, /already written/);
   assert.equal(await count("observations"), 1);
 });
 
 test("a refusal before any write takes no receipt", async () => {
-  const refused = await call("mind_write", { type: "observation", entity_name: "Maud", observations: [""] });
+  const refused = await call("mind_write", { type: "observation", entity_name: "Tova", observations: [""] });
   assert.match(refused.text, /Nothing was written\.$/);
   assert.deepEqual(await receipts(), []);
 });
@@ -284,7 +284,7 @@ test("a refusal before any write takes no receipt", async () => {
 // --- several transactions: a call that fails part-way ---
 
 test("mind_write that fails part-way: the receipt says which were kept; the retry returns that and re-adds none", async () => {
-  const args = { type: "observation", entity_name: "Maud", observations: ["one", "two", "FAIL", "four"] };
+  const args = { type: "observation", entity_name: "Tova", observations: ["one", "two", "FAIL", "four"] };
   const failed = await failing("observations", "NEW.content = 'FAIL'", () => call("mind_write", args));
   assert.ok(failed.isError);
   assert.match(failed.text, /^mind_write failed: it stopped partway\. Observation ids 1, 2 were kept before it; nothing after them was written\. Add the rest again\.$/);
@@ -317,7 +317,7 @@ test("a write that stops part-way: the server log carries the SQLSTATE (and a co
   console.error = (...a: unknown[]) => { logged.push(a.map(String).join(" ")); };
   let failed: Reply;
   try {
-    failed = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["one", "FAIL"] });
+    failed = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["one", "FAIL"] });
   } finally {
     console.error = original;
     await t.db.exec(`DROP TRIGGER inject_failure ON observations; DROP FUNCTION inject_failure();`);
@@ -340,7 +340,7 @@ test("a receipt that cannot be settled logs its class, never the message", async
   const original = console.error;
   console.error = (...a: unknown[]) => { logged.push(a.map(String).join(" ")); };
   try {
-    const reply = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["kept"] }, env);
+    const reply = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["kept"] }, env);
     assert.equal(reply.isError, false, "the write is done and the mind is owed its reply");
   } finally {
     console.error = original;
@@ -361,7 +361,7 @@ test("the same for the entity form with observations", async () => {
 
 test("a call that died part-way (no one settled its receipt) reads the same once its lease is out, and 'still going' before", async () => {
   // The process went after the second observation: the receipt is 'running' with two kept.
-  const args = { type: "observation", entity_name: "Maud", observations: ["one", "two", "three"] };
+  const args = { type: "observation", entity_name: "Tova", observations: ["one", "two", "three"] };
   await t.db.query(
     `INSERT INTO write_receipts (tool, key_hash, token, state, result) VALUES ('mind_write', $1, 'dead', 'running', '{"kept_observations":[7,8]}'::jsonb)`,
     [await receiptKey("mind_write", args)],
@@ -377,14 +377,14 @@ test("a call that died part-way (no one settled its receipt) reads the same once
 // --- a corrected resend after a partial call ---
 
 test("a corrected resend after a partial mind_write adds only what was not kept, and says what was", async () => {
-  const wrong = { type: "observation", entity_name: "Maud", observations: ["one", "two", "FAIL", "four"] };
+  const wrong = { type: "observation", entity_name: "Tova", observations: ["one", "two", "FAIL", "four"] };
   const failed = await failing("observations", "NEW.content = 'FAIL'", () => call("mind_write", wrong));
   assert.ok(failed.isError);
   assert.equal(await count("observations"), 2);
   // A new key, since the third text changed: it must not write "one" and "two" again.
   const fixed = await call("mind_write", { ...wrong, observations: ["one", "two", "fixed", "four"] });
   assert.equal(fixed.isError, false, fixed.text);
-  assert.match(fixed.text, /^Added 2 observations to 'Maud'/);
+  assert.match(fixed.text, /^Added 2 observations to 'Tova'/);
   assert.match(fixed.text, /\(Not added again: "one" was already kept as id 1; "two" was already kept as id 2\.\)$/);
   assert.deepEqual((await rows<{ content: string }>(`SELECT content FROM observations ORDER BY id`)).map((r) => r.content), ["one", "two", "fixed", "four"]);
   // Everything already kept: nothing is written, and no receipt is taken for it.
@@ -396,11 +396,11 @@ test("a corrected resend after a partial mind_write adds only what was not kept,
 });
 
 test("an identical resend after the window, a second entity, allow_repeat and a call that completed", async () => {
-  const wrong = { type: "observation", entity_name: "Maud", observations: ["one", "two", "FAIL", "four"] };
+  const wrong = { type: "observation", entity_name: "Tova", observations: ["one", "two", "FAIL", "four"] };
   await failing("observations", "NEW.content = 'FAIL'", () => call("mind_write", wrong));
   await age(11); // past the ten minutes: the identical call is a new call
   const again = await call("mind_write", wrong);
-  assert.match(again.text, /^Added 2 observations to 'Maud'/, "FAIL and four");
+  assert.match(again.text, /^Added 2 observations to 'Tova'/, "FAIL and four");
   assert.match(again.text, /"one" was already kept as id 1; "two" was already kept as id 2/);
   assert.equal(await count("observations"), 4);
 
@@ -411,15 +411,15 @@ test("an identical resend after the window, a second entity, allow_repeat and a 
 
   // allow_repeat writes it all again.
   await t.db.exec(`UPDATE write_receipts SET state = 'failed', result = '{"kept_observations":[1,2]}'::jsonb WHERE tool = 'mind_write'`);
-  const repeat = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["one", "two"], allow_repeat: true });
-  assert.match(repeat.text, /^Added 2 observations to 'Maud'/);
+  const repeat = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["one", "two"], allow_repeat: true });
+  assert.match(repeat.text, /^Added 2 observations to 'Tova'/);
   assert.doesNotMatch(repeat.text, /Not added again/);
 });
 
 test("only a call that stopped part-way keeps its words out of a later one: a call that completed does not", async () => {
-  await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["x"] });
-  const next = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["x", "y"] });
-  assert.match(next.text, /^Added 2 observations to 'Maud'/);
+  await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["x"] });
+  const next = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["x", "y"] });
+  assert.match(next.text, /^Added 2 observations to 'Tova'/);
   assert.equal(await count("observations"), 3);
 });
 
@@ -449,7 +449,7 @@ test("allow_repeat takes over a done or failed receipt, or a running one past it
   // Past the lease, the call is taken to have died, and a repeat said on purpose may go ahead.
   await t.db.exec(`UPDATE write_receipts SET updated_at = NOW() - interval '3 minutes'`);
   const taken = await call("mind_write", { ...OBS, allow_repeat: true });
-  assert.match(taken.text, /^Added 1 observation to 'Maud'/);
+  assert.match(taken.text, /^Added 1 observation to 'Tova'/);
   assert.equal(await count("observations"), 1);
   // Done: a repeat on purpose goes ahead (as it always did).
   assert.match((await call("mind_write", { ...OBS, allow_repeat: true })).text, /^Added 1 observation/);
@@ -534,7 +534,7 @@ test("a duplicate that arrives while the first is finishing waits for it and ret
   const second = call("mind_write", OBS);
   setTimeout(() => release.resolve(), 80);
   const [a, b] = await Promise.all([first, second]);
-  assert.match(a.text, /^Added 1 observation to 'Maud'/);
+  assert.match(a.text, /^Added 1 observation to 'Tova'/);
   assert.doesNotMatch(a.text, /already written/);
   assert.ok(b.text.startsWith(a.text), "the second got the first's reply");
   assert.match(b.text, /already written/);
@@ -592,7 +592,7 @@ test("two journals racing for one receipt: the loser's transaction rolls back wh
 });
 
 test("two events racing for one receipt: nothing of the loser's is left (no event, place, person or facet twice)", async () => {
-  const args = { title: "A walk", where: "The park", who: [{ name: "Maud" }], facets: [{ about: "Maud", note: "Walked fast." }] };
+  const args = { title: "A walk", where: "The park", who: [{ name: "Tova" }], facets: [{ about: "Tova", note: "Walked fast." }] };
   const hold = heldBeforeTransaction();
   const first = call("episode_record", args, hold.env);
   await hold.reached;

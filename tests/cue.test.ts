@@ -356,7 +356,7 @@ test("a cue that cannot finish in its time answers empty, and marks nothing as s
   assert.ok(Date.now() - started < 300, "it answered at the deadline, not when the embedder did");
   // Let the abandoned work finish; it must not have marked the memory as shown.
   await new Promise((r) => setTimeout(r, 700));
-  assert.equal(seenIn("SILAS", "slow").size, 0);
+  assert.equal(seenIn("CORIN", "slow").size, 0);
   queryDelay = 0;
   assert.deepEqual((await cueFor(env, { message: ASK, session: "slow" })).lines.map((l) => l.id), [id]);
 });
@@ -494,7 +494,7 @@ test("the route: a wrong or missing key is refused, and nothing is cued for it",
   assert.equal((await post({ message: ASK, session: "r" }, { Authorization: "Bearer not-the-key" })).status, 401);
   assert.equal((await post({ message: ASK, session: "r" }, { Authorization: "Basic " + Buffer.from("x:not-the-key").toString("base64") })).status, 401);
   assert.equal(asked(), 0);
-  assert.equal(seenIn("SILAS", "r").size, 0);
+  assert.equal(seenIn("CORIN", "r").size, 0);
 });
 
 test("the route: the mind's key gets zero to two lines in the answer's shape", async () => {

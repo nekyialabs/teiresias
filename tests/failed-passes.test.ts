@@ -15,7 +15,7 @@ import { FAILED_PASSES_KEEP } from "../src/shared/constants";
 import type { Env } from "../src/types";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 
-const grain = { MIND_TENANT_SLUG: "GRAIN" } as unknown as Env;
+const rusty = { MIND_TENANT_SLUG: "RUSTY" } as unknown as Env;
 const real = { log: console.log, error: console.error };
 beforeEach(() => {
   console.log = () => {};
@@ -28,8 +28,8 @@ afterEach(() => {
 
 test("runPass records each pass: ok, failed", async () => {
   const record: PassRecord[] = [];
-  await runPass(grain, "Redolence", async () => 1, record);
-  await runPass(grain, "Dream processing", async () => { throw new Error("llama timed out"); }, record);
+  await runPass(rusty, "Redolence", async () => 1, record);
+  await runPass(rusty, "Dream processing", async () => { throw new Error("llama timed out"); }, record);
   assert.deepEqual(record.map(({ pass, ok }) => ({ pass, ok })), [
     { pass: "Redolence", ok: true },
     { pass: "Dream processing", ok: false },

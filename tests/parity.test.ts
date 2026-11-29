@@ -41,14 +41,14 @@ async function rows<T = Record<string, unknown>>(sql: string, params: unknown[] 
 const HOUR = 60 * 60 * 1000;
 
 test("computeParity: a new legacy-shaped row is counted; old rows and layer rows are not", async () => {
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   // Legacy past: older than the window, never counted.
-  await t.db.query(`INSERT INTO observations (entity_id, content, added_at) VALUES ($1, 'last week', NOW() - INTERVAL '7 days')`, [maud]);
+  await t.db.query(`INSERT INTO observations (entity_id, content, added_at) VALUES ($1, 'last week', NOW() - INTERVAL '7 days')`, [tova]);
   // A writer that missed the layer, today.
-  const missed = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'raw insert') RETURNING id`, [maud]))[0].id;
+  const missed = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'raw insert') RETURNING id`, [tova]))[0].id;
   await t.db.query(`INSERT INTO threads (id, thread_type, content) VALUES ('thread-raw', 'intention', 'raw thread')`);
   // Through the layer: counted nowhere.
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["through the door"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["through the door"] });
 
   const report = await computeParity(t.env, new Date(Date.now() - 24 * HOUR));
   assert.deepEqual(report.missing_written_by, {
@@ -86,7 +86,7 @@ test("computeParity: context_entries waits for its backfill, since an edit looks
 });
 
 test("computeParity: a derived row with no citations is counted at any age; cited and backfilled ones are not", async () => {
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   const bare = (await rows<{ id: number }>(
     `INSERT INTO journals (entry_date, content, journal_type, known_as, written_by, created_at)
      VALUES ('2026-01-01', 'uncited reading', 'reflection', 'derived', 'daemon:reflection', NOW() - INTERVAL '90 days') RETURNING id`
@@ -95,7 +95,7 @@ test("computeParity: a derived row with no citations is counted at any age; cite
     `INSERT INTO journals (entry_date, content, journal_type, known_as, written_by, provenance_basis)
      VALUES ('2026-01-02', 'old reflection', 'reflection', 'derived', 'daemon:reflection', 'backfill:journal_type')`
   );
-  const source = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'x') RETURNING id`, [maud]))[0].id;
+  const source = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'x') RETURNING id`, [tova]))[0].id;
   await writeDerived(t.env, daemonContext("reflection"), "journals",
     { entry_date: "2026-09-26", content: "cited reading", journal_type: "reflection" },
     [{ sourceTable: "observations", sourceId: source, role: "reflects_on" }]);
@@ -130,11 +130,11 @@ test("mind_health shows the parity report, and says when none has run", async ()
   assert.match(before, /PROVENANCE PARITY/);
   assert.match(before, /Last check:\s+not run yet/);
 
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
-  await t.db.query(`INSERT INTO observations (entity_id, content) VALUES ($1, 'a'), ($1, 'b')`, [maud]);
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Maud', 'Grain', 'is')`);
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
+  await t.db.query(`INSERT INTO observations (entity_id, content) VALUES ($1, 'a'), ($1, 'b')`, [tova]);
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Tova', 'Rusty', 'is')`);
   // Two feelings toward a name no entity has: one name, counted once.
-  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Maud Hale', 'warm', 'present'), ('Maud Hale', 'fond', 'present')`);
+  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Tova Lusk', 'warm', 'present'), ('Tova Lusk', 'fond', 'present')`);
   await runParityCheck(t.env);
 
   const out = await handleMindHealth(t.env);

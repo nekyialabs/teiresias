@@ -29,22 +29,22 @@ test("one self anchor at most, never found by a unique index on a type column, a
 
   const self = async (name: string) => (await rows<{ id: number }>(
     `INSERT INTO entities (name, entity_type) VALUES ($1, 'self') RETURNING id`, [name]))[0].id;
-  const silas = await self("Silas");
+  const corin = await self("Corin");
   await self("Core_Patterns_From_Origin");
 
-  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'anchor-self:chosen by Silas')`, [silas]);
-  await assert.rejects(t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'x')`, [silas]), /mind_self_pkey/);
-  await assert.rejects(t.db.query(`INSERT INTO mind_self (singleton, entity_id, anchored_by) VALUES (FALSE, $1, 'x')`, [silas]), /mind_self_singleton_check/);
-  await assert.rejects(t.db.query(`DELETE FROM entities WHERE id = $1`, [silas]), /mind_self_entity_id_fkey/);
+  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'anchor-self:chosen by Corin')`, [corin]);
+  await assert.rejects(t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'x')`, [corin]), /mind_self_pkey/);
+  await assert.rejects(t.db.query(`INSERT INTO mind_self (singleton, entity_id, anchored_by) VALUES (FALSE, $1, 'x')`, [corin]), /mind_self_singleton_check/);
+  await assert.rejects(t.db.query(`DELETE FROM entities WHERE id = $1`, [corin]), /mind_self_entity_id_fkey/);
   await assert.rejects(
-    t.db.exec(`DELETE FROM mind_self; INSERT INTO mind_self (entity_id, anchored_by) VALUES (${silas}, 'daemon:night')`),
+    t.db.exec(`DELETE FROM mind_self; INSERT INTO mind_self (entity_id, anchored_by) VALUES (${corin}, 'daemon:night')`),
     /mind_self_anchored_by_check/);
 
   const change = (known: string, by: string, extra = "") => t.db.query(
     `INSERT INTO self_changes (changed_at, kind, what, known_as, written_by${extra ? ", told_by_note" : ""})
-     VALUES (NOW(), 'noticed', 'I roar less', '${known}', '${by}'${extra ? `, '${extra}'` : ""})`);
+     VALUES (NOW(), 'noticed', 'I leap less', '${known}', '${by}'${extra ? `, '${extra}'` : ""})`);
   await change("lived", "self");
-  await change("told", "self", "Maud");
+  await change("told", "self", "Tova");
   await assert.rejects(change("inferred", "daemon:reflection"), /self_changes_written_by_check/);
   await assert.rejects(change("derived", "self"), /self_changes_known_as_check/);
   await assert.rejects(change("told", "self"), /self_changes_check/);

@@ -80,7 +80,7 @@ test("the schema lists the words: context, salience and entity_type as enums; so
   assert.equal(props("episode_record").source, undefined);
 });
 
-test("the unknown-context policy is refuse, until Silas chooses to map", () => {
+test("the unknown-context policy is refuse, until Corin chooses to map", () => {
   assert.equal(contextFor("relationship"), null);
 });
 
@@ -183,13 +183,13 @@ test("episode_record keeps a journal, and an event with no facets, whatever cont
   // Review 2026-09-29 (fidelity lens): these wrote before the vocabulary
   // check, and no CHECK stands in their way, so they still write.
   try {
-    const journal = await handleEpisodeRecord(t.env, { entry: "Long talk with Maud tonight", context: "relationship" });
+    const journal = await handleEpisodeRecord(t.env, { entry: "Long talk with Tova tonight", context: "relationship" });
     assert.match(journal, /^Journal entry recorded/);
-    const event = await handleEpisodeRecord(t.env, { title: "Dinner with Maud", who: ["Maud"], context: "relationship" });
+    const event = await handleEpisodeRecord(t.env, { title: "Dinner with Tova", who: ["Tova"], context: "relationship" });
     assert.doesNotMatch(event, /Nothing was written/);
-    assert.equal((await t.db.query(`SELECT 1 FROM events WHERE title = 'Dinner with Maud'`)).rows.length, 1);
-    const maud = await t.db.query<{ primary_context: string }>(`SELECT primary_context FROM entities WHERE name = 'Maud'`);
-    assert.equal(maud.rows[0].primary_context, "relationship");
+    assert.equal((await t.db.query(`SELECT 1 FROM events WHERE title = 'Dinner with Tova'`)).rows.length, 1);
+    const tova = await t.db.query<{ primary_context: string }>(`SELECT primary_context FROM entities WHERE name = 'Tova'`);
+    assert.equal(tova.rows[0].primary_context, "relationship");
     assert.equal((await counts()).o, 0);
   } finally {
     await t.db.exec(`DELETE FROM event_participants; DELETE FROM events; DELETE FROM journals;`);
@@ -254,30 +254,30 @@ test("an entity with no observations is still written, and one with observations
 });
 
 test("an observation to a new name that nearly matches a kept one asks 'did you mean', and still writes where it was told", async () => {
-  // Review 2026-09-29 item 12d, the suggest-only half: 'maud' beside 'Maud Hale'.
-  await handleMindWrite(t.env, { type: "entity", name: "Maud Hale", entity_type: "person" });
-  const short = await handleMindWrite(t.env, { type: "observation", entity_name: "maud", observations: ["tea at four"] });
-  assert.match(short, /^Added 1 observation to 'maud' \(vectorized\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)\. 'maud' is a new entity; did you mean 'Maud Hale'\?$/);
+  // Review 2026-09-29 item 12d, the suggest-only half: 'tova' beside 'Tova Lusk'.
+  await handleMindWrite(t.env, { type: "entity", name: "Tova Lusk", entity_type: "person" });
+  const short = await handleMindWrite(t.env, { type: "observation", entity_name: "tova", observations: ["tea at four"] });
+  assert.match(short, /^Added 1 observation to 'tova' \(vectorized\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)\. 'tova' is a new entity; did you mean 'Tova Lusk'\?$/);
   // Apart from case and spaces it is the same name: it goes to the kept one
-  // (Silas, 2 Oct, decision 2), and the reply says so.
-  const spaced = await handleMindWrite(t.env, { type: "observation", entity_name: "maud  hale", observations: ["x"] });
-  assert.match(spaced, /^Added 1 observation to 'Maud Hale' \(you wrote 'maud  hale'; same name apart from case or spacing\)/);
+  // (Corin, 2 Oct, decision 2), and the reply says so.
+  const spaced = await handleMindWrite(t.env, { type: "observation", entity_name: "tova  lusk", observations: ["x"] });
+  assert.match(spaced, /^Added 1 observation to 'Tova Lusk' \(you wrote 'tova  lusk'; same name apart from case or spacing\)/);
   assert.doesNotMatch(spaced, /did you mean/);
-  assert.equal((await t.db.query(`SELECT 1 FROM entities WHERE name = 'maud  hale'`)).rows.length, 0);
-  assert.equal((await t.db.query(`SELECT 1 FROM observations o JOIN entities e ON e.id = o.entity_id WHERE e.name = 'Maud Hale' AND o.content = 'x'`)).rows.length, 1);
+  assert.equal((await t.db.query(`SELECT 1 FROM entities WHERE name = 'tova  lusk'`)).rows.length, 0);
+  assert.equal((await t.db.query(`SELECT 1 FROM observations o JOIN entities e ON e.id = o.entity_id WHERE e.name = 'Tova Lusk' AND o.content = 'x'`)).rows.length, 1);
   // Two kept names that both match apart from case: ambiguous, so it only asks.
   await handleMindWrite(t.env, { type: "entity", name: "Rook", entity_type: "person" });
   await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('ROOK', 'person')`);
   const twoKept = await handleMindWrite(t.env, { type: "observation", entity_name: "rook", observations: ["caw"] });
   assert.match(twoKept, /^Added 1 observation to 'rook'/);
   // Kept where the mind said, not moved.
-  assert.equal((await t.db.query(`SELECT 1 FROM entities WHERE name = 'maud'`)).rows.length, 1);
+  assert.equal((await t.db.query(`SELECT 1 FROM entities WHERE name = 'tova'`)).rows.length, 1);
   // A name already kept, or one near nothing, says nothing more.
-  const again = await handleMindWrite(t.env, { type: "observation", entity_name: "maud", observations: ["and scones"] });
+  const again = await handleMindWrite(t.env, { type: "observation", entity_name: "tova", observations: ["and scones"] });
   assert.doesNotMatch(again, /did you mean/);
-  const other = await handleMindWrite(t.env, { type: "observation", entity_name: "Maudland", observations: ["far"] });
+  const other = await handleMindWrite(t.env, { type: "observation", entity_name: "Tovaland", observations: ["far"] });
   assert.doesNotMatch(other, /did you mean/);
-  const twoWords = await handleMindWrite(t.env, { type: "observation", entity_name: "Maud Poppins", observations: ["umbrella"] });
+  const twoWords = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova Poppins", observations: ["umbrella"] });
   assert.doesNotMatch(twoWords, /did you mean/);
 });
 

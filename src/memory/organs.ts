@@ -696,7 +696,7 @@ export const ORGAN_SEARCH_STOPWORDS: ReadonlySet<string> = new Set([
 /**
  * With 3 or more content words an organ entry has to match this many of
  * them; with 1 or 2, one is enough (a short question names its subject and
- * little else: "Harry ladder" should find an entry about either).
+ * little else: "Percy ladder" should find an entry about either).
  */
 const ORGAN_SEARCH_MIN_WORDS = 2;
 
@@ -729,7 +729,7 @@ export function organSearchWords(query: string): string[] {
  *
  * Until 11 Oct 2026 this was a substring match on any of the query's words
  * of three letters or more ("now" is in "know"), one hit enough, so a
- * question about Harry brought the entries that said "what" and "right".
+ * question about Percy brought the entries that said "what" and "right".
  */
 export async function searchOrganEntries(env: Env, query: string, limit = 5): Promise<EntryRow[]> {
   const words = organSearchWords(query);

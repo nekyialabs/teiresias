@@ -107,10 +107,10 @@ const one = async <T>(sql: string, params: unknown[] = []): Promise<T> => (await
 
 /** One memory for "gateway" to find, so there are results for the line to sit above. */
 async function seedShown(): Promise<void> {
-  const maud = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).id;
+  const tova = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).id;
   const id = (await one<{ id: number }>(
-    `INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, 'the gateway fix was promised on Friday', 'medium', NOW() - interval '3 days') RETURNING id`, [maud])).id;
-  await vectorUpsert(dbOf(t.env), [{ id: `obs-${maud}-${id}`, values: vec(0.1), model: rowModel, metadata: { source: "observation", entity: "Maud", content: "the gateway fix was promised on Friday" } }]);
+    `INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, 'the gateway fix was promised on Friday', 'medium', NOW() - interval '3 days') RETURNING id`, [tova])).id;
+  await vectorUpsert(dbOf(t.env), [{ id: `obs-${tova}-${id}`, values: vec(0.1), model: rowModel, metadata: { source: "observation", entity: "Tova", content: "the gateway fix was promised on Friday" } }]);
 }
 
 interface LessonIn {
@@ -164,7 +164,7 @@ test(`it needs the lessons switch; without it nothing shows`, async () => {
   assert.match(await search({ query: "gateway" }), /Last time \(/);
 });
 
-test(`the line, in Silas's words: the date, what broke, what was kept, the lesson number and, when it helped, how often`, async () => {
+test(`the line, in Corin's words: the date, what broke, what was kept, the lesson number and, when it helped, how often`, async () => {
   await seedShown();
   const first = await lesson({ text: "ask Bram what done means before promising a date", broke: "a date promised that nobody had agreed.", uses: 0, cosine: 0.9, daysAgo: 6 });
   const second = await lesson({ text: "write the number down when you say it", goal: "quote a price", uses: 3, cosine: 0.85, daysAgo: 12 });
@@ -182,8 +182,8 @@ test(`the line, in Silas's words: the date, what broke, what was kept, the lesso
 test(`only kept lessons: a retired one, or one with no row, is not shown even when its cue is a perfect match`, async () => {
   await seedShown();
   await lesson({ text: "retired lesson", status: "retired", cosine: 0.99 });
-  const grain = await lesson({ text: "its row is about to go", cosine: 0.98 });
-  await t.db.query(`DELETE FROM lessons WHERE id = $1`, [grain]);
+  const rusty = await lesson({ text: "its row is about to go", cosine: 0.98 });
+  await t.db.query(`DELETE FROM lessons WHERE id = $1`, [rusty]);
   const kept = await lesson({ text: "kept lesson", cosine: 0.9 });
   await setFlag("lessons", true);
   const out = await search({ query: "gateway" });
@@ -243,7 +243,7 @@ test(`with a filter that narrows the pool, no lesson is looked for`, async () =>
   await setFlag("lessons", true);
   assert.match(await search({ query: "gateway" }), /Last time/);
   const rec = recording(t.env);
-  const out = await search({ query: "gateway", entity: "Maud" }, rec.env);
+  const out = await search({ query: "gateway", entity: "Tova" }, rec.env);
   assert.doesNotMatch(out, /Last time/);
   assert.ok(rec.sql.every((s) => !/FROM lessons|UPDATE lessons/.test(s)));
 });

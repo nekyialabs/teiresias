@@ -55,11 +55,11 @@ const JOURNAL: Memory = { table: "journals", id: "1" };
 const standingRow = (mem: Memory, entityId: number, actor = NAME_PASS_ACTOR) =>
   withTx(t.env, (tx) => putAbout(tx, { mem, entityId, weight: 0.9, explicit: true, actor, standing: true }));
 
-async function seed(): Promise<{ maud: number; sorrel: number }> {
-  const maud = await num(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
+async function seed(): Promise<{ tova: number; sorrel: number }> {
+  const tova = await num(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
   const sorrel = await num(`INSERT INTO entities (name, entity_type) VALUES ('Sorrel', 'person') RETURNING id`);
-  await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'Maud and Sorrel were here.')`);
-  return { maud, sorrel };
+  await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'Tova and Sorrel were here.')`);
+  return { tova, sorrel };
 }
 
 test("link_names is a feature switch, off by default, described plainly, and the pass needs links too", async () => {
@@ -88,108 +88,108 @@ test("link_names is a feature switch, off by default, described plainly, and the
 });
 
 test("a standing row has exactly the columns the owner chose", async () => {
-  const { maud } = await seed();
-  assert.equal(await standingRow(JOURNAL, maud), "added");
+  const { tova } = await seed();
+  assert.equal(await standingRow(JOURNAL, tova), "added");
   const rows = await q(`SELECT mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, confirmed_by, resolved_at IS NOT NULL AS resolved FROM memory_entities`);
   assert.equal(rows.length, 1);
   assert.deepEqual(rows[0], {
-    mem_table: "journals", mem_id: "1", entity_id: maud, role: "mentions", weight: ABOUT_DERIVED_MENTION_WEIGHT,
+    mem_table: "journals", mem_id: "1", entity_id: tova, role: "mentions", weight: ABOUT_DERIVED_MENTION_WEIGHT,
     status: "confirmed", known_as: "derived", written_by: "daemon:names", confirmed_by: null, resolved: true,
   });
   assert.equal(ABOUT_DERIVED_MENTION_WEIGHT, 0.2, "and the weight is the low one, whatever the caller asked for (it asked 0.9)");
 });
 
 test("only the name pass may write a standing row; every other daemon writer still proposes", async () => {
-  const { maud, sorrel } = await seed();
-  await assert.rejects(standingRow(JOURNAL, maud, "daemon:other"), /only daemon:names writes a standing row/);
-  await assert.rejects(standingRow(JOURNAL, maud, "self"), /only daemon:names writes a standing row/);
+  const { tova, sorrel } = await seed();
+  await assert.rejects(standingRow(JOURNAL, tova, "daemon:other"), /only daemon:names writes a standing row/);
+  await assert.rejects(standingRow(JOURNAL, tova, "self"), /only daemon:names writes a standing row/);
   assert.equal((await q(`SELECT 1 FROM memory_entities`)).length, 0);
   // The name pass without `standing` proposes, as every daemon does; so does another pass.
-  await withTx(t.env, (tx) => putAbout(tx, { mem: JOURNAL, entityId: maud, weight: 0.2, explicit: false, actor: NAME_PASS_ACTOR }));
+  await withTx(t.env, (tx) => putAbout(tx, { mem: JOURNAL, entityId: tova, weight: 0.2, explicit: false, actor: NAME_PASS_ACTOR }));
   await withTx(t.env, (tx) => putAbout(tx, { mem: JOURNAL, entityId: sorrel, weight: 0.2, explicit: false, actor: "daemon:other" }));
   const rows = await q(`SELECT entity_id, status, confirmed_by, resolved_at, written_by FROM memory_entities ORDER BY entity_id`);
   assert.deepEqual(rows.map((r) => [r.status, r.confirmed_by, r.resolved_at, r.written_by]), [["proposed", null, null, "daemon:names"], ["proposed", null, null, "daemon:other"]]);
 });
 
 test("the table holds that one confirmed shape and no other a daemon could write", async () => {
-  const { maud } = await seed();
+  const { tova } = await seed();
   const insert = (written: string, role: string, known: string) => t.db.query(
     `INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at) VALUES ('journals', '1', $1, $2, 0.2, 'confirmed', $3, $4, NOW())`,
-    [maud, role, known, written]);
+    [tova, role, known, written]);
   await assert.rejects(insert("daemon:other", "mentions", "derived"), /memory_entities_confirmed_check/);
   await assert.rejects(insert("daemon:names", "about", "derived"), /memory_entities_confirmed_check/);
   await insert("daemon:names", "mentions", "derived");
 });
 
 test("a row already there is left alone, whoever wrote it and whatever its status", async () => {
-  const { maud, sorrel } = await seed();
+  const { tova, sorrel } = await seed();
   const sam = await num(`INSERT INTO entities (name, entity_type) VALUES ('Sam', 'person') RETURNING id`);
   const ora = await num(`INSERT INTO entities (name, entity_type) VALUES ('Ora', 'person') RETURNING id`);
   // The mind's own, an offer another pass made, one the mind declined, and one that already stands.
-  await q(`INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at) VALUES ('journals', '1', $1, 'about', 1, 'confirmed', 'lived', 'self', NOW())`, [maud]);
+  await q(`INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at) VALUES ('journals', '1', $1, 'about', 1, 'confirmed', 'lived', 'self', NOW())`, [tova]);
   await q(`INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by) VALUES ('journals', '1', $1, 'mentions', 0.5, 'proposed', 'derived', 'daemon:other')`, [sorrel]);
   await q(`INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at) VALUES ('journals', '1', $1, 'mentions', 0.2, 'declined', 'derived', 'daemon:names', NOW())`, [sam]);
   await standingRow(JOURNAL, ora);
   const before = await q(`SELECT * FROM memory_entities ORDER BY id`);
-  for (const id of [maud, sorrel, sam, ora]) assert.equal(await standingRow(JOURNAL, id), "already");
+  for (const id of [tova, sorrel, sam, ora]) assert.equal(await standingRow(JOURNAL, id), "already");
   assert.deepEqual(await q(`SELECT * FROM memory_entities ORDER BY id`), before, "not one column of one row changed");
   assert.equal((await q(`SELECT 1 FROM memory_entities`)).length, 4);
 });
 
 test("a declined standing row is never written again, by a second pass or a tenth", async () => {
-  const { maud } = await seed();
-  await standingRow(JOURNAL, maud);
-  assert.match(await call("graph_shape", { action: "about_decline", t: "journals", id: 1, names: ["Maud"] }), /declined Maud/);
+  const { tova } = await seed();
+  await standingRow(JOURNAL, tova);
+  assert.match(await call("graph_shape", { action: "about_decline", t: "journals", id: 1, names: ["Tova"] }), /declined Tova/);
   const declined = await q(`SELECT status, known_as, written_by, confirmed_by, role, weight, resolved_at FROM memory_entities`);
   assert.equal(declined.length, 1, "the row stays as the memory of the no");
   assert.deepEqual([declined[0].status, declined[0].known_as, declined[0].written_by, declined[0].confirmed_by], ["declined", "derived", "daemon:names", null]);
-  for (let i = 0; i < 3; i++) assert.equal(await standingRow(JOURNAL, maud), "already");
+  for (let i = 0; i < 3; i++) assert.equal(await standingRow(JOURNAL, tova), "already");
   assert.equal((await q(`SELECT status FROM memory_entities`))[0].status, "declined");
   assert.equal((await q(`SELECT 1 FROM memory_entities`)).length, 1);
 });
 
 test("the mind declines a standing row with graph_shape or mind_edit about_decline, and only with the links switch", async () => {
-  const { maud, sorrel } = await seed();
-  await standingRow(JOURNAL, maud);
+  const { tova, sorrel } = await seed();
+  await standingRow(JOURNAL, tova);
   await standingRow(JOURNAL, sorrel);
   // mind_edit names a journal by its id.
   assert.match(await call("mind_edit", { journal_id: 1, about_decline: ["Sorrel"] }), /journal #1: declined Sorrel/);
   const states = Object.fromEntries((await q<{ name: string; status: string }>(`SELECT e.name, me.status FROM memory_entities me JOIN entities e ON e.id = me.entity_id`)).map((r) => [r.name, r.status]));
-  assert.deepEqual(states, { Sorrel: "declined", Maud: "confirmed" });
+  assert.deepEqual(states, { Sorrel: "declined", Tova: "confirmed" });
   // graph_shape is the path the replies point at.
-  assert.match(await call("graph_shape", { action: "about_decline", t: "journals", id: 1, names: ["Maud"] }), /journal #1: declined Maud/);
+  assert.match(await call("graph_shape", { action: "about_decline", t: "journals", id: 1, names: ["Tova"] }), /journal #1: declined Tova/);
   assert.deepEqual(
     (await q<{ name: string; status: string }>(`SELECT e.name, me.status FROM memory_entities me JOIN entities e ON e.id = me.entity_id ORDER BY e.name`)).map((r) => [r.name, r.status]),
-    [["Maud", "declined"], ["Sorrel", "declined"]]);
+    [["Sorrel", "declined"], ["Tova", "declined"]]);
   // Declining twice says there is nothing to decline; the row is not touched again.
-  assert.match(await call("graph_shape", { action: "about_decline", t: "journals", id: 1, names: ["Maud"] }), /was not linked to Maud/);
+  assert.match(await call("graph_shape", { action: "about_decline", t: "journals", id: 1, names: ["Tova"] }), /was not linked to Tova/);
 });
 
 test("mind_link list shows each row read from the words and says how to decline it; a memory with none shows nothing more", async () => {
-  const { maud, sorrel } = await seed();
+  const { tova, sorrel } = await seed();
   await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-02', 'Nothing named.')`);
-  await standingRow(JOURNAL, maud);
+  await standingRow(JOURNAL, tova);
   await withTx(t.env, (tx) => putAbout(tx, { mem: JOURNAL, entityId: sorrel, weight: 1, explicit: false, actor: "self" }));
   const listed = await call("mind_link", { action: "list", from: { t: "journals", id: 1 } });
-  assert.match(listed, /Maud \(mentions 0\.2, confirmed, read from the words\)/);
+  assert.match(listed, /Tova \(mentions 0\.2, confirmed, read from the words\)/);
   assert.match(listed, /Sorrel \(1, confirmed\)/);
   assert.match(listed, /graph_shape \{action: "about_decline", t: "journals", id: 1, names: \["<thing>"\]\}/);
   const own = await call("mind_link", { action: "list", from: { t: "journals", id: 2 } });
   assert.doesNotMatch(own, /about_decline/);
   // The rows the reader gives are the same ones.
-  assert.deepEqual((await readAboutRowsOf(t.env, JOURNAL)).map((r) => [r.entity, r.status, r.derived]), [["Sorrel", "confirmed", false], ["Maud", "confirmed", true]]);
+  assert.deepEqual((await readAboutRowsOf(t.env, JOURNAL)).map((r) => [r.entity, r.status, r.derived]), [["Sorrel", "confirmed", false], ["Tova", "confirmed", true]]);
   // Without the links switch the tool is not there at all, as before.
   await switchOn("links", false);
   assert.ok(!(await resolveTool(t.env, "mind_link")));
 });
 
 test("a thing merged into another keeps a standing row a mention, even beside a row the mind wrote about the other", async () => {
-  const { maud, sorrel } = await seed();
-  await standingRow(JOURNAL, maud);
+  const { tova, sorrel } = await seed();
+  await standingRow(JOURNAL, tova);
   await standingRow(JOURNAL, sorrel);
   await withTx(t.env, async (tx) => {
-    await mergeAboutRows(tx, maud, sorrel);
-    await tx.exec(`UPDATE memory_entities SET entity_id = $2 WHERE entity_id = $1`, [maud, sorrel]);
+    await mergeAboutRows(tx, tova, sorrel);
+    await tx.exec(`UPDATE memory_entities SET entity_id = $2 WHERE entity_id = $1`, [tova, sorrel]);
   });
   const rows = await q(`SELECT entity_id, role, status, written_by, confirmed_by FROM memory_entities`);
   assert.deepEqual(rows, [{ entity_id: sorrel, role: "mentions", status: "confirmed", written_by: "daemon:names", confirmed_by: null }]);
@@ -200,7 +200,7 @@ test("migration 0013 comes back out: refuses while standing rows exist, then res
   const db = await PGlite.create({ extensions: { vector } });
   try {
     await migrate(pgliteExecutor(db), readMigrationFiles());
-    await db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'); INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'Maud.')`);
+    await db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'); INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'Tova.')`);
     await db.exec(`INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at) VALUES ('journals', '1', 1, 'mentions', 0.2, 'confirmed', 'derived', 'daemon:names', NOW())`);
     await assert.rejects(db.exec(down), /refusing to take back the CHECK/);
     assert.equal(Number((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM name_pass_run`)).rows[0].n), 0, "still there: nothing was dropped");

@@ -1,4 +1,4 @@
-// Silas's two asks (5 Oct), for the organs a mind grew:
+// Corin's two asks (5 Oct), for the organs a mind grew:
 //   <organ>_list  every grown organ's read, made like close: listed after
 //                 its verbs and close, not one of its 3 verbs;
 //                 filter open (default), closed or all for open_close, all

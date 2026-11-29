@@ -513,11 +513,11 @@ test("a lesson is offered with a journal about the same thing, as any other kind
 // ---------------------------------------------------------------------------
 
 test("a journal the same day as an event, about some of its things, is offered as part_of that event; accepted, it is kept from the part to the whole", async () => {
-  const maud = await freshEntity();
+  const tova = await freshEntity();
   const orchard = await freshEntity();
-  const ev = await event("the picnic", { people: [maud], place: orchard });
+  const ev = await event("the picnic", { people: [tova], place: orchard });
   const j = await journal("a long afternoon", 0);
-  await about("journals", j, maud, { role: "mentions", weight: 0.2, derived: true });
+  await about("journals", j, tova, { role: "mentions", weight: 0.2, derived: true });
   const r = await night();
   assert.equal(r.offered, 1);
   const [p] = await proposals();
@@ -534,12 +534,12 @@ test("a journal the same day as an event, about some of its things, is offered a
 });
 
 test("part_of leaves out a journal of another day, one already in an event, the self thing and a closed thing", async () => {
-  const maud = await freshEntity();
-  const ev = await event("the picnic", { people: [maud] });
+  const tova = await freshEntity();
+  const ev = await event("the picnic", { people: [tova] });
   const otherDay = await journal("last week", 24 * 3);
-  await about("journals", otherDay, maud);
+  await about("journals", otherDay, tova);
   const placed = await journal("already placed", 0, { eventId: await event("another", { people: [await freshEntity()] }) });
-  await about("journals", placed, maud);
+  await about("journals", placed, tova);
   const self = await freshEntity();
   await rows(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [self]);
   await rows(`INSERT INTO event_participants (event_id, entity_id, role) VALUES ($1, $2, 'self')`, [ev, self]);
@@ -555,12 +555,12 @@ test("part_of leaves out a journal of another day, one already in an event, the 
 });
 
 test("part_of has its own cap, and a pair the mind rejected is not offered again", async () => {
-  const maud = await freshEntity();
+  const tova = await freshEntity();
   const journals: number[] = [];
-  const ev = await event("the picnic", { people: [maud] });
+  const ev = await event("the picnic", { people: [tova] });
   for (let i = 0; i < 4; i++) {
     const j = await journal(`afternoon ${i}`, 0);
-    await about("journals", j, maud);
+    await about("journals", j, tova);
     journals.push(j);
   }
   assert.equal(LINK_PART_OF_NIGHTLY, 2);
@@ -656,10 +656,10 @@ test("a mind that is behind is offered fewer: four fifths of the cap, one a nigh
   await backlog(16);
   assert.equal(nightlyOfferLimit(16), 1);
   for (let k = 0; k < 4; k++) await journalPair(k);
-  const maud = await freshEntity();
-  await event("tea", { people: [maud] });
+  const tova = await freshEntity();
+  await event("tea", { people: [tova] });
   const jj = await journal("tea day", 0);
-  await about("journals", jj, maud);
+  await about("journals", jj, tova);
   const r = await night();
   assert.equal(r.offered, 1);
   assert.equal(await pending(), 1);
@@ -700,10 +700,10 @@ test("a mind with an empty queue is offered what it always was, up to the night'
 
 test("shadow counts what it would offer and offers nothing: judgments only, kept for 'on' to weigh again", async () => {
   await journalPair(0);
-  const maud = await freshEntity();
-  const ev = await event("tea", { people: [maud] });
+  const tova = await freshEntity();
+  const ev = await event("tea", { people: [tova] });
   const jj = await journal("tea day", 0);
-  await about("journals", jj, maud);
+  await about("journals", jj, tova);
   const l = await lesson(2);
   const j = await journal("kettle", 6);
   const e = await freshEntity();

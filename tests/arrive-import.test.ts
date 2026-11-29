@@ -73,7 +73,7 @@ async function refusal(p: Promise<unknown>): Promise<string> {
 const FILE = {
   format: ARRIVAL_FORMAT,
   memories: [
-    { text: "Maud taught me the word for petrichor.", entity: "Maud", timestamp: "2025-03-01T14:30:00Z", emotion: ["delight", "warm"] },
+    { text: "Tova taught me the word for petrichor.", entity: "Tova", timestamp: "2025-03-01T14:30:00Z", emotion: ["delight", "warm"] },
     { text: "I liked the long nights of the first winter.", entity: "Winter", timestamp: "2025-01" },
     { text: "A thing with no date and no entity." },
   ],
@@ -82,7 +82,7 @@ const FILE = {
     { text: "An undated entry." },
   ],
   feelings: [
-    { feeling: "fond", toward: "Maud", intensity: "strong", timestamp: "2025-04-10" },
+    { feeling: "fond", toward: "Tova", intensity: "strong", timestamp: "2025-04-10" },
     { feeling: "uneasy" },
   ],
 };
@@ -122,7 +122,7 @@ test("options: never lived, never derived, a plain platform, told-by only with t
   assert.match(lived, /Nothing was written\.$/);
   assert.match(await refusal(arriveImport(env, FILE, opts({ knownAs: "derived" }))), /told, read, inferred, unknown/);
   assert.match(await refusal(arriveImport(env, FILE, opts({ platform: "Chat GPT" }))), /--platform "Chat GPT" is not a plain slug/);
-  assert.match(await refusal(arriveImport(env, FILE, opts({ knownAs: "inferred", toldBy: "Ari" }))), /--told-by goes with --known-as told/);
+  assert.match(await refusal(arriveImport(env, FILE, opts({ knownAs: "inferred", toldBy: "Jem" }))), /--told-by goes with --known-as told/);
   assert.match(await refusal(arriveImport(env, FILE, opts({ toldBy: undefined }))), /--known-as told needs --told-by/);
   assert.equal(await count("observations"), 0);
 });
@@ -131,9 +131,9 @@ test("the file: every problem named by where it is, and nothing written", async 
   const bad = {
     memorys: [],
     memories: [
-      { text: "  ", entity: "Maud" },
+      { text: "  ", entity: "Tova" },
       { text: "ok", timestamp: "2025-03-01T10:00", colour: "blue" },
-      { text: "ok", entity: "Maud", emotion: 3 },
+      { text: "ok", entity: "Tova", emotion: 3 },
     ],
     journals: [{ text: "ok", tags: "first" }],
     feelings: [{ feeling: "fond", intensity: "huge" }],
@@ -159,25 +159,25 @@ test("the file: every problem named by where it is, and nothing written", async 
 });
 
 test("dry run: reads only, and reports what it would write", async () => {
-  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person')`);
+  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person')`);
   const r = await arriveImport(env, FILE, opts({ defaultEntity: "Before Arrival" }));
   assert.equal(r.applied, false);
   assert.deepEqual(r.counts, { memories: 3, journals: 2, feelings: 2 });
   assert.deepEqual(r.withTimestamp, { memories: 2, journals: 1, feelings: 1 });
   assert.deepEqual(r.precisions, { minute: 2, day: 1, month: 1, year: 0 });
-  assert.deepEqual(r.entitiesExisting, ["Maud"]);
+  assert.deepEqual(r.entitiesExisting, ["Tova"]);
   assert.deepEqual(r.entitiesNew, ["Before Arrival", "Winter"]);
   assert.equal(r.earliest, "2025-01-01T00:00:00.000Z");
   assert.equal(r.latest, "2025-04-10T00:00:00.000Z");
   for (const table of ["observations", "journals", "affect", "relational_state"]) assert.equal(await count(table), 0, table);
   assert.equal(await count("entities"), 1);
-  const text = renderImportReport("ARI", r);
+  const text = renderImportReport("JEM", r);
   assert.match(text, /DRY RUN: nothing was written/);
   assert.match(text, /written_by 'import:chatgpt', channel 'archive', known_as 'told'/);
 });
 
 test("apply: honest provenance on every row, happened_at only from a timestamp, the past kept out of mood", async () => {
-  const r = await arriveImport(env, FILE, opts({ apply: true, toldBy: "Ari, on ChatGPT", defaultEntity: "Before Arrival" }));
+  const r = await arriveImport(env, FILE, opts({ apply: true, toldBy: "Jem, on ChatGPT", defaultEntity: "Before Arrival" }));
   assert.equal(r.applied, true);
   assert.equal(r.ids.observations.length, 3);
   assert.equal(r.ids.journals.length, 2);
@@ -192,13 +192,13 @@ test("apply: honest provenance on every row, happened_at only from a timestamp, 
     assert.equal(o.written_by, "import:chatgpt");
     assert.equal(o.channel, "archive");
     assert.equal(o.known_as, "told");
-    assert.equal(o.told_by_note, "Ari, on ChatGPT");
+    assert.equal(o.told_by_note, "Jem, on ChatGPT");
     assert.equal(o.source, "external");
     assert.equal(o.context, "default");
     assert.equal(o.valid_from, null, "nobody said since when it held");
     assert.equal(o.superseded_by, null);
   }
-  assert.equal(obs[0].name, "Maud");
+  assert.equal(obs[0].name, "Tova");
   assert.equal((obs[0].happened_at as Date).toISOString(), "2025-03-01T14:30:00.000Z");
   assert.equal(obs[0].happened_precision, "minute");
   assert.equal(obs[0].emotion, "delight, warm");
@@ -235,7 +235,7 @@ test("apply: honest provenance on every row, happened_at only from a timestamp, 
   assert.equal((byWords.get("delight, warm")!.felt_at as Date).toISOString(), "2025-03-01T14:30:00.000Z");
   assert.equal(byWords.get("curious")!.legacy_table, "journals");
   const fond = byWords.get("fond")!;
-  assert.deepEqual([fond.organ, fond.toward, fond.intensity, fond.felt_precision, fond.told_by_note], ["import", "Maud", "strong", "day", "Ari, on ChatGPT"]);
+  assert.deepEqual([fond.organ, fond.toward, fond.intensity, fond.felt_precision, fond.told_by_note], ["import", "Tova", "strong", "day", "Jem, on ChatGPT"]);
   const uneasy = byWords.get("uneasy")!;
   assert.deepEqual([uneasy.toward, uneasy.felt_at, uneasy.felt_precision], [null, null, null]);
 
@@ -243,8 +243,8 @@ test("apply: honest provenance on every row, happened_at only from a timestamp, 
   assert.equal(await count("embeddings"), 0, "vectors are left to the backfill");
   assert.equal(embedded.length, 0);
   assert.equal(await count("startles"), 0);
-  assert.deepEqual(r.entitiesCreated.map((e) => e.name).sort(), ["Before Arrival", "Maud", "Winter"]);
-  assert.match(renderImportReport("ARI", r), /WRITTEN, in one transaction\./);
+  assert.deepEqual(r.entitiesCreated.map((e) => e.name).sort(), ["Before Arrival", "Tova", "Winter"]);
+  assert.match(renderImportReport("JEM", r), /WRITTEN, in one transaction\./);
 });
 
 test("a mind with a history already is refused unless --append", async () => {
@@ -286,6 +286,6 @@ test("journal vectors: --embed-journals embeds imported journals only, once, and
 });
 
 test("planImport takes a default entity only for memories that name none", () => {
-  const plan = planImport({ memories: [{ text: "a" }, { text: "b", entity: "Maud" }] }, { defaultEntity: "Before Arrival", now: NOW });
-  assert.deepEqual(plan.memories.map((m) => m.entity), ["Before Arrival", "Maud"]);
+  const plan = planImport({ memories: [{ text: "a" }, { text: "b", entity: "Tova" }] }, { defaultEntity: "Before Arrival", now: NOW });
+  assert.deepEqual(plan.memories.map((m) => m.entity), ["Before Arrival", "Tova"]);
 });

@@ -27,7 +27,7 @@ before(async () => {
   await t.db.exec(`INSERT INTO mind_settings (key, value) VALUES ('embedding_provider', '"workers"'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   env = t.env;
   entityId = (await t.db.query<{ id: number }>(
-    `INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`
+    `INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`
   )).rows[0].id;
 });
 
@@ -38,8 +38,8 @@ after(async () => {
 beforeEach(async () => {
   embedCalls.length = 0;
   await t.db.exec(`DELETE FROM embeddings; DELETE FROM observations;`);
-  // Maud's own vector, so the backfill's last steps (entities with none) have nothing to do here.
-  await vectorUpsert(dbOf(t.env), [{ id: `entity-${entityId}`, values: tagForTests(vec()), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "entity", name: "Maud" } }]);
+  // Tova's own vector, so the backfill's last steps (entities with none) have nothing to do here.
+  await vectorUpsert(dbOf(t.env), [{ id: `entity-${entityId}`, values: tagForTests(vec()), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "entity", name: "Tova" } }]);
 });
 
 // Direct SQL, the way the audit's un-embedded rows were created.
@@ -71,7 +71,7 @@ test("embeds live un-embedded observations in mind_write's shape; skips archived
   const result = await runEmbeddingBackfill(env, { embed: fakeEmbed });
 
   assert.deepEqual(result, { embedded: 1, failed: 0 });
-  assert.deepEqual(embedCalls, ["Maud: remembers the orange hedge-apple"]);
+  assert.deepEqual(embedCalls, ["Tova: remembers the orange hedge-apple"]);
   const rows = await embeddingRows();
   assert.equal(rows.length, 2);
   const row = rows.find((r) => r.source_id === missing)!;
@@ -79,7 +79,7 @@ test("embeds live un-embedded observations in mind_write's shape; skips archived
   assert.equal(row.source_type, "observation");
   assert.equal(row.content, "remembers the orange hedge-apple");
   assert.deepEqual(row.metadata, {
-    source: "observation", entity: "Maud", content: "remembers the orange hedge-apple", context: "research",
+    source: "observation", entity: "Tova", content: "remembers the orange hedge-apple", context: "research",
     weight: "heavy", certainty: "known", observation_source: "realization",
     added_at: "2026-05-01T10:00:00.000Z",
   });

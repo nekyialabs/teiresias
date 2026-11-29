@@ -47,11 +47,11 @@ async function entityCount(): Promise<number> {
 }
 
 test("POST /api/entities/merge merges instead of creating an entity", async () => {
-  const from = await entity("Silas Hale", 2);
-  const into = await entity("Silas", 1);
+  const from = await entity("Corin Lusk", 2);
+  const into = await entity("Corin", 1);
   const d = await entity("Linnet", 1);
   await t.db.query(
-    `INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Silas Hale', 'Linnet', 'knows')`
+    `INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Corin Lusk', 'Linnet', 'knows')`
   );
   const moved = (await t.db.query<{ id: number }>(
     `INSERT INTO daemon_proposals (proposal_type, from_entity_id, to_entity_id, reason)
@@ -63,13 +63,13 @@ test("POST /api/entities/merge merges instead of creating an entity", async () =
   );
   assert.equal(res.status, 200);
   const body = await res.json() as Record<string, unknown>;
-  assert.deepEqual(body, { success: true, merged_from: "Silas Hale", merged_into: "Silas", observations_moved: 2, relations_between_dropped: 0, relations_duplicate_dropped: 0 });
+  assert.deepEqual(body, { success: true, merged_from: "Corin Lusk", merged_into: "Corin", observations_moved: 2, relations_between_dropped: 0, relations_duplicate_dropped: 0 });
 
   assert.equal(await entityCount(), 2);
   const obs = await t.db.query(`SELECT 1 FROM observations WHERE entity_id = $1`, [into]);
   assert.equal(obs.rows.length, 3);
   const rel = await t.db.query<{ from_entity: string }>(`SELECT from_entity FROM relations`);
-  assert.equal(rel.rows[0].from_entity, "Silas");
+  assert.equal(rel.rows[0].from_entity, "Corin");
   const prop = await t.db.query<{ from_entity_id: number }>(`SELECT from_entity_id FROM daemon_proposals WHERE id = $1`, [moved]);
   assert.equal(prop.rows[0].from_entity_id, into);
 });
@@ -103,9 +103,9 @@ test("POST /api/entities still creates", async () => {
 });
 
 test("GET /api/proposals renders current names and counts alongside the stored reason", async () => {
-  const a = await entity("Silas", 3);
-  const b = await entity("Maud", 2);
-  const stale = "Entity proximity: Silas Hale (22 obs) and Maud (2 obs) — 24 combined observations, no existing relation";
+  const a = await entity("Corin", 3);
+  const b = await entity("Tova", 2);
+  const stale = "Entity proximity: Corin Lusk (22 obs) and Tova (2 obs) — 24 combined observations, no existing relation";
   await t.db.query(
     `INSERT INTO daemon_proposals (proposal_type, from_entity_id, to_entity_id, reason)
      VALUES ('proximity', $1, $2, $3)`, [a, b, stale]
@@ -121,16 +121,16 @@ test("GET /api/proposals renders current names and counts alongside the stored r
   const rows = await res.json() as Record<string, unknown>[];
   const prox = rows.find((r) => r.proposal_type === "proximity")!;
   assert.equal(prox.reason, stale); // existing field untouched
-  assert.equal(prox.from_entity_name, "Silas");
-  assert.equal(prox.to_entity_name, "Maud");
-  assert.equal(prox.rendered_reason, "Entity proximity: Silas (3 obs) and Maud (2 obs), no existing relation");
+  assert.equal(prox.from_entity_name, "Corin");
+  assert.equal(prox.to_entity_name, "Tova");
+  assert.equal(prox.rendered_reason, "Entity proximity: Corin (3 obs) and Tova (2 obs), no existing relation");
   const rel = rows.find((r) => r.proposal_type === "relation")!;
   assert.equal(rel.rendered_reason, "Co-surfaced 3x");
 });
 
 test("GET /api/proposals leaves out organ growths and gatherings, which only the mind tends", async () => {
-  const a = await entity("Silas", 1);
-  const b = await entity("Maud", 1);
+  const a = await entity("Corin", 1);
+  const b = await entity("Tova", 1);
   await t.db.query(
     `INSERT INTO daemon_proposals (proposal_type, from_entity_id, to_entity_id, reason)
      VALUES ('relation', $1, $2, 'Co-surfaced 3x')`, [a, b]

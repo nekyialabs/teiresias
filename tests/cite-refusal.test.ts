@@ -1,5 +1,5 @@
 /**
- * Grain's ask: a refusal by the cite guard (derived_must_cite, 0027) said
+ * Rusty's ask: a refusal by the cite guard (derived_must_cite, 0027) said
  * where the mind can see it, not only in the system journal. runPass reads
  * the refusal off the error and keeps it on the pass's record (still
  * failed); the night log gives it a row of its own; mind_health's "Last
@@ -161,8 +161,8 @@ test("the real guard: runPass keeps the refusal on the pass's record, still fail
   assert.equal((await t.db.query(`SELECT 1 FROM dreams`)).rows.length, 0);
   assert.equal((await t.db.query(`SELECT 1 FROM journals`)).rows.length, 0);
   assert.equal(errors.length, 2);
-  assert.match(errors[0], /^\[daemon SILAS\] Dream processing failed: derived_must_cite: dreams\.\d+ \(written_by daemon:dream:template\) is derived and cites nothing$/);
-  assert.match(errors[1], /^\[daemon SILAS\] Reflection failed: derived_must_cite: journals\.\d+ \(written_by daemon:reflection\) is derived and cites nothing$/);
+  assert.match(errors[0], /^\[daemon CORIN\] Dream processing failed: derived_must_cite: dreams\.\d+ \(written_by daemon:dream:template\) is derived and cites nothing$/);
+  assert.match(errors[1], /^\[daemon CORIN\] Reflection failed: derived_must_cite: journals\.\d+ \(written_by daemon:reflection\) is derived and cites nothing$/);
 });
 
 test("each refusal gets its own night_log row beside its pass's; mind_health and orient's night line say it in words", async () => {

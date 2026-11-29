@@ -91,7 +91,7 @@ test("rescue: read in the 30 days before the deep archive took them; heavy, cons
 });
 
 test("hostActor: host:<script> in the form removals.actor holds (0038), refused for a name the ledger would refuse", () => {
-  assert.equal(hostActor("merge-maud-hale-into-maud"), "host:merge-maud-hale-into-maud");
+  assert.equal(hostActor("merge-tova-lusk-into-tova"), "host:merge-tova-lusk-into-tova");
   assert.equal(hostActor("a_b.c:d-1"), "host:a_b.c:d-1");
   assert.equal(hostActor("x".repeat(75)).length, 80);
   for (const bad of ["", "Rescue", "a b", "x".repeat(76), "rescue/read"]) {

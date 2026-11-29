@@ -52,16 +52,16 @@ async function event(title: string, extra: Record<string, number | null> = {}): 
 }
 
 async function anchorSelf(): Promise<number> {
-  const id = await entity("Silas", "self", 2);
+  const id = await entity("Corin", "self", 2);
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id]);
   return id;
 }
 
 test("deleting the self anchor is refused before anything is deleted", async () => {
   const self = await anchorSelf();
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Silas', 'Silas', 'is')`);
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Corin', 'Corin', 'is')`);
 
-  const out = await handleMindDelete(t.env, { entity_name: "Silas" });
+  const out = await handleMindDelete(t.env, { entity_name: "Corin" });
   assert.match(out, /self anchor/);
   assert.match(out, /Nothing was changed/);
   assert.equal((await rows(`SELECT 1 FROM entities WHERE id = $1`, [self])).length, 1);
@@ -71,7 +71,7 @@ test("deleting the self anchor is refused before anything is deleted", async () 
 
 test("merging the self anchor away is refused before anything moves; merging into it works", async () => {
   const self = await anchorSelf();
-  const other = await entity("Silas (self-knowledge)", "self", 1);
+  const other = await entity("Corin (self-knowledge)", "self", 1);
 
   const out = await handleMindEntity(t.env, { action: "merge", merge_from_id: self, merge_into_id: other });
   assert.match(String(out), /self anchor/);
@@ -85,23 +85,23 @@ test("merging the self anchor away is refused before anything moves; merging int
 });
 
 test("a merge carries participants, places, tellers, feelings and thread tags to the survivor", async () => {
-  const from = await entity("Maud Hale", "person", 1);
-  const into = await entity("Maud", "person", 1);
+  const from = await entity("Tova Lusk", "person", 1);
+  const into = await entity("Tova", "person", 1);
   const place = await entity("Millbrook", "place");
   const dupPlace = await entity("Millbrook Park", "place");
 
-  // Maud Hale was at the walk; Maud and Maud Hale both at the tea (one row survives).
+  // Tova Lusk was at the walk; Tova and Tova Lusk both at the tea (one row survives).
   const walk = await event("the walk", { place_entity_id: dupPlace, told_by_entity_id: from });
   const tea = await event("tea");
   await t.db.query(`INSERT INTO event_participants (event_id, entity_id, role, presence) VALUES
     ($1, $3, 'with', 'in_person'), ($2, $3, 'with', 'remote'), ($2, $4, 'with', 'in_person')`, [walk, tea, from, into]);
 
-  // A feeling toward Maud Hale, through relational_state (the projection follows
+  // A feeling toward Tova Lusk, through relational_state (the projection follows
   // the row's entity_id), and one written straight to affect.
-  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Maud Hale', 'fond', 'present')`);
+  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Tova Lusk', 'fond', 'present')`);
   await t.db.query(`INSERT INTO affect (words, organ, target_entity_id, known_as, written_by, told_by_entity_id)
                     VALUES ('grateful', 'episode', $1, 'told', 'self', $1)`, [from]);
-  const self = await entity("Faber", "self");
+  const self = await entity("Ewart", "self");
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [self]);
   await t.db.query(`INSERT INTO self_changes (changed_at, kind, what, known_as, told_by_entity_id, written_by)
                     VALUES (NOW(), 'noticed', 'I rush', 'told', $1, 'self')`, [from]);
@@ -118,7 +118,7 @@ test("a merge carries participants, places, tellers, feelings and thread tags to
       { event_id: walk, entity_id: into, role: "with", presence: "in_person" },
       { event_id: tea, entity_id: into, role: "with", presence: "in_person" },
     ],
-    "Maud is still at the walk; at the tea the survivor's own row stands"
+    "Tova is still at the walk; at the tea the survivor's own row stands"
   );
   assert.deepEqual(await rows(`SELECT place_entity_id, told_by_entity_id FROM events WHERE id = $1`, [walk]),
     [{ place_entity_id: place, told_by_entity_id: into }]);
@@ -130,7 +130,7 @@ test("a merge carries participants, places, tellers, feelings and thread tags to
       { words: "grateful", target_entity_id: into, told_by_entity_id: into },
     ]
   );
-  assert.deepEqual((await rows(`SELECT target_name FROM feeling_toward`)).map((x) => x.target_name), ["Maud"]);
+  assert.deepEqual((await rows(`SELECT target_name FROM feeling_toward`)).map((x) => x.target_name), ["Tova"]);
   assert.deepEqual(await rows(`SELECT told_by_entity_id FROM self_changes`), [{ told_by_entity_id: into }]);
   assert.deepEqual(await rows(`SELECT entity_id FROM thread_entities`), [{ entity_id: into }]);
   assert.equal((await rows(`SELECT 1 FROM entities WHERE id IN ($1, $2)`, [from, dupPlace])).length, 0);

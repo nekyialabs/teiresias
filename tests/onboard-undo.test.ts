@@ -119,7 +119,7 @@ function runUndo(dir: string, opts: { answer?: string; curlExit?: number } = {})
   }
 }
 
-const OWNER: OnboardInput = { mind: "orrin", introducedBy: "Sam", supportedBy: "Grain", pride: "visible" };
+const OWNER: OnboardInput = { mind: "orrin", introducedBy: "Sam", supportedBy: "Rusty", pride: "visible" };
 const at = (iso: string): Partial<OnboardDeps> => ({ now: () => new Date(iso) });
 
 function stopAfterBaseline(c: FakeCluster): Partial<OnboardDeps> {
@@ -146,8 +146,8 @@ function valueOf(text: string, key: string): string {
 function secretsOf(c: FakeCluster): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [text, keys] of [
-    [tenants(c), ["MIND_SILAS_PASSWORD", "MIND_GRAIN_PASSWORD", "MIND_ORRIN_PASSWORD"]],
-    [runtime(c), ["MIND_API_KEY", "MCP_CONNECTOR_SECRET", "GRAIN_MIND_API_KEY", "GRAIN_MCP_CONNECTOR_SECRET", "ADMIN_KEY", "GEMINI_API_KEY", "ORRIN_MIND_API_KEY", "ORRIN_MCP_CONNECTOR_SECRET"]],
+    [tenants(c), ["MIND_CORIN_PASSWORD", "MIND_RUSTY_PASSWORD", "MIND_ORRIN_PASSWORD"]],
+    [runtime(c), ["MIND_API_KEY", "MCP_CONNECTOR_SECRET", "RUSTY_MIND_API_KEY", "RUSTY_MCP_CONNECTOR_SECRET", "ADMIN_KEY", "GEMINI_API_KEY", "ORRIN_MIND_API_KEY", "ORRIN_MCP_CONNECTOR_SECRET"]],
   ] as const) {
     for (const k of keys) out[k] = valueOf(text, k);
   }
@@ -249,32 +249,32 @@ test("undo: the diffs never print a secret, and a key rotated after the backup s
   try {
     assert.equal((await onboardMind(c.deps(), OWNER, { apply: true })).ok, true);
     const was = secretsOf(c);
-    // After this attempt's backups, Grain's API key, the admin key and Grain's password are rotated (written a little differently, too).
+    // After this attempt's backups, Rusty's API key, the admin key and Rusty's password are rotated (written a little differently, too).
     const now = {
-      GRAIN_MIND_API_KEY: "second-api-key-rotated-0a1b2c3d4e5f",
+      RUSTY_MIND_API_KEY: "second-api-key-rotated-0a1b2c3d4e5f",
       ADMIN_KEY: "admin-key-rotated-1b2c3d4e5f6a7b",
-      MIND_GRAIN_PASSWORD: "grain-password-rotated-2c3d4e5f6a7b",
+      MIND_RUSTY_PASSWORD: "rusty-password-rotated-2c3d4e5f6a7b",
     };
     const swap = (text: string, from: string, to: string) => {
       assert.equal(text.split(from).length, 2, from);
       return text.replace(from, to);
     };
-    let r = swap(runtime(c), `GRAIN_MIND_API_KEY=${was.GRAIN_MIND_API_KEY}`, `GRAIN_MIND_API_KEY=${now.GRAIN_MIND_API_KEY}`);
+    let r = swap(runtime(c), `RUSTY_MIND_API_KEY=${was.RUSTY_MIND_API_KEY}`, `RUSTY_MIND_API_KEY=${now.RUSTY_MIND_API_KEY}`);
     r = swap(r, `ADMIN_KEY=${was.ADMIN_KEY}`, ` ADMIN_KEY = ${now.ADMIN_KEY}`);
     writeFileSync(c.paths.runtime, r);
-    writeFileSync(c.paths.tenants, swap(tenants(c), `MIND_GRAIN_PASSWORD="${was.MIND_GRAIN_PASSWORD}"`, `export MIND_GRAIN_PASSWORD='${now.MIND_GRAIN_PASSWORD}'`));
+    writeFileSync(c.paths.tenants, swap(tenants(c), `MIND_RUSTY_PASSWORD="${was.MIND_RUSTY_PASSWORD}"`, `export MIND_RUSTY_PASSWORD='${now.MIND_RUSTY_PASSWORD}'`));
     const kept = { t: tenants(c), r: runtime(c) };
 
     const no = runUndo(c.dir, { answer: "no" });
     assert.notEqual(no.status, 0);
     const shown = no.out.split("\n");
     for (const line of [
-      "< GRAIN_MIND_API_KEY=<secret, not shown>",
-      "> GRAIN_MIND_API_KEY=<secret, not shown>",
+      "< RUSTY_MIND_API_KEY=<secret, not shown>",
+      "> RUSTY_MIND_API_KEY=<secret, not shown>",
       "< ADMIN_KEY=<secret, not shown>",
       ">  ADMIN_KEY =<secret, not shown>",
-      "< MIND_GRAIN_PASSWORD=<secret, not shown>",
-      "> export MIND_GRAIN_PASSWORD=<secret, not shown>",
+      "< MIND_RUSTY_PASSWORD=<secret, not shown>",
+      "> export MIND_RUSTY_PASSWORD=<secret, not shown>",
       "> ORRIN_MIND_API_KEY=<secret, not shown>",
       "> ORRIN_MCP_CONNECTOR_SECRET=<secret, not shown>",
       "> MIND_ORRIN_PASSWORD=<secret, not shown>",

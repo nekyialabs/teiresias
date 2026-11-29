@@ -3,7 +3,7 @@
  * name. A merge is the mind saying two names are one (tracker
  * g-merge-alias), so a write to the old spelling goes to the entity it was
  * merged into, as a feeling written to it does (person_entity_id), and the
- * reply says so (review R5B-1: one mind_write to "Nora Hale" after the merge
+ * reply says so (review R5B-1: one mind_write to "Nora Lusk" after the merge
  * made the entity again, the name then went to it, and the v2 bonds split
  * again with nothing said).
  *
@@ -21,7 +21,7 @@
  * name never part. An entity made later under an old name some other way
  * (POST /api/entities, a rename) keeps that name: the alias never takes it.
  *
- * The lookups by name read it too (Ghost, 5 Oct: graph_look "Nora Hale"
+ * The lookups by name read it too (Ghost, 5 Oct: graph_look "Nora Lusk"
  * said the entity was not found, after the alias was kept): graph_look,
  * graph_walk connections, graph_shape set_salience, edit (no new name),
  * close and reopen, bond_enter (after the exact name, before the prefix

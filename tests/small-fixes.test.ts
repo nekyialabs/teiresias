@@ -49,10 +49,10 @@ function counting(): { env: Env; sql: string[] } {
 }
 
 test("resolveEntityNames is one query for all the names, with the answers the one-name lookup gave", async () => {
-  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Silas', 'person'), ('maud', 'person')`);
+  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Corin', 'person'), ('tova', 'person')`);
   const { env, sql } = counting();
-  const out = await resolveEntityNames(dbOf(env), ["  MAUD ", "silas", "Nobody", "", "Maud", "grain"]);
-  assert.deepEqual(out, { ids: [1, 2], unknown: ["Nobody", "grain"] }, "the lowest id of a name, no duplicates, the unknown as written, in order");
+  const out = await resolveEntityNames(dbOf(env), ["  TOVA ", "corin", "Nobody", "", "Tova", "rusty"]);
+  assert.deepEqual(out, { ids: [1, 2], unknown: ["Nobody", "rusty"] }, "the lowest id of a name, no duplicates, the unknown as written, in order");
   assert.equal(sql.length, 1);
   assert.deepEqual(await resolveEntityNames(dbOf(env), []), { ids: [], unknown: [] });
   assert.deepEqual(await resolveEntityNames(dbOf(env), ["  ", ""]), { ids: [], unknown: [] });
@@ -60,7 +60,7 @@ test("resolveEntityNames is one query for all the names, with the answers the on
 });
 
 test("addThreadTags adds all the tags in one statement and keeps those already there", async () => {
-  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Silas', 'person'), ('Grain', 'person')`);
+  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Corin', 'person'), ('Rusty', 'person')`);
   await t.db.query(`INSERT INTO threads (id, thread_type, content, status) VALUES ('th-1', 'intention', 'x', 'active')`);
   const { env, sql } = counting();
   await addThreadTags(dbOf(env), "th-1", [1, 2]);
@@ -72,17 +72,17 @@ test("addThreadTags adds all the tags in one statement and keeps those already t
 });
 
 test("contradiction candidates are checked with one query, not one per near match", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["likes tea", "likes tea", "likes tea"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["likes tea", "likes tea", "likes tea"] });
   const { env, sql } = counting();
-  await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: ["likes tea"] });
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
   assert.equal(sql.filter((s) => /FROM observations WHERE id = ANY/.test(s)).length, 1);
   assert.equal(sql.filter((s) => /FROM observations WHERE id = \?/.test(s)).length, 0);
 });
 
 test("the note beside new ids still says how many are held and how many are in the deep", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["one", "two", "three"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["one", "two", "three"] });
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE content = 'three'`);
-  const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["four"] });
+  const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["four"] });
   assert.match(reply, /: observation id 4 \(an id, not a count: you hold 3 in reach and 1 in the deep\)$/);
 });
 

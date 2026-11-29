@@ -5,7 +5,7 @@
  *
  *   npm run dashboard:preview &            # wait for "ready"
  *   npm run dashboard:shots                # writes dashboard-shots/<size>-<page>.png, exits 1 on a problem
- *   npm run dashboard:shots -- --base http://localhost:9000 --out /tmp/shots --slug SILAS
+ *   npm run dashboard:shots -- --base http://localhost:9000 --out /tmp/shots --slug WREN
  *
  * Needs Playwright with a Chromium (`npm i -D playwright && npx playwright install chromium` once, if it is not
  * already on the machine). It is not part of `npm test`: it needs a running preview and a browser.

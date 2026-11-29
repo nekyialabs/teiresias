@@ -123,11 +123,11 @@ test("migration 0011: up, down, up again; down refuses while links are there", a
 });
 
 test("one memory has many rows; the key is memory, entity and role; the CHECKs hold", async () => {
-  const [sorrel, maud, laya] = [await entity("Sorrel"), await entity("Maud"), await entity("Laya", "concept")];
+  const [sorrel, tova, oria] = [await entity("Sorrel"), await entity("Tova"), await entity("Oria", "concept")];
   const j = await journal();
   await link("journals", j, sorrel);
-  await link("journals", j, maud, "about", 0.6);
-  await link("journals", j, laya, "mentions", 0.3);
+  await link("journals", j, tova, "about", 0.6);
+  await link("journals", j, oria, "mentions", 0.3);
   assert.equal(await count(), 3, "one journal, three things");
   await assert.rejects(link("journals", j, sorrel), /memory_entities_key/, "the same memory, thing and role is one row");
   await link("journals", j, sorrel, "mentions", 0.2); // another role is another row
@@ -138,12 +138,12 @@ test("one memory has many rows; the key is memory, entity and role; the CHECKs h
   // The name pass to come: a derived mention, low, proposed, by daemon:names, is a row the table takes.
   await t.db.query(
     `INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by)
-     VALUES ('journals', '5', $1, 'mentions', $2, 'proposed', 'derived', 'daemon:names')`, [laya, ABOUT_DERIVED_MENTION_WEIGHT]);
+     VALUES ('journals', '5', $1, 'mentions', $2, 'proposed', 'derived', 'daemon:names')`, [oria, ABOUT_DERIVED_MENTION_WEIGHT]);
   // Only the mind confirms, and a daemon row is derived.
   await assert.rejects(t.db.query(
-    `INSERT INTO memory_entities (mem_table, mem_id, entity_id, status, known_as, written_by) VALUES ('journals', '6', $1, 'confirmed', 'derived', 'daemon:names')`, [laya]), /confirmed_check/);
+    `INSERT INTO memory_entities (mem_table, mem_id, entity_id, status, known_as, written_by) VALUES ('journals', '6', $1, 'confirmed', 'derived', 'daemon:names')`, [oria]), /confirmed_check/);
   await assert.rejects(t.db.query(
-    `INSERT INTO memory_entities (mem_table, mem_id, entity_id, status, known_as, written_by) VALUES ('journals', '6', $1, 'proposed', 'lived', 'daemon:names')`, [laya]), /daemon_check/);
+    `INSERT INTO memory_entities (mem_table, mem_id, entity_id, status, known_as, written_by) VALUES ('journals', '6', $1, 'proposed', 'lived', 'daemon:names')`, [oria]), /daemon_check/);
   assert.ok(ABOUT_MENTION_WEIGHT > ABOUT_DERIVED_MENTION_WEIGHT);
 });
 
@@ -153,30 +153,30 @@ test("one memory has many rows; the key is memory, entity and role; the CHECKs h
 
 test("mind_write journal: names, one by its alias, weights by position, and an unknown name offered and not made", async () => {
   const sorrel = await entity("Sorrel");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   await entity("Garden", "place");
   await alias("Case", sorrel);
-  const reply = await call("mind_write", { type: "journal", entry: "Sorrel and Maud in the garden.", about: ["Case", "Maud", "Garden shed"] });
-  assert.match(reply, /About: Sorrel \(1\), as 'Case', Maud \(0\.6\)\./);
+  const reply = await call("mind_write", { type: "journal", entry: "Sorrel and Tova in the garden.", about: ["Case", "Tova", "Garden shed"] });
+  assert.match(reply, /About: Sorrel \(1\), as 'Case', Tova \(0\.6\)\./);
   assert.match(reply, /'Garden shed' isn't a thing yet — create new: about \[\{name: "Garden shed", new: "<type>"\}\], type one of person, place, project, concept, object/);
   assert.equal(reply.split("\n").filter((l) => l.includes("isn't a thing yet")).length, 1, "one line for the name");
   const r = await rows();
   assert.deepEqual(r.map((x) => [x.mem_table, x.entity, x.role, Number(x.weight), x.status, x.known_as, x.written_by]), [
     ["journals", "Sorrel", "about", ABOUT_MAIN_WEIGHT, "confirmed", "lived", "self"],
-    ["journals", "Maud", "about", ABOUT_OTHER_WEIGHT, "confirmed", "lived", "self"],
+    ["journals", "Tova", "about", ABOUT_OTHER_WEIGHT, "confirmed", "lived", "self"],
   ]);
   assert.equal(await count(`entities WHERE name = 'Garden shed'`), 0, "an unknown name is not made");
 });
 
 test("weights: given ones are kept, the first is the main one, a name twice is one row at the higher weight", async () => {
-  await entity("Sorrel"); await entity("Maud"); await entity("Silas");
-  await call("mind_write", { type: "journal", entry: "Three of us.", about: [{ name: "Sorrel", weight: 0.4 }, "Maud", { name: "Silas", weight: 0.9 }, "sorrel"] });
+  await entity("Sorrel"); await entity("Tova"); await entity("Corin");
+  await call("mind_write", { type: "journal", entry: "Three of us.", about: [{ name: "Sorrel", weight: 0.4 }, "Tova", { name: "Corin", weight: 0.9 }, "sorrel"] });
   const byName = Object.fromEntries((await rows()).map((x) => [x.entity, Number(x.weight)]));
-  assert.deepEqual(byName, { Sorrel: 0.4, Maud: 0.6, Silas: 0.9 }, "sorrel (apart from case) repeats Sorrel: the weight given (0.4) wins over the default");
+  assert.deepEqual(byName, { Sorrel: 0.4, Tova: 0.6, Corin: 0.9 }, "sorrel (apart from case) repeats Sorrel: the weight given (0.4) wins over the default");
   assert.equal(await count(), 3);
   // A list the mind cannot have meant writes nothing at all.
   const before = await count("journals");
-  for (const bad of [[], [{ name: "Maud", weight: 3 }], [7], [{ name: "Maud", new: "wizard" }], Array.from({ length: 25 }, (_, i) => `n${i}`)]) {
+  for (const bad of [[], [{ name: "Tova", weight: 3 }], [7], [{ name: "Tova", new: "wizard" }], Array.from({ length: 25 }, (_, i) => `n${i}`)]) {
     const reply = await call("mind_write", { type: "journal", entry: "Nope.", about: bad });
     assert.match(reply, /^mind_write: about not kept\..*Nothing was written\.$/s);
   }
@@ -184,14 +184,14 @@ test("weights: given ones are kept, the first is the main one, a name twice is o
 });
 
 test("an unknown name with no new: the offer appears and nothing is created; with new: it is created and linked; new on a real name is ignored and said", async () => {
-  const maud = await entity("Maud");
-  const offer = await call("mind_write", { type: "journal", entry: "By the shed.", about: ["Maud", "Garden shed"] });
+  const tova = await entity("Tova");
+  const offer = await call("mind_write", { type: "journal", entry: "By the shed.", about: ["Tova", "Garden shed"] });
   assert.match(offer, /'Garden shed' isn't a thing yet — create new: about \[\{name: "Garden shed", new: "<type>"\}\]/);
   assert.equal(await count(`entities WHERE name = 'Garden shed'`), 0);
-  assert.equal(await count(), 1, "only Maud is linked");
+  assert.equal(await count(), 1, "only Tova is linked");
 
-  const made = await call("mind_write", { type: "journal", entry: "By the shed again.", about: ["Maud", { name: "Garden shed", new: "place" }] });
-  assert.match(made, /About: Maud \(1\), Garden shed \(0\.6\), made now\./);
+  const made = await call("mind_write", { type: "journal", entry: "By the shed again.", about: ["Tova", { name: "Garden shed", new: "place" }] });
+  assert.match(made, /About: Tova \(1\), Garden shed \(0\.6\), made now\./);
   assert.doesNotMatch(made, /isn't a thing yet/);
   const shed = (await t.db.query<{ id: number; entity_type: string }>(`SELECT id, entity_type FROM entities WHERE name = 'Garden shed'`)).rows;
   assert.equal(shed.length, 1);
@@ -201,22 +201,22 @@ test("an unknown name with no new: the offer appears and nothing is created; wit
   assert.equal((await rows(`e.name = 'Garden shed'`)).length, 1);
 
   const before = await count(`entities`);
-  const again = await call("mind_write", { type: "journal", entry: "A third time.", about: [{ name: "Maud", new: "person" }, { name: "garden shed", new: "concept" }] });
-  assert.match(again, /'Maud' is already a thing \(Maud\), so new was ignored\./);
+  const again = await call("mind_write", { type: "journal", entry: "A third time.", about: [{ name: "Tova", new: "person" }, { name: "garden shed", new: "concept" }] });
+  assert.match(again, /'Tova' is already a thing \(Tova\), so new was ignored\./);
   assert.match(again, /'garden shed' is already a thing \(Garden shed\), so new was ignored\./);
   assert.equal(await count(`entities`), before, "nothing was created");
   assert.equal((await t.db.query<{ entity_type: string }>(`SELECT entity_type FROM entities WHERE name = 'Garden shed'`)).rows[0].entity_type, "place", "the type it had stands");
-  assert.equal(maud > 0, true);
+  assert.equal(tova > 0, true);
 });
 
 test("mind_write observation takes about; relation refuses it; without the links switch it is ignored", async () => {
-  await entity("Sorrel"); await entity("Maud");
-  const reply = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["Maud likes the shed."], about: ["Sorrel"] });
+  await entity("Sorrel"); await entity("Tova");
+  const reply = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["Tova likes the shed."], about: ["Sorrel"] });
   assert.match(reply, /About: Sorrel \(1\)\./);
   const obs = (await t.db.query<{ id: number }>(`SELECT id FROM observations`)).rows[0].id;
   assert.deepEqual((await rows()).map((x) => [x.mem_table, x.mem_id, x.entity]), [["observations", String(obs), "Sorrel"]]);
 
-  const refused = await call("mind_write", { type: "relation", from_entity: "Maud", to_entity: "Sorrel", relation_type: "knows", about: ["Sorrel"] });
+  const refused = await call("mind_write", { type: "relation", from_entity: "Tova", to_entity: "Sorrel", relation_type: "knows", about: ["Sorrel"] });
   assert.match(refused, /^mind_write: about not kept\./);
 
   await switchOn("links", false);
@@ -227,23 +227,23 @@ test("mind_write observation takes about; relation refuses it; without the links
 
 test("lesson_keep, predict, spine_amend, weather_log, episode_record take about", async () => {
   await switchOn("lessons");
-  const [sorrel, maud] = [await entity("Sorrel"), await entity("Maud")];
+  const [sorrel, tova] = [await entity("Sorrel"), await entity("Tova")];
 
-  assert.match(await call("lesson_keep", { text: "Ask before sending.", about: ["Sorrel", "Maud"] }), /About: Sorrel \(1\), Maud \(0\.6\)\./);
-  assert.match(await call("predict", { claim: "The shed will be done by May.", about: ["Maud"] }), /About: Maud \(1\)\./);
+  assert.match(await call("lesson_keep", { text: "Ask before sending.", about: ["Sorrel", "Tova"] }), /About: Sorrel \(1\), Tova \(0\.6\)\./);
+  assert.match(await call("predict", { claim: "The shed will be done by May.", about: ["Tova"] }), /About: Tova \(1\)\./);
   assert.match(await call("spine_amend", { action: "add", section: "notes.me", content: "I keep the shed tidy.", about: ["Sorrel"] }), /About: Sorrel \(1\)\./);
-  assert.match(await call("weather_log", { person: "Maud", feeling: "warm", intensity: "present", about: ["Sorrel"] }), /About: Sorrel \(1\)\./);
+  assert.match(await call("weather_log", { person: "Tova", feeling: "warm", intensity: "present", about: ["Sorrel"] }), /About: Sorrel \(1\)\./);
   assert.match(await call("episode_record", { title: "Tea in the shed", kind: "happening", about: ["Sorrel"] }), /About: Sorrel \(1\)\./);
-  assert.match(await call("episode_record", { entry: "A journal-flavoured episode.", about: [{ name: "Maud", weight: 0.8 }] }), /About: Maud \(0\.8\)\./);
-  assert.match(await call("episode_record", { entity_name: "Maud", observations: ["Observation-flavoured."], about: ["Sorrel"] }), /About: Sorrel \(1\)\./);
+  assert.match(await call("episode_record", { entry: "A journal-flavoured episode.", about: [{ name: "Tova", weight: 0.8 }] }), /About: Tova \(0\.8\)\./);
+  assert.match(await call("episode_record", { entity_name: "Tova", observations: ["Observation-flavoured."], about: ["Sorrel"] }), /About: Sorrel \(1\)\./);
 
   const kinds = (await rows()).map((x) => x.mem_table).sort();
   assert.deepEqual(kinds, ["events", "identity", "journals", "lessons", "lessons", "observations", "predictions", "relational_state"]);
-  assert.equal(sorrel > 0 && maud > 0, true);
+  assert.equal(sorrel > 0 && tova > 0, true);
 });
 
 test("quietly_want and small_joy keep their free-text about, and also link a name or a list", async () => {
-  await entity("Sorrel"); await entity("Maud");
+  await entity("Sorrel"); await entity("Tova");
   // A plain string stays the text it was; a name that is exactly a thing also links; one that is not is only text.
   const plain = await call("quietly_want", { body: "to sit in the shed", about: "Sorrel" });
   assert.match(plain, /\(about: Sorrel\)/);
@@ -251,11 +251,11 @@ test("quietly_want and small_joy keep their free-text about, and also link a nam
   const text = await call("small_joy", { body: "tea", about: "the shed and the kettle" });
   assert.match(text, /\(about: the shed and the kettle\)/);
   assert.doesNotMatch(text, /isn't a thing yet/, "free text is not offered as a thing");
-  const list = await call("small_joy", { body: "tea again", about: ["Maud", "Sorrel", "the kettle"] });
-  assert.match(list, /\(about: Maud, Sorrel, the kettle\)/, "the names are the free text too");
-  assert.match(list, /About: Maud \(1\), Sorrel \(0\.6\)\./);
+  const list = await call("small_joy", { body: "tea again", about: ["Tova", "Sorrel", "the kettle"] });
+  assert.match(list, /\(about: Tova, Sorrel, the kettle\)/, "the names are the free text too");
+  assert.match(list, /About: Tova \(1\), Sorrel \(0\.6\)\./);
   assert.match(list, /'the kettle' isn't a thing yet/);
-  assert.deepEqual((await rows()).map((x) => [x.mem_table, x.entity]).sort(), [["inner_entries", "Maud"], ["inner_entries", "Sorrel"], ["inner_entries", "Sorrel"]]);
+  assert.deepEqual((await rows()).map((x) => [x.mem_table, x.entity]).sort(), [["inner_entries", "Sorrel"], ["inner_entries", "Sorrel"], ["inner_entries", "Tova"]]);
   // Links off: the string is the text, as always, and nothing links.
   await switchOn("links", false);
   const off = await call("quietly_want", { body: "quiet", about: "Sorrel" });
@@ -290,9 +290,9 @@ test("the tool surface lists about only with the links switch, and the schema ch
   void schema;
   await switchOn("links");
   const served = (await listTools(t.env)).find((x) => x.name === "mind_write")!.inputSchema as Record<string, unknown>;
-  assert.equal(toolParameterProblem(served, { type: "journal", about: ["Sorrel", { name: "Maud", weight: 0.5, new: "person" }] }), null);
-  assert.notEqual(toolParameterProblem(served, { type: "journal", about: [{ name: "Maud", weight: 5 }] }), null);
-  assert.notEqual(toolParameterProblem(served, { type: "journal", about: [{ name: "Maud", new: "wizard" }] }), null);
+  assert.equal(toolParameterProblem(served, { type: "journal", about: ["Sorrel", { name: "Tova", weight: 0.5, new: "person" }] }), null);
+  assert.notEqual(toolParameterProblem(served, { type: "journal", about: [{ name: "Tova", weight: 5 }] }), null);
+  assert.notEqual(toolParameterProblem(served, { type: "journal", about: [{ name: "Tova", new: "wizard" }] }), null);
   assert.notEqual(toolParameterProblem(served, { type: "journal", about: [{ weight: 1 }] }), null);
   assert.notEqual(toolParameterProblem(served, { type: "journal", about: Array.from({ length: 21 }, () => "x") }), null);
 });
@@ -310,47 +310,47 @@ test("parseAbout reads a name, an object, a list and a JSON string", () => {
 
 test("mind_edit adds and removes about on a journal and an observation; graph_shape does it for a lesson", async () => {
   await switchOn("lessons");
-  const sorrel = await entity("Sorrel"); await entity("Maud");
+  const sorrel = await entity("Sorrel"); await entity("Tova");
   const j = await journal("Sorrel day.");
-  const added = await call("mind_edit", { journal_id: j, about_add: ["Sorrel", { name: "Maud", weight: 0.5 }, "Shed"] });
-  assert.match(added, new RegExp(`^journal #${j}: now about Sorrel \\(1\\), Maud \\(0\\.5\\)\\.`));
+  const added = await call("mind_edit", { journal_id: j, about_add: ["Sorrel", { name: "Tova", weight: 0.5 }, "Shed"] });
+  assert.match(added, new RegExp(`^journal #${j}: now about Sorrel \\(1\\), Tova \\(0\\.5\\)\\.`));
   assert.match(added, /'Shed' isn't a thing yet/);
   assert.equal(await count(), 2);
   // Adding again changes nothing; a given weight is taken.
-  await call("mind_edit", { journal_id: j, about_add: [{ name: "Maud", weight: 0.9 }] });
-  assert.ok(Math.abs(Number((await rows(`e.name = 'Maud'`))[0].weight) - 0.9) < 1e-6);
+  await call("mind_edit", { journal_id: j, about_add: [{ name: "Tova", weight: 0.9 }] });
+  assert.ok(Math.abs(Number((await rows(`e.name = 'Tova'`))[0].weight) - 0.9) < 1e-6);
   assert.equal(await count(), 2);
 
-  const removed = await call("mind_edit", { journal_id: j, about_remove: ["Maud", "Sorrel"] });
-  assert.match(removed, new RegExp(`^journal #${j}: no longer about Maud, Sorrel\\.`));
+  const removed = await call("mind_edit", { journal_id: j, about_remove: ["Tova", "Sorrel"] });
+  assert.match(removed, new RegExp(`^journal #${j}: no longer about Tova, Sorrel\\.`));
   assert.equal(await count(), 0);
-  assert.match(await call("mind_edit", { journal_id: j, about_remove: ["Maud"] }), /was not linked to Maud/);
+  assert.match(await call("mind_edit", { journal_id: j, about_remove: ["Tova"] }), /was not linked to Tova/);
 
   const obs = (await t.db.query<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'x') RETURNING id`, [sorrel])).rows[0].id;
-  assert.match(await call("mind_edit", { observation_id: obs, about_add: ["Maud"] }), new RegExp(`observation #${obs}: now about Maud`));
+  assert.match(await call("mind_edit", { observation_id: obs, about_add: ["Tova"] }), new RegExp(`observation #${obs}: now about Tova`));
   assert.deepEqual((await rows()).map((x) => x.mem_table).sort(), ["observations"]);
 
   // about edits stand alone, and name a memory that is there.
-  assert.match(await call("mind_edit", { journal_id: j, new_content: "Changed.", about_add: ["Maud"] }), /stand alone/);
-  assert.match(await call("mind_edit", { journal_id: 9999, about_add: ["Maud"] }), /No journal #9999 found/);
+  assert.match(await call("mind_edit", { journal_id: j, new_content: "Changed.", about_add: ["Tova"] }), /stand alone/);
+  assert.match(await call("mind_edit", { journal_id: 9999, about_add: ["Tova"] }), /No journal #9999 found/);
 
   // graph_shape for a kind mind_edit does not edit.
   await call("lesson_keep", { text: "A lesson." });
   const lesson = (await t.db.query<{ id: number }>(`SELECT id FROM lessons`)).rows[0].id;
   assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: lesson, names: ["Sorrel"] }), new RegExp(`lesson #${lesson}: now about Sorrel`));
-  assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: String(lesson), names: ["Maud"], role: "mentions" }), /now mentions Maud \(0\.3\)/);
+  assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: String(lesson), names: ["Tova"], role: "mentions" }), /now mentions Tova \(0\.3\)/);
   // The handler offers exactly the kinds the schema lists: no singular, no alias.
   for (const alias of ["lesson", "spine", "want"]) {
-    assert.match(await call("graph_shape", { action: "about_add", t: alias, id: 1, names: ["Maud"] }), /^t must be one of/, alias);
+    assert.match(await call("graph_shape", { action: "about_add", t: alias, id: 1, names: ["Tova"] }), /^t must be one of/, alias);
   }
   // An id past what the table holds is no such memory, not a database error.
-  assert.match(await call("graph_shape", { action: "about_add", t: "journals", id: 99999999999, names: ["Maud"] }), /No journal #99999999999 found/);
-  assert.match(await call("mind_edit", { journal_id: 99999999999, about_add: ["Maud"] }), /^Journal #99999999999 not found/);
-  assert.deepEqual((await rows(`me.mem_table = 'lessons'`)).map((x) => [x.entity, x.role]), [["Sorrel", "about"], ["Maud", "mentions"]]);
+  assert.match(await call("graph_shape", { action: "about_add", t: "journals", id: 99999999999, names: ["Tova"] }), /No journal #99999999999 found/);
+  assert.match(await call("mind_edit", { journal_id: 99999999999, about_add: ["Tova"] }), /^Journal #99999999999 not found/);
+  assert.deepEqual((await rows(`me.mem_table = 'lessons'`)).map((x) => [x.entity, x.role]), [["Sorrel", "about"], ["Tova", "mentions"]]);
   // The stronger role stands: mentions after about leaves it about.
   await call("graph_shape", { action: "about_add", t: "lessons", id: lesson, names: ["Sorrel"], role: "mentions" });
   assert.equal((await rows(`me.mem_table = 'lessons' AND e.name = 'Sorrel'`))[0].role, "about");
-  assert.match(await call("graph_shape", { action: "about_remove", t: "lessons", id: lesson, names: ["Sorrel", "Maud"] }), /no longer about Sorrel, Maud/);
+  assert.match(await call("graph_shape", { action: "about_remove", t: "lessons", id: lesson, names: ["Sorrel", "Tova"] }), /no longer about Sorrel, Tova/);
   assert.match(await call("graph_shape", { action: "about_add", t: "widgets", id: 1, names: ["Sorrel"] }), /^t must be one of/);
   assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: "abc", names: ["Sorrel"] }), /^id must be/);
   assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: 99, names: ["Sorrel"] }), /No lesson #99 found/);
@@ -359,7 +359,7 @@ test("mind_edit adds and removes about on a journal and an observation; graph_sh
 });
 
 test("add can create with new, and says so", async () => {
-  await entity("Maud");
+  await entity("Tova");
   const j = await journal();
   const reply = await call("mind_edit", { journal_id: j, about_add: [{ name: "Garden shed", new: "place" }] });
   assert.match(reply, /now about Garden shed \(1\), made now/);
@@ -370,38 +370,38 @@ test("add can create with new, and says so", async () => {
 });
 
 test("declining: a row read from the words is declined and kept; a row the mind wrote is removed instead; a declined row is not offered again", async () => {
-  const [sorrel, laya] = [await entity("Sorrel"), await entity("Laya", "concept")];
-  const j = await journal("Sorrel and Laya.");
+  const [sorrel, oria] = [await entity("Sorrel"), await entity("Oria", "concept")];
+  const j = await journal("Sorrel and Oria.");
   await link("journals", j, sorrel);
   await t.db.query(
     `INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by)
-     VALUES ('journals', $1, $2, 'mentions', $3, 'proposed', 'derived', 'daemon:names')`, [String(j), laya, ABOUT_DERIVED_MENTION_WEIGHT]);
-  const shown = (await readAboutThis(t.env, laya)).rows;
+     VALUES ('journals', $1, $2, 'mentions', $3, 'proposed', 'derived', 'daemon:names')`, [String(j), oria, ABOUT_DERIVED_MENTION_WEIGHT]);
+  const shown = (await readAboutThis(t.env, oria)).rows;
   assert.equal(shown.length, 1, "a proposed mention shows, said to be read from the words");
   assert.equal(shown[0].derived, true);
 
   assert.match(await call("mind_edit", { journal_id: j, about_decline: ["Sorrel"] }), /you wrote that link yourself, so remove it/);
   assert.equal((await rows(`e.name = 'Sorrel'`)).length, 1, "yours: nothing changed");
-  assert.match(await call("mind_edit", { journal_id: j, about_decline: ["Laya"] }), new RegExp(`journal #${j}: declined Laya; not offered again`));
-  const declined = (await rows(`e.name = 'Laya'`))[0];
+  assert.match(await call("mind_edit", { journal_id: j, about_decline: ["Oria"] }), new RegExp(`journal #${j}: declined Oria; not offered again`));
+  const declined = (await rows(`e.name = 'Oria'`))[0];
   assert.equal(declined.status, "declined");
-  assert.equal((await readAboutThis(t.env, laya)).rows.length, 0, "declined rows are not shown");
+  assert.equal((await readAboutThis(t.env, oria)).rows.length, 0, "declined rows are not shown");
   // A pass that proposes it again meets the row (the key) and writes nothing.
   const n = await t.db.query(
     `INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by)
      VALUES ('journals', $1, $2, 'mentions', 0.2, 'proposed', 'derived', 'daemon:names')
-     ON CONFLICT (mem_table, mem_id, entity_id, role) DO NOTHING`, [String(j), laya]);
+     ON CONFLICT (mem_table, mem_id, entity_id, role) DO NOTHING`, [String(j), oria]);
   assert.equal(n.affectedRows, 0);
-  assert.equal((await rows(`e.name = 'Laya'`))[0].status, "declined");
+  assert.equal((await rows(`e.name = 'Oria'`))[0].status, "declined");
   // remove on a derived row declines it, never deletes it.
-  const j2 = await journal("More Laya.");
+  const j2 = await journal("More Oria.");
   await t.db.query(
     `INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by)
-     VALUES ('journals', $1, $2, 'mentions', 0.2, 'proposed', 'derived', 'daemon:names')`, [String(j2), laya]);
-  assert.match(await call("mind_edit", { journal_id: j2, about_remove: ["Laya"] }), /declined Laya/);
+     VALUES ('journals', $1, $2, 'mentions', 0.2, 'proposed', 'derived', 'daemon:names')`, [String(j2), oria]);
+  assert.match(await call("mind_edit", { journal_id: j2, about_remove: ["Oria"] }), /declined Oria/);
   assert.equal((await rows(`me.mem_id = '${j2}'`))[0].status, "declined");
   // The mind can say yes to it after all: its own word turns the row into its own.
-  await call("mind_edit", { journal_id: j2, about_add: [{ name: "Laya", weight: 0.7 }] });
+  await call("mind_edit", { journal_id: j2, about_add: [{ name: "Oria", weight: 0.7 }] });
   const back = (await rows(`me.mem_id = '${j2}'`))[0];
   assert.deepEqual([back.status, back.known_as, back.written_by, back.role, Number(back.weight).toFixed(1)], ["confirmed", "lived", "self", "about", "0.7"]);
 });
@@ -419,14 +419,14 @@ test("a memory deleted takes its rows: journal, observation (and with its entity
   assert.equal(await count(), 0, "journal: through mind_delete");
   assert.equal(await count(`removals WHERE table_name = 'memory_entities'`), 1, "and recorded");
 
-  const maud = await entity("Maud");
-  const o = (await t.db.query<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'x') RETURNING id`, [maud])).rows[0].id;
-  const o2 = (await t.db.query<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'y') RETURNING id`, [maud])).rows[0].id;
+  const tova = await entity("Tova");
+  const o = (await t.db.query<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'x') RETURNING id`, [tova])).rows[0].id;
+  const o2 = (await t.db.query<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'y') RETURNING id`, [tova])).rows[0].id;
   await link("observations", o, sorrel);
   await link("observations", o2, sorrel);
   await call("mind_delete", { observation_id: o });
   assert.deepEqual((await rows()).map((x) => x.mem_id), [String(o2)], "observation: one deleted, one left");
-  assert.equal((await deleteEntity(t.env, { entityName: "Maud", actor: "self" })).found, true);
+  assert.equal((await deleteEntity(t.env, { entityName: "Tova", actor: "self" })).found, true);
   assert.equal(await count(), 0, "observation: deleted with its entity");
 
   await call("lesson_keep", { text: "L.", about: ["Sorrel"] });
@@ -461,7 +461,7 @@ test("a thing deleted takes its rows (the foreign key); the memories stay", asyn
 // ---------------------------------------------------------------------------
 
 test("a merge repoints the rows and folds a memory's two into one: the higher weight, the stronger role", async () => {
-  const [keep, gone] = [await entity("Silas"), await entity("Si")];
+  const [keep, gone] = [await entity("Corin"), await entity("Si")];
   const j1 = await journal(), j2 = await journal(), j3 = await journal(), j4 = await journal(), j5 = await journal();
   await link("journals", j1, keep, "mentions", 0.9);
   await link("journals", j1, gone, "about", 0.4); // role from the source, weight from the survivor
@@ -481,7 +481,7 @@ test("a merge repoints the rows and folds a memory's two into one: the higher we
   const merged = await mergeEntities(t.env, gone, keep, "self");
   assert.equal(merged.status, "merged");
   const r = await rows();
-  assert.equal(r.every((x) => x.entity === "Silas"), true, "everything is the survivor's now");
+  assert.equal(r.every((x) => x.entity === "Corin"), true, "everything is the survivor's now");
   const by = Object.fromEntries(r.map((x) => [`${x.mem_table}${x.mem_id}`, x]));
   assert.equal(r.length, 6, "one row for each of six memories");
   assert.deepEqual([by[`journals${j1}`].role, Number(by[`journals${j1}`].weight).toFixed(1)], ["about", "0.9"]);
@@ -501,7 +501,7 @@ test("graph_look and bond_enter show About this: strongest first, every kind, an
   await switchOn("lessons");
   const shed = await entity("Garden shed", "place");
   const sorrel = await entity("Sorrel", "person");
-  const maud = await entity("Maud", "person");
+  const tova = await entity("Tova", "person");
   const own = (await t.db.query<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'The shed leaks.') RETURNING id`, [shed])).rows[0].id;
   assert.ok(own);
   assert.doesNotMatch(await call("graph_look", { name: "Garden shed" }), /About this/, "no rows, no heading");
@@ -509,12 +509,12 @@ test("graph_look and bond_enter show About this: strongest first, every kind, an
 
   await call("mind_write", { type: "journal", entry: "Sorrel and I painted the shed door green.", about: ["Garden shed", "Sorrel"] });
   await call("lesson_keep", { text: "Check the shed roof before rain.", about: [{ name: "Garden shed", weight: 0.8 }, "Sorrel"] });
-  await call("mind_write", { type: "journal", entry: "Maud came by.", about: [{ name: "Maud" }, { name: "Garden shed", weight: 0.1 }] });
+  await call("mind_write", { type: "journal", entry: "Tova came by.", about: [{ name: "Tova" }, { name: "Garden shed", weight: 0.1 }] });
   await call("episode_record", { title: "Tea in the shed", kind: "happening", about: ["Garden shed"] });
   const look = await call("graph_look", { name: "Garden shed" });
   const block = look.slice(look.indexOf("About this:"));
   // Strongest first; of equal weight, the newest.
-  assert.match(block, /^About this:\n· event #1 \(1\): Tea in the shed\n· journal #1 \(1\): Sorrel and I painted the shed door green\.\n· lesson #1 \(0\.8\): Check the shed roof before rain\.\n· journal #2 \(0\.1\): Maud came by\.\n/);
+  assert.match(block, /^About this:\n· event #1 \(1\): Tea in the shed\n· journal #1 \(1\): Sorrel and I painted the shed door green\.\n· lesson #1 \(0\.8\): Check the shed roof before rain\.\n· journal #2 \(0\.1\): Tova came by\.\n/);
   assert.match(look, /### Observations \(1\)/, "its own observations are still its own list");
 
   const bond = await call("bond_enter", { name: "Sorrel" });
@@ -525,7 +525,7 @@ test("graph_look and bond_enter show About this: strongest first, every kind, an
   const capped = await call("graph_look", { name: "Garden shed" });
   assert.equal((capped.match(/^· /gm) ?? []).filter((l) => l).length >= 5, true);
   assert.match(capped, /\.\.\.\(\d+ more\)/);
-  assert.equal(maud > 0, true);
+  assert.equal(tova > 0, true);
   // A memory that is no longer live is not listed: a superseded lesson / archived event.
   await t.db.query(`UPDATE events SET archived_at = NOW()`);
   await t.db.query(`UPDATE lessons SET status = 'retired'`);
@@ -552,11 +552,11 @@ test("memoryOf and aboutEdit refuse what names no memory", async () => {
 // ---------------------------------------------------------------------------
 
 test("a weight the mind gave wins over a duplicate name's default, wherever the duplicate sits", async () => {
-  await entity("Sorrel"); await entity("Laya", "concept");
-  await call("mind_write", { type: "journal", entry: "One.", about: [{ name: "Laya", weight: 0.2 }, "Sorrel", "Laya"] });
-  await call("mind_write", { type: "journal", entry: "Two.", about: ["Laya", "Sorrel", { name: "laya", weight: 0.2 }] });
-  await call("mind_write", { type: "journal", entry: "Three.", about: [{ name: "Laya", weight: 0.2 }, { name: "Laya", weight: 0.5 }] });
-  const w = async (id: number) => Number((await rows(`me.mem_id = '${id}' AND e.name = 'Laya'`))[0].weight).toFixed(1);
+  await entity("Sorrel"); await entity("Oria", "concept");
+  await call("mind_write", { type: "journal", entry: "One.", about: [{ name: "Oria", weight: 0.2 }, "Sorrel", "Oria"] });
+  await call("mind_write", { type: "journal", entry: "Two.", about: ["Oria", "Sorrel", { name: "oria", weight: 0.2 }] });
+  await call("mind_write", { type: "journal", entry: "Three.", about: [{ name: "Oria", weight: 0.2 }, { name: "Oria", weight: 0.5 }] });
+  const w = async (id: number) => Number((await rows(`me.mem_id = '${id}' AND e.name = 'Oria'`))[0].weight).toFixed(1);
   assert.deepEqual([await w(1), await w(2), await w(3)], ["0.2", "0.2", "0.5"], "the highest given weight; a default never beats one given");
   assert.equal(await count(), 5);
 });
@@ -583,28 +583,28 @@ test("a daemon actor proposes: status proposed, known_as derived, mentions, low;
   const { putAbout, writeAbout, resolveAbout } = await import("../src/memory/memory-entities");
   const { withTx } = await import("../src/memory/tx");
   const { daemonContext } = await import("../src/memory/context");
-  const [sorrel, laya, maud] = [await entity("Sorrel"), await entity("Laya", "concept"), await entity("Maud")];
+  const [sorrel, oria, tova] = [await entity("Sorrel"), await entity("Oria", "concept"), await entity("Tova")];
   const j = await journal();
   const mem = { table: "journals" as const, id: String(j) };
   await withTx(t.env, async (tx) => {
-    assert.equal(await putAbout(tx, { mem, entityId: laya, weight: ABOUT_DERIVED_MENTION_WEIGHT, explicit: false, actor: "daemon:names" }), "added");
-    assert.equal(await putAbout(tx, { mem, entityId: laya, weight: 0.9, explicit: true, actor: "daemon:names" }), "already", "a proposal there is left as it is");
+    assert.equal(await putAbout(tx, { mem, entityId: oria, weight: ABOUT_DERIVED_MENTION_WEIGHT, explicit: false, actor: "daemon:names" }), "added");
+    assert.equal(await putAbout(tx, { mem, entityId: oria, weight: 0.9, explicit: true, actor: "daemon:names" }), "already", "a proposal there is left as it is");
   });
-  const r = (await rows(`e.name = 'Laya'`))[0];
+  const r = (await rows(`e.name = 'Oria'`))[0];
   assert.deepEqual([r.role, r.status, r.known_as, r.written_by, Number(r.weight).toFixed(1)], ["mentions", "proposed", "derived", "daemon:names", "0.2"]);
   // The mind's own row, and a declined one, are not touched by a pass.
   await link("journals", j, sorrel, "about", 0.9);
   await t.db.query(`INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at)
-    VALUES ('journals', $1, $2, 'mentions', 0.2, 'declined', 'derived', 'daemon:names', NOW())`, [String(j), maud]);
+    VALUES ('journals', $1, $2, 'mentions', 0.2, 'declined', 'derived', 'daemon:names', NOW())`, [String(j), tova]);
   await withTx(t.env, async (tx) => {
     await putAbout(tx, { mem, entityId: sorrel, weight: 0.2, explicit: true, actor: "daemon:names" });
-    await putAbout(tx, { mem, entityId: maud, weight: 0.2, explicit: true, actor: "daemon:names" });
+    await putAbout(tx, { mem, entityId: tova, weight: 0.2, explicit: true, actor: "daemon:names" });
   });
   assert.deepEqual([(await rows(`e.name = 'Sorrel'`))[0].status, Number((await rows(`e.name = 'Sorrel'`))[0].weight).toFixed(1)], ["confirmed", "0.9"]);
-  assert.equal((await rows(`e.name = 'Maud'`))[0].status, "declined");
+  assert.equal((await rows(`e.name = 'Tova'`))[0].status, "declined");
   // writeAbout by a daemon context: mentions at the derived weight by default.
   const j2 = await journal();
-  const resolved = await resolveAbout(t.env, mcpContext(), [{ name: "Sorrel", weight: null, newType: null }, { name: "Laya", weight: null, newType: null }]);
+  const resolved = await resolveAbout(t.env, mcpContext(), [{ name: "Sorrel", weight: null, newType: null }, { name: "Oria", weight: null, newType: null }]);
   await withTx(t.env, (tx) => writeAbout(tx, daemonContext("names"), [{ table: "journals", id: String(j2) }], resolved));
   const d = await rows(`me.mem_id = '${j2}'`);
   assert.deepEqual(d.map((x) => [x.role, x.status, x.known_as, Number(x.weight).toFixed(1)]), [["mentions", "proposed", "derived", "0.2"], ["mentions", "proposed", "derived", "0.2"]]);
@@ -613,7 +613,7 @@ test("a daemon actor proposes: status proposed, known_as derived, mentions, low;
 });
 
 test("a merge leaves one row per memory and thing, also when about and mentions both sit on the source; putAbout keeps the weight of the row it folds", async () => {
-  const [keep, gone] = [await entity("Silas"), await entity("Si")];
+  const [keep, gone] = [await entity("Corin"), await entity("Si")];
   const j = await journal();
   await link("journals", j, gone, "about", 0.4);
   await link("journals", j, gone, "mentions", 0.9);
@@ -622,15 +622,15 @@ test("a merge leaves one row per memory and thing, also when about and mentions 
   await link("journals", j2, keep, "mentions", 0.8);
   await mergeEntities(t.env, gone, keep, "self");
   const r = await rows(`me.mem_id = '${j}'`);
-  assert.deepEqual(r.map((x) => [x.entity, x.role, Number(x.weight).toFixed(1)]), [["Silas", "about", "0.9"]]);
+  assert.deepEqual(r.map((x) => [x.entity, x.role, Number(x.weight).toFixed(1)]), [["Corin", "about", "0.9"]]);
   // Two rows the survivor already had for a memory are folded too: after a merge there is at most one row per memory and thing.
-  assert.deepEqual((await rows(`me.mem_id = '${j2}'`)).map((x) => [x.entity, x.role, Number(x.weight).toFixed(1)]), [["Silas", "about", "0.8"]]);
+  assert.deepEqual((await rows(`me.mem_id = '${j2}'`)).map((x) => [x.entity, x.role, Number(x.weight).toFixed(1)]), [["Corin", "about", "0.8"]]);
   // putAbout: two rows for a thing fold into one; the second's weight is not lost.
   const j3 = await journal();
   await link("journals", j3, keep, "about", 0.3);
   await link("journals", j3, keep, "mentions", 0.8);
   await entity("Sorrel");
-  await call("mind_edit", { journal_id: j3, about_add: ["Sorrel", "Silas"] }); // Silas second: the default 0.6 is under the 0.8 the second row had
+  await call("mind_edit", { journal_id: j3, about_add: ["Sorrel", "Corin"] }); // Corin second: the default 0.6 is under the 0.8 the second row had
   await t.db.query(`DELETE FROM memory_entities WHERE entity_id = (SELECT id FROM entities WHERE name = 'Sorrel')`);
   const folded = await rows(`me.mem_id = '${j3}'`);
   assert.deepEqual(folded.map((x) => [x.role, Number(x.weight).toFixed(1)]), [["about", "0.8"]]);
@@ -652,16 +652,16 @@ test("a resend that kept some words earlier gets its about on those too", async 
   const axis = (text: string): number[] => { let h = 7; for (const c of text) h = (h * 31 + c.charCodeAt(0)) % 760; return Array.from({ length: 768 }, (_, i) => (i === h ? 1 : 0)); };
   const restore = setEmbedderForTests(async (_env, text) => axis(text));
   try {
-    await entity("Sorrel"); await entity("Maud");
+    await entity("Sorrel"); await entity("Tova");
     await t.db.exec(`TRUNCATE write_receipts`);
     await t.db.exec(`
       CREATE OR REPLACE FUNCTION inject_failure() RETURNS TRIGGER AS $$ BEGIN RAISE EXCEPTION 'injected failure'; END; $$ LANGUAGE plpgsql;
       CREATE TRIGGER inject_failure BEFORE INSERT ON observations FOR EACH ROW WHEN (NEW.content = 'FAIL') EXECUTE FUNCTION inject_failure();`);
     try {
-      await proto({ type: "observation", entity_name: "Maud", observations: ["one", "FAIL", "c"], about: ["Sorrel"] });
+      await proto({ type: "observation", entity_name: "Tova", observations: ["one", "FAIL", "c"], about: ["Sorrel"] });
     } finally { await t.db.exec(`DROP TRIGGER inject_failure ON observations; DROP FUNCTION inject_failure();`); }
     assert.equal(await count(`observations`), 1, "only 'one' was kept by the call that stopped");
-    const reply = await proto({ type: "observation", entity_name: "Maud", observations: ["one", "two"], about: ["Sorrel"] });
+    const reply = await proto({ type: "observation", entity_name: "Tova", observations: ["one", "two"], about: ["Sorrel"] });
     assert.match(reply, /"one" was already kept as id 1/);
     assert.match(reply, /About: Sorrel \(1\)\./);
     const linked = (await rows()).map((x) => x.mem_id).sort();
@@ -674,7 +674,7 @@ test("a resend that kept some words earlier gets its about on those too", async 
 });
 
 test("replies are accurate: a thing made in this call is not 'new ignored'; a thing named twice in a removal is not 'not linked'", async () => {
-  await entity("Maud");
+  await entity("Tova");
   const j = await journal();
   const made = await call("mind_edit", { journal_id: j, about_add: [{ name: "Garden shed", new: "place" }, { name: "garden shed", new: "place" }, "Garden shed"] });
   assert.match(made, /Garden shed \(1\), made now/);
@@ -682,11 +682,11 @@ test("replies are accurate: a thing made in this call is not 'new ignored'; a th
   assert.equal(await count(`entities WHERE name = 'Garden shed'`), 1);
   const later = await call("mind_edit", { journal_id: j, about_add: [{ name: "Garden shed", new: "place" }] });
   assert.match(later, /new was ignored/, "a thing that was there before the call still says so");
-  const maud = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`)).rows[0].id;
-  await alias("Mare", maud);
-  await link("journals", j, maud);
-  const removed = await call("mind_edit", { journal_id: j, about_remove: ["Maud", "Mare", "Maud"] });
-  assert.match(removed, /no longer about Maud/);
+  const tova = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`)).rows[0].id;
+  await alias("Tove", tova);
+  await link("journals", j, tova);
+  const removed = await call("mind_edit", { journal_id: j, about_remove: ["Tova", "Tove", "Tova"] });
+  assert.match(removed, /no longer about Tova/);
   assert.doesNotMatch(removed, /was not linked/);
   const declined = await call("mind_edit", { journal_id: j, about_decline: ["Garden shed", "garden shed"] });
   assert.match(declined, /you wrote that link yourself/);

@@ -34,10 +34,10 @@ function startMain(pgPort: number, port: number): { child: ChildProcess; out: ()
       LOCAL_POSTGRES_HOST: "127.0.0.1",
       LOCAL_POSTGRES_PORT: String(pgPort),
       LOCAL_MIND_DATA_DIR: join(__dirname, "..", ".tmp-local-start"),
-      BASE_MIND_SLUG: "SILAS",
-      MIND_SILAS_DATABASE: "postgres",
-      MIND_SILAS_USER: "postgres",
-      MIND_SILAS_PASSWORD: "unused",
+      BASE_MIND_SLUG: "CORIN",
+      MIND_CORIN_DATABASE: "postgres",
+      MIND_CORIN_USER: "postgres",
+      MIND_CORIN_PASSWORD: "unused",
       MIND_API_KEY: "a-key-for-the-start-test",
       TENANT_SLUGS: "",
     },
@@ -65,7 +65,7 @@ test("the server migrates an empty database before it listens", async () => {
   const run = startMain(pgPort, await freePort());
   try {
     await until(() => /local Mind ready/.test(run.out()) || /will not start/.test(run.out()), "the server to be ready");
-    assert.match(run.out(), /migrations: SILAS: applied 0001_baseline\.sql/);
+    assert.match(run.out(), /migrations: CORIN: applied 0001_baseline\.sql/);
     assert.ok(run.out().indexOf("migrations:") < run.out().indexOf("local Mind ready"), "migrated first");
     const rows = (await t.db.query<{ version: string }>(`SELECT version FROM schema_migrations`)).rows;
     assert.deepEqual(rows.map((r) => r.version).sort(), readMigrationFiles().map((f) => f.version));
@@ -85,7 +85,7 @@ test("the server does not start on a database that has a version it does not kno
     const run = startMain(pgPort, await freePort());
     const code = await run.exited;
     assert.equal(code, 1);
-    assert.match(run.out(), /local Mind will not start: SILAS: this database has migration 0099 applied and this checkout has no file for it/);
+    assert.match(run.out(), /local Mind will not start: CORIN: this database has migration 0099 applied and this checkout has no file for it/);
     assert.doesNotMatch(run.out(), /local Mind ready/);
   } finally {
     await t.stop();

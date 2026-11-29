@@ -266,7 +266,7 @@ beforeEach(async () => {
   await entity("Larder", "concept");
   await entity("Mara", "person");
   await entity("Jonas", "person");
-  await entity("Pim Hale", "person", ["Pim"]);
+  await entity("Pim Lusk", "person", ["Pim"]);
   await entity("Pim Rook", "person", ["pim"]);
 });
 

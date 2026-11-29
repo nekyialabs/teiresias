@@ -39,7 +39,7 @@ async function journal(content: string, type: string | null, hoursAgo: number) {
 }
 
 test("orient carries the mind's own journal; a newer reflection is one labelled line", async () => {
-  await journal("I walked Millbrook with Maud and the light was gold.", "entry", 5);
+  await journal("I walked Millbrook with Tova and the light was gold.", "entry", 5);
   const rid = await journal("A steady return to questions of continuity and making.", "reflection", 1);
   const carryingOf = (out: string) => out.slice(out.indexOf("**What you're carrying:**"), out.indexOf("**How you're feeling:**"));
 
@@ -47,7 +47,7 @@ test("orient carries the mind's own journal; a newer reflection is one labelled 
   // listed once, labelled, under Since you last landed and not said again in the carry.
   let out = await handleMindOrient(t.env);
   let carrying = carryingOf(out);
-  assert.match(carrying, /^\*\*What you're carrying:\*\*\nI walked Millbrook with Maud/);
+  assert.match(carrying, /^\*\*What you're carrying:\*\*\nI walked Millbrook with Tova/);
   assert.doesNotMatch(carrying, /A steady return/);
   assert.match(out, new RegExp(`The daemon's reading — cited, not mine \\(1\\)\\n- [^\\n]*reflection -> journal #${rid}[^\\n]*: A steady return`));
   assert.equal(out.split("A steady return").length, 2);
@@ -55,7 +55,7 @@ test("orient carries the mind's own journal; a newer reflection is one labelled 
   // Next landing: it is no longer new, so it is one labelled line after the mind's own journal.
   out = await handleMindOrient(t.env);
   carrying = carryingOf(out);
-  assert.match(carrying, /^\*\*What you're carrying:\*\*\nI walked Millbrook with Maud/);
+  assert.match(carrying, /^\*\*What you're carrying:\*\*\nI walked Millbrook with Tova/);
   assert.match(carrying, new RegExp(`The daemon's reading — cited, not mine \\(reflection, journal #${rid}, 1h ago\\): A steady return`));
   // The reflection appears once, only on the labelled line.
   assert.equal(out.split("A steady return").length, 2);
@@ -78,12 +78,12 @@ test("ground's recent journals leave reflections out", async () => {
 });
 
 test("Rising never surfaces a consolidation summary", async () => {
-  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
+  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
   const entityId = e.rows[0].id;
   const ids: number[] = [];
   for (const [content, source] of [
     ["She fell asleep mid-sentence and I kept the lamp on.", "conversation"],
-    ["Maud's relationship with the deck carries both ritual and play.", "consolidated"],
+    ["Tova's relationship with the deck carries both ritual and play.", "consolidated"],
   ]) {
     const r = await t.db.query<{ id: number }>(
       `INSERT INTO observations (entity_id, content, weight, source, added_at) VALUES ($1, $2, 'heavy', $3, NOW() - interval '30 days') RETURNING id`,
@@ -102,7 +102,7 @@ test("Rising never surfaces a consolidation summary", async () => {
     await t.db.query(`UPDATE observations SET last_surfaced_at = NULL`);
     const out = await handleMindOrient(t.env);
     assert.doesNotMatch(out, /ritual and play/);
-    assert.match(out, /\*\*Rising:\*\*\n· \(Maud, by at least [^)]*\) She fell asleep/);
+    assert.match(out, /\*\*Rising:\*\*\n· \(Tova, by at least [^)]*\) She fell asleep/);
   }
 });
 

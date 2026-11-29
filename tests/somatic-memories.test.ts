@@ -99,18 +99,18 @@ test("a marker whose entity no longer qualifies is cleared, one that does is rew
 });
 
 test("bond_enter says 'from N memories', and a stale one-memory marker shows no line", async () => {
-  const maud = await entity("Maud", "person");
-  await remember(maud, "tender", "medium");
-  await remember(maud, "tender", "light");
-  await remember(maud, "tender", "heavy");
+  const tova = await entity("Tova", "person");
+  await remember(tova, "tender", "medium");
+  await remember(tova, "tender", "light");
+  await remember(tova, "tender", "heavy");
   await computeSomaticMarkers(t.env);
-  const out = await handleBondEnter(t.env, { name: "Maud" });
+  const out = await handleBondEnter(t.env, { name: "Tova" });
   assert.match(out, /\*\*Sits:\*\* sits \w+ in me \(valence \+[\d.]+, arousal [\d.]+, from 3 memories\)/);
   assert.doesNotMatch(out, /signals/);
 
   // A marker left at n = 1 (it cannot be written now) is not shown.
-  await t.db.query(`UPDATE entities SET affect_n = 1 WHERE id = $1`, [maud]);
-  assert.doesNotMatch(await handleBondEnter(t.env, { name: "Maud" }), /\*\*Sits:\*\*/);
+  await t.db.query(`UPDATE entities SET affect_n = 1 WHERE id = $1`, [tova]);
+  assert.doesNotMatch(await handleBondEnter(t.env, { name: "Tova" }), /\*\*Sits:\*\*/);
 });
 
 test("graph_look of a non-person entity shows the felt charge only from two memories (the same floor as bond_enter)", async () => {

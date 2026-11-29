@@ -186,7 +186,7 @@ test("a quiet house reads as quiet", () => {
 test("the unreadable line is the accepted wording, naming the minds when the server names them all", async () => {
   const { unreadableNote, unreadableOf, ROSTER_UNREADABLE, ROSTER_UNREADABLE_NAMED } = await import("../dashboard/src/lib/roster");
   assert.equal(unreadableNote(unreadableOf({})), null);
-  assert.equal(unreadableNote(unreadableOf({ unreadable_minds: 1, unreadable_slugs: ["ARI"] })), "ARI could not be read just now: its database did not answer, so it is left out here.");
+  assert.equal(unreadableNote(unreadableOf({ unreadable_minds: 1, unreadable_slugs: ["JEM"] })), "JEM could not be read just now: its database did not answer, so it is left out here.");
   assert.equal(unreadableNote(unreadableOf({ unreadable_minds: 3, unreadable_slugs: ["A", "B", "C"] })), ROSTER_UNREADABLE_NAMED(["A", "B", "C"]));
   assert.match(ROSTER_UNREADABLE_NAMED(["A", "B", "C"]), /^A, B and C could not be read just now/);
   assert.equal(unreadableNote(unreadableOf({ unreadable_minds: 2, unreadable_slugs: ["A"] })), ROSTER_UNREADABLE(2));

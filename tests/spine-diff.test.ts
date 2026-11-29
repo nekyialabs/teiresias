@@ -68,7 +68,7 @@ async function spine(section: string, content: string, ago: number): Promise<voi
   await t.db.query(`INSERT INTO identity (section, content, weight, "timestamp", written_by, known_as) VALUES ($1, $2, 0.7, ${days(ago)}, 'self', 'lived')`, [section, content]);
 }
 
-const SUPPORTED = "I keep my promises to Maud and the garden";
+const SUPPORTED = "I keep my promises to Tova and the garden";
 const TENSION = "I answer honestly, even when it is uncomfortable";
 const STALE = "I tend the greenhouse seeds every morning";
 const BARE = "I am";
@@ -89,11 +89,11 @@ async function seed(): Promise<void> {
   await spine("texture.new", NEWLINE, 10);
 
   // supported: lately, and long ago
-  await obs("Kept my promise to Maud about the garden fence, finished it today", 3);
-  await obs("The garden promise to Maud was kept once more", 40);
+  await obs("Kept my promise to Tova about the garden fence, finished it today", 3);
+  await obs("The garden promise to Tova was kept once more", 40);
   // tension: honest answers, and a memory that turns away from the line
   await obs("Answered honestly about the budget, though it was uncomfortable", 12);
-  const pulled = await obs("I never answered honestly when Maud asked about the delay; I avoided it", 20);
+  const pulled = await obs("I never answered honestly when Tova asked about the delay; I avoided it", 20);
   assert.ok(pulled);
   // stale: only an old memory bears on it
   await obs("Tended the greenhouse seeds this morning before the rain", 200);
@@ -129,7 +129,7 @@ async function tableCounts(): Promise<Record<string, number | string>> {
 test("the words: stems meet, keywords are the distinctive ones, the query is letters and 'or' only", () => {
   assert.equal(stemOf("promises"), stemOf("promised"));
   assert.equal(stemOf("honestly"), stemOf("honest"));
-  assert.deepEqual(keywordsOf("I keep my promises to Maud and the garden").slice(0, 2), ["promises", "garden"]);
+  assert.deepEqual(keywordsOf("I keep my promises to Tova and the garden").slice(0, 2), ["promises", "garden"]);
   assert.match(orQuery(["promises"]), /^[a-z0-9 ]+$/);
   assert.match(orQuery(["promises", "garden"]), / or /);
   // A turning word the line uses itself does not turn a memory against it.
@@ -225,7 +225,7 @@ test("the reply: says words alone in one line, names what supports and pulls aga
   await setting("identity_diff", true);
   const reply = await handleSpineDiff(t.env, {});
   assert.match(reply, /Found by words alone: meaning search is off for you \(external_embedding\), so nothing was sent out/);
-  assert.ok(reply.includes('    supports: "Kept my promise to Maud about the garden fence, finished it today" (observation #1, 3 days ago) (+1 more)\n'));
+  assert.ok(reply.includes('    supports: "Kept my promise to Tova about the garden fence, finished it today" (observation #1, 3 days ago) (+1 more)\n'));
   assert.match(reply, /pulls against: "I never answered honestly/);
   assert.match(reply, /\*\*Stated, not lately lived \(1\)\*\*\n· \[texture\.habits\] last bore on it 200 days ago\n/);
   assert.match(reply, /\*\*Lived, not stated \(1\)\*\*\n· "landing" \(with "lantern", "tonight"\) is in 10 of your memories over 10 days \(last 2 days ago\) and in no spine row or compass line\./);
@@ -242,7 +242,7 @@ test("a section narrows it; quiet_days moves the line", async () => {
   await setting("identity_diff", true);
   const one = await handleSpineDiff(t.env, { section: "texture.habits" });
   assert.match(one, /^All 1 spine rows read against your own observations and journals\./m);
-  assert.doesNotMatch(one, /promises to Maud/);
+  assert.doesNotMatch(one, /promises to Tova/);
   assert.equal((await handleSpineDiff(t.env, { section: "nothing.here" })).startsWith("Your spine has no rows under"), true);
   // 365 quiet days: the 200-day-old support is lately enough.
   const wide = await readIdentityDiff(t.env, { quietDays: 365 });

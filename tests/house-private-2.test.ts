@@ -309,8 +309,8 @@ test("weather: every WMO code Open-Meteo documents is one of the six atmospheres
 
 test("weather: an old settings file that still has WEATHER_API_KEY starts, and the key is not carried", () => {
   const settings = {
-    BASE_MIND_SLUG: "SILAS",
-    MIND_SILAS_DATABASE: "mind_silas", MIND_SILAS_USER: "mind_silas_app", MIND_SILAS_PASSWORD: "silas-password",
+    BASE_MIND_SLUG: "CORIN",
+    MIND_CORIN_DATABASE: "mind_corin", MIND_CORIN_USER: "mind_corin_app", MIND_CORIN_PASSWORD: "corin-password",
     MIND_API_KEY: "example-api-key-for-test",
     WEATHER_LOCATION: "Testville",
   };

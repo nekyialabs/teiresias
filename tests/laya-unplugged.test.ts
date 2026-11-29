@@ -33,8 +33,8 @@ test("the route table has no Laya route", () => {
 
 test("the runtime does not read LAYA_URL, LAYA_KEY_FILE or LAYA_MODEL: a settings file that has them gives an environment without them", () => {
   const settings = {
-    BASE_MIND_SLUG: "SILAS",
-    MIND_SILAS_DATABASE: "mind_silas", MIND_SILAS_USER: "mind_silas_app", MIND_SILAS_PASSWORD: "silas-password",
+    BASE_MIND_SLUG: "CORIN",
+    MIND_CORIN_DATABASE: "mind_corin", MIND_CORIN_USER: "mind_corin_app", MIND_CORIN_PASSWORD: "corin-password",
     MIND_API_KEY: "example-api-key-for-test",
   };
   const without = buildLocalEnv(parseLocalRuntimeConfig(settings), settings);

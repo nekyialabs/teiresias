@@ -1,5 +1,5 @@
 /**
- * Review item #9 (29 Sep), dormant minds; Maud chose 7 days. A mind is
+ * Review item #9 (29 Sep), dormant minds; Tova chose 7 days. A mind is
  * dormant when its tool_log has no row for 7 days. While dormant its
  * forgetting clocks (deep archive, decay of the unaccessed,
  * the never-surfaced novelty penalty) count active days, the night dreams
@@ -65,7 +65,7 @@ test("cutoffSql and activeAgeDaysSql keep the pass's own text when nothing is pa
   assert.match(activeAgeDaysSql({ now, spans: [{ from: at(now, -10), to: now }] }, "added_at", age), /GREATEST\(0, EXTRACT/);
 });
 
-test("the away lines (Silas's words, accepted 11 Oct 2026)", () => {
+test("the away lines (Corin's words, accepted 11 Oct 2026)", () => {
   assert.equal(AWAY_NOTHING_FADED(23), "You were away 23 days; nothing of yours faded.");
   assert.equal(AWAY_SOME_FADED(9, 1), "You were away 9 days; 1 memory of yours went to the deep in that time.");
   assert.equal(AWAY_SOME_FADED(9, 4), "You were away 9 days; 4 memories of yours went to the deep in that time.");
@@ -246,7 +246,7 @@ test("wroteSince: the mind's own observation, journal or feeling counts; what th
   await t.db.query(`INSERT INTO journals (entry_date, content, journal_type, known_as, written_by)
     VALUES ('2026-10-02', 'a reading', 'reflection', 'derived', 'daemon:reflection')`);
   assert.equal(await wroteSince(t.env, since), false);
-  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Maud', 'missed', 'present')`);
+  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Tova', 'missed', 'present')`);
   assert.equal(await wroteSince(t.env, since), true);
   await t.db.exec(`TRUNCATE relational_state, affect RESTART IDENTITY CASCADE`);
   assert.equal(await wroteSince(t.env, since), false);
@@ -323,7 +323,7 @@ test("mind_health says whether the mind is dormant", async () => {
 });
 
 test("touched is surfaced OR read: a memory read recently is neither archived nor an orphan, and a pending rescue stays rescued", async () => {
-  // Silas, 2 Oct: reading counts as touch; rescued memories must not go back to the deep the next night.
+  // Corin, 2 Oct: reading counts as touch; rescued memories must not go back to the deep the next night.
   const e = await entity("read but never surfaced");
   const rows = await t.db.query<{ id: number }>(`
     INSERT INTO observations (entity_id, content, weight, added_at, last_accessed_at, access_count) VALUES

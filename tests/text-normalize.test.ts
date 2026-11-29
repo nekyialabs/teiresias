@@ -78,7 +78,7 @@ after(async () => {
 });
 
 test("mind_write keeps a feeling named in another script, and the stream carries its words", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["far away tonight"], emotion: "思念, тоска" });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["far away tonight"], emotion: "思念, тоска" });
   const row = (await t.db.query<{ emotion: string; words: string }>(`
     SELECT o.emotion, a.words FROM observations o
     JOIN affect a ON a.legacy_table = 'observations' AND a.legacy_id = o.id
@@ -100,7 +100,7 @@ test("the mood tally counts a stored word as it counted it before 12b: emoji and
 
   const now = new Date();
   await t.db.exec(`TRUNCATE observations, affect, entities RESTART IDENTITY CASCADE`);
-  const maud = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Vote', 'person') RETURNING id`)).rows[0].id;
+  const tova = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Vote', 'person') RETURNING id`)).rows[0].id;
   const emotions = [
     ...Array.from({ length: 3 }, () => "tender 🌙"),
     ...Array.from({ length: 2 }, () => "tender"),
@@ -110,7 +110,7 @@ test("the mood tally counts a stored word as it counted it before 12b: emoji and
     "cafe",
   ];
   for (const emotion of emotions) {
-    await t.db.query(`INSERT INTO observations (entity_id, content, emotion) VALUES ($1, 'x', $2)`, [maud, emotion]);
+    await t.db.query(`INSERT INTO observations (entity_id, content, emotion) VALUES ($1, 'x', $2)`, [tova, emotion]);
   }
   const mood = await computeMoodFromAffect(t.env, new Date(now.getTime() - 48 * 3600e3).toISOString(), now);
   assert.equal(mood.dominantEmotion, "tender");

@@ -62,8 +62,8 @@ beforeEach(async () => {
 const seed = (): Promise<NamesWorld> => seedNamesWorld(t.db);
 /** A self thing, anchored: a mind with none does not run the pass. */
 const anchoredSelf = async (): Promise<void> => {
-  await q(`INSERT INTO entities (name, entity_type) VALUES ('Fabula', 'self')`);
-  await q(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Fabula'`);
+  await q(`INSERT INTO entities (name, entity_type) VALUES ('Odessa', 'self')`);
+  await q(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Odessa'`);
 };
 const EVERYTHING = NAMES_WORLD_LINKS;
 
@@ -97,25 +97,25 @@ test("skips: a common word, a short name, a name two things hold and the mind's 
   const w = await seed();
   await runNamePass(t.env);
   const named = new Set((await q<{ entity_id: number }>(`SELECT DISTINCT entity_id FROM memory_entities`)).map((r) => Number(r.entity_id)));
-  for (const [what, id] of [["Hope", w.hope], ["Al", w.al], ["Fabula", w.fabula], ["Pim Rook", w.pimB]] as const) assert.ok(!named.has(id), `${what} is skipped`);
-  // Pim alone is the alias of both Pim Hale and Pim Rook, so journal 2 names nothing; "Pim Hale" in journal 5 is Pim Hale's.
+  for (const [what, id] of [["Hope", w.hope], ["Al", w.al], ["Odessa", w.odessa], ["Pim Rook", w.pimB]] as const) assert.ok(!named.has(id), `${what} is skipped`);
+  // Pim alone is the alias of both Pim Lusk and Pim Rook, so journal 2 names nothing; "Pim Lusk" in journal 5 is Pim Lusk's.
   assert.deepEqual((await linked()).filter((l) => l.startsWith("journals#2")), []);
-  assert.ok((await linked()).includes("journals#5:Pim Hale"));
+  assert.ok((await linked()).includes("journals#5:Pim Lusk"));
 });
 
 test("an observation is not linked to the thing it is filed on, and is to the others it names", async () => {
   await seed();
   await runNamePass(t.env);
   const mine = (await linked()).filter((l) => l.startsWith("observations#1"));
-  assert.deepEqual(mine, ["observations#1:Maud", "observations#1:Orchard"], "Sorrel is named in it, and is what it is filed on");
+  assert.deepEqual(mine, ["observations#1:Orchard", "observations#1:Tova"], "Sorrel is named in it, and is what it is filed on");
 });
 
 test("a journal is linked to Sorrel through an alias, and the possessive and the longer name are read as written", async () => {
   await seed();
-  await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', 'Cazza''s hat, and Maud Rook’s? No: Pim Rook’s.')`);
+  await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', 'Rilla''s hat, and Tova Rook’s? No: Pim Rook’s.')`);
   await runNamePass(t.env);
   const six = (await linked()).filter((l) => l.startsWith("journals#6"));
-  assert.deepEqual(six, ["journals#6:Maud", "journals#6:Pim Rook", "journals#6:Sorrel"]);
+  assert.deepEqual(six, ["journals#6:Pim Rook", "journals#6:Sorrel", "journals#6:Tova"]);
 });
 
 test("a row the mind wrote, an offer, a declined link and a standing one are left alone, with every column", async () => {
@@ -123,7 +123,7 @@ test("a row the mind wrote, an offer, a declined link and a standing one are lef
   const ins = (mem: string, entity: number, role: string, weight: number, status: string, known: string, by: string) => q(
     `INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at)
      VALUES ('journals', $1, $2, $3, $4, $5, $6, $7, ${status === "proposed" ? "NULL" : "NOW()"})`, [mem, entity, role, weight, status, known, by]);
-  await ins("1", w.maud, "about", 1, "confirmed", "lived", "self");
+  await ins("1", w.tova, "about", 1, "confirmed", "lived", "self");
   await ins("1", w.sorrel, "mentions", 0.5, "proposed", "derived", "daemon:other");
   await ins("1", w.orchard, "mentions", 0.2, "declined", "derived", "daemon:names");
   const before = await q(`SELECT * FROM memory_entities ORDER BY id`);
@@ -137,10 +137,10 @@ test("a row the mind wrote, an offer, a declined link and a standing one are lef
 test("a link the mind declines stays declined through every later pass, and a rescan", async () => {
   const w = await seed();
   await runNamePass(t.env);
-  assert.match(await call("graph_shape", { action: "about_decline", t: "journals", id: 3, names: ["Maud"] }), /declined Maud/);
+  assert.match(await call("graph_shape", { action: "about_decline", t: "journals", id: 3, names: ["Tova"] }), /declined Tova/);
   const count = (await q(`SELECT 1 FROM memory_entities`)).length;
   // A new name starts the pass over from the first row; the declined link is read again and not written.
-  await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ('Mazza', $1, 'self:alias')`, [w.maud]);
+  await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ('Mazza', $1, 'self:alias')`, [w.tova]);
   const again = await runNamePass(t.env, new Date(Date.now() + 86_400_000));
   assert.equal(again.namesChanged, true);
   assert.ok(again.rows >= 12, "it read everything again");
@@ -190,7 +190,7 @@ test("by night in a tick: a mind with both switches on gets the pass, its line i
   const said = lines.find((l) => l.includes("Name pass:"));
   assert.ok(said, "a line was said");
   assert.match(said!, /Name pass: 16 links in 12 rows \(12 new, 0 rescan; 12 rows tonight, \d+ ms, done\)/);
-  for (const name of ["Maud", "Sorrel", "Orchard", "Pim", "walked"]) assert.ok(!said!.includes(name), `no ${name} in the line`);
+  for (const name of ["Tova", "Sorrel", "Orchard", "Pim", "walked"]) assert.ok(!said!.includes(name), `no ${name} in the line`);
   // By day it does not run.
   (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE = zoneAt(14);
   assert.ok(!(await tick()).includes("Name pass"), "by day, never");
@@ -199,7 +199,7 @@ test("by night in a tick: a mind with both switches on gets the pass, its line i
 test("bounded and resumable: a nightly cap and a tick budget stop it, and the next run goes on from the cursor", async () => {
   await seed();
   await t.db.exec(`DELETE FROM journals; ALTER SEQUENCE journals_id_seq RESTART`);
-  for (let i = 1; i <= 7; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', $1)`, [`Maud, entry ${i}.`]);
+  for (let i = 1; i <= 7; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', $1)`, [`Tova, entry ${i}.`]);
   const night1 = new Date();
   const r1 = await runNamePass(t.env, night1, { perNight: 3, batch: 2 });
   assert.deepEqual([r1.rows, r1.written, r1.stoppedBy, r1.tonight], [3, 3, "nightly-cap", 3]);
@@ -219,7 +219,7 @@ test("bounded and resumable: a nightly cap and a tick budget stop it, and the ne
   const r5 = await runNamePass(t.env, night3);
   assert.equal(r5.stoppedBy, "done");
   // Everything is read: a new row is all the next night reads.
-  await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', 'Sorrel and Maud again.')`);
+  await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', 'Sorrel and Tova again.')`);
   const night4 = new Date(night1.getTime() + 3 * 86_400_000);
   const r6 = await runNamePass(t.env, night4);
   assert.deepEqual([r6.rows, r6.written, r6.namesChanged], [1, 2, false]);
@@ -227,8 +227,8 @@ test("bounded and resumable: a nightly cap and a tick budget stop it, and the ne
 
 test("ids are read in number order, past nine and past ninety-nine: every row is read once across batches and nights", async () => {
   await anchoredSelf();
-  await q(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person')`);
-  await t.db.exec(`INSERT INTO journals (entry_date, content) SELECT '2026-11-01', 'Maud, entry ' || g FROM generate_series(1, 120) g`);
+  await q(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person')`);
+  await t.db.exec(`INSERT INTO journals (entry_date, content) SELECT '2026-11-01', 'Tova, entry ' || g FROM generate_series(1, 120) g`);
   let day = 0;
   let total = 0;
   for (; day < 30; day++) {
@@ -261,9 +261,9 @@ test("when the names change the pass starts again from the first row: a new thin
   assert.notEqual(await hashOf(), before);
   // A new alias.
   await q(`UPDATE journals SET content = content || ' Rosie too.' WHERE id = 4`);
-  await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ('Rosie', $1, 'self:alias')`, [w.maud]);
+  await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ('Rosie', $1, 'self:alias')`, [w.tova]);
   assert.equal((await runNamePass(t.env, night())).namesChanged, true);
-  assert.ok((await linked()).includes("journals#4:Maud"));
+  assert.ok((await linked()).includes("journals#4:Tova"));
   // A rename.
   await q(`UPDATE entities SET name = 'Tobias Ash' WHERE name = 'Tobias'`);
   assert.equal((await runNamePass(t.env, night())).namesChanged, true);
@@ -271,8 +271,8 @@ test("when the names change the pass starts again from the first row: a new thin
   await q(`INSERT INTO entities (name, entity_type) VALUES ('Tam', 'person')`);
   const tam = await num(`SELECT id FROM entities WHERE name = 'Tam'`);
   await runNamePass(t.env, night());
-  await withTx(t.env, async (tx) => { await mergeAboutRows(tx, tam, w.maud); await tx.exec(`DELETE FROM entities WHERE id = $1`, [tam]); });
-  await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ('Tam', $1, 'self')`, [w.maud]);
+  await withTx(t.env, async (tx) => { await mergeAboutRows(tx, tam, w.tova); await tx.exec(`DELETE FROM entities WHERE id = $1`, [tam]); });
+  await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ('Tam', $1, 'self')`, [w.tova]);
   assert.equal((await runNamePass(t.env, night())).namesChanged, true);
   // A thing archived is not live: its name is no longer read, which is a change of the set too.
   await q(`UPDATE entities SET salience = 'archive' WHERE id = $1`, [w.sorrel]);
@@ -283,10 +283,10 @@ test("when the names change the pass starts again from the first row: a new thin
 
 test("a mind with nothing to match by reads nothing, and the first name it gets starts the pass", async () => {
   await anchoredSelf();
-  await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'Maud was here.')`);
+  await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'Tova was here.')`);
   const none = await runNamePass(t.env);
   assert.deepEqual([none.off, none.rows, none.written], [false, 0, 0]);
-  await q(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person')`);
+  await q(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person')`);
   const some = await runNamePass(t.env, new Date(Date.now() + 86_400_000));
   assert.deepEqual([some.rows, some.written], [1, 1]);
 });
@@ -307,14 +307,14 @@ test("a mind with no self anchor does not run the pass: its own name would be li
   assert.deepEqual(await q(`SELECT ok, n FROM night_log WHERE pass = 'Name pass'`), [{ ok: true, n: null }]);
   assert.equal((await q(`SELECT 1 FROM memory_entities`)).length, 0);
   // Anchor one, and it runs.
-  await q(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Fabula'`);
+  await q(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Odessa'`);
   assert.equal((await runNamePass(t.env)).written, EVERYTHING.length);
 });
 
 test("a name change every day does not starve the new rows: they are read first each night, the rescan lap takes what is left and finishes", async () => {
   await anchoredSelf();
-  const maud = await num(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
-  await t.db.exec(`INSERT INTO journals (entry_date, content) SELECT '2026-11-01', 'Maud, old entry ' || g FROM generate_series(1, 12) g`);
+  const tova = await num(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
+  await t.db.exec(`INSERT INTO journals (entry_date, content) SELECT '2026-11-01', 'Tova, old entry ' || g FROM generate_series(1, 12) g`);
   const cap = { perNight: 5, batch: 2 };
   let day = 0;
   const night = (): Date => new Date(Date.now() + 86_400_000 * day++);
@@ -322,12 +322,12 @@ test("a name change every day does not starve the new rows: they are read first 
   const reads = [(await runNamePass(t.env, night(), cap)).rows, (await runNamePass(t.env, night(), cap)).rows, (await runNamePass(t.env, night(), cap)).rows];
   assert.deepEqual(reads, [5, 5, 2]);
 
-  // Every night a name changes (a new alias for Maud) and two new rows arrive. The new rows are always read, and always linked, that night.
+  // Every night a name changes (a new alias for Tova) and two new rows arrive. The new rows are always read, and always linked, that night.
   let lastLapAfter: string | null = null;
   let sawPending = false;
   for (let i = 1; i <= 4; i++) {
-    await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ($1, $2, 'self:alias')`, [`Maudanna${i}`, maud]);
-    await t.db.exec(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', 'Maud, new entry ${i}a'), ('2026-11-09', 'Maud, new entry ${i}b')`);
+    await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ($1, $2, 'self:alias')`, [`Tovaanna${i}`, tova]);
+    await t.db.exec(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', 'Tova, new entry ${i}a'), ('2026-11-09', 'Tova, new entry ${i}b')`);
     const r = await runNamePass(t.env, night(), cap);
     assert.equal(r.forwardRows, 2, `night ${i}: both new rows were read first`);
     assert.ok(r.lapRows <= 3, "the lap has what is left of the cap");
@@ -372,18 +372,18 @@ test("threads and tensions are read in their own exact order: a row made later w
   await seed();
   await t.db.exec(`DELETE FROM threads; DELETE FROM tensions`);
   const thread = (id: string, at: string, text: string) => q(`INSERT INTO threads (id, thread_type, content, created_at) VALUES ($1, 'intention', $2, $3)`, [id, text, at]);
-  await thread("zz-100-aaa", "2026-11-01 10:00:00.000001+00", "Write to Maud");
+  await thread("zz-100-aaa", "2026-11-01 10:00:00.000001+00", "Write to Tova");
   const first = await runNamePass(t.env, new Date(), { batch: 1 });
   assert.ok(first.rows >= 1);
-  assert.ok((await linked()).includes("threads#zz-100-aaa:Maud"));
+  assert.ok((await linked()).includes("threads#zz-100-aaa:Tova"));
   // Made a moment later, with an id that sorts before the cursor's: an id-ordered cursor would never reach it.
   await thread("aa-200-bbb", "2026-11-01 10:00:00.000002+00", "Call Sorrel");
   // And one in the very same instant as the cursor's row, with a bigger id.
-  await thread("zz-300-ccc", "2026-11-01 10:00:00.000001+00", "Ask Maud and Sorrel");
-  await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ('Mazza', (SELECT id FROM entities WHERE name = 'Maud'), 'self:alias')`);
+  await thread("zz-300-ccc", "2026-11-01 10:00:00.000001+00", "Ask Tova and Sorrel");
+  await q(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ('Mazza', (SELECT id FROM entities WHERE name = 'Tova'), 'self:alias')`);
   await runNamePass(t.env, new Date(Date.now() + 86_400_000), { batch: 1 });
   const got = (await linked()).filter((l) => l.startsWith("threads#"));
-  assert.deepEqual(got, ["threads#aa-200-bbb:Sorrel", "threads#zz-100-aaa:Maud", "threads#zz-300-ccc:Maud", "threads#zz-300-ccc:Sorrel"]);
+  assert.deepEqual(got, ["threads#aa-200-bbb:Sorrel", "threads#zz-100-aaa:Tova", "threads#zz-300-ccc:Sorrel", "threads#zz-300-ccc:Tova"]);
   // The cursor is the exact place: created_at and id.
   const key = (await q<{ after_key: string }>(`SELECT after_key FROM name_pass_cursor WHERE mem_table = 'threads'`))[0].after_key;
   assert.match(key, /^2026-11-01 10:00:00\.000002\+00\|aa-200-bbb$/);

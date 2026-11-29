@@ -48,12 +48,12 @@ async function threadOf(id: string, content: string, context: string | null = nu
     .map((r) => `${r.name} (${r.role})`);
 }
 
-const WORDS = "Maudland trip: ask Cazza about the Orchard, and Hope, and Al, and Fabula, and Pim Hale.";
+const WORDS = "Tovaland trip: ask Rilla about the Orchard, and Hope, and Al, and Odessa, and Pim Lusk.";
 
 test("for a mind with links off, or with link_names off, a thread finds what it always found: the people, by a name of 3 letters or more, anywhere in the words", async () => {
   await seedNamesWorld(t.db);
-  // Today: the people of the `people` table (self, person, peer_ai), by substring. Maudland holds Maud; Al is too short; the rest by their own names.
-  const old = ["Fabula (mentioned)", "Maud (mentioned)", "Pim Hale (mentioned)"];
+  // Today: the people of the `people` table (self, person, peer_ai), by substring. Tovaland holds Tova; Al is too short; the rest by their own names.
+  const old = ["Odessa (mentioned)", "Pim Lusk (mentioned)", "Tova (mentioned)"];
   assert.deepEqual(await threadOf("a1", WORDS), old, "links off");
   await setting("links", true);
   assert.deepEqual(await threadOf("a2", WORDS), old, "links on, link_names off");
@@ -61,18 +61,18 @@ test("for a mind with links off, or with link_names off, a thread finds what it 
   await setting("link_names", true);
   assert.deepEqual(await threadOf("a3", WORDS), old, "link_names on without links");
   await setting("link_names", null);
-  assert.deepEqual(await threadOf("a4", "Sorrel and Maud"), ["Maud (mentioned)", "Sorrel (mentioned)"]);
+  assert.deepEqual(await threadOf("a4", "Sorrel and Tova"), ["Sorrel (mentioned)", "Tova (mentioned)"]);
 });
 
 test("for a mind with links and link_names on, a thread gets every thing it names, by alias too, and not what a name is only part of", async () => {
   await seedNamesWorld(t.db);
   await setting("links", true);
   await setting("link_names", true);
-  // Cazza is Sorrel's alias, Orchard is a place (not a person), Pim Hale is the longer of the two Pims; Maudland is not Maud; Hope is a
-  // common word, Al is short, Fabula is the anchored self: skipped.
-  assert.deepEqual(await threadOf("b1", WORDS), ["Orchard (mentioned)", "Pim Hale (mentioned)", "Sorrel (mentioned)"]);
+  // Rilla is Sorrel's alias, Orchard is a place (not a person), Pim Lusk is the longer of the two Pims; Tovaland is not Tova; Hope is a
+  // common word, Al is short, Odessa is the anchored self: skipped.
+  assert.deepEqual(await threadOf("b1", WORDS), ["Orchard (mentioned)", "Pim Lusk (mentioned)", "Sorrel (mentioned)"]);
   // The context is read too, as it always was.
-  assert.deepEqual(await threadOf("b2", "Nothing named", "with Maud at the Orchard"), ["Maud (mentioned)", "Orchard (mentioned)"]);
+  assert.deepEqual(await threadOf("b2", "Nothing named", "with Tova at the Orchard"), ["Orchard (mentioned)", "Tova (mentioned)"]);
   assert.deepEqual(await threadOf("b3", "   ", null), []);
 });
 
@@ -103,15 +103,15 @@ test("the table, the role and the callers are the same: active_carry opens a thr
   await setting("link_names", true);
   const handler = await resolveTool(t.env, "active_carry");
   assert.ok(handler, "active_carry is a tool");
-  const reply = await (handler as (env: Env, p: Record<string, unknown>) => Promise<string>)(t.env, { content: "Write to Cazza about the Orchard visit", thread_type: "intention" });
+  const reply = await (handler as (env: Env, p: Record<string, unknown>) => Promise<string>)(t.env, { content: "Write to Rilla about the Orchard visit", thread_type: "intention" });
   assert.ok(reply.length > 0);
-  const id = (await q<{ id: string }>(`SELECT id FROM threads WHERE content LIKE 'Write to Cazza%'`))[0].id;
+  const id = (await q<{ id: string }>(`SELECT id FROM threads WHERE content LIKE 'Write to Rilla%'`))[0].id;
   assert.deepEqual(
     (await q<{ name: string; role: string }>(`SELECT e.name, te.role FROM thread_entities te JOIN entities e ON e.id = te.entity_id WHERE te.thread_id = $1 ORDER BY e.name`, [id])).map((r) => `${r.name} (${r.role})`),
     ["Orchard (mentioned)", "Sorrel (mentioned)"]);
   // A tag the mind gave stays, and a second call does not duplicate a row.
-  const maud = Number((await q<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`))[0].id);
-  await q(`INSERT INTO thread_entities (thread_id, entity_id, role) VALUES ($1, $2, 'tagged')`, [id, maud]);
-  await populateThreadEntities(t.env, id, "Write to Cazza about the Orchard visit", null);
+  const tova = Number((await q<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`))[0].id);
+  await q(`INSERT INTO thread_entities (thread_id, entity_id, role) VALUES ($1, $2, 'tagged')`, [id, tova]);
+  await populateThreadEntities(t.env, id, "Write to Rilla about the Orchard visit", null);
   assert.equal((await q(`SELECT 1 FROM thread_entities WHERE thread_id = $1`, [id])).length, 3);
 });

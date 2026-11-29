@@ -71,7 +71,7 @@ async function observation(
     `INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, $2, 'medium', NOW()) RETURNING id`, [entityId, content])).id;
   if (o.knownAs) await t.db.query(`UPDATE observations SET known_as = $2, source = COALESCE($3, source), written_by = $4 WHERE id = $1`, [id, o.knownAs, o.source ?? null, o.writtenBy ?? null]);
   else if (o.source) await t.db.query(`UPDATE observations SET source = $2 WHERE id = $1`, [id, o.source]);
-  await vector(`obs-${entityId}-${id}`, tilt, { source: "observation", entity: "Maud", content });
+  await vector(`obs-${entityId}-${id}`, tilt, { source: "observation", entity: "Tova", content });
   return id;
 }
 
@@ -115,20 +115,20 @@ const lines = (block: string) => block.split("\n").filter((l) => l.startsWith("-
 /**
  * Two lived observations, and three derived rows each a little CLOSER to the
  * query (cosines: dream 98.1%, reflection 97.6%, gist 97.2%, lived 95.8% and
- * 94.3%): the shape of "who is Silas to me" finding dreams first. Their
+ * 94.3%): the shape of "who is Corin to me" finding dreams first. Their
  * composites differ by under 0.015, far inside RECORD_FIRST_DEMOTION.
  */
 async function seedWorld() {
-  const maud = await entity("Maud");
-  const lived = await observation(maud, "Maud said the gateway was home", 0.3);
-  const lived2 = await observation(maud, "I walked to the gateway with Maud", 0.35);
-  const gist = await observation(maud, "a gist of the gateway talk", 0.22, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
+  const tova = await entity("Tova");
+  const lived = await observation(tova, "Tova said the gateway was home", 0.3);
+  const lived2 = await observation(tova, "I walked to the gateway with Tova", 0.35);
+  const gist = await observation(tova, "a gist of the gateway talk", 0.22, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
   const refl = await reflection("a reading of the gateway pattern", 0.21);
   const dr = await dream("a gateway made of water", 0.2);
-  return { maud, lived, lived2, gist, refl, dr };
+  return { tova, lived, lived2, gist, refl, dr };
 }
 
-const ALL = ["Maud said the gateway was home", "a gist of the gateway talk", "a reading of the gateway pattern", "a gateway made of water"];
+const ALL = ["Tova said the gateway was home", "a gist of the gateway talk", "a reading of the gateway pattern", "a gateway made of water"];
 
 // ============================================================================
 // the arithmetic
@@ -195,7 +195,7 @@ test("the derived rows stay in their sections and the lived memory leads Closest
   const on = await search({ query: "gateway" });
   const onTop = lines(blockOf(on));
   assert.equal(onTop.length, 2, `the two lived memories, no derived row\n${blockOf(on)}`);
-  assert.ok(onTop[0].includes("Maud said the gateway was home") && onTop[1].includes("I walked to the gateway with Maud"), onTop.join("\n"));
+  assert.ok(onTop[0].includes("Tova said the gateway was home") && onTop[1].includes("I walked to the gateway with Tova"), onTop.join("\n"));
   assert.ok(onTop.every((l) => /^- \[memory\] /.test(l)));
   // Never removed from their sections.
   const sections = on.slice(on.indexOf(HEADER) + blockOf(on).length);
@@ -203,8 +203,8 @@ test("the derived rows stay in their sections and the lived memory leads Closest
 });
 
 test("with nothing but derived rows to show, Closest shows them by cosine", async () => {
-  const maud = await entity("Maud");
-  await observation(maud, "a gist of the gateway talk", 0.22, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
+  const tova = await entity("Tova");
+  await observation(tova, "a gist of the gateway talk", 0.22, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
   await reflection("a reading of the gateway pattern", 0.21);
   await dream("a gateway made of water", 0.2);
   const out = await search({ query: "gateway" });
@@ -217,7 +217,7 @@ test("with nothing but derived rows to show, Closest shows them by cosine", asyn
 
 test("a dream, a reflection and a gist of slightly higher cosine stay after the lived memories; the number beside each derived row is lowered by the demotion's worth", async () => {
   await seedWorld();
-  const livedAt = (out: string) => at(out, "Maud said the gateway was home");
+  const livedAt = (out: string) => at(out, "Tova said the gateway was home");
   const derivedAts = (out: string) => ["a gist of the gateway talk", "a reading of the gateway pattern", "a gateway made of water"].map((s) => at(out, s));
   const on = await search({ query: "gateway" });
   // The daemon's reading is its own group, after the memories.
@@ -227,16 +227,16 @@ test("a dream, a reflection and a gist of slightly higher cosine stay after the 
   // though the derived row is the closer in meaning.
   const pct = (out: string, s: string) => Number(new RegExp(`\\(([0-9.]+)%\\)[^\\n]*\\n${s}`).exec(out)?.[1]);
   for (const derived of ["a gateway made of water", "a reading of the gateway pattern", "a gist of the gateway talk"]) {
-    assert.ok(pct(on, derived) < pct(on, "Maud said the gateway was home"), `${derived}: ${pct(on, derived)} vs ${pct(on, "Maud said the gateway was home")}`);
+    assert.ok(pct(on, derived) < pct(on, "Tova said the gateway was home"), `${derived}: ${pct(on, derived)} vs ${pct(on, "Tova said the gateway was home")}`);
   }
   // Their order among themselves follows their cosines.
   assert.ok(at(on, "a gateway made of water") < at(on, "a reading of the gateway pattern") && at(on, "a reading of the gateway pattern") < at(on, "a gist of the gateway talk"), on);
 });
 
 test("a dream with no vector yet (found by its words) is shown in the daemon's reading after the lived memory", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   // Neither row has a vector: both reach the search as projections of their source rows, as word matches (which print no number).
-  await t.db.query(`INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, 'we crossed the lantern bridge', 'medium', NOW() - interval '2 days')`, [maud]);
+  await t.db.query(`INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, 'we crossed the lantern bridge', 'medium', NOW() - interval '2 days')`, [tova]);
   await t.db.query(`INSERT INTO dreams (dream_date, content, created_at) VALUES ('2026-10-10', 'a lantern bridge of water', NOW())`);
   assert.equal(Number((await one<{ n: number }>(`SELECT count(*)::int n FROM embeddings`)).n), 0);
   const out = await search({ query: "lantern bridge" });

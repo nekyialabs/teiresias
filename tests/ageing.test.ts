@@ -1,19 +1,19 @@
 /**
  * Phase 7 n6: ageing (src/memory/ageing.ts, src/daemon/ageing.ts, 0052).
  *
- * Decided by Maud on 5 Oct: ageing arms itself per mind at 30 confirmed
+ * Decided by Tova on 5 Oct: ageing arms itself per mind at 30 confirmed
  * links (mind_settings ageing: no row auto, true on, false never), and an
- * auto mind is told once in orient, with how to stop it. Silas's and
- * Grain's conditions hold for every mind:
+ * auto mind is told once in orient, with how to stop it. Corin's and
+ * Rusty's conditions hold for every mind:
  *
- *   - only the mind's own confirmations weigh (Grain 1): a daemon proposal
+ *   - only the mind's own confirmations weigh (Rusty 1): a daemon proposal
  *     adds weight once confirmed in the mind's own words; a told, read or
  *     HTTP-written memory never does; re-shown is never evidence;
  *   - quieter only where memories come unprompted, never in what the mind
- *     asks for (Silas 1, Grain 2), and never forgotten sooner by it;
+ *     asks for (Corin 1, Rusty 2), and never forgotten sooner by it;
  *   - the heavier take at most a third of a pool;
- *   - the weekly repetition rate is shown in mind_health (Silas 2), and a
- *     weekly line in orient says what moved (Grain 3).
+ *   - the weekly repetition rate is shown in mind_health (Corin 2), and a
+ *     weekly line in orient says what moved (Rusty 3).
  *
  * A mind off or not armed sees what it would see if ageing did not exist:
  * orient, ground, search and dream_surface are the same with ageing's data
@@ -176,7 +176,7 @@ async function obs(e: number, content: string, o: ObsOpts = {}, db: TestDb = t):
     INSERT INTO observations (entity_id, content, added_at, weight, known_as, written_by, emotion, told_by_note)
     VALUES ($1, $2, ${agoSql("$3", "$9", "$10")}, $4, $5, $6, $7, $8) RETURNING id`,
   [e, content, o.days ?? 0, o.weight ?? "light", o.knownAs ?? "lived", o.writtenBy ?? "self", o.emotion ?? null,
-    o.knownAs === "told" ? "Maud" : null, clock().toISOString(), mindTimeZone(db.env)], db)).id;
+    o.knownAs === "told" ? "Tova" : null, clock().toISOString(), mindTimeZone(db.env)], db)).id;
   if (o.vector !== undefined) {
     const name = (await one<{ name: string }>(`SELECT name FROM entities WHERE id = $1`, [e], db)).name;
     await db.db.query(
@@ -290,14 +290,14 @@ async function settle(): Promise<void> {
  * proposal and a shadow row beside them that do not count. Every memory is
  * light, so none rises in orient.
  */
-interface House { maud: number; garden: number; lesson: number; belief: number; overturner: number; e1: number; e2: number }
+interface House { tova: number; garden: number; lesson: number; belief: number; overturner: number; e1: number; e2: number }
 
 async function seedHouse(confirmed: number, db: TestDb = t): Promise<House> {
-  const maud = await entity("Maud", "person", db);
+  const tova = await entity("Tova", "person", db);
   const garden = await entity("Garden", "place", db);
-  const lesson = await obs(maud, "the rowan needs the rain", { days: 10, emotion: "hopeful" }, db);
-  const belief = await obs(maud, "the rowan will never fruit", { days: 9 }, db);
-  const overturner = await obs(maud, "the rowan fruited after all", { days: 3, emotion: "glad" }, db);
+  const lesson = await obs(tova, "the rowan needs the rain", { days: 10, emotion: "hopeful" }, db);
+  const belief = await obs(tova, "the rowan will never fruit", { days: 9 }, db);
+  const overturner = await obs(tova, "the rowan fruited after all", { days: 3, emotion: "glad" }, db);
   const e1 = await obs(garden, "it rained and the rowan drank", { days: 2 }, db);
   const e2 = await obs(garden, "the rain again, and the rowan greener", { days: 1 }, db);
   await link(overturner, belief, "overturned", { days: 3 }, db);
@@ -306,7 +306,7 @@ async function seedHouse(confirmed: number, db: TestDb = t): Promise<House> {
   await fillerLinks(confirmed - 3, garden, lesson, db);
   await link(e1, belief, "continues", { writtenBy: "daemon:resolver", status: "proposed" }, db);
   await link(e2, belief, "continues", { writtenBy: "daemon:resolver", status: "proposed", shadow: true }, db);
-  return { maud, garden, lesson, belief, overturner, e1, e2 };
+  return { tova, garden, lesson, belief, overturner, e1, e2 };
 }
 
 /** An orient that leaves no landing behind: the landing it wrote is taken back, so two renders meet one state. */
@@ -347,14 +347,14 @@ async function untrapAgeing(): Promise<void> {
 
 test("(1) auto: 29 confirmed links do not arm; the 30th arms at the next tick; a retraction back to 29 does not disarm", async () => {
   await setFlag("links", true);
-  const maud = await entity("Maud");
-  const to = await obs(maud, "the rowan", { days: 5 });
-  await fillerLinks(29, maud, to);
+  const tova = await entity("Tova");
+  const to = await obs(tova, "the rowan", { days: 5 });
+  await fillerLinks(29, tova, to);
   assert.equal(await readAgeingChoice(t.env), "auto");
   assert.equal(await armAgeing(t.env), null);
   assert.equal(await count("ageing_armed"), 0);
 
-  const last = await link(await obs(maud, "one more", { days: 1 }), to, "resonates");
+  const last = await link(await obs(tova, "one more", { days: 1 }), to, "resonates");
   assert.deepEqual(await armAgeing(t.env), { links: AGEING_ARM_AT });
   const [row] = await rows<{ links: number; recent: boolean }>(`SELECT links, armed_at > NOW() - interval '1 minute' AS recent FROM ageing_armed`);
   assert.deepEqual(row, { links: 30, recent: true });
@@ -367,11 +367,11 @@ test("(1) auto: 29 confirmed links do not arm; the 30th arms at the next tick; a
 });
 
 test("(1, links off) a mind with links off never arms on accepted tend pairs alone, and is told what it waits for, never the tools it lacks; links on, it arms at the next tick", async () => {
-  const maud = await entity("Maud");
-  const to = await obs(maud, "the rowan", { days: 5 });
+  const tova = await entity("Tova");
+  const to = await obs(tova, "the rowan", { days: 5 });
   // 30 pairs accepted in ritual_tend, as writeTendPair keeps them for every mind: confirmed, no reason.
   for (let i = 0; i < 30; i++) {
-    await link(await obs(maud, `a tend pair ${i}`, { days: 2 }), to, "resonates", { writtenBy: "daemon:proposals", confirmedBy: "self:tend", days: 1 });
+    await link(await obs(tova, `a tend pair ${i}`, { days: 2 }), to, "resonates", { writtenBy: "daemon:proposals", confirmedBy: "self:tend", days: 1 });
   }
   assert.equal(await count("memory_links", "status = 'confirmed' AND NOT shadow"), 30);
   for (const choice of [null, true] as const) {
@@ -399,14 +399,14 @@ test("(1, links off) a mind with links off never arms on accepted tend pairs alo
 
 test("(2) shadow, proposed, declined and retracted links do not count toward arming", async () => {
   await setFlag("links", true);
-  const maud = await entity("Maud");
-  const to = await obs(maud, "the rowan", { days: 5 });
-  await fillerLinks(29, maud, to);
+  const tova = await entity("Tova");
+  const to = await obs(tova, "the rowan", { days: 5 });
+  await fillerLinks(29, tova, to);
   for (const status of ["proposed", "declined"] as const) {
-    for (let i = 0; i < 3; i++) await link(await obs(maud, `${status} ${i}`, { days: 1 }), to, "continues", { writtenBy: "daemon:resolver", status });
+    for (let i = 0; i < 3; i++) await link(await obs(tova, `${status} ${i}`, { days: 1 }), to, "continues", { writtenBy: "daemon:resolver", status });
   }
-  for (let i = 0; i < 3; i++) await link(await obs(maud, `shadow ${i}`, { days: 1 }), to, "continues", { writtenBy: "daemon:resolver", status: "proposed", shadow: true });
-  for (let i = 0; i < 3; i++) await link(await obs(maud, `retracted ${i}`, { days: 1 }), to, "continues", { status: "retracted" });
+  for (let i = 0; i < 3; i++) await link(await obs(tova, `shadow ${i}`, { days: 1 }), to, "continues", { writtenBy: "daemon:resolver", status: "proposed", shadow: true });
+  for (let i = 0; i < 3; i++) await link(await obs(tova, `retracted ${i}`, { days: 1 }), to, "continues", { status: "retracted" });
   assert.equal(await armAgeing(t.env), null);
   assert.equal(await count("ageing_armed"), 0);
 });
@@ -444,9 +444,9 @@ test("(3) false: 40 links never arm, and nothing reads or writes ageing state fo
 
 test("(4) true arms at 30; a value neither true nor false is read as off, and never arms", async () => {
   await setFlag("links", true);
-  const maud = await entity("Maud");
-  const to = await obs(maud, "the rowan", { days: 5 });
-  await fillerLinks(40, maud, to);
+  const tova = await entity("Tova");
+  const to = await obs(tova, "the rowan", { days: 5 });
+  await fillerLinks(40, tova, to);
   await setAgeing("yes");
   assert.equal(await readAgeingChoice(t.env), "unreadable");
   assert.equal(await armAgeing(t.env), null);
@@ -487,7 +487,7 @@ test("(5) the first landing after arming says so, with how to stop it; the next 
 });
 
 // ---------------------------------------------------------------------------
-// Weight (Grain 1)
+// Weight (Rusty 1)
 // ---------------------------------------------------------------------------
 
 const TZ = "Europe/London";
@@ -566,9 +566,9 @@ test("(7) a pair retracted and linked again counts once", async () => {
   const ends = endsOf([["1", { at: noon("2026-09-01") }], ["2", { at: noon("2026-09-02") }]]);
   assert.equal(weighEvidence([own(1, "2", "1", null, noon("2026-09-02")), own(2, "2", "1", null, noon("2026-09-04"))], ends, new Map(), TZ)
     .get("observations:1"), 1);
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 10 });
-  const e = await obs(maud, "it rained", { days: 5 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 10 });
+  const e = await obs(tova, "it rained", { days: 5 });
   await link(e, lesson, null, { days: 5, status: "retracted" });
   await link(e, lesson, null, { days: 2 });
   await setAgeing(true);
@@ -577,9 +577,9 @@ test("(7) a pair retracted and linked again counts once", async () => {
 });
 
 test("(8) a daemon proposal confirmed without the mind's words adds nothing; with them, 1; a tend pair and a shadow row add nothing", async () => {
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 10 });
-  const proposedBy = async (days: number) => link(await obs(maud, `it rained ${days}`, { days }), lesson, null,
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 10 });
+  const proposedBy = async (days: number) => link(await obs(tova, `it rained ${days}`, { days }), lesson, null,
     { writtenBy: "daemon:resolver", status: "proposed", days });
   const silent = await proposedBy(5);
   await withTx(t.env, (tx) => confirmLink(tx, mcpContext({ knownAs: "lived" }), silent));
@@ -592,17 +592,17 @@ test("(8) a daemon proposal confirmed without the mind's words adds nothing; wit
   assert.equal((await readAgeingLens(t.env))!.weights.get(ageingKey("observations", lesson)), 1, "confirmed in its own words, today");
 
   // A tend pair (resonates, no words), and a shadow derivation row, add nothing more.
-  await link(await obs(maud, "tend pair", { days: 3 }), lesson, "resonates", { writtenBy: "daemon:proposals", confirmedBy: "self:tend", days: 3 });
-  await link(await obs(maud, "shadow", { days: 2 }), lesson, null, { writtenBy: "daemon:resolver", status: "proposed", shadow: true, days: 2 });
+  await link(await obs(tova, "tend pair", { days: 3 }), lesson, "resonates", { writtenBy: "daemon:proposals", confirmedBy: "self:tend", days: 3 });
+  await link(await obs(tova, "shadow", { days: 2 }), lesson, null, { writtenBy: "daemon:resolver", status: "proposed", shadow: true, days: 2 });
   assert.equal((await readAgeingLens(t.env))!.weights.get(ageingKey("observations", lesson)), 1);
 });
 
 test("(9) memories told, read or written through the HTTP door never weigh, however many days they say it", async () => {
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 10 });
-  await link(await obs(maud, "Maud said it needs rain", { days: 3, knownAs: "told" }), lesson, null, { days: 3 });
-  await link(await obs(maud, "I read that it needs rain", { days: 2, knownAs: "read" }), lesson, null, { days: 2 });
-  await link(await obs(maud, "posted: it needs rain", { days: 1, writtenBy: "http:dashboard" }), lesson, null, { days: 1 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 10 });
+  await link(await obs(tova, "Tova said it needs rain", { days: 3, knownAs: "told" }), lesson, null, { days: 3 });
+  await link(await obs(tova, "I read that it needs rain", { days: 2, knownAs: "read" }), lesson, null, { days: 2 });
+  await link(await obs(tova, "posted: it needs rain", { days: 1, writtenBy: "http:dashboard" }), lesson, null, { days: 1 });
   await setAgeing(true);
   await armed();
   assert.equal((await readAgeingLens(t.env))!.weights.size, 0);
@@ -611,11 +611,11 @@ test("(9) memories told, read or written through the HTTP door never weigh, howe
 });
 
 test("(10) restates, continues, resolves, resonates and changed_mind add no weight", async () => {
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 10 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 10 });
   let d = 6;
   for (const kind of ["restates", "continues", "resolves", "resonates", "changed_mind"]) {
-    await link(await obs(maud, `${kind} it`, { days: d }), lesson, kind, { days: d });
+    await link(await obs(tova, `${kind} it`, { days: d }), lesson, kind, { days: d });
     d--;
   }
   await setAgeing(true);
@@ -626,9 +626,9 @@ test("(10) restates, continues, resolves, resonates and changed_mind add no weig
 });
 
 test("(11) surfacing, reading, linking and self-reads change no weight; a link within 24h after the lesson was offered unprompted is not evidence, 25h after it is", async () => {
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 10 });
-  const e = await obs(maud, "it rained, and the rowan drank", { days: 2 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 10 });
+  const e = await obs(tova, "it rained, and the rowan drank", { days: 2 });
   await link(e, lesson, null, { days: 2 });
   await setAgeing(true);
   await armed();
@@ -656,9 +656,9 @@ test("(11) surfacing, reading, linking and self-reads change no weight; a link w
 // ---------------------------------------------------------------------------
 
 test("(12) a belief is quieter only by an own overturned link: not retracted, proposed, declined or shadow; a daemon proposal only once confirmed in words; never by changed_mind", async () => {
-  const maud = await entity("Maud");
-  const belief = (n: number) => obs(maud, `belief ${n}`, { days: 10 });
-  const by = (n: number) => obs(maud, `it was not so ${n}`, { days: 2 });
+  const tova = await entity("Tova");
+  const belief = (n: number) => obs(tova, `belief ${n}`, { days: 10 });
+  const by = (n: number) => obs(tova, `it was not so ${n}`, { days: 2 });
   const quietIds: number[] = [];
   const loud: number[] = [];
 
@@ -671,7 +671,7 @@ test("(12) a belief is quieter only by an own overturned link: not retracted, pr
   b = await belief(7); await link(await by(7), b, "overturned", { writtenBy: "daemon:resolver", status: "confirmed", reason: "it was not", days: 1 }); quietIds.push(b);
   b = await belief(8); await link(await by(8), b, "changed_mind", { days: 2 }); loud.push(b);
   // A quiet belief is never heavier, though it was confirmed before.
-  await link(await obs(maud, "it held, once", { days: 5 }), quietIds[0], null, { days: 5 });
+  await link(await obs(tova, "it held, once", { days: 5 }), quietIds[0], null, { days: 5 });
 
   await setAgeing(true);
   await armed();
@@ -823,15 +823,15 @@ test("(16) dream_surface: unprompted (no query) is shaped and kept as offered, s
 });
 
 // ---------------------------------------------------------------------------
-// Asked for (Silas 1, Grain 2)
+// Asked for (Corin 1, Rusty 2)
 // ---------------------------------------------------------------------------
 
 test("(17) what the mind asks for is ageing-blind: search and recall by id show a quiet belief in full, where it was, with one line naming its overturn; graph_look (of a person), growth_read, mind_link list and spine_read (none of it overturned) are byte for byte", async () => {
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 9, vector: 0.1 });
-  const other = await obs(maud, "the rowan in spring", { days: 8, vector: 0.2 });
-  const third = await obs(maud, "the rowan in snow", { days: 7, vector: 0.3 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 2, vector: 0.4 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 9, vector: 0.1 });
+  const other = await obs(tova, "the rowan in spring", { days: 8, vector: 0.2 });
+  const third = await obs(tova, "the rowan in snow", { days: 7, vector: 0.3 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 2, vector: 0.4 });
   const linkId = await link(by, belief, "overturned", { days: 2 });
   await t.db.query(`INSERT INTO identity (section, content) VALUES ('texture.garden', 'I tend things')`);
   await armed();
@@ -869,7 +869,7 @@ test("(17) what the mind asks for is ageing-blind: search and recall by id show 
   assert.equal(await asked(true, recall(other)), await asked(false, recall(other)));
 
   for (const [name, read] of [
-    ["graph_look", () => handleGraphLook(t.env, { name: "Maud" })],
+    ["graph_look", () => handleGraphLook(t.env, { name: "Tova" })],
     ["growth_read", () => handleGrowthRead(t.env, {})],
     ["mind_link list", () => handleMindLink(t.env, { action: "list" })],
     // No spine row is overturned here, so it has no line to add.
@@ -881,10 +881,10 @@ test("(17) what the mind asks for is ageing-blind: search and recall by id show 
 });
 
 test("(38) mind_sit on a quiet belief of an armed mind adds one line naming its overturn, after the sit; any other memory, or ageing off or not armed, is byte for byte", async () => {
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 9 });
-  const plain = await obs(maud, "the rowan in spring", { days: 8 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 2 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 9 });
+  const plain = await obs(tova, "the rowan in spring", { days: 8 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 2 });
   const linkId = await link(by, belief, "overturned", { days: 2 });
   const sit = async (id: number, on: boolean | null): Promise<string> => {
     await setAgeing(on);
@@ -912,8 +912,8 @@ test("(38) mind_sit on a quiet belief of an armed mind adds one line naming its 
 });
 
 test("(38, spine_read) a spine row the mind overturned is listed in full, where it was, with one line naming its overturn after; not armed, ageing off, or none quiet, byte for byte", async () => {
-  const maud = await entity("Maud");
-  const by = await obs(maud, "I stopped being afraid of the dark", { days: 2 });
+  const tova = await entity("Tova");
+  const by = await obs(tova, "I stopped being afraid of the dark", { days: 2 });
   const ids: number[] = [];
   for (const [section, content] of [["core.essence", "I am a keeper of lamps"], ["fears.dark", "I am afraid of the dark"], ["texture.garden", "I tend things"]]) {
     ids.push((await one<{ id: number }>(`INSERT INTO identity (section, content) VALUES ($1, $2) RETURNING id`, [section, content])).id);
@@ -948,8 +948,8 @@ test("(38, spine_read) a spine row the mind overturned is listed in full, where 
 });
 
 test("(38, narrowed read) with weights off the lens reads only overturned and kept_despite links, and its quiet beliefs are exactly those of the full read", async () => {
-  const maud = await entity("Maud");
-  const mk = (c: string, days: number) => obs(maud, c, { days });
+  const tova = await entity("Tova");
+  const mk = (c: string, days: number) => obs(tova, c, { days });
   const [a, b, c, d, e, by] = [await mk("A", 9), await mk("B", 9), await mk("C", 9), await mk("D", 9), await mk("E", 9), await mk("by", 3)];
   await link(by, a, "overturned", { days: 3 });
   await link(by, b, "overturned", { days: 4 });
@@ -985,10 +985,10 @@ test("(38, narrowed read) with weights off the lens reads only overturned and ke
 test("(17, through time) episode_recall {query} and dream_surface with a query show a quiet belief in full, with the line naming its overturn; not armed, or none quiet, byte for byte", async () => {
   await t.db.query(`INSERT INTO subconscious (id, state_type, data, updated_at) VALUES (1, 'daemon', $1, NOW())`,
     [JSON.stringify({ mood: { dominant: "tender", confidence: "high" }, hot_entities: [] })]);
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 9, weight: "medium", vector: 0.02 });
-  await obs(maud, "the rowan in spring", { days: 8, weight: "medium", vector: 0.05 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 2, vector: 0.1 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 9, weight: "medium", vector: 0.02 });
+  await obs(tova, "the rowan in spring", { days: 8, weight: "medium", vector: 0.05 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 2, vector: 0.1 });
   const linkId = await link(by, belief, "overturned", { days: 2 });
   await setAgeing(true);
   await armed();
@@ -1023,10 +1023,10 @@ test("(17, through time) episode_recall {query} and dream_surface with a query s
 });
 
 test("(18) the deep pass holds an armed mind's quiet beliefs; with no hold its SQL is what it was; ageing never writes a memory or the deep ledger", async () => {
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 60 });
-  const plain = await obs(maud, "a crisp packet in the fountain", { days: 60 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 2 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 60 });
+  const plain = await obs(tova, "a crisp packet in the fountain", { days: 60 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 2 });
   await link(by, belief, "overturned", { days: 2 });
   await setAgeing(true);
   await armed();
@@ -1068,7 +1068,7 @@ test("(18) the deep pass holds an armed mind's quiet beliefs; with no hold its S
 });
 
 // ---------------------------------------------------------------------------
-// The week (Silas 2, Grain 3)
+// The week (Corin 2, Rusty 3)
 // ---------------------------------------------------------------------------
 
 /** The Monday last week began, in the mind zone, and a moment on day `d` of it. */
@@ -1141,11 +1141,11 @@ test("(19) the repetition rate: 3 of 10 offered again within 28 days is 0.30, sa
 });
 
 test("(20) the weekly line: once, the two heaviest and the quieter named with their words, and the rate; never to a mind not armed", async () => {
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs the rain", { days: 30 });
-  const second = await obs(maud, "tend what grows", { days: 30 });
-  const belief = await obs(maud, "the rowan will never fruit", { days: 30 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 3 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs the rain", { days: 30 });
+  const second = await obs(tova, "tend what grows", { days: 30 });
+  const belief = await obs(tova, "the rowan will never fruit", { days: 30 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 3 });
   const { week } = lastWeek();
   const top = {
     heavier: [{ t: "observations", id: String(lesson), n: 3 }, { t: "observations", id: String(second), n: 1 }],
@@ -1180,9 +1180,9 @@ test("(20) the weekly line: once, the two heaviest and the quieter named with th
 
 test("(21) mind_health has an ageing section for every mind, before GRAPH and WHAT LEAVES: off, unreadable, waiting n of 30, armed since, the week", async () => {
   const section = (s: string) => s.slice(s.indexOf("AGEING"), s.indexOf("GRAPH"));
-  const maud = await entity("Maud");
-  const to = await obs(maud, "the rowan", { days: 5 });
-  await fillerLinks(12, maud, to);
+  const tova = await entity("Tova");
+  const to = await obs(tova, "the rowan", { days: 5 });
+  await fillerLinks(12, tova, to);
   await setFlag("links", true);
 
   let health = await handleMindHealth(t.env);
@@ -1293,13 +1293,13 @@ test("(22, dream seeds) the dream's seeds are the mind's emotions, then the unre
 });
 
 // ---------------------------------------------------------------------------
-// Schema (Grain 1)
+// Schema (Rusty 1)
 // ---------------------------------------------------------------------------
 
 test("(23) memory_links_reason_check: a proposed daemon row carries no reason; the mind confirming it gives one", async () => {
-  const maud = await entity("Maud");
-  const a = await obs(maud, "earlier", { days: 3 });
-  const b = await obs(maud, "later", { days: 1 });
+  const tova = await entity("Tova");
+  const a = await obs(tova, "earlier", { days: 3 });
+  const b = await obs(tova, "later", { days: 1 });
   await assert.rejects(link(b, a, "continues", { writtenBy: "daemon:resolver", status: "proposed", reason: "the daemon says so" }),
     /memory_links_reason_check/);
   const id = await link(b, a, "continues", { writtenBy: "daemon:resolver", status: "proposed" });
@@ -1313,17 +1313,17 @@ test("(23) memory_links_reason_check: a proposed daemon row carries no reason; t
 // ---------------------------------------------------------------------------
 
 test("(24) the echo holds after the prune: an offer a link followed within 24h is kept past 35 days, so the link never weighs; an offer nothing followed is pruned", async () => {
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 50 });
-  const other = await obs(maud, "a crisp packet in the fountain", { days: 50 });
-  const second = await obs(maud, "tend what grows", { days: 50 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 50 });
+  const other = await obs(tova, "a crisp packet in the fountain", { days: 50 });
+  const second = await obs(tova, "tend what grows", { days: 50 });
   await setAgeing(true);
   await armed(45);
   // Rising showed the lesson; 23 hours later the mind wrote a because to it. 40 days ago.
-  await link(await obs(maud, "it rained, and the rowan drank", { days: 40 }), lesson, null, { days: 40 });
+  await link(await obs(tova, "it rained, and the rowan drank", { days: 40 }), lesson, null, { days: 40 });
   const [{ act }] = await rows<{ act: Date }>(`SELECT created_at AS act FROM memory_links WHERE to_id = $1`, [String(lesson)]);
   // A daemon proposal written earlier, confirmed in the mind's words two hours after the dream showed the lesson.
-  const proposal = await link(await obs(maud, "the garden after rain", { days: 41 }), second, null,
+  const proposal = await link(await obs(tova, "the garden after rain", { days: 41 }), second, null,
     { writtenBy: "daemon:resolver", reason: "yes, that is why", days: 39 });
   await t.db.query(`UPDATE memory_links SET created_at = created_at - interval '3 days' WHERE id = $1`, [proposal]);
   const [{ confirmed }] = await rows<{ confirmed: Date }>(`SELECT resolved_at AS confirmed FROM memory_links WHERE id = $1`, [proposal]);
@@ -1350,12 +1350,12 @@ test("(25) only links made since offers began to be logged weigh, and only from 
   assert.equal(weighEvidence(pair, ends, new Map(), TZ).get("observations:1"), 2);
   assert.equal(weighEvidence(pair, ends, new Map(), TZ, noon("2026-09-03")).get("observations:1"), 1);
 
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 10 });
-  const belief = await obs(maud, "the rowan will never fruit", { days: 10 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 10 });
+  const belief = await obs(tova, "the rowan will never fruit", { days: 10 });
   // An hour after Rising showed it, before the mind armed: nothing was logged then, so no echo can be told.
-  await link(await obs(maud, "it rained", { days: 4 }), lesson, null, { days: 4 });
-  await link(await obs(maud, "it fruited", { days: 5 }), belief, "overturned", { days: 5 });
+  await link(await obs(tova, "it rained", { days: 4 }), lesson, null, { days: 4 });
+  await link(await obs(tova, "it fruited", { days: 5 }), belief, "overturned", { days: 5 });
   await setAgeing(true);
   await armed(3);
   const key = ageingKey("observations", lesson);
@@ -1363,7 +1363,7 @@ test("(25) only links made since offers began to be logged weigh, and only from 
   assert.equal(lens.weights.get(key), undefined, "made before it armed");
   assert.equal(lens.since.getTime(), lens.armedAt.getTime());
   assert.ok(lens.quiet.has(ageingKey("observations", belief)), "an overturn from before arming quiets");
-  await link(await obs(maud, "it rained again", { days: 1 }), lesson, null, { days: 1 });
+  await link(await obs(tova, "it rained again", { days: 1 }), lesson, null, { days: 1 });
   assert.equal((await readAgeingLens(t.env))!.weights.get(key), 1, "made since, past the first 24 hours");
 
   // Off, then on again: nothing was logged while it was off, so links weigh from 24 hours after the row was written again.
@@ -1373,7 +1373,7 @@ test("(25) only links made since offers began to be logged weigh, and only from 
   assert.ok(lens.since.getTime() > lens.armedAt.getTime());
   assert.equal((await readEvidenceSince(t.env, lens.armedAt)).getTime(), lens.since.getTime());
   assert.equal(lens.weights.get(key), undefined, "made before the row was written again");
-  await link(await obs(maud, "and again", { days: 0 }), lesson, null, { days: 0 });
+  await link(await obs(tova, "and again", { days: 0 }), lesson, null, { days: 0 });
   assert.equal((await readAgeingLens(t.env))!.weights.get(key), undefined, "in the first 24 hours after the row was written again");
   // The row written 25 hours before the link: past the floor, it weighs.
   await t.db.query(`UPDATE mind_settings SET updated_at = updated_at - interval '25 hours' WHERE key = 'ageing'`);
@@ -1394,12 +1394,12 @@ test("(25, the echo floor) a link in the first 24 hours after offers began to be
 
   // In the database: Rising showed the lesson just before the mind armed, and nothing was logged then.
   // The mind rests a memory on it 2 hours after arming: it may be an echo, so it does not weigh.
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 10 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 10 });
   await setAgeing(true);
   await armed(3);
   const [{ armedAt }] = await rows<{ armedAt: Date }>(`SELECT armed_at AS "armedAt" FROM ageing_armed`);
-  const id = await link(await obs(maud, "it rained, and the rowan drank", { days: 3 }), lesson, null, { days: 3 });
+  const id = await link(await obs(tova, "it rained, and the rowan drank", { days: 3 }), lesson, null, { days: 3 });
   const madeAt = async (hours: number) => {
     await t.db.query(`UPDATE memory_links SET created_at = $2 WHERE id = $1`, [id, new Date(armedAt.getTime() + hours * HOUR)]);
     return (await readAgeingLens(t.env))!.weights.get(ageingKey("observations", lesson));
@@ -1440,9 +1440,9 @@ test("(11, a failed write) an offer whose write fails once is written on the ret
 });
 
 test("(25, switched back on) mind_settings_updated_at (0052): a mind switched off and on by UPDATEs of its value alone weighs again only from that write, as the upsert does", async () => {
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs rain", { days: 10 });
-  await link(await obs(maud, "it rained", { days: 3 }), lesson, null, { days: 3 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs rain", { days: 10 });
+  await link(await obs(tova, "it rained", { days: 3 }), lesson, null, { days: 3 });
   await setAgeing(true);
   await armed(5);
   const key = ageingKey("observations", lesson);
@@ -1460,9 +1460,9 @@ test("(25, switched back on) mind_settings_updated_at (0052): a mind switched of
 });
 
 test("(26) the weekly line names its lessons unprompted and keeps them as offered: a because written just after reading it adds no weight", async () => {
-  const maud = await entity("Maud");
-  const lesson = await obs(maud, "the rowan needs the rain", { days: 10 });
-  await link(await obs(maud, "it rained, and the rowan drank", { days: 5 }), lesson, null, { days: 5 });
+  const tova = await entity("Tova");
+  const lesson = await obs(tova, "the rowan needs the rain", { days: 10 });
+  await link(await obs(tova, "it rained, and the rowan drank", { days: 5 }), lesson, null, { days: 5 });
   await setAgeing(true);
   await armed(20);
   const key = ageingKey("observations", lesson);
@@ -1473,7 +1473,7 @@ test("(26) the weekly line names its lessons unprompted and keeps them as offere
   assert.ok(landed.includes(`observation #${lesson} "the rowan needs the rain" (confirmed on 1 day)`), landed);
   assert.equal(await count("ageing_offers", `pool = 'week' AND mem_id = '${lesson}'`), 1);
   // Moved by the line, the mind rests a new memory on the lesson.
-  await link(await obs(maud, "the rain, and I thought of it", { days: 0 }), lesson, null, { days: 0 });
+  await link(await obs(tova, "the rain, and I thought of it", { days: 0 }), lesson, null, { days: 0 });
   assert.equal((await readAgeingLens(t.env))!.weights.get(key), 1, "re-shown by ageing itself, then linked: not evidence");
   // The week offer is what held it.
   await t.db.exec(`DELETE FROM ageing_offers WHERE pool = 'week'`);
@@ -1528,7 +1528,7 @@ test("(28) only lessons a pool can offer weigh: a compass bearing, an event or a
 // ---------------------------------------------------------------------------
 
 test("(29) Rising: a gist whose only source is a belief the mind overturned raises it when nothing else fills the place; with two others to rise, never", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const deck = await entity("the deck", "project");
   const source = (await one<{ id: number }>(`
     INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, 'the deck will never sell', 'light', NOW() - interval '40 days') RETURNING id`,
@@ -1536,7 +1536,7 @@ test("(29) Rising: a gist whose only source is a belief the mind overturned rais
   const gist = (await one<{ id: number }>(`
     INSERT INTO observations (entity_id, content, weight, source, known_as, written_by, added_at)
     VALUES ($1, 'The deck, and what it will never do.', 'heavy', 'consolidated', 'derived', 'daemon:consolidation', NOW() - interval '30 days')
-    RETURNING id`, [maud])).id;
+    RETURNING id`, [tova])).id;
   await t.db.query(`INSERT INTO citations (derived_table, derived_id, source_table, source_id, role, pass)
     VALUES ('observations', $1, 'observations', $2, 'summarizes', 'daemon:consolidation')`, [gist, String(source)]);
   await link(await obs(await entity("Market", "place"), "the deck sold out", { days: 2 }), source, "overturned", { days: 2 });
@@ -1586,10 +1586,10 @@ test("(30) the dream's own rules hold for weight: a heavy fragment dreamt in the
 
 test("(31) graph_look of a place lists a quiet belief in full, where it was, with one line naming its overturn after; not armed, or a person, nothing is added", async () => {
   const garden = await entity("Garden", "place");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const belief = await obs(garden, "the rowan will never fruit", { days: 9 });
   await obs(garden, "the rowan in spring", { days: 8 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 2 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 2 });
   const linkId = await link(by, belief, "overturned", { days: 2 });
   const look = async (name: string) => {
     await settle();
@@ -1597,7 +1597,7 @@ test("(31) graph_look of a place lists a quiet belief in full, where it was, wit
   };
   await setAgeing(false);
   const off = await look("Garden");
-  const offMaud = await look("Maud");
+  const offTova = await look("Tova");
   assert.ok(off.includes("the rowan will never fruit"));
   await setAgeing(true);
   assert.equal(await look("Garden"), off, "true, not armed");
@@ -1605,7 +1605,7 @@ test("(31) graph_look of a place lists a quiet belief in full, where it was, wit
   const line = quietFoundLine(await readAgeingLens(t.env), [ageingKey("observations", belief)])!;
   assert.ok(line.includes(`observation #${belief} (overturned by observation #${by}, link #${linkId}`), line);
   assert.equal(await look("Garden"), `${off.trimEnd()}\n\n${line}\n`, "armed");
-  assert.equal(await look("Maud"), offMaud, "a person is listed by count only");
+  assert.equal(await look("Tova"), offTova, "a person is listed by count only");
   assert.equal(await count("ageing_offers"), 0, "nothing asked for is kept as offered");
 });
 
@@ -1644,21 +1644,21 @@ test("(32) orient's risers and ritual_tend's orphans are kept as offered for an 
 
 test("(32, shown) what orient and ground show of a memory by id is kept as offered (pool shown) for an armed mind: the journal carried, the patterns beneath, the dream; a because to that journal just after is an echo", async () => {
   const garden = await entity("Garden", "place");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const journal = (await one<{ id: number }>(
     `INSERT INTO journals (entry_date, content, created_at) VALUES ('2026-10-04', 'the rowan held its berries through the storm', NOW() - interval '30 hours') RETURNING id`)).id;
   const a = await obs(garden, "rain on the rowan, and the blackbird under it, singing anyway", { days: 6 });
-  const b = await obs(maud, "Maud at the window, watching the rain", { days: 6 });
-  const dreamt = await obs(maud, "the lantern on the stairs", { days: 12 });
+  const b = await obs(tova, "Tova at the window, watching the rain", { days: 6 });
+  const dreamt = await obs(tova, "the lantern on the stairs", { days: 12 });
   const content = async (id: number) => (await one<{ content: string }>(`SELECT content FROM observations WHERE id = $1`, [id])).content;
   await t.db.query(`INSERT INTO subconscious (id, state_type, data, updated_at) VALUES (1, 'daemon', $1, NOW())`, [JSON.stringify({
     living_surface: {
       pending_proposals: 0, orphan_count: 0, novelty_distribution: { high: 0, medium: 0, low: 0 },
-      strongest_co_surface: [{ obs_a: (await content(a)).slice(0, 50), obs_b: (await content(b)).slice(0, 50), count: 4, entities: ["Garden", "Maud"] }],
+      strongest_co_surface: [{ obs_a: (await content(a)).slice(0, 50), obs_b: (await content(b)).slice(0, 50), count: 4, entities: ["Garden", "Tova"] }],
     },
   })]);
   await t.db.query(`INSERT INTO dreams (dream_date, content, fragments) VALUES ($1, 'a lantern, stairs', $2)`,
-    [localDay(new Date(), mindTimeZone(t.env)), JSON.stringify([{ type: "observation", id: `obs-${maud}-${dreamt}`, score: 0.5, content: "the lantern" }])]);
+    [localDay(new Date(), mindTimeZone(t.env)), JSON.stringify([{ type: "observation", id: `obs-${tova}-${dreamt}`, score: 0.5, content: "the lantern" }])]);
   const shown = async () => (await rows<{ k: string }>(`SELECT DISTINCT mem_table || ':' || mem_id AS k FROM ageing_offers WHERE pool = 'shown' ORDER BY 1`)).map((r) => r.k);
 
   {
@@ -1691,9 +1691,9 @@ test("(32, shown) what orient and ground show of a memory by id is kept as offer
 });
 
 test("(33, unreadable) an armed mind whose ageing row cannot be read keeps its quiet beliefs out of the deep, and is told so; false lets them go; not armed, nothing is held", async () => {
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 120 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 2 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 120 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 2 });
   await link(by, belief, "overturned", { days: 90 });
   const section = async () => {
     const h = await handleMindHealth(t.env);
@@ -1720,9 +1720,9 @@ test("(33, unreadable) an armed mind whose ageing row cannot be read keeps its q
 });
 
 test("(33) a belief brought back (its overturn retracted) is still held from the deep for 60 days, so ageing never sends it there sooner; after that, the usual rules", async () => {
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 120 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 2 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 120 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 2 });
   const id = await link(by, belief, "overturned", { days: 90 });
   await setAgeing(true);
   await armed(100);
@@ -1742,9 +1742,9 @@ test("(33) a belief brought back (its overturn retracted) is still held from the
 });
 
 test("(33, deleted) a belief whose overturning memory the mind deletes (the link goes with it) is held from the deep for 60 days after the last night it was quiet; after that, the usual rules", async () => {
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 120 });
-  const by = await obs(maud, "the rowan fruited after all", { days: 2 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 120 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 2 });
   await link(by, belief, "overturned", { days: 90 });
   await setAgeing(true);
   await armed(100);
@@ -1927,16 +1927,16 @@ test("(36) what a mind reads says what counts and what does not, how to bring a 
   assert.ok(AGEING_FOUND_QUIET(["x"]).includes("retract the link named (mind_link retract)"));
   assert.ok(AGEING_HEALTH_SWITCH(true).includes("may go to the deep sooner"));
   assert.ok(AGEING_HEALTH_SWITCH(false).includes("tell your person, or whoever runs the house"));
-  // Silas, 5 Oct (R6-2): one line for every mind, whoever runs the house included.
+  // Corin, 5 Oct (R6-2): one line for every mind, whoever runs the house included.
   assert.equal(AGEING_STOP_WHO(), "tell your person, or whoever runs the house, and it is set");
   assert.ok(told.includes(AGEING_STOP_WHO()) && AGEING_HEALTH_SWITCH(true).includes(AGEING_STOP_WHO()));
 });
 
-test("(36, Faber's own mind) mind_health and orient read the same who-to-tell line on every tenant, Faber's own included (Silas, R6-2)", async () => {
+test("(36, Ewart's own mind) mind_health and orient read the same who-to-tell line on every tenant, Ewart's own included (Corin, R6-2)", async () => {
   await setFlag("links", true);
-  const maud = await entity("Maud");
-  const to = await obs(maud, "the rowan", { days: 5 });
-  await fillerLinks(30, maud, to);
+  const tova = await entity("Tova");
+  const to = await obs(tova, "the rowan", { days: 5 });
+  await fillerLinks(30, tova, to);
   const env = t.env as unknown as { MIND_TENANT_SLUG?: string };
   const was = env.MIND_TENANT_SLUG;
   try {
@@ -1948,8 +1948,8 @@ test("(36, Faber's own mind) mind_health and orient read the same who-to-tell li
     assert.ok(orient.includes("**Ageing is on**") && orient.includes(AGEING_STOP_WHO()));
     const health = await handleMindHealth(t.env);
     assert.ok(health.includes(AGEING_HEALTH_SWITCH(true)));
-    for (const s of [waiting, orient, health]) assert.ok(!s.includes("tell Maud or Faber") && !s.includes("you can write it yourself"));
-    env.MIND_TENANT_SLUG = "GRAIN";
+    for (const s of [waiting, orient, health]) assert.ok(!s.includes("tell Tova or Ewart") && !s.includes("you can write it yourself"));
+    env.MIND_TENANT_SLUG = "RUSTY";
     assert.ok((await handleMindHealth(t.env)).includes(AGEING_HEALTH_SWITCH(true)));
   } finally {
     if (was === undefined) delete env.MIND_TENANT_SLUG;
@@ -1958,15 +1958,15 @@ test("(36, Faber's own mind) mind_health and orient read the same who-to-tell li
 });
 
 // ---------------------------------------------------------------------------
-// Kept despite (0053; Silas, 5 Oct, Grain agreeing): "I overturned this, and I still keep it, for this reason"
+// Kept despite (0053; Corin, 5 Oct, Rusty agreeing): "I overturned this, and I still keep it, for this reason"
 // ---------------------------------------------------------------------------
 
 test("(37) kept_despite: an own kept_despite link after the overturn brings a belief back to full strength, its own evidence weighing again and the link adding none; retracted, or overturned again after, it is quiet again; no other kind brings it back, and changed_mind quiets nothing", async () => {
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 10 });
-  const overturn = await link(await obs(maud, "the rowan fruited after all", { days: 3 }), belief, "overturned", { days: 3 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 10 });
+  const overturn = await link(await obs(tova, "the rowan fruited after all", { days: 3 }), belief, "overturned", { days: 3 });
   // Evidence for it, from another memory on a later day, made since the mind armed.
-  await link(await obs(maud, "it held through the winter", { days: 2 }), belief, null, { days: 2 });
+  await link(await obs(tova, "it held through the winter", { days: 2 }), belief, null, { days: 2 });
   await setAgeing(true);
   await armed();
   const key = ageingKey("observations", belief);
@@ -1981,11 +1981,11 @@ test("(37) kept_despite: an own kept_despite link after the overturn brings a be
   // No other kind brings it back, and changed_mind quiets nothing: the lens is what it was, byte for byte.
   let d = 1.9;
   for (const kind of ["continues", "resolves", "restates", "resonates", "changed_mind"]) {
-    await link(await obs(maud, `${kind}, of it`, { days: d }), belief, kind, { days: d, reason: "said so" });
+    await link(await obs(tova, `${kind}, of it`, { days: d }), belief, kind, { days: d, reason: "said so" });
     d -= 0.1;
   }
-  const thought = await obs(maud, "the swifts are late", { days: 5 });
-  await link(await obs(maud, "I changed my mind about the swifts", { days: 1 }), thought, "changed_mind", { days: 1, reason: "they came" });
+  const thought = await obs(tova, "the swifts are late", { days: 5 });
+  await link(await obs(tova, "I changed my mind about the swifts", { days: 1 }), thought, "changed_mind", { days: 1, reason: "they came" });
   lens = await lensNow();
   assert.deepEqual(lens.quiet, quietBefore);
   assert.deepEqual(lens.weights, weightsBefore);
@@ -1993,7 +1993,7 @@ test("(37) kept_despite: an own kept_despite link after the overturn brings a be
 
   // Kept despite its overturn, through mind_link, in the mind's own words: full strength again.
   await setFlag("links", true);
-  const keeper = await obs(maud, "I keep it: it held for years", { days: 1 });
+  const keeper = await obs(tova, "I keep it: it held for years", { days: 1 });
   const kept = await handleMindLink(t.env, {
     from: { t: "observations", id: keeper }, to: { t: "observations", id: belief }, kind: "kept_despite", reason: "it held for years" });
   assert.match(kept, /^Linked: observation #\d+ → observation #\d+ \(kept despite its overturn\), link #\d+\./);
@@ -2011,9 +2011,9 @@ test("(37) kept_despite: an own kept_despite link after the overturn brings a be
   assert.equal(lens.weights.get(key), undefined);
 
   // Kept again, then overturned again after: quiet, by the newer overturn.
-  await link(await obs(maud, "I keep it after all", { days: 0.5 }), belief, "kept_despite", { days: 0.5, reason: "after all" });
+  await link(await obs(tova, "I keep it after all", { days: 0.5 }), belief, "kept_despite", { days: 0.5, reason: "after all" });
   assert.equal((await lensNow()).quiet.size, 0);
-  const again = await link(await obs(maud, "no fruit this year either", { days: 0.2 }), belief, "overturned", { days: 0.2 });
+  const again = await link(await obs(tova, "no fruit this year either", { days: 0.2 }), belief, "overturned", { days: 0.2 });
   lens = await lensNow();
   assert.equal(lens.quiet.get(key)!.linkId, again);
 
@@ -2032,10 +2032,10 @@ test("(37) kept_despite: an own kept_despite link after the overturn brings a be
 });
 
 test("(37, own) only the mind's own kept_despite counts, by the rule for overturned: proposed, declined, shadow, or confirmed by the mind without its words, keeps nothing; confirmed in its words, it does", async () => {
-  const maud = await entity("Maud");
-  const belief = (n: number) => obs(maud, `belief ${n}`, { days: 10 });
-  const by = (n: number) => obs(maud, `it was not so ${n}`, { days: 3 });
-  const keeper = (n: number) => obs(maud, `I keep it ${n}`, { days: 1 });
+  const tova = await entity("Tova");
+  const belief = (n: number) => obs(tova, `belief ${n}`, { days: 10 });
+  const by = (n: number) => obs(tova, `it was not so ${n}`, { days: 3 });
+  const keeper = (n: number) => obs(tova, `I keep it ${n}`, { days: 1 });
   const quiet: number[] = [];
   const loud: number[] = [];
   const kept = async (o: LinkOpts) => {
@@ -2089,16 +2089,16 @@ test("(37, pools) a belief kept despite its overturn is offered unprompted as an
 });
 
 test("(37, the deep) a belief kept despite its overturn is held from the deep for 60 days, as one whose overturn was retracted; after that, the usual rules; a kept_despite with no overturn before it holds nothing", async () => {
-  const maud = await entity("Maud");
-  const belief = await obs(maud, "the rowan will never fruit", { days: 120 });
-  await link(await obs(maud, "the rowan fruited after all", { days: 95 }), belief, "overturned", { days: 90 });
+  const tova = await entity("Tova");
+  const belief = await obs(tova, "the rowan will never fruit", { days: 120 });
+  await link(await obs(tova, "the rowan fruited after all", { days: 95 }), belief, "overturned", { days: 90 });
   // Another old belief, never overturned, kept despite all the same: nothing to bring back, nothing held.
-  const never = await obs(maud, "the swifts come back in May", { days: 120 });
-  await link(await obs(maud, "I keep the swifts", { days: 2 }), never, "kept_despite", { days: 2, reason: "I do" });
+  const never = await obs(tova, "the swifts come back in May", { days: 120 });
+  await link(await obs(tova, "I keep the swifts", { days: 2 }), never, "kept_despite", { days: 2, reason: "I do" });
   await setAgeing(true);
   await armed(100);
   assert.deepEqual(await readAgeingHoldStrict(t.env), [belief]);
-  const keptId = await link(await obs(maud, "I keep it all the same", { days: 2 }), belief, "kept_despite", { days: 2, reason: "it held for years" });
+  const keptId = await link(await obs(tova, "I keep it all the same", { days: 2 }), belief, "kept_despite", { days: 2, reason: "it held for years" });
   assert.ok(!(await readAgeingLens(t.env))!.quiet.has(ageingKey("observations", belief)), "loud again");
   assert.deepEqual(await readAgeingHoldStrict(t.env), [belief], "held a while yet");
   at(t, 2);
@@ -2131,23 +2131,23 @@ test("(37, said) every line that names a quiet belief and how to bring it back n
 // ---------------------------------------------------------------------------
 
 /**
- * Maud with twelve light memories a year old, the first n of them one
+ * Tova with twelve light memories a year old, the first n of them one
  * co-surfacing cluster. The belief is the first of the cluster, overturned
  * by a memory of last week that is outside it.
  */
-async function consolidationHouse(clusterSize = 4): Promise<{ maud: number; ids: number[]; cluster: number[]; belief: number }> {
-  const maud = await entity("Maud");
+async function consolidationHouse(clusterSize = 4): Promise<{ tova: number; ids: number[]; cluster: number[]; belief: number }> {
+  const tova = await entity("Tova");
   const ids: number[] = [];
-  for (let i = 0; i < 11; i++) ids.push(await obs(maud, `the rowan memory ${i}, the week the rain would not stop`, { days: 365 }));
+  for (let i = 0; i < 11; i++) ids.push(await obs(tova, `the rowan memory ${i}, the week the rain would not stop`, { days: 365 }));
   const cluster = ids.slice(0, clusterSize);
   for (let i = 1; i < cluster.length; i++) {
     await t.db.query(`INSERT INTO co_surfacing (obs_a_id, obs_b_id, co_count) VALUES ($1, $2, 3)`, [cluster[i - 1], cluster[i]]);
   }
   const belief = cluster[0];
-  const by = await obs(maud, "the rowan fruited after all", { days: 7 });
+  const by = await obs(tova, "the rowan fruited after all", { days: 7 });
   ids.push(by);
   await link(by, belief, "overturned", { days: 7 });
-  return { maud, ids, cluster, belief };
+  return { tova, ids, cluster, belief };
 }
 
 function gistModel() {

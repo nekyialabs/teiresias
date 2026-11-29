@@ -85,7 +85,7 @@ async function seed(): Promise<void> {
   }
   await t.db.query(`INSERT INTO threads (id, thread_type, content, priority, status, resolution, resolved_at)
     VALUES ('r1', 'task', 'thread r1', 'high', 'resolved', 'done', NOW() - interval '3 hours')`);
-  await t.db.query(`INSERT INTO identity (section, content) VALUES ('texture.lion', 'I roar less')`);
+  await t.db.query(`INSERT INTO identity (section, content) VALUES ('texture.hare', 'I leap less')`);
   await t.db.query(`INSERT INTO journals (entry_date, content, created_at) VALUES ('2026-10-04', 'what I wrote this morning', NOW() - interval '3 hours')`);
 }
 
@@ -94,7 +94,7 @@ function holdingLines(out: string): string[] {
   return out.slice(at, out.indexOf("\n\n", at)).split("\n").slice(1);
 }
 
-const FLAT_REST = "\n\n**Recently completed:**\n+ thread r1 → done\n\n**What's been happening:**\n2026-10-04: what I wrote this morning\n\n**Texture:** I roar less\n\n**Ground here.**\n";
+const FLAT_REST = "\n\n**Recently completed:**\n+ thread r1 → done\n\n**What's been happening:**\n2026-10-04: what I wrote this morning\n\n**Texture:** I leap less\n\n**Ground here.**\n";
 
 test("a heading per thread_type with its count, at most three each (critical, urgent, high first), the rest counted", async () => {
   await seed();

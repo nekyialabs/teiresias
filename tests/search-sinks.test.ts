@@ -33,9 +33,9 @@ beforeEach(async () => {
 afterEach(() => restore());
 
 async function entity(): Promise<number> {
-  const found = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`)).rows[0];
+  const found = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`)).rows[0];
   if (found) return found.id;
-  return (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  return (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
 }
 async function memory(content: string, cosine: number, opts: { archived?: boolean; daysAgo?: number } = {}) {
   const eid = await entity();
@@ -43,7 +43,7 @@ async function memory(content: string, cosine: number, opts: { archived?: boolea
     `INSERT INTO observations (entity_id, content, weight, added_at, archived_at) VALUES ($1, $2, 'medium', NOW() - make_interval(days => $3), $4) RETURNING id`,
     [eid, content, opts.daysAgo ?? 0, opts.archived ? new Date() : null]);
   const id = `obs-${eid}-${rows[0].id}`;
-  await vectorUpsert(dbOf(t.env), [{ id, values: vec(tiltFor(cosine)), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "observation", entity: "Maud", content } }]);
+  await vectorUpsert(dbOf(t.env), [{ id, values: vec(tiltFor(cosine)), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "observation", entity: "Tova", content } }]);
   return id;
 }
 async function dream(content: string, cosine: number): Promise<void> {
@@ -101,7 +101,7 @@ test("an archived memory that is not the nearest is ranked down as before", asyn
 });
 
 test("an archived memory with a fresh one about as near is ranked down as before: the demotion is for that", async () => {
-  // Silas's #159 case at the Workers sizes: the archived one is nearest, by 0.10, less than half the 0.628 gap.
+  // Corin's #159 case at the Workers sizes: the archived one is nearest, by 0.10, less than half the 0.628 gap.
   await memory("the cat who owns the porch: archived", 0.6, { archived: true, daysAgo: 100 });
   await memory("the cat who owns the porch: fresh", 0.5);
   for (let i = 0; i < 4; i++) await memory(`unrelated fresh memory ${i}`, 0.3 - i * 0.01);

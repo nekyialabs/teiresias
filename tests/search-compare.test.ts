@@ -50,41 +50,41 @@ const vector = (id: string, tilt: number, metadata: Record<string, unknown>) =>
   vectorUpsert(dbOf(t.env), [{ id, values: vec(tilt), model: WORKERS_EMBEDDING_MODEL, metadata }]);
 
 async function seed() {
-  const maud = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).id;
-  const obs = (await one<{ id: number }>(`INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, 'Maud said the gateway was home', 'medium', NOW()) RETURNING id`, [maud])).id;
-  await vector(`obs-${maud}-${obs}`, 0.3, { source: "observation", entity: "Maud", content: "Maud said the gateway was home" });
+  const tova = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).id;
+  const obs = (await one<{ id: number }>(`INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, 'Tova said the gateway was home', 'medium', NOW()) RETURNING id`, [tova])).id;
+  await vector(`obs-${tova}-${obs}`, 0.3, { source: "observation", entity: "Tova", content: "Tova said the gateway was home" });
   const j = (await one<{ id: number }>(`INSERT INTO journals (entry_date, content, created_at) VALUES ('2026-10-09', 'a journal about the gateway', NOW()) RETURNING id`)).id;
   await vector(`journal-${j}`, 0.1, { source: "journal", title: "2026-10-09", content: "a journal about the gateway" });
   const d = (await one<{ id: number }>(`INSERT INTO dreams (dream_date, content, created_at) VALUES ('2026-10-10', 'a gateway made of water', NOW()) RETURNING id`)).id;
   await vector(`dream-${d}`, 0.2, { source: "dream", content: "a gateway made of water", dream_date: "2026-10-10", recurring: "no" });
   await t.db.query(`INSERT INTO threads (id, thread_type, content, status) VALUES ('owe-1', 'task', 'I owe Bram the gateway fix', 'active')`);
   await vector("thread-owe-1", 0.05, { source: "thread", thread_id: "owe-1", thread_type: "task", content: "I owe Bram the gateway fix" });
-  return { maud, obs, j, d };
+  return { tova, obs, j, d };
 }
 
 // ---- the guard ----
 
-const ENV = { MIND_SILAS_DATABASE: "mind_silas_b1stage", MIND_GRAIN_DATABASE: "mind_grain", LOCAL_POSTGRES_HOST: "127.0.0.1" };
+const ENV = { MIND_CORIN_DATABASE: "mind_corin_b1stage", MIND_RUSTY_DATABASE: "mind_rusty", LOCAL_POSTGRES_HOST: "127.0.0.1" };
 const at = (db: string) => `postgresql://u:p@127.0.0.1:5432/${db}`;
 
 test("the guard: only a database named ..._b1stage, and not a live one", () => {
-  assert.equal(searchCompareRefusal("SILAS", at("mind_silas_b1stage"), ENV), null);
-  assert.match(searchCompareRefusal("SILAS", at("mind_silas"), ENV) ?? "", /does not end in _b1stage/);
-  assert.match(searchCompareRefusal("SILAS", at("mind_silas_s3stage"), ENV) ?? "", /does not end in _b1stage/);
-  assert.match(searchCompareRefusal("SILAS", "postgresql://u:p@127.0.0.1:5432", ENV) ?? "", /does not end in _b1stage|no database/);
+  assert.equal(searchCompareRefusal("CORIN", at("mind_corin_b1stage"), ENV), null);
+  assert.match(searchCompareRefusal("CORIN", at("mind_corin"), ENV) ?? "", /does not end in _b1stage/);
+  assert.match(searchCompareRefusal("CORIN", at("mind_corin_s3stage"), ENV) ?? "", /does not end in _b1stage/);
+  assert.match(searchCompareRefusal("CORIN", "postgresql://u:p@127.0.0.1:5432", ENV) ?? "", /does not end in _b1stage|no database/);
   // Another mind's configured database is not a copy, whatever it is called.
-  assert.match(searchCompareRefusal("SILAS", at("mind_grain_b1stage"), { ...ENV, MIND_GRAIN_DATABASE: "mind_grain_b1stage" }) ?? "", /configured mind database/);
+  assert.match(searchCompareRefusal("CORIN", at("mind_rusty_b1stage"), { ...ENV, MIND_RUSTY_DATABASE: "mind_rusty_b1stage" }) ?? "", /configured mind database/);
   // A query parameter that could move the connection is refused.
-  assert.match(searchCompareRefusal("SILAS", `${at("mind_silas_b1stage")}?host=other`, ENV) ?? "", /query parameter/);
+  assert.match(searchCompareRefusal("CORIN", `${at("mind_corin_b1stage")}?host=other`, ENV) ?? "", /query parameter/);
   // Not a URL.
-  assert.match(searchCompareRefusal("SILAS", "nope", ENV) ?? "", /cannot be read|does not end/);
+  assert.match(searchCompareRefusal("CORIN", "nope", ENV) ?? "", /cannot be read|does not end/);
 });
 
 // ---- the query set ----
 
 test("parseSearchQueries: strings, or objects whose other keys are mind_search parameters", () => {
-  assert.deepEqual(parseSearchQueries(["who is Silas to me", { query: "gateway", n_results: 3, type: "dream" }]), [
-    { query: "who is Silas to me", params: {} },
+  assert.deepEqual(parseSearchQueries(["who is Corin to me", { query: "gateway", n_results: 3, type: "dream" }]), [
+    { query: "who is Corin to me", params: {} },
     { query: "gateway", params: { n_results: 3, type: "dream" } },
   ]);
   assert.throws(() => parseSearchQueries([]), /non-empty/);
@@ -100,31 +100,31 @@ test("parseSearchText: result lines by section, scores, the Closest block kept a
     "**Closest (across every kind):**",
     "- [memory] obs #12 (91.0%) [archived]: a thing",
     "- [thread] owe-1 (80.5%): I owe", "",
-    "**Entities:**", "- **Maud** (person) [76%]", "",
-    "**Happenings:**", `- 22 Sep 2026: "Dinner" [#7 · 62%]`, "   - (Maud) she cooked [#12 · 55.0%]", "",
-    "**Memories:**", "**[observation] Maud** (72.3%)", "Maud said the gateway was home...", "",
-    "**Images:**", "**img-4** (68.0%) -> Maud", "a photo", "",
+    "**Entities:**", "- **Tova** (person) [76%]", "",
+    "**Happenings:**", `- 22 Sep 2026: "Dinner" [#7 · 62%]`, "   - (Tova) she cooked [#12 · 55.0%]", "",
+    "**Memories:**", "**[observation] Tova** (72.3%)", "Tova said the gateway was home...", "",
+    "**Images:**", "**img-4** (68.0%) -> Tova", "a photo", "",
     "**Open threads:**", "**[thread] owe-1** [task] (word match)", "I owe Bram", "",
   ].join("\n");
   const p = parseSearchText(text);
   assert.equal(p.text, "results");
   assert.deepEqual(p.lines.map((l) => [l.section, l.ref, l.score]), [
     ["Closest", "obs #12", "91.0%"], ["Closest", "owe-1", "80.5%"],
-    ["Entities", "entity Maud", "76%"],
+    ["Entities", "entity Tova", "76%"],
     ["Happenings", "event-7", "62%"], ["Happenings", "obs #12", "55.0%"],
-    ["Memories", "observation Maud", "72.3%"],
+    ["Memories", "observation Tova", "72.3%"],
     ["Images", "img-4", "68.0%"],
     ["Open threads", "thread-owe-1", "word match"],
   ]);
-  assert.equal(p.lines.find((l) => l.section === "Memories")?.content, "Maud said the gateway was home");
-  assert.deepEqual(topRefs(p.lines), ["entity Maud", "event-7", "obs #12", "observation Maud", "img-4", "thread-owe-1"], "Closest repeats the sections, so it is left out");
+  assert.equal(p.lines.find((l) => l.section === "Memories")?.content, "Tova said the gateway was home");
+  assert.deepEqual(topRefs(p.lines), ["entity Tova", "event-7", "obs #12", "observation Tova", "img-4", "thread-owe-1"], "Closest repeats the sections, so it is left out");
 });
 
 test("parseSearchText: a bold 'Name:' line inside a memory is not a section, and its words are never a section's name", () => {
   const text = [
     `## Search Results for "x"`, "",
     "**Memories:**",
-    "**[journal] 24 Oct** (47.7%)", "**What I told Maud on Friday:**", "",
+    "**[journal] 24 Oct** (47.7%)", "**What I told Tova on Friday:**", "",
     "**[journal] 20 Oct** (35.8%)", "the rest", "",
     "**The daemon's reading — cited, not mine:**", "**[dream] dream #51** (21.4%)", "a dream", "",
   ].join("\n");
@@ -138,11 +138,11 @@ test("parseSearchText: a bold 'Name:' line inside a memory is not a section, and
 // ---- through the real handler ----
 
 test("every result is resolved to its vector id, in the order printed", async () => {
-  const { maud, obs, j, d } = await seed();
+  const { tova, obs, j, d } = await seed();
   const [r] = await runSearches(t.env, [{ query: "gateway", params: {} }]);
   assert.equal(r.text, "results"); // the parser's name for the title `## Search Results for "..."`
   const refs = r.lines.map((l) => l.ref);
-  for (const id of [`obs-${maud}-${obs}`, `journal-${j}`, `dream-${d}`, "thread-owe-1"]) assert.ok(refs.includes(id), `${id} in ${refs.join(", ")}`);
+  for (const id of [`obs-${tova}-${obs}`, `journal-${j}`, `dream-${d}`, "thread-owe-1"]) assert.ok(refs.includes(id), `${id} in ${refs.join(", ")}`);
   assert.equal(r.top.length, new Set(r.top).size);
   assert.match(formatSearchReports([r]), /top \d+: /);
   assert.ok(r.lines.every((l) => /\d%$|word match$/.test(l.score)), "every line has a score");

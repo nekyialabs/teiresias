@@ -197,8 +197,8 @@ export interface AddObservationsResult {
 
 /**
  * Names already kept that a new name nearly matches: the same letters when
- * case and spaces are ignored ('nora hale' for 'Nora Hale'), or, for a
- * one-word name, the first word of a longer one ('nora' for 'Nora Hale').
+ * case and spaces are ignored ('nora lusk' for 'Nora Lusk'), or, for a
+ * one-word name, the first word of a longer one ('nora' for 'Nora Lusk').
  * Only suggested, never attached (review 2026-09-29 item 12d: whether to
  * attach is Simon's to decide). At most three.
  */

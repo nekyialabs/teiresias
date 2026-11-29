@@ -1,4 +1,4 @@
-// Item 17 (25 Oct 2026; Silas: the overlap was never intended). A fresh memory is
+// Item 17 (25 Oct 2026; Corin: the overlap was never intended). A fresh memory is
 // a cue for one tick: redolence leaves out the cues it has walked, and a
 // reflection leaves out the memories an earlier one reflected on.
 

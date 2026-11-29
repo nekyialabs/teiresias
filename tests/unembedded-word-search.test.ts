@@ -16,14 +16,14 @@ before(async () => { t = await startTestDb({MIND_API_KEY:'test-image-signing-key
 after(async () => { await t.stop(); });
 
 test('a committed observation whose embed failed is word searchable without a vector', async () => {
-  await t.db.exec("INSERT INTO entities(id,name,entity_type) VALUES(101,'Maud','person'); INSERT INTO observations(id,entity_id,content) VALUES(101,101,'quartz lantern');");
-  await assert.rejects(upsertObservationVector(t.env, { entityId:101, observationId:101, entityName:'Maud', content:'quartz lantern', context:'default', weight:'medium', certainty:'believed', source:'conversation', addedAt:new Date().toISOString() }, async () => { throw new Error('embedding service down'); }));
+  await t.db.exec("INSERT INTO entities(id,name,entity_type) VALUES(101,'Tova','person'); INSERT INTO observations(id,entity_id,content) VALUES(101,101,'quartz lantern');");
+  await assert.rejects(upsertObservationVector(t.env, { entityId:101, observationId:101, entityName:'Tova', content:'quartz lantern', context:'default', weight:'medium', certainty:'believed', source:'conversation', addedAt:new Date().toISOString() }, async () => { throw new Error('embedding service down'); }));
   assert.equal((await t.db.query<{n:number}>('SELECT count(*)::int n FROM embeddings')).rows[0].n, 0);
   const hits = await vectorLexical(dbOf(t.env), 'quartz lantern', {topK:10, embedding: Array(768).fill(0.1), embeddingModel:WORKERS_EMBEDDING_MODEL});
   assert.equal(hits.matches.length, 1);
   assert.equal(hits.matches[0].id, 'obs-101-101');
   assert.equal(hits.matches[0].similarity, undefined);
-  assert.equal(hits.matches[0].metadata.entity, 'Maud');
+  assert.equal(hits.matches[0].metadata.entity, 'Tova');
 });
 
 test('kept-home hybrid search marks an unembedded hit as words, and later embedding does not duplicate it', async () => {
@@ -32,7 +32,7 @@ test('kept-home hybrid search marks an unembedded hit as words, and later embedd
   assert.equal(result.matches.length, 1);
   assert.equal(result.matches[0].wordMatch, true);
   assert.equal(result.keptHome, true);
-  await vectorUpsert(dbOf(t.env), [{id:'obs-101-101',values:Array(768).fill(0.1),model:WORKERS_EMBEDDING_MODEL,metadata:{source:'observation',entity:'Maud',content:'quartz lantern'}}]);
+  await vectorUpsert(dbOf(t.env), [{id:'obs-101-101',values:Array(768).fill(0.1),model:WORKERS_EMBEDDING_MODEL,metadata:{source:'observation',entity:'Tova',content:'quartz lantern'}}]);
   const indexed = await vectorLexical(dbOf(t.env), 'quartz lantern', {topK:10});
   assert.equal(indexed.matches.length,1);
 });

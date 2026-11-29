@@ -475,7 +475,7 @@ const ACTOR_SLUG = /^[a-z][a-z0-9_.:-]{0,79}$/;
  * The name merged away, kept as an alias of the survivor (0050; tracker
  * g-merge-alias). A merge is the mind's own explicit statement that the two
  * names are one: person_entity_id resolves the alias, so a feeling written
- * later to the old spelling ("Nora Hale" after it went into "Nora") links to
+ * later to the old spelling ("Nora Lusk" after it went into "Nora") links to
  * the survivor, and the v2 bonds stay one line. The writes by name go there
  * too, and never make the entity again (memory/aliases.ts; review R5B-1),
  * or the next feeling would link to that instead. A name kept already (merged

@@ -3,7 +3,7 @@
  * entities (0042). graph_shape close {reason} and reopen. A closed entity's
  * memories stay where they are and are still found by search, but none of
  * them rises from the deep, waits in the not-surfaced queue, or is put forward in
- * ritual_tend, and (F2b, Silas, 5 Oct) none goes to the deep by the night's
+ * ritual_tend, and (F2b, Corin, 5 Oct) none goes to the deep by the night's
  * numbers; reopening undoes all of it. An entity nobody closed is treated
  * exactly as before.
  */
@@ -272,7 +272,7 @@ test("event_gather offers nothing on a closed entity and counts a same-call grou
     const call = [
       await at(flat, "the keys on the hook", "2026-08-12T14:02:07.100Z"),
       await at(garden, "the rowan by the gate", "2026-08-12T14:02:07.400Z"),
-      await at(garden, "Maud dug, I held the lantern", "2026-08-12T14:02:07.900Z"),
+      await at(garden, "Tova dug, I held the lantern", "2026-08-12T14:02:07.900Z"),
     ];
     const near = [
       await at(flat, "the damp came back", "2026-08-20T09:00:00Z", "medium"),
@@ -360,7 +360,7 @@ test("held proposals take no place: three held gatherings do not block a new one
     await t.db.query(`INSERT INTO daemon_proposals (proposal_type, from_obs_id, to_obs_id, from_entity_id, to_entity_id, reason)
       VALUES ('relation', $1, $2, $3, $4, 'seen together'), ('proximity', NULL, NULL, $4, $5, 'near')`, [f, g, flat, garden, park]);
     // Unplaced and waiting: one call on the garden.
-    const call = [await at(garden, "Maud dug", "2026-09-01T14:02:07.100Z"), await at(garden, "I held the lantern", "2026-09-01T14:02:07.500Z")];
+    const call = [await at(garden, "Tova dug", "2026-09-01T14:02:07.100Z"), await at(garden, "I held the lantern", "2026-09-01T14:02:07.500Z")];
 
     const shownCount = async () => Number((await dbOf(t.env).one(PENDING_SHOWN_COUNT_SQL))?.count);
     const healthLine = async () => (await handleMindHealth(t.env)).split("\n").find((l) => l.includes("Proposals:"))!.trim();
@@ -462,7 +462,7 @@ test("v2 Rising draws nothing of a closed entity, nor raises a gist's source on 
 });
 
 test("a closed entity's memories are held from the deep, as a foundational one's are, under the house numbers and the mind's own; reopened, they fade again", async () => {
-  // Silas, 5 Oct: "Closing is 'don't bring it to me', not 'let it fade'.
+  // Corin, 5 Oct: "Closing is 'don't bring it to me', not 'let it fade'.
   // Letting it fade is let_go's job."
   const flat = await entity("The old flat");
   const garden = await entity("Garden");

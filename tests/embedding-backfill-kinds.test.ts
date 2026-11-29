@@ -128,10 +128,10 @@ const ids = async () => (await rows()).map((r) => r.id);
 // ---------------------------------------------------------------------------
 
 test("journals and entities with no vector get one, journals first, from the words and metadata their writers use; a stored image is left alone", async () => {
-  const maud = await addEntity("Maud", "person", "home");
+  const tova = await addEntity("Tova", "person", "home");
   const entry = await addJournal("a quiet day", { emotion: "calm", at: "2026-10-01T09:00:00Z" });
   const reflection = await addJournal("a pattern emerges", { reflection: true, emotion: "calm", at: "2026-10-03T09:00:00Z" });
-  const withBytes = await addImage("r2://mind-images/a.png", "the rowan in autumn", { entity: maud, context: "the garden", emotion: "calm", weight: "heavy" });
+  const withBytes = await addImage("r2://mind-images/a.png", "the rowan in autumn", { entity: tova, context: "the garden", emotion: "calm", weight: "heavy" });
   const legacy = await addImage("pending", "an old photograph");
   const gone = await addImage("r2://mind-images/gone.png", "a lost picture", { context: "somewhere" });
 
@@ -141,10 +141,10 @@ test("journals and entities with no vector get one, journals first, from the wor
   assert.deepEqual(calls, [
     "text: a quiet day",
     "text: a pattern emerges",
-    "text: Maud is a person. Primary context: home",
+    "text: Tova is a person. Primary context: home",
   ]);
   const byId = Object.fromEntries((await rows()).map((r) => [r.id, r]));
-  assert.deepEqual(Object.keys(byId).sort(), [`entity-${maud}`, `journal-${entry}`, `journal-${reflection}`].sort());
+  assert.deepEqual(Object.keys(byId).sort(), [`entity-${tova}`, `journal-${entry}`, `journal-${reflection}`].sort());
   for (const img of [withBytes, legacy, gone]) assert.ok(!(`img-${img}` in byId), `image ${img} is not embedded`);
   for (const r of Object.values(byId)) assert.equal(r.embedding_model, WORKERS_EMBEDDING_MODEL, `${r.id} is stamped with the model that made it`);
 
@@ -165,36 +165,36 @@ test("journals and entities with no vector get one, journals first, from the wor
 });
 
 test("entities with no vector are embedded as upsertEntityVector does", async () => {
-  const maud = await addEntity("Maud", "person", "home");
+  const tova = await addEntity("Tova", "person", "home");
   const linnet = await addEntity("Linnet", "place");
 
   assert.deepEqual(await countWaitingVectors(env), { entities: 2 });
   assert.deepEqual(await run(env, { embed: fakeEmbed }), { embedded: 2, failed: 0 });
-  assert.deepEqual(calls, ["text: Maud is a person. Primary context: home", "text: Linnet is a place. Primary context: default"]);
+  assert.deepEqual(calls, ["text: Tova is a person. Primary context: home", "text: Linnet is a place. Primary context: default"]);
   const byId = Object.fromEntries((await rows()).map((r) => [r.id, r]));
-  assert.deepEqual(Object.keys(byId).sort(), [`entity-${maud}`, `entity-${linnet}`].sort());
-  assert.equal(byId[`entity-${maud}`].source_type, "entity");
-  assert.equal(byId[`entity-${maud}`].source_id, maud);
-  assert.equal(byId[`entity-${maud}`].embedding_model, WORKERS_EMBEDDING_MODEL);
-  assert.equal(byId[`entity-${maud}`].metadata.source, "entity");
-  assert.equal(byId[`entity-${maud}`].metadata.name, "Maud");
-  assert.equal(byId[`entity-${maud}`].metadata.entity_type, "person");
-  assert.equal(byId[`entity-${maud}`].metadata.context, "home");
+  assert.deepEqual(Object.keys(byId).sort(), [`entity-${tova}`, `entity-${linnet}`].sort());
+  assert.equal(byId[`entity-${tova}`].source_type, "entity");
+  assert.equal(byId[`entity-${tova}`].source_id, tova);
+  assert.equal(byId[`entity-${tova}`].embedding_model, WORKERS_EMBEDDING_MODEL);
+  assert.equal(byId[`entity-${tova}`].metadata.source, "entity");
+  assert.equal(byId[`entity-${tova}`].metadata.name, "Tova");
+  assert.equal(byId[`entity-${tova}`].metadata.entity_type, "person");
+  assert.equal(byId[`entity-${tova}`].metadata.context, "home");
   assert.deepEqual(await countWaitingVectors(env), {});
 });
 
 test("they share the cap, after observations: journals, then entities, oldest first", async () => {
-  const maud = await addEntity("Maud");
-  await cover(`entity-${maud}`, "entity", maud);
+  const tova = await addEntity("Tova");
+  await cover(`entity-${tova}`, "entity", tova);
   const linnet = await addEntity("Linnet");
-  const o = await addObs(maud, "an unembedded memory", "2026-09-01T00:00:00Z");
+  const o = await addObs(tova, "an unembedded memory", "2026-09-01T00:00:00Z");
   const j1 = await addJournal("first");
   const j2 = await addJournal("second");
   const j3 = await addJournal("third");
 
   assert.deepEqual(await run(env, { cap: 3, embed: fakeEmbed }), { embedded: 3, failed: 0 });
-  assert.deepEqual(calls, ["text: Maud: an unembedded memory", "text: first", "text: second"]);
-  assert.deepEqual(await ids(), [`entity-${maud}`, `journal-${j1}`, `journal-${j2}`, `obs-${maud}-${o}`].sort());
+  assert.deepEqual(calls, ["text: Tova: an unembedded memory", "text: first", "text: second"]);
+  assert.deepEqual(await ids(), [`entity-${tova}`, `journal-${j1}`, `journal-${j2}`, `obs-${tova}-${o}`].sort());
 
   calls = [];
   assert.deepEqual(await run(env, { cap: 3, embed: fakeEmbed }), { embedded: 2, failed: 0 });
@@ -208,14 +208,14 @@ test("they share the cap, after observations: journals, then entities, oldest fi
 
 test("the cap is the cap for a mind on another provider too: renames and re-embeds to its model come out of it before the tail", async () => {
   await goOther();
-  const maud = await addEntity("Maud");
-  await cover(`entity-${maud}`, "entity", maud, OTHER_EMBEDDING_MODEL);
+  const tova = await addEntity("Tova");
+  await cover(`entity-${tova}`, "entity", tova, OTHER_EMBEDDING_MODEL);
   // Three observations flagged after a rename, one vector of another model, and a journal waiting.
   for (let i = 0; i < 3; i++) {
-    const o = await addObs(maud, `old ${i}`, `2026-09-0${i + 1}T00:00:00Z`);
+    const o = await addObs(tova, `old ${i}`, `2026-09-0${i + 1}T00:00:00Z`);
     await t.db.query(
       `INSERT INTO embeddings (id, source_type, source_id, embedding, content, metadata, embedding_model) VALUES ($1, 'observation', $2, $3, $4, '{"reembed": true}', $5)`,
-      [`obs-${maud}-${o}`, o, lit(vec()), `old ${i}`, OTHER_EMBEDDING_MODEL]);
+      [`obs-${tova}-${o}`, o, lit(vec()), `old ${i}`, OTHER_EMBEDDING_MODEL]);
   }
   await cover("journal-900", "journal", 900, WORKERS_EMBEDDING_MODEL, "a foreign one");
   await addJournal("waiting");
@@ -227,9 +227,9 @@ test("the cap is the cap for a mind on another provider too: renames and re-embe
 });
 
 test("a full cap before them leaves them for the next tick", async () => {
-  const maud = await addEntity("Maud");
-  await cover(`entity-${maud}`, "entity", maud);
-  for (let i = 0; i < 3; i++) await addObs(maud, `memory ${i}`, `2026-09-0${i + 1}T00:00:00Z`);
+  const tova = await addEntity("Tova");
+  await cover(`entity-${tova}`, "entity", tova);
+  for (let i = 0; i < 3; i++) await addObs(tova, `memory ${i}`, `2026-09-0${i + 1}T00:00:00Z`);
   await addJournal("waiting");
   assert.deepEqual(await run(env, { cap: 3, embed: fakeEmbed }), { embedded: 3, failed: 0 });
   assert.ok(!calls.includes("text: waiting"));
@@ -240,7 +240,7 @@ test("a full cap before them leaves them for the next tick", async () => {
 test("a kind whose head fails for good cannot starve the others: the order they are tried in turns", async () => {
   const jBad1 = await addJournal("bad one");
   const jBad2 = await addJournal("bad two");
-  const maud = await addEntity("Maud");
+  const tova = await addEntity("Tova");
   const picky = async (e: Env, text: string) => {
     if (text.startsWith("bad")) throw new Error("the embedder refuses this");
     return fakeEmbed(e, text);
@@ -253,12 +253,12 @@ test("a kind whose head fails for good cannot starve the others: the order they 
     assert.deepEqual(await ids(), []);
     // The next turn starts with entities: the entity is embedded before a journal is tried.
     assert.deepEqual(await run(env, { cap: 2, embed: picky, turn: 1 }), { embedded: 1, failed: 1 }, "the entity, then the one place left to a journal");
-    assert.deepEqual(await ids(), [`entity-${maud}`]);
+    assert.deepEqual(await ids(), [`entity-${tova}`]);
 
     // And with no turn given, the order advances by itself: within any two ticks, every kind is first once.
     await t.db.query(`DELETE FROM embeddings`);
     for (let i = 0; i < 2; i++) await runEmbeddingBackfill(env, { cap: 2, embed: picky });
-    assert.ok((await ids()).includes(`entity-${maud}`), "reached within two ticks");
+    assert.ok((await ids()).includes(`entity-${tova}`), "reached within two ticks");
   } finally {
     console.log = log;
   }
@@ -266,8 +266,8 @@ test("a kind whose head fails for good cannot starve the others: the order they 
 });
 
 test("what is not embedded is left alone: a journal with no words, and every stored image", async () => {
-  const maud = await addEntity("Maud");
-  await cover(`entity-${maud}`, "entity", maud);
+  const tova = await addEntity("Tova");
+  await cover(`entity-${tova}`, "entity", tova);
   await addJournal("   ");
   await addImage("pending", "archived and in the deep", { archived: true });
   await addImage("pending", "  ");
@@ -301,11 +301,11 @@ test("a failed embed counts as failed, keeps the row waiting, and is tried again
 });
 
 test("a row edited while its embed is in flight is not given the old text's vector", async () => {
-  const maud = await addEntity("Maud", "person", "home");
+  const tova = await addEntity("Tova", "person", "home");
   const j = await addJournal("before the edit");
   const racing = async (e: Env, text: string) => {
     if (text === "before the edit") await t.db.query(`UPDATE journals SET content = 'after the edit' WHERE id = $1`, [j]);
-    if (text.startsWith("Maud is a person")) await t.db.query(`UPDATE entities SET name = 'Maud Hale' WHERE id = $1`, [maud]);
+    if (text.startsWith("Tova is a person")) await t.db.query(`UPDATE entities SET name = 'Tova Lusk' WHERE id = $1`, [tova]);
     return fakeEmbed(e, text);
   };
   assert.deepEqual(await run(env, { embed: racing }), { embedded: 0, failed: 0 });
@@ -314,11 +314,11 @@ test("a row edited while its embed is in flight is not given the old text's vect
   // Next tick, each is embedded as it now is.
   calls = [];
   assert.deepEqual(await run(env, { embed: fakeEmbed }), { embedded: 2, failed: 0 });
-  assert.deepEqual(calls, ["text: after the edit", "text: Maud Hale is a person. Primary context: home"]);
+  assert.deepEqual(calls, ["text: after the edit", "text: Tova Lusk is a person. Primary context: home"]);
 });
 
 test("an edit that lands between the re-read and the write keeps its own, newer vector", async () => {
-  const maud = await addEntity("Maud", "person", "home");
+  const tova = await addEntity("Tova", "person", "home");
   const j = await addJournal("old words");
   // The row's writer (mind_edit) commits its change and writes its own vector at the moment the backfill writes.
   const writers: Record<string, () => Promise<void>> = {
@@ -326,9 +326,9 @@ test("an edit that lands between the re-read and the write keeps its own, newer 
       await t.db.query(`UPDATE journals SET content = 'new words' WHERE id = $1`, [j]);
       await vectorUpsert(dbOf(t.env), [{ id: `journal-${j}`, values: tagForTests(vec()), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "journal", content: "new words" } }]);
     },
-    [`entity-${maud}`]: async () => {
-      await t.db.query(`UPDATE entities SET entity_type = 'concept' WHERE id = $1`, [maud]);
-      await vectorUpsert(dbOf(t.env), [{ id: `entity-${maud}`, values: tagForTests(vec()), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "entity", content: "Maud is a concept" } }]);
+    [`entity-${tova}`]: async () => {
+      await t.db.query(`UPDATE entities SET entity_type = 'concept' WHERE id = $1`, [tova]);
+      await vectorUpsert(dbOf(t.env), [{ id: `entity-${tova}`, values: tagForTests(vec()), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "entity", content: "Tova is a concept" } }]);
     },
   };
   const raced = {
@@ -342,11 +342,11 @@ test("an edit that lands between the re-read and the write keeps its own, newer 
   assert.deepEqual(await run(raced, { embed: fakeEmbed }), { embedded: 0, failed: 0 });
   const byId = Object.fromEntries((await rows()).map((r) => [r.id, r]));
   assert.equal(byId[`journal-${j}`].content, "new words");
-  assert.equal(byId[`entity-${maud}`].content, "Maud is a concept");
+  assert.equal(byId[`entity-${tova}`].content, "Tova is a concept");
 });
 
 test("external_embedding off: nothing is embedded or asked, and the rows wait for it to be switched on", async () => {
-  await addEntity("Maud");
+  await addEntity("Tova");
   const j = await addJournal("kept at home");
   await setting("external_embedding", "false");
 
@@ -361,12 +361,12 @@ test("external_embedding off: nothing is embedded or asked, and the rows wait fo
 });
 
 test("a mind with nothing missing: the backfill asks no embedder and changes no row", async () => {
-  const maud = await addEntity("Maud");
-  const o = await addObs(maud, "covered", "2026-09-01T00:00:00Z");
+  const tova = await addEntity("Tova");
+  const o = await addObs(tova, "covered", "2026-09-01T00:00:00Z");
   const j = await addJournal("covered");
   const i = await addImage("r2://mind-images/c.png", "covered");
-  await cover(`entity-${maud}`, "entity", maud);
-  await cover(`obs-${maud}-${o}`, "observation", o, WORKERS_EMBEDDING_MODEL, "covered");
+  await cover(`entity-${tova}`, "entity", tova);
+  await cover(`obs-${tova}-${o}`, "observation", o, WORKERS_EMBEDDING_MODEL, "covered");
   await cover(`journal-${j}`, "journal", j, WORKERS_EMBEDDING_MODEL, "covered");
   await cover(`img-${i}`, "image", i, WORKERS_EMBEDDING_MODEL, "covered");
   // Rows no step selects: images (kept, never embedded), a journal with no words.
@@ -389,17 +389,17 @@ test("a stored image with no vector is never embedded and its bytes are never re
   const readBytes: string[] = [];
   const spy = { ...t.env, IMAGES: { get: async (key: string) => { readBytes.push(key); return null; } } } as unknown as Env;
 
-  const maud = await addEntity("Maud");
+  const tova = await addEntity("Tova");
   const j = await addJournal("a journal");
-  const i = await addImage("r2://mind-images/a.png", "a rowan", { entity: maud, emotion: "calm" });
+  const i = await addImage("r2://mind-images/a.png", "a rowan", { entity: tova, emotion: "calm" });
 
   // The default embedder: the seam, which is Workers for this mind.
   assert.deepEqual(await run(spy), { embedded: 2, failed: 0 });
-  assert.deepEqual(asked, ["a journal", "Maud is a person. Primary context: default"]);
+  assert.deepEqual(asked, ["a journal", "Tova is a person. Primary context: default"]);
   assert.deepEqual(readBytes, [], "no pixels are read");
   assert.deepEqual(calls, []);
   for (const r of await rows()) assert.equal(r.embedding_model, WORKERS_EMBEDDING_MODEL, r.id);
-  assert.deepEqual(await ids(), [`entity-${maud}`, `journal-${j}`].sort(), `image ${i} is left as it is`);
+  assert.deepEqual(await ids(), [`entity-${tova}`, `journal-${j}`].sort(), `image ${i} is left as it is`);
 });
 
 // ---------------------------------------------------------------------------
@@ -407,9 +407,9 @@ test("a stored image with no vector is never embedded and its bytes are never re
 // ---------------------------------------------------------------------------
 
 test("mind_health says how many rows wait for a vector, by kind, in the subconscious lines", async () => {
-  const maud = await addEntity("Maud");
+  const tova = await addEntity("Tova");
   await addEntity("Linnet");
-  await addObs(maud, "one", "2026-09-01T00:00:00Z");
+  await addObs(tova, "one", "2026-09-01T00:00:00Z");
   await addJournal("a");
   await addJournal("b");
   await addJournal("c");
@@ -447,7 +447,7 @@ test("with external_embedding off the line says they wait, not that the daemon f
 test("a mind with nothing waiting has no such line, and a count that cannot be made never fails the report", async () => {
   assert.ok(!(await handleMindHealth(env)).includes("Not yet embedded"));
 
-  const maud = await addEntity("Maud");
+  const tova = await addEntity("Tova");
   const broken = failWhen(dbOf(t.env), /FROM embeddings em/, () => new Error("the count is down"));
   const flaky = { ...t.env, DB_OVERRIDE: broken } as unknown as Env;
   const err = console.error;
@@ -460,5 +460,5 @@ test("a mind with nothing waiting has no such line, and a count that cannot be m
   } finally {
     console.error = err;
   }
-  assert.deepEqual(await countWaitingVectors(env), { entities: 1 }, `Maud #${maud} is waiting when it can be read`);
+  assert.deepEqual(await countWaitingVectors(env), { entities: 1 }, `Tova #${tova} is waiting when it can be read`);
 });

@@ -86,7 +86,7 @@ beforeEach(async () => {
 
 /**
  * One mind with every kind in both states. Ids run from 1 in each table.
- *   things        Sorrel, Maud (a relation), Shed (a memory is about it), Lone and Quiet (alone; Quiet has only a declined row),
+ *   things        Sorrel, Tova (a relation), Shed (a memory is about it), Lone and Quiet (alone; Quiet has only a declined row),
  *                 Gone (alone but in the archive: not counted)
  *   journals      1 bare, 2 about Shed, 3 declined about Quiet, 4 confirmed link to observation 1, 5 a proposed link only,
  *                 6 a shadow link only, 7 a proposed about row (waiting)
@@ -95,20 +95,20 @@ beforeEach(async () => {
  *   events        1 bare, 2 a participant, 3 a place, 4 about, 5 archived
  *   wants         1 bare, 2 about, 3 archived       predictions  1 bare, 2 about
  */
-async function seed(): Promise<{ sorrel: number; maud: number; shed: number; lone: number; quiet: number }> {
+async function seed(): Promise<{ sorrel: number; tova: number; shed: number; lone: number; quiet: number }> {
   const sorrel = await entity("Sorrel");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const shed = await entity("Shed", "place");
   const lone = await entity("Lone", "concept");
   const quiet = await entity("Quiet", "concept");
   const gone = await entity("Gone", "concept");
   await t.db.query(`UPDATE entities SET salience = 'archive' WHERE id = $1`, [gone]);
-  assert.match(await call("mind_write", { type: "relation", from_entity: "Sorrel", to_entity: "Maud", relation_type: "knows" }), /Relation created/);
+  assert.match(await call("mind_write", { type: "relation", from_entity: "Sorrel", to_entity: "Tova", relation_type: "knows" }), /Relation created/);
 
   for (let i = 1; i <= 7; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-0${i}', $1)`, [`Journal number ${i}, written on a day.`]);
   await about("journals", 2, shed);
   await about("journals", 3, quiet, { status: "declined" });
-  await about("journals", 7, maud, { status: "proposed", role: "mentions", weight: 0.2 });
+  await about("journals", 7, tova, { status: "proposed", role: "mentions", weight: 0.2 });
 
   for (let i = 1; i <= 5; i++) await q(`INSERT INTO observations (entity_id, content) VALUES ($1, $2)`, [sorrel, `Observation ${i}, a fact.`]);
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE id = 3`);
@@ -129,7 +129,7 @@ async function seed(): Promise<{ sorrel: number; maud: number; shed: number; lon
   for (let i = 1; i <= 5; i++) await q(`INSERT INTO events (title, known_as, written_by) VALUES ($1, 'lived', 'self')`, [`Event ${i}`]);
   await t.db.query(`INSERT INTO event_participants (event_id, entity_id, role) VALUES (2, $1, 'with')`, [sorrel]);
   await t.db.query(`UPDATE events SET place_entity_id = $1 WHERE id = 3`, [shed]);
-  await about("events", 4, maud);
+  await about("events", 4, tova);
   await t.db.query(`UPDATE events SET archived_at = NOW() WHERE id = 5`);
 
   for (let i = 1; i <= 3; i++) await q(`INSERT INTO inner_entries (kind, body) VALUES ('quiet_want', $1)`, [`Want ${i}`]);
@@ -138,8 +138,8 @@ async function seed(): Promise<{ sorrel: number; maud: number; shed: number; lon
 
   await q(`INSERT INTO predictions (claim) VALUES ('Prediction 1')`);
   await q(`INSERT INTO predictions (claim) VALUES ('Prediction 2')`);
-  await about("predictions", 2, maud);
-  return { sorrel, maud, shed, lone, quiet };
+  await about("predictions", 2, tova);
+  return { sorrel, tova, shed, lone, quiet };
 }
 
 /** [count, total] by kind, for the view's own count. */
@@ -375,10 +375,10 @@ test("walk proposed lists what a pass offered: the memory, the thing, the role, 
   await offer("lessons", 1, shed, 0.35);
   const out = await call("graph_look", { mode: "walk", view: "proposed" });
   assert.match(out, /^=== GRAPH: ABOUT OFFERS — 3 proposed ===/);
-  // The seeded proposed row (journal 7, Maud) is the oldest.
+  // The seeded proposed row (journal 7, Tova) is the oldest.
   assert.match(out, /about #\d+: lesson #1 → Shed \(mentions 0\.35\) · by daemon:test\n  l1/);
   assert.match(out, /about #\d+: journal #1 → Lone \(mentions 0\.2\) · by daemon:test\n  Journal number 1, written on a day\./);
-  assert.match(out, /about #\d+: journal #7 → Maud \(mentions 0\.2\) · by self/);
+  assert.match(out, /about #\d+: journal #7 → Tova \(mentions 0\.2\) · by self/);
   assert.ok(out.indexOf("lesson #1") < out.indexOf("journal #1 →") && out.indexOf("journal #1 →") < out.indexOf("journal #7"), "newest first");
   const paged = await call("graph_look", { mode: "walk", view: "proposed", limit: 1 });
   assert.match(paged, /2 more: graph_look \{mode: "walk", view: "proposed", offset: 1\}/);
@@ -389,13 +389,13 @@ test("walk proposed lists what a pass offered: the memory, the thing, the role, 
 });
 
 test("ritual_tend lists a few offers under About offers, capped, with the answers; nothing of it with the switch off", async () => {
-  const { lone, maud } = await seed();
+  const { lone, tova } = await seed();
   await t.db.query(`DELETE FROM memory_entities WHERE status = 'proposed'`);
   const before = await call("ritual_tend", { action: "list" });
   assert.doesNotMatch(before, /About offers/);
   assert.doesNotMatch(before, /about_accept/, "the answers are shown only while an offer waits");
   await offer("journals", 1, lone);
-  for (let i = 2; i <= 6; i++) await offer("journals", i, maud);
+  for (let i = 2; i <= 6; i++) await offer("journals", i, tova);
   for (let i = 1; i <= 7; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', $1)`, [`Extra ${i}`]);
   for (let i = 8; i <= 13; i++) await offer("journals", i, lone);
   const out = await call("ritual_tend", { action: "list" });
@@ -481,10 +481,10 @@ test("live means one thing: an observation past its valid_until and a withdrawn 
   const counts = asObject(all, "unwoven");
   assert.deepEqual(counts.observations, [1, 2], "2 is past valid_until; 5 (valid until tomorrow) is live and woven to no other memory; 1 is linked");
   assert.deepEqual(counts.predictions, [3, 3], "the withdrawn one is not live; the held one is, and woven to nothing");
-  assert.deepEqual(asObject(all).predictions, [2, 3], "and on no thing: 1 and the held one; 2 is about Maud");
+  assert.deepEqual(asObject(all).predictions, [2, 3], "and on no thing: 1 and the held one; 2 is about Tova");
   const rows = (await linkRows(dbOf(t.env), { view: "unwoven", kind: "observations", limit: 50 })).rows.map((r) => Number(r.id));
   assert.deepEqual(rows, [5]);
-  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS")) as any;
+  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN")) as any;
   assert.deepEqual(sky.check.unlinked.items.map((m: any) => m.id), [5], "the Sky's observation list agrees");
   // Long words are cut in SQL: a row's words arrive as the first 100 characters and a mark that more follows.
   await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', $1)`, ["x".repeat(500)]);
@@ -529,7 +529,7 @@ test("tend about answers: the id is needed, a row that is not an offer is not an
 
 test("sky: the unlinked list is widened to the kinds with the two counts per kind, and a thing memories are about is not alone", async () => {
   const { shed, lone, quiet } = await seed();
-  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS")) as any;
+  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN")) as any;
   // unlinked_kinds / unlinked_more (the keys the dashboard reads) are the rows woven to no other memory: things are not in them.
   assert.deepEqual(sky.check.unlinked_kinds, [
     { kind: "journals", unlinked: 6, total: 7 }, { kind: "lessons", unlinked: 3, total: 4 }, { kind: "events", unlinked: 4, total: 4 },
@@ -558,7 +558,7 @@ test("sky: the unlinked list is widened to the kinds with the two counts per kin
   assert.equal(sky.check.alone.total, 2);
   assert.ok(shed > 0 && lone > 0 && quiet > 0);
   await switchOn("links", false);
-  const off = await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS")) as any;
+  const off = await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN")) as any;
   assert.equal(off.check.unlinked_kinds, undefined, "a mind with links off is sent what it was");
   assert.equal(off.check.unlinked_more, undefined);
   assert.equal(off.check.on_no_thing_kinds, undefined);
@@ -590,7 +590,7 @@ test("with the links switch off, the rows of links round 1 change nothing a mind
       await call("graph_look", { mode: "walk", view: "orphans" }), await call("graph_look", { mode: "walk", view: "unwoven" })],
     health: clock(await call("mind_health", {})),
     orient: clock((await previewOrient(t.env)).text),
-    sky: JSON.stringify(await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS"))),
+    sky: JSON.stringify(await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN"))),
     look: await call("graph_look", { name: "Lone" }),
   });
   const withRows = await read();

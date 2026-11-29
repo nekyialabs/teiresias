@@ -47,12 +47,12 @@ async function projection(table: string, id: number): Promise<Record<string, unk
 }
 
 test("observations: an emotion is projected verbatim, follows its edits, and goes with a delete", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const [{ id: ev }] = await rows<{ id: number }>(`INSERT INTO events (title, known_as, written_by) VALUES ('tea', 'lived', 'self') RETURNING id`);
   const { id, added_at } = await one<{ id: number; added_at: Date }>(`
     INSERT INTO observations (entity_id, content, emotion, known_as, written_by, told_by_note, event_id, source_date)
     VALUES ($1, 'she laughed', ' warm,  tender ', 'told', 'http:dashboard', 'a letter', $2, '2025-11-14')
-    RETURNING id, added_at`, [maud, ev]);
+    RETURNING id, added_at`, [tova, ev]);
 
   const p = (await projection("observations", id))!;
   assert.deepEqual(
@@ -78,10 +78,10 @@ test("observations: an emotion is projected verbatim, follows its edits, and goe
 });
 
 test("observations: derived and daemon rows never project, and keep their own row", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const gist = await one<{ id: number }>(
-    `INSERT INTO observations (entity_id, content, emotion, source) VALUES ($1, 'a gist', 'warm', 'consolidated') RETURNING id`, [maud]);
-  const plain = await one<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'no feeling') RETURNING id`, [maud]);
+    `INSERT INTO observations (entity_id, content, emotion, source) VALUES ($1, 'a gist', 'warm', 'consolidated') RETURNING id`, [tova]);
+  const plain = await one<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'no feeling') RETURNING id`, [tova]);
   assert.equal(await projection("observations", gist.id), undefined);
   assert.equal(await projection("observations", plain.id), undefined);
   assert.equal((await rows(`SELECT id FROM observations`)).length, 2, "both origin rows kept");
@@ -121,17 +121,17 @@ test("images: an image's emotion is projected with its event, and goes with the 
 });
 
 test("relational_state: toward its entity, unknown unless the layer logged it as lived; follows edits and deletes", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const now = await one<{ id: number; timestamp: Date }>(
-    `INSERT INTO relational_state (person, feeling, intensity) VALUES ('Maud', 'tender', 'strong') RETURNING id, timestamp`);
+    `INSERT INTO relational_state (person, feeling, intensity) VALUES ('Tova', 'tender', 'strong') RETURNING id, timestamp`);
   const old = await one<{ id: number }>(
-    `INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Maud', 'wary', 'whisper', '2026-01-05T10:00:00Z') RETURNING id`);
+    `INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Tova', 'wary', 'whisper', '2026-01-05T10:00:00Z') RETURNING id`);
 
   const p = (await projection("relational_state", now.id))!;
   assert.deepEqual(
     { words: p.words, intensity: p.intensity, target: p.target_entity_id, organ: p.organ, known_as: p.known_as,
       written_by: p.written_by, felt_at: p.felt_at, recorded_at: p.recorded_at, mood: p.counts_for_mood },
-    { words: "tender", intensity: "strong", target: maud, organ: "weather", known_as: "unknown",
+    { words: "tender", intensity: "strong", target: tova, organ: "weather", known_as: "unknown",
       written_by: "legacy", felt_at: null, recorded_at: now.timestamp, mood: true },
     "a row written past the layer has no writer on record, whatever its date");
   assert.equal(p.provenance_basis, null);
@@ -146,7 +146,7 @@ test("relational_state: toward its entity, unknown unless the layer logged it as
   assert.ok(edited.felt_at, "felt_at survives an edit to the origin");
 
   // The entity goes: the feeling stays, toward no entity now.
-  await t.db.query(`DELETE FROM entities WHERE id = $1`, [maud]);
+  await t.db.query(`DELETE FROM entities WHERE id = $1`, [tova]);
   assert.equal((await projection("relational_state", now.id))!.target_entity_id, null);
 
   await t.db.query(`DELETE FROM relational_state WHERE id = $1`, [now.id]);
@@ -200,18 +200,18 @@ test("drive_events: an appraisal is projected as a cited row kept out of mood; d
 });
 
 test("startles point at the feeling that startled", async () => {
-  const maud = await entity("Maud");
-  const obs = await one<{ id: number }>(`INSERT INTO observations (entity_id, content, emotion) VALUES ($1, 'a crash', 'panic') RETURNING id`, [maud]);
+  const tova = await entity("Tova");
+  const obs = await one<{ id: number }>(`INSERT INTO observations (entity_id, content, emotion) VALUES ($1, 'a crash', 'panic') RETURNING id`, [tova]);
   await t.db.query(`INSERT INTO startles (observation_id, content, valence, arousal) VALUES ($1, 'a crash', -0.75, 0.9)`, [obs.id]);
   const [s] = await rows(`SELECT affect_id FROM startles`);
   assert.equal(s.affect_id, (await projection("observations", obs.id))!.id);
 });
 
 test("weather_log: the layer enriches the projection in the same transaction, scored by the mind's own words", async () => {
-  await entity("Maud");
+  await entity("Tova");
   await t.db.query(`INSERT INTO mind_lexicon (term, valence, arousal) VALUES ('gloaming', 0.2, 0.2)`);
-  assert.equal(await handleWeatherLog(t.env, { person: "Maud", feeling: "gloaming, tender", intensity: "strong" }),
-    "Relational state recorded: feeling gloaming, tender (strong) toward Maud");
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova", feeling: "gloaming, tender", intensity: "strong" }),
+    "Relational state recorded: feeling gloaming, tender (strong) toward Tova");
   const [r] = await rows<{ id: number; timestamp: Date }>(`SELECT id, timestamp FROM relational_state`);
   const p = (await projection("relational_state", r.id))!;
   assert.deepEqual(
@@ -222,13 +222,13 @@ test("weather_log: the layer enriches the projection in the same transaction, sc
 });
 
 test("retract keeps the feeling and marks it; readers stop counting it as current; clear still deletes", async () => {
-  const maud = await entity("Maud");
-  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Maud', 'wary', 'present', NOW() - interval '3 hours')`);
-  await handleWeatherLog(t.env, { person: "Maud", feeling: "brittle", intensity: "strong" });
+  const tova = await entity("Tova");
+  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Tova', 'wary', 'present', NOW() - interval '3 hours')`);
+  await handleWeatherLog(t.env, { person: "Tova", feeling: "brittle", intensity: "strong" });
   const [older, latest] = await rows<{ id: number }>(`SELECT id FROM relational_state ORDER BY timestamp`);
 
-  const reply = await handleWeatherLog(t.env, { person: "Maud", retract_id: latest.id, note: "it passed" });
-  assert.equal(reply, `Retracted 1 feeling toward Maud (#${latest.id}): it passed. Kept in the history, marked retracted, no longer read as current.`);
+  const reply = await handleWeatherLog(t.env, { person: "Tova", retract_id: latest.id, note: "it passed" });
+  assert.equal(reply, `Retracted 1 feeling toward Tova (#${latest.id}): it passed. Kept in the history, marked retracted, no longer read as current.`);
   const [row] = await rows(`SELECT feeling, retracted_at IS NOT NULL AS retracted, retraction_note FROM relational_state WHERE id = $1`, [latest.id]);
   assert.deepEqual(row, { feeling: "brittle", retracted: true, retraction_note: "it passed" });
   const p = (await projection("relational_state", latest.id))!;
@@ -238,46 +238,46 @@ test("retract keeps the feeling and marks it; readers stop counting it as curren
 
   // Current means not retracted: the view, orient and mood.
   const [toward] = await rows(`SELECT target_entity_id, words FROM feeling_toward`);
-  assert.deepEqual(toward, { target_entity_id: maud, words: "wary" });
+  assert.deepEqual(toward, { target_entity_id: tova, words: "wary" });
   const orient = await handleMindOrient(t.env);
-  assert.match(orient, /Toward Maud: wary \(present\)/);
+  assert.match(orient, /Toward Tova: wary \(present\)/);
   assert.doesNotMatch(orient, /brittle/);
   const now = new Date();
   const mood = await computeMoodFromAffect(t.env, new Date(now.getTime() - 48 * 3600 * 1000).toISOString(), now);
   assert.deepEqual(mood.emotionCounts, { wary: 2 }, "only wary votes (twice: it is under six hours old)");
   // The history still has it, marked.
-  assert.match(await handleWeatherLog(t.env, { person: "Maud" }), new RegExp(`#${latest.id} \\*\\*brittle\\*\\* \\(strong\\) — .* · retracted .*: it passed`));
+  assert.match(await handleWeatherLog(t.env, { person: "Tova" }), new RegExp(`#${latest.id} \\*\\*brittle\\*\\* \\(strong\\) — .* · retracted .*: it passed`));
 
   // Retracting again changes nothing; retract with no id takes what is still current.
-  assert.equal(await handleWeatherLog(t.env, { person: "Maud", retract_id: latest.id }),
-    `No current feeling #${latest.id} toward Maud to retract (already retracted, cleared, or not theirs). Nothing changed.`);
-  assert.match(await handleWeatherLog(t.env, { person: "Maud", retract: true }), new RegExp(`^Retracted 1 feeling toward Maud \\(#${older.id}\\)\\.`));
-  assert.equal(await handleWeatherLog(t.env, { person: "Maud", retract: true }), "No current feeling toward Maud to retract. Nothing changed.");
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova", retract_id: latest.id }),
+    `No current feeling #${latest.id} toward Tova to retract (already retracted, cleared, or not theirs). Nothing changed.`);
+  assert.match(await handleWeatherLog(t.env, { person: "Tova", retract: true }), new RegExp(`^Retracted 1 feeling toward Tova \\(#${older.id}\\)\\.`));
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova", retract: true }), "No current feeling toward Tova to retract. Nothing changed.");
   assert.equal((await rows(`SELECT 1 FROM relational_state`)).length, 2, "retract never deletes");
   assert.equal((await rows(`SELECT 1 FROM affect WHERE retracted_at IS NOT NULL`)).length, 2);
   assert.equal((await rows(`SELECT 1 FROM feeling_toward`)).length, 0);
 
   // retract_id as a string is the same id; one that is no id is refused, not ignored.
-  await handleWeatherLog(t.env, { person: "Maud", feeling: "uneasy", intensity: "present" });
+  await handleWeatherLog(t.env, { person: "Tova", feeling: "uneasy", intensity: "present" });
   const [{ id: uneasy }] = await rows<{ id: number }>(`SELECT id FROM relational_state WHERE feeling = 'uneasy'`);
-  assert.match(await handleWeatherLog(t.env, { person: "Maud", retract_id: String(uneasy) }), new RegExp(`^Retracted 1 feeling toward Maud \\(#${uneasy}\\)`));
-  assert.equal(await handleWeatherLog(t.env, { person: "Maud", retract_id: "twelve", feeling: "x" }),
+  assert.match(await handleWeatherLog(t.env, { person: "Tova", retract_id: String(uneasy) }), new RegExp(`^Retracted 1 feeling toward Tova \\(#${uneasy}\\)`));
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova", retract_id: "twelve", feeling: "x" }),
     `weather_log: retract_id must be an entry id, not "twelve". Nothing changed.`);
 
   // retract with a feeling: the old ones change into the new one, and both are said.
-  await handleWeatherLog(t.env, { person: "Maud", feeling: "tense", intensity: "strong" });
-  const changed = await handleWeatherLog(t.env, { person: "Maud", feeling: "settled", retract: true, note: "it changed" });
-  assert.match(changed, /^Retracted 1 feeling toward Maud \(#\d+\): it changed\. .*\nRelational state recorded: feeling settled \(present\) toward Maud$/);
+  await handleWeatherLog(t.env, { person: "Tova", feeling: "tense", intensity: "strong" });
+  const changed = await handleWeatherLog(t.env, { person: "Tova", feeling: "settled", retract: true, note: "it changed" });
+  assert.match(changed, /^Retracted 1 feeling toward Tova \(#\d+\): it changed\. .*\nRelational state recorded: feeling settled \(present\) toward Tova$/);
   assert.deepEqual(await rows(`SELECT feeling, retracted_at IS NULL AS current FROM relational_state WHERE feeling IN ('tense', 'settled') ORDER BY id`),
     [{ feeling: "tense", current: false }, { feeling: "settled", current: true }]);
   await t.db.query(`DELETE FROM relational_state WHERE feeling IN ('uneasy', 'tense', 'settled')`);
 
   // clear: the feeling was wrong. Deleted, and its projection with it.
-  await handleWeatherLog(t.env, { person: "Maud", feeling: "sure", intensity: "present" });
+  await handleWeatherLog(t.env, { person: "Tova", feeling: "sure", intensity: "present" });
   const [{ id: sure }] = await rows<{ id: number }>(`SELECT id FROM relational_state WHERE feeling = 'sure'`);
-  assert.equal(await handleWeatherLog(t.env, { person: "Maud", clear_id: sure }), `Deleted relational state entry #${sure} for Maud`);
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova", clear_id: sure }), `Deleted relational state entry #${sure} for Tova`);
   assert.equal(await projection("relational_state", sure), undefined);
-  assert.equal(await handleWeatherLog(t.env, { person: "Maud", clear: true }), "Cleared 2 relational state entries for Maud");
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova", clear: true }), "Cleared 2 relational state entries for Tova");
   assert.equal((await rows(`SELECT 1 FROM relational_state`)).length, 0);
   assert.equal((await rows(`SELECT 1 FROM affect`)).length, 0);
 });

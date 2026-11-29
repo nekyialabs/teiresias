@@ -192,7 +192,7 @@ export function checkOptions(opts: ImportOptions): { knownAs: ImportKnownAs; tol
   }
   // The 0027 CHECK (told_has_teller): a told row names its teller.
   if (k === "told" && !toldBy) {
-    refuse(`--known-as told needs --told-by: who told it (for example "Ari, on ChatGPT", or the person who kept these).`);
+    refuse(`--known-as told needs --told-by: who told it (for example "Jem, on ChatGPT", or the person who kept these).`);
   }
   if (opts.defaultEntity !== undefined && !nameOk(opts.defaultEntity)) {
     refuse(`--default-entity must be a name of 1 to ${NAME_MAX} characters.`);

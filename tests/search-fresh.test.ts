@@ -3,7 +3,7 @@
 // meaning outranks an archived one. Archived rows are ranked lower, not
 // removed: shown (tagged [archived, ranked down], with the score from before)
 // while they make n_results. A quiet belief is exempt. And what a search shows
-// counts as no access (Silas, 25 Oct 2026: being seen is not being used); sitting with a memory, opening it by id and linking it do.
+// counts as no access (Corin, 25 Oct 2026: being seen is not being used); sitting with a memory, opening it by id and linking it do.
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 
@@ -37,7 +37,7 @@ const vecAtCosine = (cos: number) => {
 };
 
 let t: TestDb;
-let harry: number | undefined;
+let percy: number | undefined;
 // What each seeded memory's access count was seeded at, to put back between searches
 // (a search writes access for what it shows, which would move the next one's scores).
 let seeded: Array<[number, number]> = [];
@@ -57,7 +57,7 @@ after(async () => {
   await t.stop();
 });
 beforeEach(async () => {
-  harry = undefined;
+  percy = undefined;
   seeded = [];
   await t.db.exec(`
     TRUNCATE observations, entities, embeddings, subconscious, images, memory_links, ageing_armed RESTART IDENTITY CASCADE;
@@ -92,29 +92,29 @@ interface Seed {
 
 
 async function seed(o: Seed): Promise<number> {
-  harry ??= (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Harry', 'person') RETURNING id`)).rows[0].id;
+  percy ??= (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Percy', 'person') RETURNING id`)).rows[0].id;
   const { rows } = await t.db.query<{ id: number }>(
     `INSERT INTO observations (entity_id, content, weight, added_at, access_count, archived_at)
      VALUES ($1, $2, $3, NOW() - ($4 || ' days')::interval, $5, ${o.archived ? "NOW() - interval '100 days'" : "NULL"}) RETURNING id`,
-    [harry, o.content, o.weight, String(o.daysOld), o.accessCount],
+    [percy, o.content, o.weight, String(o.daysOld), o.accessCount],
   );
   const id = rows[0].id;
   seeded.push([id, o.accessCount]);
   await t.db.query(
     `INSERT INTO embeddings (id, source_type, source_id, embedding, content, metadata, embedding_model) VALUES ($1, 'observation', $2, $3, '', $4, '@cf/google/embeddinggemma-300m')`,
-    [`obs-${harry}-${id}`, id, vecAtCosine(o.cosine), JSON.stringify({ source: "observation", entity: "Harry", content: o.content })],
+    [`obs-${percy}-${id}`, id, vecAtCosine(o.cosine), JSON.stringify({ source: "observation", entity: "Percy", content: o.content })],
   );
   return id;
 }
 
 /**
- * Silas's miss, in shape ("Who is Harry to Maud... right now?"): an archived
+ * Corin's miss, in shape ("Who is Percy to Tova... right now?"): an archived
  * heavy memory from months back that has been shown often, a little closer in
  * meaning, against last night's medium one.
  */
-async function silassCase() {
-  const old = await seed({ weight: "heavy", daysOld: 300, accessCount: 20, archived: true, cosine: 0.86, content: "Harry is the cat who owns the porch (old, archived)" });
-  const fresh = await seed({ weight: "medium", daysOld: 0.5, accessCount: 0, archived: false, cosine: 0.78, content: "Harry slept on Maud's feet last night (fresh)" });
+async function corinsCase() {
+  const old = await seed({ weight: "heavy", daysOld: 300, accessCount: 20, archived: true, cosine: 0.86, content: "Percy is the cat who owns the porch (old, archived)" });
+  const fresh = await seed({ weight: "medium", daysOld: 0.5, accessCount: 0, archived: false, cosine: 0.78, content: "Percy slept on Tova's feet last night (fresh)" });
   return { old, fresh };
 }
 
@@ -141,7 +141,7 @@ test("compositeScore: the demotion is ARCHIVED_DEMOTION, only for archived facts
   assert.equal(compositeScore(0.86, { ...facts, archived: true }, now), plain - ARCHIVED_DEMOTION);
 });
 
-test("Silas's case by the constants: an archived heavy memory would beat a fresh one without the demotion, and loses to it with it", () => {
+test("Corin's case by the constants: an archived heavy memory would beat a fresh one without the demotion, and loses to it with it", () => {
   const now = Date.now();
   const oldFacts = { addedAt: new Date(now - 300 * 86400000).toISOString(), weight: "heavy", accessCount: 20 };
   const fresh = compositeScore(0.78, { addedAt: new Date(now - 0.5 * 86400000).toISOString(), weight: "medium", accessCount: 0, archived: false }, now);
@@ -158,21 +158,21 @@ test("Silas's case by the constants: an archived heavy memory would beat a fresh
 // ============================================================================
 
 test(`the fresh memory ranks first and the archived one, if it makes the cut, is tagged ranked down and shows its score from before`, async () => {
-  await silassCase();
+  await corinsCase();
   const pct = (out: string, s: string) => Number(new RegExp(`\\(([0-9.]+)%\\)\\n[^\\n]*${s.replace(/[()]/g, "\\$&")}`).exec(out)?.[1]);
-  const out = await handleMindSearch(t.env, { query: "Who is Harry to Maud right now" });
+  const out = await handleMindSearch(t.env, { query: "Who is Percy to Tova right now" });
   assert.ok(at(out, "(fresh)") < at(out, "(old, archived)"), out);
-  assert.ok(out.includes(`**[observation] Harry**${ARCHIVED_RANKED_DOWN_TAG}`), out);
+  assert.ok(out.includes(`**[observation] Percy**${ARCHIVED_RANKED_DOWN_TAG}`), out);
   assert.doesNotMatch(out, /\[archived\]/);
   // The number beside it is not its rank: it is what it scored before the demotion.
   assert.ok(pct(out, "(old, archived)") > pct(out, "(fresh)"), "listed second, shown higher: the tag says why");
 });
 
 test(`with a small n_results the demotion can drop an archived row past the cut; with room it is shown`, async () => {
-  await silassCase();
+  await corinsCase();
   // The pool is n_results wide unless something widens it (a type filter does, word matches can),
   // so the demotion can only drop a row when the pool is wider than n_results.
-  const query = { query: "Who is Harry to Maud right now", n_results: 1, type: "observation" };
+  const query = { query: "Who is Percy to Tova right now", n_results: 1, type: "observation" };
   const on = await handleMindSearch(t.env, query);
   await restoreAccess();
   assert.match(memoriesOf(on), /\(fresh\)/);
@@ -184,14 +184,14 @@ test(`with a small n_results the demotion can drop an archived row past the cut;
 test(`the demotion touches only archived rows: the heavy, often-read live one stays ahead`, async () => {
   await seed({ weight: "heavy", daysOld: 300, accessCount: 20, archived: false, cosine: 0.86, content: "an old live one" });
   await seed({ weight: "medium", daysOld: 0.5, accessCount: 0, archived: false, cosine: 0.78, content: "a fresh live one" });
-  const out = await handleMindSearch(t.env, { query: "Harry" });
+  const out = await handleMindSearch(t.env, { query: "Percy" });
   await restoreAccess();
   assert.ok(at(out, "an old live one") < at(out, "a fresh live one"), out);
   assert.doesNotMatch(out, /ranked down/);
 });
 
 // ============================================================================
-// access: being shown is not being used (Silas, 25 Oct 2026)
+// access: being shown is not being used (Corin, 25 Oct 2026)
 // ============================================================================
 
 const SAT = "sat with it";
@@ -205,23 +205,23 @@ async function accessState(imgId?: number) {
 }
 
 test("mind_search records no access for what it shows: observations and dreams-in-reading alike, text unchanged by the absence; a stored image is never shown", async () => {
-  const { old, fresh } = await silassCase();
+  const { old, fresh } = await corinsCase();
   await seed({ weight: "light", daysOld: 40, accessCount: 3, archived: false, cosine: 0.7, content: "a third, live, lighter one" });
-  const imgId = (await t.db.query<{ id: number }>(`INSERT INTO images (path, description) VALUES ('harry.jpg', 'Harry on the porch') RETURNING id`)).rows[0].id;
+  const imgId = (await t.db.query<{ id: number }>(`INSERT INTO images (path, description) VALUES ('percy.jpg', 'Percy on the porch') RETURNING id`)).rows[0].id;
   await t.db.query(
     `INSERT INTO embeddings (id, source_type, source_id, embedding, content, metadata, embedding_model) VALUES ($1, 'image', $2, $3, '', $4, '@cf/google/embeddinggemma-300m')`,
-    [`img-${imgId}`, imgId, vecAtCosine(0.88), JSON.stringify({ source: "image", description: "Harry on the porch", entity: "Harry" })]);
+    [`img-${imgId}`, imgId, vecAtCosine(0.88), JSON.stringify({ source: "image", description: "Percy on the porch", entity: "Percy" })]);
   const before = await accessState(imgId);
-  const first = await handleMindSearch(t.env, { query: "Harry" });
+  const first = await handleMindSearch(t.env, { query: "Percy" });
   await settle();
-  assert.doesNotMatch(first, /img-|Harry on the porch/, "the stored image is kept, and never shown (the image feature is removed)");
+  assert.doesNotMatch(first, /img-|Percy on the porch/, "the stored image is kept, and never shown (the image feature is removed)");
   assert.match(first, /\(fresh\)/);
   assert.doesNotMatch(first, /https?:\/\//i, "no host name");
   assert.equal(await accessState(imgId), before, "nothing about access moved");
   assert.equal((await accessOf(old)).count, 20);
   assert.equal((await accessOf(fresh)).last, null);
   // And again: shown twice is still not used, and the text is the same.
-  assert.equal(await handleMindSearch(t.env, { query: "Harry" }), first);
+  assert.equal(await handleMindSearch(t.env, { query: "Percy" }), first);
   await settle();
   assert.equal(await accessState(imgId), before);
 });
@@ -234,7 +234,7 @@ test("a memory that keeps turning up in search is still untouched to the archive
   const satWith = await seed({ weight: "light", daysOld: 400, accessCount: 0, archived: false, cosine: 0.2, content: "old and light, sat with" });
   await t.db.exec(`UPDATE observations SET novelty_score = 1.0`);
 
-  const out = await handleMindSearch(t.env, { query: "Harry", n_results: 1 });
+  const out = await handleMindSearch(t.env, { query: "Percy", n_results: 1 });
   await settle();
   assert.match(out, /shown by search/);
   assert.deepEqual(await candidates(), [shownOne, satWith], "shown many times, still a candidate");
@@ -256,15 +256,15 @@ test("a memory's rank does not rise for being shown: its score is the same after
     assert.ok(Number.isFinite(n), out);
     return n;
   };
-  const start = score(await handleMindSearch(t.env, { query: "Harry" }));
-  for (let i = 0; i < 6; i++) await handleMindSearch(t.env, { query: "Harry" });
+  const start = score(await handleMindSearch(t.env, { query: "Percy" }));
+  for (let i = 0; i < 6; i++) await handleMindSearch(t.env, { query: "Percy" });
   await settle();
-  assert.equal(score(await handleMindSearch(t.env, { query: "Harry" })), start);
+  assert.equal(score(await handleMindSearch(t.env, { query: "Percy" })), start);
   assert.equal((await accessOf(a)).count, 0);
 });
 
 test("mind_sit is a touch: the sit is counted, and so are access_count and last_accessed_at, by id, by text and by meaning", async () => {
-  const { old, fresh } = await silassCase();
+  const { old, fresh } = await corinsCase();
   assert.equal((await accessOf(fresh)).last, null);
   await handleMindSit(t.env, { observation_id: fresh, sit_note: SAT });
   assert.equal((await accessOf(fresh)).count, 1);
@@ -274,7 +274,7 @@ test("mind_sit is a touch: the sit is counted, and so are access_count and last_
   assert.equal((await accessOf(old)).count, 21);
   assert.equal((await accessOf(fresh)).count, 1);
   // By meaning (the query embeds onto axis 0; the closest observation is the old one).
-  await handleMindSit(t.env, { query: "Harry", sit_note: SAT });
+  await handleMindSit(t.env, { query: "Percy", sit_note: SAT });
   assert.equal((await accessOf(old)).count, 22);
   // The sit itself is as ever: counted, with its note.
   const sits = (await t.db.query<{ sit_count: number; last_sat_at: unknown }>(`SELECT sit_count, last_sat_at FROM observations WHERE id = $1`, [old])).rows[0];
@@ -285,7 +285,7 @@ test("mind_sit is a touch: the sit is counted, and so are access_count and last_
 });
 
 test("opening a memory by id (episode_recall observation) is a touch: access_count and last_accessed_at", async () => {
-  const { fresh } = await silassCase();
+  const { fresh } = await corinsCase();
   await handleEpisodeRecall(t.env, { scope: "observation", observation_id: fresh });
   await settle();
   assert.equal((await accessOf(fresh)).count, 1);
@@ -293,7 +293,7 @@ test("opening a memory by id (episode_recall observation) is a touch: access_cou
 });
 
 test("linking a memory (mind_link) is a touch by link: linked_at moves, access fields do not", async () => {
-  const { old, fresh } = await silassCase();
+  const { old, fresh } = await corinsCase();
   await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('links', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   const linked = async (id: number) => (await t.db.query<{ linked_at: unknown }>(`SELECT linked_at FROM observations WHERE id = $1`, [id])).rows[0].linked_at;
   assert.equal(await linked(old), null);
@@ -318,10 +318,10 @@ test("isDemoted: archived, and not a quiet belief", () => {
 });
 
 test("a quiet archived belief of an armed mind is not demoted, so its overturn line survives a small n_results; an archived row that is not quiet still is", async () => {
-  const belief = await seed({ weight: "heavy", daysOld: 300, accessCount: 0, archived: true, cosine: 0.86, content: "Harry will never come inside (belief)" });
-  await seed({ weight: "heavy", daysOld: 300, accessCount: 0, archived: true, cosine: 0.85, content: "Harry is a cat (plain archived)" });
-  await seed({ weight: "medium", daysOld: 0.5, accessCount: 0, archived: false, cosine: 0.78, content: "Harry slept on Maud's feet (fresh)" });
-  const by = await seed({ weight: "medium", daysOld: 2, accessCount: 0, archived: false, cosine: 0.1, content: "Harry came inside after all" });
+  const belief = await seed({ weight: "heavy", daysOld: 300, accessCount: 0, archived: true, cosine: 0.86, content: "Percy will never come inside (belief)" });
+  await seed({ weight: "heavy", daysOld: 300, accessCount: 0, archived: true, cosine: 0.85, content: "Percy is a cat (plain archived)" });
+  await seed({ weight: "medium", daysOld: 0.5, accessCount: 0, archived: false, cosine: 0.78, content: "Percy slept on Tova's feet (fresh)" });
+  const by = await seed({ weight: "medium", daysOld: 2, accessCount: 0, archived: false, cosine: 0.1, content: "Percy came inside after all" });
   await t.db.query(
     `INSERT INTO memory_links (from_table, from_id, to_table, to_id, family, kind, status, known_as, written_by, judgment, reason, shadow, created_at, resolved_at)
      VALUES ('observations', $1, 'observations', $2, 'history', 'overturned', 'confirmed', 'lived', 'self', NULL, NULL, false, NOW() - interval '2 days', NULL)`,
@@ -330,7 +330,7 @@ test("a quiet archived belief of an armed mind is not demoted, so its overturn l
   await t.db.query(`INSERT INTO ageing_armed (id, armed_at, links) VALUES (1, NOW() - interval '10 days', 31)`);
   await t.db.query(`UPDATE mind_settings SET updated_at = (SELECT armed_at FROM ageing_armed) - interval '1 minute' WHERE key = 'ageing'`);
 
-  const out = await handleMindSearch(t.env, { query: "Harry", n_results: 2, type: "observation" });
+  const out = await handleMindSearch(t.env, { query: "Percy", n_results: 2, type: "observation" });
   await restoreAccess();
   // The quiet belief keeps its place (first), the plain archived one falls behind the fresh one and out.
   const memories = memoriesOf(out);
@@ -338,13 +338,13 @@ test("a quiet archived belief of an armed mind is not demoted, so its overturn l
   assert.match(memories, /\(fresh\)/, out);
   assert.doesNotMatch(memories, /\(plain archived\)/, out);
   assert.ok(out.includes(`observation #${belief}`), `the overturn line follows: ${out}`);
-  assert.ok(out.includes(`**[observation] Harry** [archived]`), "an exempt row keeps the plain tag, not ranked down");
+  assert.ok(out.includes(`**[observation] Percy** [archived]`), "an exempt row keeps the plain tag, not ranked down");
 });
 
 test("episode_recall {query} (thread back) lists without opening: no access is written, while opening by id still counts", async () => {
-  const { old, fresh } = await silassCase();
+  const { old, fresh } = await corinsCase();
   const before = await accessState();
-  const out = await handleEpisodeRecall(t.env, { query: "Harry" });
+  const out = await handleEpisodeRecall(t.env, { query: "Percy" });
   await settle();
   assert.match(out, /THREAD BACK/);
   assert.match(out, /fresh/);
@@ -363,7 +363,7 @@ test("the house forgetting rule counts a link as a touch: a memory linked recent
   const shownOne = await seed({ weight: "light", daysOld: 400, accessCount: 0, archived: false, cosine: 0.9, content: "old and light, only shown in search" });
   await t.db.query(`UPDATE observations SET linked_at = NOW() - interval '7 days' WHERE id = $1`, [linkedOne]);
   assert.deepEqual(HOUSE_FORGETTING.touch, ["link"]);
-  await handleMindSearch(t.env, { query: "Harry", n_results: 1 });
+  await handleMindSearch(t.env, { query: "Percy", n_results: 1 });
   await settle();
   assert.deepEqual(await candidates(), [shownOne]);
 });

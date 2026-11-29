@@ -329,7 +329,7 @@ test("a workers mind's vector search is filtered to its own model; an unstamped 
 test("thresholds: the Workers model gets WORKERS_THRESHOLDS (its own, calibrated); any other model gets the baseline", async () => {
   assert.notEqual(WORKERS_THRESHOLDS, BASELINE_THRESHOLDS);
   assert.ok(WORKERS_THRESHOLDS.entitySearchBar < BASELINE_THRESHOLDS.entitySearchBar, "EmbeddingGemma scores run lower");
-  // 11 Oct 2026, Silas's pairs and negatives: no bar separates them, so it is strict (0.85, the nearest-neighbour p99). The exact value,
+  // 11 Oct 2026, Corin's pairs and negatives: no bar separates them, so it is strict (0.85, the nearest-neighbour p99). The exact value,
   // so a change to it is a deliberate recalibration; and a floor: below 0.75 it would write on loose matches.
   assert.equal(WORKERS_THRESHOLDS.autoSupersede, 0.85);
   assert.ok(WORKERS_THRESHOLDS.autoSupersede >= 0.75, "the write bar never goes loose");
@@ -366,8 +366,8 @@ const db = () => t.db as unknown as Db;
 
 async function seedRows() {
   const rows: Array<[string, string, number, string, object, string | null]> = [
-    ["obs-1-1", "observation", 1, "likes the rowan", { entity: "Maud", content: "likes the rowan" }, null],
-    ["obs-1-2", "observation", 2, "dislikes frost", { entity: "Maud", content: "dislikes frost" }, "some-older-embedder"],
+    ["obs-1-1", "observation", 1, "likes the rowan", { entity: "Tova", content: "likes the rowan" }, null],
+    ["obs-1-2", "observation", 2, "dislikes frost", { entity: "Tova", content: "dislikes frost" }, "some-older-embedder"],
     ["journal-1", "journal", 1, "a rowan morning", {}, OTHER_EMBEDDING_MODEL],
     ["journal-2", "journal", 2, "already workers, frost", {}, WORKERS_EMBEDDING_MODEL],
   ];
@@ -410,7 +410,7 @@ test("reembed-mind refuses unless the setting is workers; then moves every other
   assert.equal(done.result!.written.observation, 2);
   assert.equal(done.result!.written.journal, 1);
   assert.deepEqual(Object.values(await stamps()), Array(4).fill(WORKERS_EMBEDDING_MODEL));
-  assert.deepEqual(asked.sort(), ["Maud: dislikes frost", "Maud: likes the rowan", "a rowan morning"].sort());
+  assert.deepEqual(asked.sort(), ["Tova: dislikes frost", "Tova: likes the rowan", "a rowan morning"].sort());
   assert.equal((await countForeign(db(), WORKERS_EMBEDDING_MODEL)).total, 0);
 });
 
@@ -431,7 +431,7 @@ test("a workers mind's backfill re-embeds other models' vectors with the Workers
   assert.equal(calls.length, 1, "one env.WORKERS_AI.run for the batch");
   assert.ok(calls.every((c) => c.model === WORKERS_EMBEDDING_MODEL && c.text.every((x) => x.startsWith("title: none | text: "))), "as documents");
   assert.deepEqual(calls.flatMap((c) => c.text).map((x) => x.replace("title: none | text: ", "")).sort(),
-    ["Maud: dislikes frost", "Maud: likes the rowan", "a rowan morning"].sort());
+    ["Tova: dislikes frost", "Tova: likes the rowan", "a rowan morning"].sort());
   // Nothing left: no embeds.
   const n = calls.length;
   assert.deepEqual(await runEmbeddingBackfill(wEnv, { cap: 20 }), { embedded: 0, failed: 0 });

@@ -47,7 +47,7 @@ test("nightDateFor: from 22:00 it is the next date; before 22:00 it is today's",
 test("the name pass: 23:30 and 01:30 of one night share a quota; the next night resets", async () => {
   await seedNamesWorld(t.db);
   await q(`DELETE FROM journals`);
-  for (let i = 1; i <= 8; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', $1)`, [`Maud, entry ${i}.`]);
+  for (let i = 1; i <= 8; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', $1)`, [`Tova, entry ${i}.`]);
   const late = await runNamePass(t.env, at("2026-11-02T23:30:00Z"), { perNight: 3, batch: 2 });
   assert.deepEqual([late.rows, late.stoppedBy, late.tonight], [3, "nightly-cap", 3]);
   const after_midnight = await runNamePass(t.env, at("2026-11-03T01:30:00Z"), { perNight: 3, batch: 2 });

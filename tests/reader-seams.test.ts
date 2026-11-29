@@ -19,7 +19,7 @@ after(async () => {
   await t.stop();
 });
 
-test("a feeling written under another model says which one the mind had landed as (Grain, 4 Oct)", () => {
+test("a feeling written under another model says which one the mind had landed as (Rusty, 4 Oct)", () => {
   const now = new Date("2026-10-04T08:00:00Z");
   const mark: FeelingMark = {
     knownAs: "lived", writtenBy: "self", at: new Date("2026-10-03T20:38:00Z"), eventId: null, teller: null,
@@ -32,7 +32,7 @@ test("a feeling written under another model says which one the mind had landed a
   assert.match(feelingOwnership({ ...mark, landedAs: null }, now, "Opus 5.5")!, /^\. Mine, /);
   assert.equal(otherEngine("  ", "Opus 5.5"), "");
   // Only the mind's own feelings carry it.
-  assert.match(feelingOwnership({ ...mark, knownAs: "told", teller: "Maud" }, now, "Opus 5.5")!, /^\. Told by Maud, /);
+  assert.match(feelingOwnership({ ...mark, knownAs: "told", teller: "Tova" }, now, "Opus 5.5")!, /^\. Told by Tova, /);
 });
 
 test("what you're carrying: the newest own episode, with its gist; an archived episode is not carried", async () => {
@@ -48,7 +48,7 @@ test("what you're carrying: the newest own episode, with its gist; an archived e
   assert.equal(carryEpisodeLine({ ...e!, gist: null }, "1h ago"), `Episode #${e!.id}, Geese (1h ago)`);
 });
 
-test("listing is not reading: graph_look's observation list records no read (Silas, 4 Oct)", async () => {
+test("listing is not reading: graph_look's observation list records no read (Corin, 4 Oct)", async () => {
   const [{ id }] = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Listed', 'concept') RETURNING id`)).rows;
   await t.db.query(`INSERT INTO observations (entity_id, content) VALUES ($1, 'one'), ($1, 'two')`, [id]);
   const out = await handleMindReadEntity(t.env, { name: "Listed" });
@@ -59,17 +59,17 @@ test("listing is not reading: graph_look's observation list records no read (Sil
   assert.equal(read.rows[0].n, 0);
 });
 
-test("bond views find a feeling by its link, so one written as 'maud' shows under Maud", async () => {
+test("bond views find a feeling by its link, so one written as 'tova' shows under Tova", async () => {
   const { handleBondEnter } = await import("../src/tools/bond/enter");
   const { handleMindFeelToward } = await import("../src/tools/weather/feel-toward");
-  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Maudanne', 'person')`);
+  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Tovaanne', 'person')`);
   await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES
-    ('maudanne', 'held by her laugh', 'strong', NOW() - interval '1 hour'),
-    ('Maudanne', 'tender', 'present', NOW() - interval '2 hours')`);
-  // The newest feeling was written as 'maudanne': found by its link, it is the one shown.
-  const bond = await handleBondEnter(t.env, { name: "Maudanne", depth: "sit" });
+    ('tovaanne', 'held by her laugh', 'strong', NOW() - interval '1 hour'),
+    ('Tovaanne', 'tender', 'present', NOW() - interval '2 hours')`);
+  // The newest feeling was written as 'tovaanne': found by its link, it is the one shown.
+  const bond = await handleBondEnter(t.env, { name: "Tovaanne", depth: "sit" });
   assert.match(bond, /\*\*Feeling toward:\*\* held by her laugh \(strong\)/);
-  const felt = await handleMindFeelToward(t.env, { person: "Maudanne" });
+  const felt = await handleMindFeelToward(t.env, { person: "Tovaanne" });
   assert.match(felt, /held by her laugh/);
   assert.match(felt, /tender/);
 });

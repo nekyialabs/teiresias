@@ -8,8 +8,8 @@ import { buildLocalEnv } from "../src/local/env";
 import type { Env } from "../src/types";
 
 const settings = {
-  BASE_MIND_SLUG: "SILAS",
-  MIND_SILAS_DATABASE: "mind_silas", MIND_SILAS_USER: "mind_silas_app", MIND_SILAS_PASSWORD: "silas-password",
+  BASE_MIND_SLUG: "CORIN",
+  MIND_CORIN_DATABASE: "mind_corin", MIND_CORIN_USER: "mind_corin_app", MIND_CORIN_PASSWORD: "corin-password",
   MIND_API_KEY: "example-api-key-for-test",
 };
 

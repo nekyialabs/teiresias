@@ -1,6 +1,6 @@
 /**
  * Sleep wave P2: night link offers in ritual_tend (src/memory/link-proposals.ts
- * and src/tools/ritual/tend.ts). Silas's words, accepted 20 Oct 2026,
+ * and src/tools/ritual/tend.ts). Corin's words, accepted 20 Oct 2026,
  * verbatim; accept writes a confirmed daemon:nightlinks link; a disagreement
  * needs the mind's kind; reject is permanent; a held offer waits; the lesson
  * half is reached through the seam P5 fills.
@@ -99,10 +99,10 @@ const links = () => rows<Record<string, unknown>>(`SELECT * FROM memory_links OR
 const labels = () => rows<{ label: string | null; labelled_by: string | null }>(`SELECT label, labelled_by FROM judgments ORDER BY id`);
 
 // ---------------------------------------------------------------------------
-// The list: Silas's words
+// The list: Corin's words
 // ---------------------------------------------------------------------------
 
-test("the section: heading, intro and one offer, in Silas's words, the two memories whole", async () => {
+test("the section: heading, intro and one offer, in Corin's words, the two memories whole", async () => {
   const o = await offer("continues");
   const out = await tend();
   const section = `### Links the daemon found (1)\n*While you slept the daemon read some of your newer memories beside older ones, and thinks these belong together. ` +
@@ -129,7 +129,7 @@ test("the verb by kind: continues may continue, restates says again, resolves ma
   assert.equal(TEND_LINK_OFFER(1, 2, 3, "restates", "a", "b", "w", 0.7), `**#1** observation #2 says again observation #3: "a" / "b". (w; baseline score 0.70)\n`);
 });
 
-test("a disagreement: Silas's sentence, with the tension option, and the two memories under it", async () => {
+test("a disagreement: Corin's sentence, with the tension option, and the two memories under it", async () => {
   const o = await offer("contradicts", { newer: "The gate is open now.", older: "The gate stays shut." });
   const out = await tend();
   assert.ok(out.includes(
@@ -226,7 +226,7 @@ test("resolves is kept as resolves", async () => {
   assert.equal((await links())[0].kind, "resolves");
 });
 
-// Bug 22 (Grain, 21 Oct: accepted #47 and #48 with relation_type resonates_with; both were kept as the daemon's "continues").
+// Bug 22 (Rusty, 21 Oct: accepted #47 and #48 with relation_type resonates_with; both were kept as the daemon's "continues").
 test("a kind the mind chooses on a link offer is the kind kept, whatever the daemon offered; kept_as says so", async () => {
   const o = await offer("continues");
   const reply = await tend({ action: "accept", proposal_id: o.id, kind: " resonates " });

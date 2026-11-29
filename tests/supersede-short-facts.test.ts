@@ -13,8 +13,8 @@ import { handleMindProposals } from "../src/tools/ritual/tend";
 import { handleMindHealth } from "../src/tools/mind/health";
 import { httpContext } from "../src/memory/context";
 import { withTx } from "../src/memory/tx";
-import { AUTO_SUPERSEDE_MAX_CHARS, PROPOSAL_PENDING_CAP } from "../src/shared/constants";
-import { SUPERSEDE_KIND } from "../src/daemon/proposals";
+import { AUTO_SUPERSEDE_MAX_CHARS, PROPOSAL_PENDING_CAP, SUPERSEDE_PENDING_CAP } from "../src/shared/constants";
+import { SUPERSEDE_KIND, runProposals, sharedPendingCount } from "../src/daemon/proposals";
 import { parseAutoSupersede, proposeSupersede, retiresOnItsOwn } from "../src/memory/supersede";
 import { workersProvider, type EmbeddingProvider } from "../src/shared/embedding-providers";
 import { setEmbeddingProvidersForTests } from "../src/shared/mind-helpers";
@@ -121,17 +121,36 @@ test("a pair under the bar is neither retired nor offered", async () => {
   assert.equal((await rows())[0].superseded_by, null);
 });
 
-test("the pending cap holds: a queue at the shared cap gets no more, and both memories stay", async () => {
+test("a full shared queue never crowds out a correction: supersede offers keep a cap of their own (round 2, X5)", async () => {
+  // The daemon's suggestions fill the shared queue: the mind's correction is offered all the same.
   await t.db.query(`INSERT INTO daemon_proposals (proposal_type, reason) SELECT 'proximity', 'fill' FROM generate_series(1, $1::int)`, [PROPOSAL_PENDING_CAP]);
   await write(long("A"));
+  await write("B moved to York");
+  assert.equal((await offers()).length, 1, "offered past a full shared queue");
+  assert.equal((await rows())[0].superseded_by, null, "and nothing retired before the mind answers");
+});
+
+test("the corrections' own cap holds: at SUPERSEDE_PENDING_CAP waiting, the next is not offered, and both memories stay", async () => {
+  await t.db.query(`INSERT INTO daemon_proposals (proposal_type, reason) SELECT 'supersede', 'fill' FROM generate_series(1, $1::int)`, [SUPERSEDE_PENDING_CAP]);
+  await write(long("A"));
   const reply = await write("B moved to York");
-  assert.deepEqual(await offers(), [], "at the cap, nothing is offered");
+  assert.equal((await offers()).length, SUPERSEDE_PENDING_CAP, "at its cap, nothing more is offered");
   assert.equal((await rows())[0].superseded_by, null, "and nothing is retired");
   assert.doesNotMatch(reply, /may be replaced/);
   // One place under the cap: it is offered.
   await t.db.query(`DELETE FROM daemon_proposals WHERE id = (SELECT MIN(id) FROM daemon_proposals)`);
   await write("B moved on again");
-  assert.equal((await offers()).length, 1, "with a place free, the pair is offered");
+  assert.equal((await offers()).length, SUPERSEDE_PENDING_CAP, "with a place free, the pair is offered");
+  assert.equal((await offers()).filter((o) => o.from_obs_id !== null).length, 1);
+});
+
+test("a waiting correction never expires with the daemon's suggestions, and takes no place in the shared queue", async () => {
+  await write(long("A"));
+  await write("B moved to York");
+  await t.db.query(`UPDATE daemon_proposals SET proposed_at = NOW() - INTERVAL '90 days'`);
+  await runProposals(t.env);
+  assert.deepEqual((await offers()).map((o) => o.status), ["pending"]);
+  assert.equal(await sharedPendingCount(t.env), 0);
 });
 
 test("accepting retires the older; the mind alone may, and the answer is kept", async () => {

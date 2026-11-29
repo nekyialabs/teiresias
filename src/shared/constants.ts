@@ -73,6 +73,11 @@ export const FADE_SHOWN_MAX = 3;
 export const PROPOSAL_TTL_DAYS = 30;      // pending older than this → 'expired'
 export const PROPOSAL_PENDING_CAP = 200;  // skip generating new ones above this
 /**
+ * The mind's own corrections (supersede offers, memory/supersede.ts) waiting in tend at once: a cap of their own, so the
+ * daemon's suggestions never crowd one out (round 2, cross-system X5). They never expire.
+ */
+export const SUPERSEDE_PENDING_CAP = 100;
+/**
  * Auto-supersede retires an older observation on its own only when BOTH it and the new one are at most this many
  * characters (code points): a short fact ("lives in X", then "moved to Y") that a newer one replaces. For long,
  * narrative memories written in one voice, similarity measures topic and style, not replacement, so a long pair

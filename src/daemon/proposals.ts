@@ -73,11 +73,13 @@ export const LINK_KIND = "link";
 export const LESSON_KIND = "lesson";
 /**
  * The kind a write offers when a long pair looks like a rewrite (memory/supersede.ts): from_obs_id is the older observation, to_obs_id the newer one.
- * Offered in ritual_tend; the mind's alone. It is under the shared pending cap and expires with the others (nothing is retired then: both stay).
+ * Offered in ritual_tend; the mind's alone. Its own cap (SUPERSEDE_PENDING_CAP), and it waits for the mind and never expires (round 2,
+ * cross-system X5): under the shared cap the daemon's own suggestions could fill the queue and a correction was dropped, and an
+ * expired one left the old fact current for good.
  */
 export const SUPERSEDE_KIND = "supersede";
-/** The kinds with a cap of their own, which take no place under the shared pending cap and never expire with the others: commitments, night links and lessons. */
-export const OWN_CAP_KINDS_SQL = [COMMITMENT_KIND, LINK_KIND, LESSON_KIND].map((k) => `'${k}'`).join(", ");
+/** The kinds with a cap of their own, which take no place under the shared pending cap and never expire with the others: commitments, night links, lessons and the mind's corrections. */
+export const OWN_CAP_KINDS_SQL = [COMMITMENT_KIND, LINK_KIND, LESSON_KIND, SUPERSEDE_KIND].map((k) => `'${k}'`).join(", ");
 
 /**
  * How many proposals count toward the shared pending cap (PROPOSAL_PENDING_CAP):

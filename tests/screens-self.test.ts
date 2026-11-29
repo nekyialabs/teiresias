@@ -187,7 +187,12 @@ test("a mind that has never landed has been held since her first line; the ledge
   assert.equal(r.body.held.landings, 0);
   assert.deepEqual(r.body.held.models, []);
   assert.equal(r.body.held.since, ago(40 * DAY), "the earliest identity row, archived or not: she was written then");
-  assert.equal(r.body.held.days, 40);
+  // Calendar days in her zone (Europe/London), not 24-hour blocks. 40 x 24 hours back is 40 days, except from 23:00 UTC
+  // across October's clock change, when that moment is already the next morning in London: 39 days, and rightly.
+  const londonDay = (d: Date): string => d.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  const days = Math.round((Date.parse(londonDay(new Date())) - Date.parse(londonDay(new Date(ago(40 * DAY))))) / DAY);
+  assert.ok(days === 40 || days === 39, `${days}`);
+  assert.equal(r.body.held.days, days);
 
   await q(`INSERT INTO self_changes (changed_at, what, known_as, written_by)
            SELECT now() - (g * interval '1 minute'), 'change ' || g, 'lived', 'self' FROM generate_series(1, 60) g`);

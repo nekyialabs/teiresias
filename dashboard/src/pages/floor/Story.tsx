@@ -1,7 +1,7 @@
 /**
- * The plain story at the head of the floor when a mind is not answering (or a night pass failed): what the house saw, what
- * is safe, what it cannot tell, and the steps. It is words and links; it changes nothing itself (the connectors are in her
- * settings, a drawer over Self, and that is where a new secret is made).
+ * The plain story at the head of the floor when a mind is not answering, her calls are refused or fail, or a night pass
+ * failed: what the house saw, what is safe, what it cannot tell, and the steps. It is words and links; it changes nothing
+ * itself (the connectors are in her settings, a drawer over Self, and that is where a new secret is made).
  */
 
 import { ButtonLink } from "../../kit";
@@ -11,7 +11,9 @@ import type { Step, Story } from "../../lib/views/floor";
 
 function StepAction({ step, card }: { step: Step; card: HomeCardOk }) {
   if (!step.action) return null;
-  const to = step.action.to === "settings" ? mindPath(card.slug, "settings") : floorPath(card.slug, "logs");
+  const to = step.action.to === "settings"
+    ? mindPath(card.slug, "settings")
+    : floorPath(card.slug, "logs", step.action.filter ? `filter=${step.action.filter}` : "");
   return <div><ButtonLink small to={to}>{step.action.label}</ButtonLink></div>;
 }
 

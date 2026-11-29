@@ -43,10 +43,10 @@ test("now: the first sentence", () => {
 
 test("now: the weather bars, today brightest, a day without a reading a sliver", () => {
   const days = [
-    { day: "2026-11-14", word: null, readings: 0 },
-    { day: "2026-11-15", word: "easy", readings: 4 },
-    { day: "2026-11-16", word: "uneasy", readings: 2 },
-    { day: "2026-11-17", word: "worried", readings: 1 },
+    { day: "2026-11-14", word: null, readings: 0, word_count: 0 },
+    { day: "2026-11-15", word: "easy", readings: 4, word_count: 4 },
+    { day: "2026-11-16", word: "uneasy", readings: 2, word_count: 1 },
+    { day: "2026-11-17", word: "worried", readings: 1, word_count: 1 },
   ];
   const bars = weatherBars(days);
   assert.deepEqual(bars.map((b) => b.tone), ["none", "past", "past", "today"]);
@@ -57,18 +57,22 @@ test("now: the weather bars, today brightest, a day without a reading a sliver",
   assert.equal(bars[3].label, "today, Tue 17 Nov: worried");
   assert.equal(bars[0].label, "Sat 14 Nov: no reading");
   assert.deepEqual(bars.map((b) => b.tick), ["S", "S", "M", "now"]);
-  assert.equal(bars[3].detail, "Today, Tue 17 Nov · worried · read once");
-  assert.equal(bars[1].detail, "Sun 15 Nov · easy · read 4 times");
+  // The word's own count of the day's feeling words (round 2, dashboard #13: it was the day's every reading).
+  assert.equal(bars[3].detail, "Today, Tue 17 Nov · worried · 1 of 1 feeling word");
+  assert.equal(bars[1].detail, "Sun 15 Nov · easy · 4 of 4 feeling words");
+  assert.equal(bars[2].detail, "Mon 16 Nov · uneasy · 1 of 2 feeling words");
   assert.equal(bars[0].detail, "Sat 14 Nov · no reading");
+  assert.equal(weatherBars([{ day: "2026-11-17", word: null, readings: 2, word_count: 0 }])[0].detail, "Today, Tue 17 Nov · no reading · 2 feeling words, too few to read");
+  assert.equal(weatherBars([{ day: "2026-11-17", word: "easy", readings: 9, word_count: 0 }])[0].detail, "Today, Tue 17 Nov · easy", "an older server sends no word count: no count is said");
   // All days empty: nothing is taller than a sliver, and the count is not divided by zero.
-  assert.deepEqual(weatherBars([{ day: "2026-11-17", word: "easy", readings: 0 }]).map((b) => b.height), [8]);
+  assert.deepEqual(weatherBars([{ day: "2026-11-17", word: "easy", readings: 0, word_count: 0 }]).map((b) => b.height), [8]);
   assert.deepEqual(weatherBars([]), []);
 });
 
 test("now: the drawing is described in full for a screen reader", () => {
   const text = weatherDescription([
-    { day: "2026-11-16", word: "easy", readings: 3 },
-    { day: "2026-11-17", word: null, readings: 0 },
+    { day: "2026-11-16", word: "easy", readings: 3, word_count: 3 },
+    { day: "2026-11-17", word: null, readings: 0, word_count: 0 },
   ]);
   assert.match(text, /^Weather over the last two days, oldest first\./);
   assert.match(text, /Mon 16 Nov: easy/);

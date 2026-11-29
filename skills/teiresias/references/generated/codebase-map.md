@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-769 files; 764 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+772 files; 767 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -12,9 +12,9 @@ Folders are listed in path order, so a folder's files come right after the folde
 
 | Folder | Files | Without a doc comment |
 |---|---|---|
-| `src/` | 455 | 15 |
+| `src/` | 456 | 15 |
 | `scripts/` | 91 | 0 |
-| `migrations/` | 58 | 0 |
+| `migrations/` | 60 | 0 |
 | `dashboard/src/` | 165 | 0 |
 
 ## The tree
@@ -39,8 +39,8 @@ dashboard/src/  (2)
   styles/  (2)
   views/  (7)
 migrations/  (1)
-  postgres/  (29)
-    down/  (28)
+  postgres/  (30)
+    down/  (29)
 scripts/  (6)
   demo/  (5)
   install/  (2)
@@ -54,7 +54,7 @@ scripts/  (6)
   skill/  (9)
 src/  (6)
   cli/  (13)
-  daemon/  (56)
+  daemon/  (57)
     stages/  (8)
   db/  (2)
   house/  (5)
@@ -377,6 +377,7 @@ src/  (6)
 | `0027_self_began.sql` | A mind can say when it began, and on which models it lived before this house kept it (29 Nov 2026). |
 | `0028_self_change_dates.sql` | A self change dated to a day, a month or a year keeps the date the mind gave (cross-system audit, 29 Nov 2026: the date rule). |
 | `0029_seen_in_search.sql` | Search's top three count as seen, for the deep pass only (the house's answer to question 1 of the cross-system audit, 29 Nov 2026; behind the mind's own search_seen switch, off for every mind). |
+| `0030_mood_log_no_word.sql` | A reading of too few feelings names no mood (round 2, phase 4; dashboard #2, 29 Nov 2026). |
 
 ### `migrations/postgres/down/`
 
@@ -410,6 +411,7 @@ src/  (6)
 | `0027.down.sql` | Takes back 0027_self_began.sql: 'began' and 'moved' leave the kinds a self change can have, and the model column goes. |
 | `0028.down.sql` | Takes back 0028_self_change_dates.sql. |
 | `0029.down.sql` | Takes back 0029_seen_in_search.sql: the stamp goes. |
+| `0030.down.sql` | Takes back 0030_mood_log_no_word.sql: a reading of fewer than three feelings is named "insufficient data" again, as the old tick wrote it (it wrote that word exactly when signals was under three). |
 
 ### `scripts/`
 
@@ -601,6 +603,7 @@ src/  (6)
 | `cue-cursor.ts` | The redolence cursor (item 17, 25 Oct 2026; Simon: "a cue walks once"). |
 | `cue-hubs.ts` | Commonness for the cue: how generic each memory is (docs/cue.md, "Commonness"; migration 0009). |
 | `cue-passages.ts` | Passages for the cue: the pieces of long memories (docs/cue.md, "Passages"; migration 0010; the cutting is shared/passages.ts). |
+| `day-weather.ts` | A day's weather (round 2, phase 4; daemon M1 and cross-system X7, 29 Nov 2026): read from the feelings felt on that local day, in the mind's zone. |
 | `dormancy.ts` | Dormant minds (review 2026-09-29 item 9; Mary chose 7 days). |
 | `dream-compose.ts` | Dream composer — the manifest layer (2026-07-11). |
 | `dream-processing.ts` | Dream Engine — runs during night hours. |

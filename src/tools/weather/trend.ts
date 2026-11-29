@@ -1,30 +1,38 @@
 /** The weather over days: what weather_notice answers when it is given days. */
 
 import type { Env } from "../../types";
-import { localDay, mindTimeZone } from "../../shared/time";
+import { addDays, localDay, mindTimeZone } from "../../shared/time";
 import { queryRows } from "../../memory/marks";
 import { textureOf } from "../../daemon/affect";
+import { readDayWeather, type DayWeather } from "../../daemon/day-weather";
 import { getSubconsciousState } from "../../daemon/state";
 import {
-  WEATHER_HEADING, WEATHER_MOOD_CURVE, WEATHER_TOWARD_HEADING, WEATHER_TOWARD_ROW, WEATHER_NO_ONE_HEADING,
+  WEATHER_HEADING, WEATHER_MOOD_CURVE, WEATHER_DAY_ROW, WEATHER_TOWARD_HEADING, WEATHER_TOWARD_ROW, WEATHER_NO_ONE_HEADING,
   WEATHER_NONE, WEATHER_FRONT,
 } from "../../voice/weather";
 
 export async function handleWeatherTrend(env: Env, params: Record<string, unknown>): Promise<string> {
-  const days = (params.days as number | undefined) ?? 7;
-  const d = await gatherTrend(env, days);
+  const asked = Number(params.days ?? 7);
+  const days = Number.isFinite(asked) && asked > 0 ? Math.ceil(asked) : 7;
+  const d = await gatherTrend(env, days, new Date());
   return renderTrend(d, await gatherTrendByDay(env, d));
 }
 
 interface TrendData {
   days: number;
-  cutoff: string;
+  now: Date;
+  /** The first day of the window, 'YYYY-MM-DD' in the mind's zone: N days back, today the last. */
+  first: string;
   front: { kind: string; days: number; avg_valence: number } | null;
 }
 
-/** The reads the trend makes besides its days: the window, the standing front. */
-async function gatherTrend(env: Env, days: number): Promise<TrendData> {
-  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+/**
+ * The reads the trend makes besides its days: the window, the standing front.
+ * The window is the last N local days, today included (round 2, reads L6: it was
+ * the last N times 24 hours, so 7 days spanned 8 local days, the first in part).
+ */
+async function gatherTrend(env: Env, days: number, now: Date): Promise<TrendData> {
+  const first = addDays(localDay(now, mindTimeZone(env)), -(days - 1));
 
   // Standing front, if the homeostat has named one.
   let front: TrendData["front"] = null;
@@ -34,7 +42,7 @@ async function gatherTrend(env: Env, days: number): Promise<TrendData> {
       ?.weather_front as TrendData["front"] | undefined) ?? null;
   } catch { /* non-fatal */ }
 
-  return { days, cutoff, front };
+  return { days, now, first, front };
 }
 
 /**
@@ -43,7 +51,8 @@ async function gatherTrend(env: Env, days: number): Promise<TrendData> {
  */
 interface TrendByDay {
   tz: string;
-  mood: Array<Record<string, unknown>>;
+  /** Each day's own weather (daemon/day-weather.ts), oldest first. */
+  mood: DayWeather[];
   toward: Array<Record<string, unknown>>;
   noOne: Array<Record<string, unknown>>;
 }
@@ -57,15 +66,9 @@ interface TrendByDay {
  */
 async function gatherTrendByDay(env: Env, d: TrendData): Promise<TrendByDay> {
   const tz = mindTimeZone(env);
-  const mood = await queryRows(env, "trend mood", `
-    SELECT DATE_TRUNC('day', logged_at, $1) AS day,
-           AVG(valence) AS v, AVG(arousal) AS a, COUNT(*) AS n,
-           mode() WITHIN GROUP (ORDER BY dominant) AS dom
-    FROM mood_log
-    WHERE logged_at > $2 AND valence IS NOT NULL
-    GROUP BY 1
-    ORDER BY day DESC
-  `, tz, d.cutoff);
+  // The curve is each day's own weather, read from the feelings felt that day, as the front and the
+  // dashboard read it (round 2, X7). It was the ticks' mood_log, each reading the 48 hours before it.
+  const mood = await readDayWeather(env, d.now, d.days);
   // A weather_log row whose person resolved to no entity was still toward
   // someone: it keeps the name it was written with, and is never read as a
   // feeling toward no one.
@@ -75,10 +78,11 @@ async function gatherTrendByDay(env: Env, d: TrendData): Promise<TrendByDay> {
     FROM affect a
     LEFT JOIN entities e ON e.id = a.target_entity_id
     LEFT JOIN relational_state rs ON a.legacy_table = 'relational_state' AND rs.id = a.legacy_id
-    WHERE COALESCE(a.felt_at, a.recorded_at) > $2 AND a.retracted_at IS NULL AND ${where}
+    WHERE COALESCE(a.felt_at, a.recorded_at) >= ($2::date::timestamp AT TIME ZONE $1::text)
+      AND a.retracted_at IS NULL AND ${where}
     GROUP BY 1, 2, 3, 4
     ORDER BY day DESC, n DESC, MAX(COALESCE(a.felt_at, a.recorded_at)) DESC
-  `, tz, d.cutoff);
+  `, tz, d.first);
   const someone = "(a.target_entity_id IS NOT NULL OR COALESCE(a.legacy_table, '') = 'relational_state')";
   return {
     tz,
@@ -112,15 +116,14 @@ function renderTrend(d: TrendData, v2: TrendByDay): string {
   const header = WEATHER_HEADING(days);
   let out = header;
 
-  // The curve is the daemon's reading of the mind, dated as the feelings are.
-  if (v2.mood.length) {
+  // The curve: each day read from the feelings felt on it, newest first. A day with too few feelings for a word
+  // or a valence is left out, as a day with no reading always was.
+  const curve = v2.mood.filter((r) => r.word !== null || r.valence !== null).reverse();
+  if (curve.length) {
     out += WEATHER_MOOD_CURVE;
-    for (const r of v2.mood) {
-      const day = dayOf(r.day, v2.tz);
-      const v = Math.round(Number(r.v) * 100) / 100;
-      const a = Math.round(Number(r.a) * 100) / 100;
-      const vSign = v >= 0 ? '+' : '';
-      out += `${day}: ${textureOf(v, a)} (valence ${vSign}${v}, arousal ${a}) — dominant: ${r.dom} [${r.n} ticks]\n`;
+    for (const r of curve) {
+      const texture = r.valence !== null && r.arousal !== null ? textureOf(r.valence, r.arousal) : null;
+      out += WEATHER_DAY_ROW(r.day, texture, r.valence, r.arousal, r.word, r.feelings);
     }
   }
 

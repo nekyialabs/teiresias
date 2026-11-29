@@ -163,6 +163,12 @@ async function settle(): Promise<void> {
 
 /** graph_look {mode: 'walk'}, as the mind calls it. */
 const walk = (params: Record<string, unknown>) => mcpToolHandlers.graph_look(t.env, { mode: "walk", ...params });
+/** `n` feelings of the mind's own, in mood's stream (organ memory), felt a day ago. */
+async function moodFeelings(words: string, n: number): Promise<void> {
+  for (let i = 0; i < n; i++) {
+    await t.db.query(`INSERT INTO affect (words, organ, recorded_at, known_as, written_by) VALUES ($1, 'memory', NOW() - interval '1 day', 'lived', 'self')`, [words]);
+  }
+}
 /** weather_notice {days}, the trend, as the mind calls it. */
 const trendOf = (days: number) => mcpToolHandlers.weather_notice(t.env, { days });
 
@@ -539,9 +545,12 @@ test("weather_notice: the last day's feelings from the stream; with days, the tr
   assert.deepEqual(Object.keys(viaTool), Object.keys(notice));
   assert.deepEqual(viaTool.feelings_last_day.count, 1);
 
+  // The curve is each day's own feelings (round 2, fix 13): the walk's feelings are episodes, so it needs three of mood's.
+  assert.doesNotMatch(await trendOf(7), /Mood curve/, "one tick in mood_log is no day's weather");
+  await moodFeelings("easy", 3);
   const trend = await trendOf(7);
   assert.match(trend, /^=== WEATHER \(last 7 days\) ===\n/);
-  assert.match(trend, /\*\*Mood curve\*\* \(the daemon's reading\):\n/);
+  assert.match(trend, /\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+ — dominant: easy \[3 feeling words\]\n/);
   assert.match(trend, /\*\*Toward people\*\* \(by the day it was felt\):\n(.*\n)*\d{4}-\d\d-\d\d: wanting more of this, not had enough \(present\), toward Tova — 1x\n/);
   // Corin is no entity here: his weather_log row is still toward him, never toward no one.
   assert.match(trend, /\d{4}-\d\d-\d\d: kinship \(present\), toward Corin — 1x\n/);
@@ -559,9 +568,10 @@ test("weather_notice {days}: the window is the days asked; a days that is no cou
   assert.match(day, /^=== WEATHER \(last 1 days\) ===\n\n/);
   assert.match(day, /\*\*Toward no one in particular:\*\*\n\d{4}-\d\d-\d\d: full \(strong\) — 1x\n/);
   assert.doesNotMatch(day, /Toward people|toward Tova|toward Corin/);
-  // Thirty days: all three toward people, newest felt first, and the mood tick.
+  // Thirty days: all three toward people, newest felt first, and the day of mood's feelings.
+  await moodFeelings("easy", 3);
   const month = await trendOf(30);
-  assert.match(month, /^=== WEATHER \(last 30 days\) ===\n\n\*\*Mood curve\*\* \(the daemon's reading\):\n\d{4}-\d\d-\d\d: easy, unhurried \(valence \+0\.4, arousal 0\.3\) — dominant: settled \[1 ticks\]\n/);
+  assert.match(month, /^=== WEATHER \(last 30 days\) ===\n\n\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+ — dominant: easy \[3 feeling words\]\n/);
   const people = month.slice(month.indexOf("**Toward people**"), month.indexOf("**Toward no one"));
   assert.deepEqual(people.split("\n").slice(1, 4).map((l) => l.replace(/^\d{4}-\d\d-\d\d: /, "")), [
     "kinship (present), toward Corin — 1x",

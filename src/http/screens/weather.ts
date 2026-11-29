@@ -3,15 +3,17 @@
  *
  * "Now" is what the mind itself would be told at a landing: the word cloud of its own feeling
  * words when it has chosen the cloud (mood_cloud), otherwise the daemon's reading from the last
- * tick. The days are the daemon's mood log, one word for each day: the one it read most that day.
+ * tick. The days are each day's own weather (daemon/day-weather.ts, round 2 phase 4), read from
+ * the feelings felt that local day, as the weather front and weather_trend read them: one word
+ * for each day, the feeling word felt most, and none under three feeling words.
  * Reads only; the cloud is built from the affect stream and writes nothing.
  */
 
 import { dbOf } from "../../db";
+import { readDayWeather } from "../../daemon/day-weather";
 import { getSubconsciousState } from "../../daemon/state";
 import { readMoodCloud } from "../../daemon/mood-cloud";
 import { MOOD_STALE_HOURS } from "../../shared/constants";
-import { addDays, localDay } from "../../shared/time";
 import { iso, num, numOrNull, isOn, readSwitches, type ScreenCtx } from "./common";
 
 export interface WeatherNow {
@@ -31,7 +33,10 @@ export interface WeatherNow {
   stale: boolean;
   /** Feelings the latest reading was made from. */
   from_feelings: number | null;
-  /** Days in a row (to today) the day's word has been the same; 0 with no reading. */
+  /**
+   * Days in a row, to today (or yesterday, when today has no word yet), whose word is the word shown; 0 when today's
+   * word is another, with no reading, or when the word is the cloud's (a day has one word, the cloud several).
+   */
   running_days: number;
   /** The cloud's words, heaviest first, when the mind has chosen the cloud. */
   cloud: Array<{ word: string; weight: number; relative: number }> | null;
@@ -42,44 +47,31 @@ export interface WeatherNow {
 export interface WeatherDay {
   /** The day in the mind's zone, YYYY-MM-DD. */
   day: string;
-  /** The mood the daemon read most that day; null when it read none. */
+  /** The feeling word felt most that day; null under three feeling words. */
   word: string | null;
+  /** Every feeling word felt that day. */
   readings: number;
+  /** How many of them were the day's word; 0 with no word. */
+  word_count: number;
   valence: number | null;
 }
 
-/** The last `days` days, oldest first, the last one today. */
+/** The last `days` days, oldest first, the last one today: each day's own weather. */
 export async function weatherDays(ctx: ScreenCtx, days = 14): Promise<WeatherDay[]> {
-  const since = new Date(ctx.now.getTime() - (days + 1) * 86_400_000).toISOString();
-  const rows = await dbOf(ctx.env).many<{ day: string; dominant: string; n: string; valence: number | null }>(
-    `SELECT to_char((logged_at AT TIME ZONE $1::text)::date, 'YYYY-MM-DD') AS day, dominant, count(*) AS n, avg(valence) AS valence
-     FROM mood_log WHERE logged_at >= $2 AND dominant IS NOT NULL
-     GROUP BY 1, 2 ORDER BY 1 DESC, n DESC, dominant`,
-    [ctx.tz, since],
-  );
-  const best = new Map<string, WeatherDay>();
-  const readings = new Map<string, number>();
-  for (const r of rows) {
-    readings.set(r.day, (readings.get(r.day) ?? 0) + num(r.n));
-    if (!best.has(r.day)) best.set(r.day, { day: r.day, word: r.dominant, readings: 0, valence: numOrNull(r.valence) });
-  }
-  const today = localDay(ctx.now, ctx.tz);
-  const out: WeatherDay[] = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const day = addDays(today, -i);
-    const found = best.get(day);
-    out.push(found ? { ...found, readings: readings.get(day) ?? 0 } : { day, word: null, readings: 0, valence: null });
-  }
-  return out;
+  const read = await readDayWeather(ctx.env, ctx.now, days);
+  return read.map((d) => ({ day: d.day, word: d.word, readings: d.feelings, word_count: d.wordCount, valence: d.valence }));
 }
 
-/** How many days in a row, ending today (or yesterday, when today has no reading yet), share the last day's word; 0 when the run ended earlier. */
-export function runningDays(days: WeatherDay[]): number {
+/**
+ * How many days in a row, ending today (or yesterday, when today has no word yet), had `word` as their word; 0 when
+ * the run ended earlier, or today's word is another (round 2, dashboard #3: it used to count the run of the last day's
+ * word, whatever word was shown).
+ */
+export function runningDays(days: WeatherDay[], word: string | null): number {
+  if (!word) return 0;
   let i = days.length - 1;
-  // Today may have no reading yet (early in the day), so the run may end yesterday; one that ended before that is not running.
+  // Today may have no word yet (early in the day), so the run may end yesterday; one that ended before that is not running.
   if (i >= 0 && days[i].word === null) i--;
-  if (i < 0 || days[i].word === null) return 0;
-  const word = days[i].word;
   let run = 0;
   for (; i >= 0 && days[i].word === word; i--) run++;
   return run;
@@ -108,9 +100,10 @@ export async function weatherNow(ctx: ScreenCtx, days?: WeatherDay[]): Promise<W
   }
   const cloudWords = cloud?.slice(0, 3).map((t) => t.word) ?? [];
   const front = state?.living_surface?.weather_front ?? null;
+  const fromCloud = cloudWords.length > 0;
   return {
-    word: cloudWords.length ? cloudWords.join(", ") : mood?.dominant ?? null,
-    source: cloudWords.length ? "cloud" : mood?.dominant ? "daemon" : null,
+    word: fromCloud ? cloudWords.join(", ") : mood?.dominant ?? null,
+    source: fromCloud ? "cloud" : mood?.dominant ? "daemon" : null,
     dominant: mood?.dominant ?? null,
     texture: mood?.texture ?? null,
     valence: numOrNull(mood?.valence),
@@ -119,7 +112,7 @@ export async function weatherNow(ctx: ScreenCtx, days?: WeatherDay[]): Promise<W
     age_minutes: ageMinutes,
     stale: ageMinutes !== null && ageMinutes > MOOD_STALE_HOURS * 60,
     from_feelings: latest ? numOrNull(latest.signals) : null,
-    running_days: runningDays(dayList),
+    running_days: fromCloud ? 0 : runningDays(dayList, mood?.dominant ?? null),
     cloud,
     front: front ? { kind: front.kind, days: num(front.days), avg_valence: num(front.avg_valence) } : null,
   };

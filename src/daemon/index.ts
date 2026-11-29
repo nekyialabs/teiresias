@@ -43,9 +43,9 @@
  * -> reader, and why). Reorder any of these and the later pass reads the
  * wrong thing, with no error:
  *
- *  1. mood_log insert -> Weather front. The front is read from mood_log by the
- *     mind's local days, and the day it ends on includes the row this tick has
- *     just written.
+ *  1. (Was mood_log insert -> Weather front. Since round 2, phase 4, the front
+ *     reads each day's own feelings, daemon/day-weather.ts, and not the row
+ *     this tick writes; the two keep their order, and nothing waits on it.)
  *  2. Dormancy (clock, holdForgetting) -> Novelty (and its decay of the
  *     unaccessed), Deep archive, and Dormancy -> Dream processing (a dormant
  *     mind dreams only on something new). In the context, not a table; clockOf

@@ -10,7 +10,7 @@
  */
 
 import { dbOf } from "../../db";
-import { THING_LIVE, thingOnNoThing } from "../../memory/unlinked";
+import { OBSERVATION_CURRENT, OBSERVATION_LIVE, OBSERVATION_OWN, THING_LIVE, thingOnNoThing } from "../../memory/unlinked";
 import { readMindFlag } from "../../shared/mind-settings";
 import { getSubconsciousState } from "../../daemon/state";
 import { iso, num, numOrNull, isOn, readSwitches, type ScreenCtx } from "./common";
@@ -41,7 +41,11 @@ export interface MemoryCounts {
   embeddable: number;
 }
 
-/** Memories counted once, by state; a memory is archived, or superseded, or live (common.ts OBS_STATE_SQL). */
+/**
+ * Memories counted once, by state; a memory is archived, or superseded, or live (common.ts obsStateSql). Superseded
+ * is replaced: superseded, or past its valid_until (round 2, X8: an expired fact counted as live). Today and the week
+ * count what the mind wrote, not the night's gists (X6: a mind that wrote nothing read "+3 today" after a night).
+ */
 export async function memoryCounts(ctx: ScreenCtx): Promise<MemoryCounts> {
   const db = dbOf(ctx.env);
   const today = await startOfToday(ctx);
@@ -49,12 +53,12 @@ export async function memoryCounts(ctx: ScreenCtx): Promise<MemoryCounts> {
   const [row, waiting] = await Promise.all([
     db.one(
       `SELECT count(*) AS total,
-              count(*) FILTER (WHERE archived_at IS NULL AND superseded_by IS NULL) AS live,
-              count(*) FILTER (WHERE archived_at IS NOT NULL) AS archived,
-              count(*) FILTER (WHERE archived_at IS NULL AND superseded_by IS NOT NULL) AS superseded,
-              count(*) FILTER (WHERE added_at >= $1) AS today,
-              count(*) FILTER (WHERE added_at >= $2) AS week
-       FROM observations`,
+              count(*) FILTER (WHERE ${OBSERVATION_LIVE}) AS live,
+              count(*) FILTER (WHERE o.archived_at IS NOT NULL) AS archived,
+              count(*) FILTER (WHERE o.archived_at IS NULL AND NOT (${OBSERVATION_CURRENT})) AS superseded,
+              count(*) FILTER (WHERE o.added_at >= $1 AND ${OBSERVATION_OWN}) AS today,
+              count(*) FILTER (WHERE o.added_at >= $2 AND ${OBSERVATION_OWN}) AS week
+       FROM observations o`,
       [today, week],
     ),
     // Archived memories are left out: the backfill (daemon/embedding-backfill.ts) embeds only what is not in the deep, so one

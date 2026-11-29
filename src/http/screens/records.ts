@@ -17,7 +17,7 @@
  */
 
 import { dbOf, param } from "../../db";
-import { MAX_OFFSET, ScreenError, intParam, num, type ScreenCtx } from "./common";
+import { MAX_OFFSET, ScreenError, intParam, num, obsStateSql, obsStatesOf, type ScreenCtx } from "./common";
 
 export const MAX_SIZE = 100;
 export const DEFAULT_SIZE = 25;
@@ -61,11 +61,8 @@ const t = (key: string, sql: string): Col => ({ key, sql, type: "t", sort: true 
 const b = (key: string, sql: string): Col => ({ key, sql, type: "b", sort: true });
 const long = (key: string, sql: string): Col => ({ key, sql, type: "s", long: true });
 
-const OBS_STATES = {
-  live: "t.archived_at IS NULL AND t.superseded_by IS NULL",
-  archived: "t.archived_at IS NOT NULL",
-  superseded: "t.archived_at IS NULL AND t.superseded_by IS NOT NULL",
-};
+// Superseded is replaced: superseded, or past its valid_until (round 2, X8: an expired fact was "live").
+const OBS_STATES = obsStatesOf("t");
 const ARCHIVE_STATES = { live: "t.archived_at IS NULL", archived: "t.archived_at IS NOT NULL" };
 const STATUS = (...values: string[]): Record<string, string> => Object.fromEntries(values.map((v) => [v, `t.status = '${v}'`]));
 
@@ -81,7 +78,7 @@ export const TABLES: TableDef[] = [
     cols: [
       n("id", "t.id"), s("entity", "e.name"), long("memory", "t.content"), s("felt", "t.emotion"), s("weight", "t.weight"),
       s("certainty", "t.certainty"), s("known_as", "t.known_as"), t("added", "t.added_at"),
-      s("state", "CASE WHEN t.archived_at IS NOT NULL THEN 'archived' WHEN t.superseded_by IS NOT NULL THEN 'superseded' ELSE 'live' END", false),
+      s("state", obsStateSql("t"), false),
       n("superseded_by", "t.superseded_by"), n("supersedes", "t.supersedes"), t("archived", "t.archived_at"),
       n("versions", "(SELECT count(*) FROM observation_versions v WHERE v.observation_id = t.id)", false),
     ],

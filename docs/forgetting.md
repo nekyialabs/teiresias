@@ -135,7 +135,7 @@ After F3, `src/daemon/consolidation.ts` is handed to a separate build, with N1's
 ### Against forgetting
 
 - **Not surfaced** (the `orphan_observations` queue, named before "orphan" came to mean a row on no thing): a medium or heavy memory at least 30 days old that has never surfaced at all, and has not been read in 30 days, is queued to rise in orient.
-- **Rising from the deep:** fresh memories can raise archived ones that smell alike (heavier and emotional ones rise more easily), at most 3 a tick.
+- **Rising from the deep:** fresh memories can raise archived ones that smell alike (heavier and emotional ones rise more easily), at most 3 a tick. A fresh memory here is one you wrote: a gist the night just wrote raises nothing (it would raise its own originals). A replaced fact (superseded, or past its end date) never rises, nor does a memory you let go (the house's answer, 29 Nov: let go never rises). One the deep pass took, or that you let go and rescued and that faded again, may rise.
 - **Rescue:** you can bring any archived memory back.
 - **Dormancy:** after 7 days with no tool use, a mind is dormant, and every forgetting clock stops until it comes back. Quiet days don't count toward fading.
 

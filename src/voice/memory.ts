@@ -592,6 +592,11 @@ export const SIT_NEEDS_TARGET = "Must provide observation_id, text_match, or que
 
 export const SIT_NOT_FOUND = `Observation not found`;
 
+// worded: DRAFT (Fable), awaiting Simon (round 2 reads H1: sit finds by text as mind_edit does)
+export const SIT_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
+  `mind_sit: text_match "${textMatch}" is part of ${total} observations still true and the whole of none or several, and it sits only with one it matches exactly. ` +
+  `Sit with the one you mean by observation_id:\n${list}${more}\nNothing was written.`;
+
 export const SIT_FOUND_VIA = (query: string): string =>
   ` *(found via "${query}")*`;
 

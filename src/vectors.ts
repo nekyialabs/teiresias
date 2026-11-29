@@ -132,7 +132,20 @@ export interface VectorQueryFilter {
   observationEntity?: string;
   observationSource?: string;
   observationWeight?: string;
+  /**
+   * The daemon's own reading (cross-system conflict 2): a dream, and an observation or journal known as derived (a
+   * consolidation, a reflection). "exclude" leaves it out before the top-K cut, so it never takes a memory's place;
+   * "only" keeps nothing else. mind_search runs one search of each (round 2, reads H3).
+   */
+  derived?: "exclude" | "only";
 }
+
+/** Whether the vector row `e` is the daemon's own reading, as mind_search's derived section reads one (knownAs). */
+const DERIVED_ROW_SQL = `(e.source_type = 'dream'
+  OR (e.source_type = 'observation' AND COALESCE((SELECT dvo.known_as = 'derived' OR dvo.source IS NOT DISTINCT FROM 'consolidated'
+       FROM observations dvo WHERE dvo.id = e.source_id), false))
+  OR (e.source_type = 'journal' AND COALESCE((SELECT dvj.known_as = 'derived' OR dvj.journal_type IS NOT DISTINCT FROM 'reflection'
+       FROM journals dvj WHERE dvj.id = e.source_id), false)))`;
 
 export interface VectorQueryOptions {
   topK: number;
@@ -215,6 +228,8 @@ function buildFilterSql(
         OR (e.source_type = 'journal' AND EXISTS (SELECT 1 FROM journals asof_j WHERE asof_j.id = e.source_id AND asof_j.created_at <= ${at})))`,
     );
   }
+  if (f.derived === "exclude") where.push(`NOT ${DERIVED_ROW_SQL}`);
+  if (f.derived === "only") where.push(DERIVED_ROW_SQL);
   // The observation-only conditions, in one lookup of the row's own observation: any other kind passes. Written against e.source_type and
   // e.source_id, which the unembedded branch exposes too, so both halves of a hybrid search see the same rows.
   const obs: string[] = [];

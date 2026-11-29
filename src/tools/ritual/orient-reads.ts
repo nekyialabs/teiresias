@@ -57,6 +57,7 @@ import {
 } from "../../voice/orient";
 import { readLabel } from "../../voice/common";
 import { type FeelingMark, modelFamily } from "../../memory/feeling-marks";
+import { OBSERVATION_CURRENT, OBSERVATION_LIVE, observationNotLetGo } from "../../memory/unlinked";
 import { dbOf, marks } from "../../db";
 
 /** Each "since you last landed" group shows at most this many, with a count. */
@@ -965,7 +966,7 @@ export async function readRisingCandidates(env: Env, limit: number): Promise<Ris
             AND GREATEST(t.added_at, COALESCE(t.last_surfaced_at, t.added_at)) > NOW() - INTERVAL '${RISING_ACTIVE_DAYS} days'
           GROUP BY t.entity_id
         ) act ON act.entity_id = o.entity_id
-        WHERE o.archived_at IS NULL
+        WHERE ${OBSERVATION_LIVE}
           AND (o.charge != 'metabolized' OR o.charge IS NULL)
           AND o.weight IN ('medium', 'heavy')
           AND o.added_at < NOW() - INTERVAL '7 days'
@@ -1019,6 +1020,8 @@ export function tooPainfulToHand(valence: number | undefined, emotion: unknown, 
  * cites (Simon: "Rising raises the sources, not the gist"), and one that
  * cites nothing rises not at all. The originals may be resting in the
  * archive; they rise all the same ("Originals rest, they aren't gone").
+ * A replaced original is not true any more and does not rise, nor one the
+ * mind let go (round 2: reads H1, the house's answer 2).
  *
  * A painful memory is never handed over at the door; the mind chooses to
  * look. Rising is the last thing before "Land here first", and one mind's
@@ -1069,6 +1072,10 @@ export async function risingSourcesFor(
       JOIN entities e ON e.id = o.entity_id
       WHERE c.derived_table = 'observations' AND c.derived_id = $1 AND c.source_table = 'observations'
         AND e.closed_at IS NULL
+        -- Originals rest, they aren't gone: one in the deep rises all the same. A replaced one is no longer true
+        -- (round 2, reads H1), and one she let go never rises (the house's answer 2, 29 Nov 2026).
+        AND ${OBSERVATION_CURRENT}
+        AND ${observationNotLetGo("o")}
       ORDER BY RANDOM()
       LIMIT 50
     `, p.id);

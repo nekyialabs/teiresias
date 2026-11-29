@@ -31,19 +31,25 @@ const first60 = (s: unknown): string => String(s ?? "").replace(/\s+/g, " ").tri
  * (% and _ are not wildcards), among live observations only (not archived, superseded or retired), and only when it
  * is part of exactly one, or the whole text of exactly one. Otherwise the reply that lists the candidates, or null
  * when nothing matches. Until then the edit took the newest row that matched as a pattern, a retired copy included,
- * and said "updated".
+ * and said "updated". mind_sit finds by text the same way (round 2, reads H1), with its own reply for several, among
+ * current observations (`among`): sitting with a memory in the deep is hers to do, and moves nothing.
  */
-async function observationByText(env: Env, textMatch: string): Promise<{ id: number } | { reply: string } | null> {
+export async function observationByText(
+  env: Env,
+  textMatch: string,
+  ambiguous: typeof EDIT_AMBIGUOUS = EDIT_AMBIGUOUS,
+  among: string = OBSERVATION_LIVE,
+): Promise<{ id: number } | { reply: string } | null> {
   const found = await dbOf(env).many(`SELECT o.id, o.content, COUNT(*) OVER () AS total FROM observations o
-     WHERE o.content LIKE $1 AND ${OBSERVATION_LIVE} ORDER BY o.added_at DESC, o.id DESC LIMIT ${CANDIDATES_SHOWN}`, [`%${likeLiteral(textMatch)}%`]);
+     WHERE o.content LIKE $1 AND ${among} ORDER BY o.added_at DESC, o.id DESC LIMIT ${CANDIDATES_SHOWN}`, [`%${likeLiteral(textMatch)}%`]);
   const candidates = found as Array<{ id: number; content: string; total: unknown }>;
   if (!candidates.length) return null;
   if (candidates.length === 1) return { id: Number(candidates[0].id) };
-  const exact = (await dbOf(env).many(`SELECT o.id FROM observations o WHERE o.content = $1 AND ${OBSERVATION_LIVE} LIMIT 2`, [textMatch])) as Array<{ id: number }>;
+  const exact = (await dbOf(env).many(`SELECT o.id FROM observations o WHERE o.content = $1 AND ${among} LIMIT 2`, [textMatch])) as Array<{ id: number }>;
   if (exact.length === 1) return { id: Number(exact[0].id) };
   const total = Number(candidates[0].total);
   const list = candidates.map((c) => `- #${c.id}: "${first60(c.content)}"`).join("\n");
-  return { reply: EDIT_AMBIGUOUS(textMatch, total, list, total > candidates.length ? DELETE_MORE(total - candidates.length) : "") };
+  return { reply: ambiguous(textMatch, total, list, total > candidates.length ? DELETE_MORE(total - candidates.length) : "") };
 }
 
 export async function handleMindEdit(env: Env, params: Record<string, unknown>): Promise<string> {

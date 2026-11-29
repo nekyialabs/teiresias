@@ -70,6 +70,7 @@ import {
 import { aboutThisBlock } from "../../memory/memory-entities";
 import { handleGraphWalk } from "./walk";
 import { handleGraphSurvey } from "./survey";
+import { OBSERVATION_LIVE } from "../../memory/unlinked";
 import { dbOf } from "../../db";
 
 /** entity_type values that route to Bonds instead of a full graph_look render (Gate N #2). */
@@ -99,8 +100,8 @@ function feltChargeLine(valence: number | null, arousal: number | null, n: numbe
 /** Graph skeleton only, for person-shaped entities. Points to bond_enter for the felt read. */
 async function renderPersonSkeleton(env: Env, entity: EntityAffectRow): Promise<string> {
   const obsCountRow = (await dbOf(env).one(`
-    SELECT COUNT(*) AS n FROM observations
-    WHERE (person_id = $1 OR node_id = $1 OR entity_id = $1) AND archived_at IS NULL
+    SELECT COUNT(*) AS n FROM observations o
+    WHERE (o.person_id = $1 OR o.node_id = $1 OR o.entity_id = $1) AND ${OBSERVATION_LIVE}
   `, [entity.id])) as { n: string | number } | null;
   const obsCount = Number(obsCountRow?.n ?? 0);
 

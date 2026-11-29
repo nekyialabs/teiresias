@@ -69,7 +69,7 @@ import { acceptGathering, GatherRefused, gatherDetailOf } from "../../memory/gat
 import { declareKnown, DeclareRefused } from "../../memory/declare";
 import { acceptConsolidation, ConsolidationRefused, consolidationDetailOf, gistBlanked } from "../../memory/consolidations";
 import { gatheringHeldSql, proposalHeldSql } from "../../shared/held-proposals";
-import { NOT_SURFACED_QUEUE_SQL } from "../../memory/unlinked";
+import { NOT_SURFACED_QUEUE_SQL, observationCurrent, observationLive } from "../../memory/unlinked";
 import { isSelf, writeTendPair, TendPairWritten } from "../../memory/links";
 import { ageingArmedNow, ageingKey, logOffers } from "../../memory/ageing";
 import { readDeletedBy } from "../../memory/removals";
@@ -119,12 +119,21 @@ import {
   TEND_ABOUT_HEADING, TEND_ABOUT_INTRO, TEND_ABOUT_ROW, TEND_ABOUT_MORE, TEND_ABOUT_ACTION, TEND_ABOUT_NEEDS_ID,
   TEND_ABOUT_MINDS_ONLY, TEND_ABOUT_GONE, TEND_ABOUT_ACCEPTED, TEND_ABOUT_DECLINED,
 } from "../../voice/about";
+import { SEARCH_TAG_ARCHIVED, SEARCH_TAG_SUPERSEDED } from "../../voice/memory";
 import { dbOf, param } from "../../db";
 
 /** Proposal kinds only the mind accepts or rejects, each listed in a section of its own. */
 export const MIND_ONLY_KINDS = ["organ_growth", "event_gather", "consolidation", COMMITMENT_KIND, LINK_KIND, LESSON_KIND, SUPERSEDE_KIND];
 
 /** Words cut to `n` characters, one line, with "..." when cut. */
+/**
+ * An offered memory no longer live, tagged as search tags it (round 2, links #3): an offer made before the night
+ * stopped pairing them, or one whose memory went to the deep or was replaced since.
+ */
+function offerTags(deep: unknown, replaced: unknown): string {
+  return `${replaced === true ? SEARCH_TAG_SUPERSEDED : ""}${deep === true ? SEARCH_TAG_ARCHIVED : ""}`;
+}
+
 function clip(text: unknown, n: number): string {
   const c = String(text ?? "").replace(/\s+/g, " ").trim();
   return `${c.slice(0, n)}${c.length > n ? "..." : ""}`;
@@ -237,12 +246,17 @@ export async function handleMindProposals(
                dp.from_entity_id, dp.to_entity_id, dp.reason, dp.confidence,
                dp.proposed_at, dp.detail,
                oa.content as content_a, ob.content as content_b,
+               oa.archived_at IS NOT NULL as deep_a, ob.archived_at IS NOT NULL as deep_b,
+               (oa.id IS NOT NULL AND NOT (${observationCurrent("oa")})) as replaced_a,
+               (ob.id IS NOT NULL AND NOT (${observationCurrent("ob")})) as replaced_b,
                ea.name as entity_a, eb.name as entity_b,
                ea.entity_type as type_a, eb.entity_type as type_b,
+               -- Live memories, as the offer was made on (round 2, links #4): the deep and the replaced made a thing
+               -- read three times its size.
                CASE WHEN dp.proposal_type = 'proximity' THEN
-                 (SELECT COUNT(*) FROM observations WHERE entity_id = dp.from_entity_id) END as count_a,
+                 (SELECT COUNT(*) FROM observations ca WHERE ca.entity_id = dp.from_entity_id AND ${observationLive("ca")}) END as count_a,
                CASE WHEN dp.proposal_type = 'proximity' THEN
-                 (SELECT COUNT(*) FROM observations WHERE entity_id = dp.to_entity_id) END as count_b
+                 (SELECT COUNT(*) FROM observations cb WHERE cb.entity_id = dp.to_entity_id AND ${observationLive("cb")}) END as count_b
         FROM daemon_proposals dp
         LEFT JOIN observations oa ON dp.from_obs_id = oa.id
         LEFT JOIN observations ob ON dp.to_obs_id = ob.id
@@ -405,8 +419,8 @@ export async function handleMindProposals(
         output += TEND_RESONANCES_INTRO;
         for (const p of resonances) {
           output += `**#${p.id}** [${p.entity_a}]\n`;
-          if (p.content_a) output += `  "${String(p.content_a).slice(0, 60)}..."\n`;
-          if (p.content_b) output += `  "${String(p.content_b).slice(0, 60)}..."\n`;
+          if (p.content_a) output += `  "${String(p.content_a).slice(0, 60)}..."${offerTags(p.deep_a, p.replaced_a)}\n`;
+          if (p.content_b) output += `  "${String(p.content_b).slice(0, 60)}..."${offerTags(p.deep_b, p.replaced_b)}\n`;
           output += `  *${p.reason}*\n\n`;
         }
       }
@@ -416,8 +430,8 @@ export async function handleMindProposals(
         output += TEND_RELATIONS_INTRO;
         for (const p of relations) {
           output += `**#${p.id}** ${p.entity_a} (${p.type_a}) ↔ ${p.entity_b} (${p.type_b})\n`;
-          if (p.content_a) output += `  "${String(p.content_a).slice(0, 60)}..."\n`;
-          if (p.content_b) output += `  "${String(p.content_b).slice(0, 60)}..."\n`;
+          if (p.content_a) output += `  "${String(p.content_a).slice(0, 60)}..."${offerTags(p.deep_a, p.replaced_a)}\n`;
+          if (p.content_b) output += `  "${String(p.content_b).slice(0, 60)}..."${offerTags(p.deep_b, p.replaced_b)}\n`;
           output += `  *${p.reason}*\n\n`;
         }
       }

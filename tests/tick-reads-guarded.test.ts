@@ -62,7 +62,7 @@ test("a good tick: the snapshot has the analysis, and no read is put on the nigh
 });
 
 test("the observation window failing: the tick completes, the failure is recorded, nothing built from the window is invented, and the other mind is untouched", async () => {
-  const bad = failing(a, /FROM observations o\s+JOIN entities e ON o\.entity_id = e\.id\s+WHERE o\.added_at > \$1\s+ORDER BY o\.added_at DESC/);
+  const bad = failing(a, /FROM observations o\s+JOIN entities e ON o\.entity_id = e\.id\s+WHERE o\.added_at > \$1[\s\S]*?ORDER BY o\.added_at DESC/);
   const [ra, rb] = await Promise.allSettled([processSubconscious(bad), processSubconscious(b.env)]);
   assert.equal(ra.status, "fulfilled", "the mind whose read fails still completes its tick");
   assert.equal(rb.status, "fulfilled");

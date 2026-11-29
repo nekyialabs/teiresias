@@ -14,15 +14,19 @@ import { getSubconsciousState } from "../../daemon/state";
 import { AGEING_OVERSAMPLE } from "../../shared/constants";
 import { ageingKey, logOffers, readAgeingLens, shapePool } from "../../memory/ageing";
 import { dbOf, marks, param } from "../../db";
+import { OBSERVATION_CURRENT, OBSERVATION_LIVE, observationNotLetGo } from "../../memory/unlinked";
 
 export async function handleMindSurfaceSpark(env: Env, params: Record<string, unknown>): Promise<string> {
   const count = (params.limit as number) || 5;
   const context = params.context as string;
   const weightBias = params.weight_bias as string;
 
-  // 20% chance to include archived observations - old memories bubbling up
+  // 20% chance to include archived observations - old memories bubbling up.
+  // Never a replaced fact, and never a memory she let go (cross-system
+  // conflict 2; let go never rises: the house's answer 2, 29 Nov 2026).
   const includeArchived = Math.random() < 0.2;
-  const archivedFilter = includeArchived ? "" : "AND o.archived_at IS NULL";
+  const stateFilter = includeArchived ? `${OBSERVATION_CURRENT} AND ${observationNotLetGo("o")}` : OBSERVATION_LIVE;
+  const archivedFilter = `AND ${stateFilter}`;
 
   // Ageing (n6): null for a mind not armed, which draws as it always did.
   const lens = await readAgeingLens(env);
@@ -64,9 +68,7 @@ export async function handleMindSurfaceSpark(env: Env, params: Record<string, un
     if (weightBias) {
       conditions.push(`o.weight = ${param(bindings, weightBias)}`);
     }
-    if (!includeArchived) {
-      conditions.push("o.archived_at IS NULL");
-    }
+    conditions.push(stateFilter);
 
     if (conditions.length > 0) {
       query += " WHERE " + conditions.join(" AND ");

@@ -224,3 +224,11 @@ test("room: the little constellation is the same every time for the same seed, a
   for (const l of a.lines) assert.ok(l.a < l.b);
   assert.deepEqual(constellation(0, 1).lines, []);
 });
+
+test("room: the offers by kind are read as counts (round 2, dashboard finding 6); a server before them sends none, read as null", () => {
+  const older = normalizeRoom(serverRoom());
+  assert.equal(older.beneath.offers_by_kind, null, "not sent: the Rising page speaks of the offers in general");
+  const raw = serverRoom();
+  raw.beneath = { ...(raw.beneath as Record<string, unknown>), offers_by_kind: { link: 2, organ_growth: "1", stray: -3, lesson: 0 } };
+  assert.deepEqual(normalizeRoom(raw).beneath.offers_by_kind, { link: 2, organ_growth: 1 });
+});

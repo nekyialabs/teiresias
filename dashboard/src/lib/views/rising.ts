@@ -3,7 +3,8 @@
  * under "Rising" on the depth gauge, the way down), built from what the views really carry: the sky's counts and the
  * room's two numbers (offers waiting, memories risen from the deep). Pure: tests/dashboard-sky.test.ts.
  *
- * The server says how many offers wait, not which pairs they are, so the page says that much and no more.
+ * The server says how many offers wait, and of what kinds, not which ones they are, so the page says that much and no more. Until
+ * round 2 (29 Nov 2026, dashboard finding 6) it called every one "two memories that look alike", whatever it was.
  * Every sentence new here is marked for review, as the repo does (see lib/mindPage.ts).
  */
 
@@ -29,6 +30,8 @@ function formsOf(you: boolean, name: string, pronouns: string | null | undefined
 export interface RisingNumbers {
   offers: number;
   risen: number;
+  /** The offers by kind (proposal_type), adding up to `offers`. Null or absent from a server that does not send them: the page then speaks of them in general. */
+  byKind?: Record<string, number> | null;
 }
 
 export interface RisingHead {
@@ -82,7 +85,47 @@ export interface RisingSection {
   body: string;
 }
 
-/** What waits beneath the sky: how many pairs the night offered, and that the page cannot show which. */
+/**
+ * What an offer of each kind is, one and many, by proposal_type. Two kinds that read the same share a group (a co-surfacing pair
+ * across two things is a relation, within one a resonance). A kind not here is "something else".
+ */
+// worded: DRAFT (Fable), awaiting Simon
+const OFFER_KINDS: ReadonlyArray<{ kinds: readonly string[]; one: string; many: string }> = [
+  { kinds: ["link"], one: "pair of memories that may belong together", many: "pairs of memories that may belong together" },
+  { kinds: ["relation", "resonance"], one: "pair of memories that keep coming up together", many: "pairs of memories that keep coming up together" },
+  { kinds: ["proximity"], one: "pair of things that may be related", many: "pairs of things that may be related" },
+  { kinds: ["supersede"], one: "fact that may have changed", many: "facts that may have changed" },
+  { kinds: ["consolidation"], one: "gist of several memories", many: "gists of several memories" },
+  { kinds: ["event_gather"], one: "handful of memories that may be one happening", many: "handfuls of memories that may be one happening" },
+  { kinds: ["lesson"], one: "lesson drawn from what happened", many: "lessons drawn from what happened" },
+  { kinds: ["commitment"], one: "promise to keep track of", many: "promises to keep track of" },
+  { kinds: ["compass_addition"], one: "value for the compass", many: "values for the compass" },
+  { kinds: ["identity_addition"], one: "line for the spine", many: "lines for the spine" },
+  { kinds: ["lexicon_addition"], one: "feeling word to learn", many: "feeling words to learn" },
+  { kinds: ["organ_growth"], one: "organ to grow", many: "organs to grow" },
+];
+// worded: DRAFT (Fable), awaiting Simon
+const OTHER_KIND = { one: "something else", many: "other things" };
+
+/** "a fact", "an organ", "three facts". */
+function kindCount(n: number, one: string, many: string): string {
+  if (n !== 1) return `${numberWord(n)} ${many}`;
+  return one === OTHER_KIND.one ? one : `${/^[aeiou]/i.test(one) ? "an" : "a"} ${one}`;
+}
+
+/** "a, b and c". */
+const andList = (parts: string[]): string => (parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
+
+/** What waits, by kind, in words: "two pairs of memories that may belong together and a feeling word to learn". Most first, then in OFFER_KINDS' order. */
+export function offerKindsSaid(byKind: Record<string, number>): string {
+  const groups = OFFER_KINDS.map((g, at) => ({ at, one: g.one, many: g.many, n: g.kinds.reduce((sum, k) => sum + (byKind[k] ?? 0), 0) }));
+  const known = new Set(OFFER_KINDS.flatMap((g) => g.kinds));
+  const other = Object.entries(byKind).filter(([k]) => !known.has(k)).reduce((sum, [, n]) => sum + n, 0);
+  groups.push({ at: groups.length, ...OTHER_KIND, n: other });
+  return andList(groups.filter((g) => g.n > 0).sort((a, b) => b.n - a.n || a.at - b.at).map((g) => kindCount(g.n, g.one, g.many)));
+}
+
+/** What waits beneath the sky: how many offers, of what kinds when the server says, and that the page cannot show which. */
 // worded: DRAFT (Fable), awaiting Simon
 export function offeredSection(you: boolean, name: string, pronouns: string | null | undefined, numbers: RisingNumbers | null): RisingSection | null {
   if (!numbers) return null;
@@ -90,19 +133,24 @@ export function offeredSection(you: boolean, name: string, pronouns: string | nu
   const n = numbers.offers;
   const label = `Offered to ${f.object}`;
   if (n === 0) {
-    return { label, note: "none waiting", body: `Nothing is offered to ${f.object} just now. When the night thinks two memories belong together, it offers them, and ${f.subject} ${f.decides}.` };
+    return { label, note: "none waiting", body: `Nothing is offered to ${f.object} just now. When the night notices something ${f.subject} may want to keep, it offers it, and ${f.subject} ${f.decides}.` };
   }
+  const decide = `${capital(f.subject)} ${f.decides} what to keep. ${you ? "Nothing is kept unless you say so." : "You can only look."}`;
+  const byKind = numbers.byKind && Object.keys(numbers.byKind).length ? numbers.byKind : null;
   return {
     label,
     note: offersWait(n),
-    body: `Each is two memories that look alike, and ${f.subject} ${f.decides} whether they belong together. ${you ? "Nothing is joined unless you say so." : "You can only look."} This page can say how many wait; it does not show which pairs.`,
+    body: byKind
+      ? `${capital(offerKindsSaid(byKind))} ${n === 1 ? "waits" : "wait"}. ${decide} This page says what kinds wait, not the offers themselves.`
+      : `Each is something the night noticed and offers ${f.object}: two memories that may belong together, a fact that may have changed, a word to learn. ${decide} This page can say how many wait, not what they are.`,
   };
 }
 
 /** The line under "Offers waiting" in the sky's panel. */
 // worded: DRAFT (Fable), awaiting Simon
 export function offersNote(you: boolean, name: string, pronouns: string | null | undefined): string {
-  return `Pairs the night thinks belong together. ${capital(formsOf(you, name, pronouns).hers)} to take or leave.`;
+  const f = formsOf(you, name, pronouns);
+  return `What the night offers ${f.object}. ${capital(f.hers)} to take or leave.`;
 }
 
 /** Memories that came up from the deep on their own, if any did. */

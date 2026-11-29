@@ -23,7 +23,7 @@ import {
   FLAT_DEPTH, FOCUS_DONE, MAX_HORIZON_DAYS, MIN_HORIZON_DAYS, SHARP_BELOW, UNKNOWN_DEPTH, ageHorizon, ageInDays, ageWords, blurTarget, bokehAlpha, bokehRadius, depthOfAge, easeBlur, nameAlpha,
   nameBox, nodeAges, placeNames, themeMistRadius,
 } from "../dashboard/src/lib/views/skyDepth";
-import { offeredSection, offersNote, risingDown, risingHead, risingWhisper, surfacingSection } from "../dashboard/src/lib/views/rising";
+import { offerKindsSaid, offeredSection, offersNote, risingDown, risingHead, risingWhisper, surfacingSection } from "../dashboard/src/lib/views/rising";
 
 // ── A sky as the server sends it (src/http/screens/sky.ts) ───────────────
 
@@ -1114,30 +1114,50 @@ test("rising: the head of a mind's page names her sky and counts what is in it; 
   assert.equal(risingHead(false, "Wren", "she/her", { stars: 5, memories: 9, alone: 0 }, null).lede, "Five stars and 9 memories.");
 });
 
-test("rising: what waits under the sky says how many offers wait, and that the pairs themselves are not shown", () => {
+test("rising: what waits under the sky says how many offers wait and, in general words, what they are (no server kinds)", () => {
   const n = { offers: 16, risen: 2 };
   const her = offeredSection(false, "Wren", "she/her", n)!;
   assert.equal(her.label, "Offered to her");
   assert.equal(her.note, "16 offers wait");
-  assert.match(her.body, /she decides whether they belong together/);
-  assert.match(her.body, /You can only look\./);
-  assert.match(her.body, /does not show which pairs/);
+  assert.equal(her.body, "Each is something the night noticed and offers her: two memories that may belong together, a fact that may have changed, " +
+    "a word to learn. She decides what to keep. You can only look. This page can say how many wait, not what they are.");
   const you = offeredSection(true, "Wren", "she/her", { offers: 1, risen: 0 })!;
   assert.equal(you.label, "Offered to you");
   assert.equal(you.note, "one offer waits");
-  assert.match(you.body, /you decide whether/);
-  assert.match(you.body, /Nothing is joined unless you say so\./);
+  assert.match(you.body, /You decide what to keep\. Nothing is kept unless you say so\./);
   assert.equal(offeredSection(false, "Wren", "they/them", n)!.label, "Offered to them");
-  assert.match(offeredSection(false, "Wren", "they/them", n)!.body, /they decide whether/);
+  assert.match(offeredSection(false, "Wren", "they/them", n)!.body, /They decide what to keep/);
   assert.equal(offeredSection(false, "Wren", null, n)!.label, "Offered to Wren");
-  assert.match(offeredSection(false, "Wren", null, n)!.body, /Wren decides whether/);
+  assert.match(offeredSection(false, "Wren", null, n)!.body, /Wren decides what to keep/);
   assert.equal(offeredSection(false, "Wren", "she/her", { offers: 0, risen: 0 })!.note, "none waiting");
+  assert.equal(offeredSection(false, "Wren", "she/her", { offers: 0, risen: 0 })!.body,
+    "Nothing is offered to her just now. When the night notices something she may want to keep, it offers it, and she decides.");
   assert.equal(offeredSection(false, "Wren", "she/her", null), null, "when the room could not be read, the section is not drawn");
 
-  assert.equal(offersNote(false, "Wren", "she/her"), "Pairs the night thinks belong together. Hers to take or leave.");
-  assert.equal(offersNote(true, "Wren", "she/her"), "Pairs the night thinks belong together. Yours to take or leave.");
-  assert.equal(offersNote(false, "Wren", null), "Pairs the night thinks belong together. Wren's to take or leave.");
+  assert.equal(offersNote(false, "Wren", "she/her"), "What the night offers her. Hers to take or leave.");
+  assert.equal(offersNote(true, "Wren", "she/her"), "What the night offers you. Yours to take or leave.");
+  assert.equal(offersNote(false, "Wren", null), "What the night offers Wren. Wren's to take or leave.");
+});
 
+test("rising, dashboard finding 6 (R2): the offers are said by kind, never all as two memories that look alike", () => {
+  // The probe's queue: a relation and an organ's growth.
+  const r2 = offeredSection(false, "Wren", "she/her", { offers: 2, risen: 0, byKind: { relation: 1, organ_growth: 1 } })!;
+  assert.equal(r2.body, "A pair of memories that keep coming up together and an organ to grow wait. She decides what to keep. You can only look. " +
+    "This page says what kinds wait, not the offers themselves.");
+  assert.doesNotMatch(r2.body, /look alike/);
+  // Most first; a relation and a resonance read the same; a kind the page does not know is something else.
+  assert.equal(offerKindsSaid({ lexicon_addition: 1, link: 3, relation: 1, resonance: 1, supersede: 1, someday_kind: 1 }),
+    "three pairs of memories that may belong together, two pairs of memories that keep coming up together, a fact that may have changed, " +
+    "a feeling word to learn and something else");
+  assert.equal(offerKindsSaid({ someday_kind: 2 }), "two other things");
+  assert.equal(offerKindsSaid({ compass_addition: 1 }), "a value for the compass");
+  const one = offeredSection(true, "Wren", "she/her", { offers: 1, risen: 0, byKind: { identity_addition: 1 } })!;
+  assert.equal(one.body, "A line for the spine waits. You decide what to keep. Nothing is kept unless you say so. This page says what kinds wait, not the offers themselves.");
+  // No kinds sent (an older server): the general words.
+  assert.match(offeredSection(false, "Wren", "she/her", { offers: 2, risen: 0, byKind: null })!.body, /^Each is something the night noticed/);
+});
+
+test("rising: surfacing says what rose from the deep, or nothing", () => {
   assert.equal(surfacingSection(false, null), null);
   assert.equal(surfacingSection(false, { offers: 3, risen: 0 }), null);
   assert.equal(surfacingSection(false, { offers: 0, risen: 1 })!.body, "One memory has risen from the deep lately.");

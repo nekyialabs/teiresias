@@ -1,5 +1,5 @@
 /**
- * The two numbers the Rising page takes from the room view (offers waiting, memories risen from the deep), read once for a
+ * The numbers the Rising page takes from the room view (offers waiting, and by kind; memories risen from the deep), read once for a
  * mind (the house looking at it, or the mind itself). Null while it loads, when there is no mind to read yet (null source),
  * and when the room could not be read: the page then says nothing of them rather than guess.
  */
@@ -14,5 +14,7 @@ export function useRisingNumbers(source: MindSource | null): RisingNumbers | nul
   const key = source ? sourceKey(source) : "none";
   const room = useResource((signal) => (source ? loadRoom(source, signal) : Promise.resolve(null)), [key]);
   const data = room.data;
-  return useMemo(() => (data ? { offers: data.beneath.offers_waiting, risen: data.beneath.risen_from_the_deep } : null), [data]);
+  return useMemo(() => (data
+    ? { offers: data.beneath.offers_waiting, risen: data.beneath.risen_from_the_deep, byKind: data.beneath.offers_by_kind }
+    : null), [data]);
 }

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, test } from "node:test";
 
-import { countOffersWaiting, hiddenOfferKinds, offerWaitingSql } from "../src/memory/offers-waiting";
+import { countOffersWaiting, countOffersWaitingByKind, hiddenOfferKinds, offerWaitingSql } from "../src/memory/offers-waiting";
 import { resetNightLinksModeCacheForTests } from "../src/daemon/night-links";
 import { resetCommitmentModeCacheForTests } from "../src/daemon/commitments";
 import { sharedPendingCount } from "../src/daemon/proposals";
@@ -141,4 +141,18 @@ test("PR 8: an offer held by a closed entity is not waiting on the Room or Me ei
   assert.equal(await countOffersWaiting(t.env), 2);
   assert.equal(await roomCount(), 2);
   assert.equal(await meCount(), 2);
+});
+
+test("round 2, dashboard finding 6: the Room says the offers waiting by kind, adding up to the count, hidden kinds left out", async () => {
+  const e = await entity("Garden");
+  await resonances(2, e);
+  await linkOffers(3, e);
+  await rows(`INSERT INTO daemon_proposals (proposal_type, reason, confidence, detail) VALUES ('organ_growth', 'asked to grow', 0.5, '{}'::jsonb)`);
+  const beneath = async () => (await roomView(ctx())).beneath as { offers_waiting: number; offers_by_kind: Record<string, number> };
+  assert.deepEqual(await beneath(), { ...(await beneath()), offers_waiting: 3, offers_by_kind: { organ_growth: 1, resonance: 2 } });
+  assert.deepEqual(await countOffersWaitingByKind(t.env), { organ_growth: 1, resonance: 2 });
+  await setNightLinks("on");
+  const on = await beneath();
+  assert.deepEqual([on.offers_waiting, on.offers_by_kind], [6, { link: 3, organ_growth: 1, resonance: 2 }]);
+  assert.equal(on.offers_waiting, await countOffersWaiting(t.env));
 });

@@ -14,7 +14,7 @@ import {
 import { feelingOwnership } from "../src/memory/feeling-marks";
 import { deleteEntity, mergeEntities } from "../src/shared/surgery";
 import { handleWeatherLog } from "../src/tools/weather/log";
-import { readRemovedSince } from "../src/memory/removals";
+import { MERGED_ENTITIES, MERGED_RELATIONS, readRemovedSince } from "../src/memory/removals";
 import { identifyOrphans } from "../src/daemon/orphans";
 import { CARRY_MAX_CHARS, CARRY_TAIL_CHARS } from "../src/shared/constants";
 import { handleMindGround } from "../src/tools/ritual/ground";
@@ -516,9 +516,12 @@ test("Rusty's case (g-merge-alias): the names merged away are kept; a feeling wr
   assert.deepEqual(await all(`SELECT name FROM entity_aliases ORDER BY name`), [{ name: "Corin" }, { name: "Corin Lusk" }]);
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM removals WHERE table_name = 'entity_aliases'`)).n, removedBefore + 1);
   assert.equal((await one<{ id: number | null }>(`SELECT person_entity_id('Tova Lusk') AS id`)).id, null);
-  // Orient's removed count counts the entity, not the names that went with it.
+  // Orient's removed count counts the entity, not the names that went with it, nor a merge (round 2, fix 20: two names
+  // becoming one removes nothing the mind wrote).
   const self = (await one<{ n: number }>(
-    `SELECT COALESCE(SUM(n_rows), 0)::int AS n FROM removals WHERE actor = 'self' AND table_name <> 'entity_aliases'`)).n;
+    `SELECT COALESCE(SUM(n_rows), 0)::int AS n FROM removals WHERE actor = 'self' AND table_name <> ALL($1::text[])`,
+    [["entity_aliases", MERGED_ENTITIES, MERGED_RELATIONS]])).n;
+  assert.equal(self, 1, "Tova, deleted; Tova Lusk merged into her is not a removal");
   assert.equal((await readRemovedSince(t.env, new Date(0))).find((r) => r.actor === "self")?.count, self);
 });
 

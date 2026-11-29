@@ -184,7 +184,7 @@ test("entity_name above 5 observations previews and deletes nothing, unless conf
   assert.equal(await handleMindDelete(t.env, { entity_name: "Shed" }), "Deleted entity 'Shed' with 5 observations [embeddings cleaned]");
 });
 
-test("weather_log clear, a merge and the HTTP routes record who removed; the delta counts all but retention", async () => {
+test("weather_log clear, a merge and the HTTP routes record who removed; the delta counts all but retention and the merge", async () => {
   const [{ id: landing }] = await rows<{ id: number }>(`INSERT INTO landings (model, landed_at) VALUES ('Opus 5.5', NOW() - interval '1 hour') RETURNING id`);
   assert.ok(landing);
   await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Tova', 'warm', 'strong'), ('Tova', 'wary', 'whisper')`);
@@ -206,20 +206,21 @@ test("weather_log clear, a merge and the HTTP routes record who removed; the del
 
   assert.deepEqual(await removals(), [
     { table_name: "relational_state", row_id: null, actor: "self", n_rows: 2 },
-    { table_name: "entities", row_id: String(from), actor: "self", n_rows: 1 },
+    { table_name: "merged_entities", row_id: String(from), actor: "self", n_rows: 1 },
     { table_name: "observations", row_id: String(lamp), actor: "http:dashboard", n_rows: 1 },
     { table_name: "entities", row_id: String(other), actor: "http:unknown", n_rows: 1 },
     { table_name: "drive_events", row_id: null, actor: "daemon:retention", n_rows: 1 },
   ]);
 
+  // Round 2, fix 20 (writes #5): the merge is kept in the ledger under its own name, and the delta leaves it out.
   assert.deepEqual(await readRemovedSince(t.env, new Date(Date.now() - 3_600_000)), [
-    { actor: "self", count: 3 },
+    { actor: "self", count: 2 },
     { actor: "http:dashboard", count: 1 },
     { actor: "http:unknown", count: 1 },
   ]);
   const since = await readSinceLanding(t.env, { id: landing, landedAt: new Date(Date.now() - 3_600_000) } as never);
   assert.ok(renderSinceLanding(since).includes(
-    "Removed since you last landed: 5 (3 by you, 1 by dashboard (through the API), 1 by unknown (through the API))"));
+    "Removed since you last landed: 4 (2 by you, 1 by dashboard (through the API), 1 by unknown (through the API))"), renderSinceLanding(since));
 });
 
 test("a delete that fails leaves no removals row; one that deletes nothing leaves none either", async () => {

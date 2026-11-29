@@ -59,16 +59,16 @@ beforeEach(async () => {
   await t.db.exec(`TRUNCATE observations, entities, embeddings, journals RESTART IDENTITY CASCADE`);
   n = 0;
   const mara = (await dbOf(t.env).one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Mara', 'person') RETURNING id`))!.id;
-  const kit = (await dbOf(t.env).one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Kit', 'person') RETURNING id`))!.id;
+  const kes = (await dbOf(t.env).one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Kes', 'person') RETURNING id`))!.id;
   await obs(mara, "Mara", "LIVE");
   await obs(mara, "Mara", "SUPERSEDED", { superseded: true });
   await obs(mara, "Mara", "EXPIRED", { validUntil: "2020-01-01" });
   await obs(mara, "Mara", "FUTURE", { validUntil: "2999-01-01" });
   await obs(mara, "Mara", "HEAVY", { weight: "heavy" });
-  await obs(kit, "Kit", "KITLIVE", { source: "external" });
-  await obs(kit, "Kit", "KITOLD", { superseded: true, source: "external" });
+  await obs(kes, "Kes", "KITLIVE", { source: "external" });
+  await obs(kes, "Kes", "KITOLD", { superseded: true, source: "external" });
   // A vector whose observation row is gone: no observation, so no filter on observations keeps it.
-  await obs(kit, "Kit", "ORPHAN", { row: false });
+  await obs(kes, "Kes", "ORPHAN", { row: false });
   const j = (await dbOf(t.env).one<{ id: number }>(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'JOURNAL the brass compass') RETURNING id`))!.id;
   await vectorUpsert(dbOf(t.env), [{ id: `journal-${j}`, values: near(99), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "journal", content: "JOURNAL the brass compass" } }]);
 });
@@ -86,7 +86,7 @@ test("no observation filter: every row is found, the orphan vector too", async (
 });
 
 test("current only with an entity, a source or a weight: every condition holds at once", async () => {
-  assert.deepEqual((await both({ currentObservationsOnly: true, observationEntity: "kit" })).meaning, ["JOURNAL", "KITLIVE"]);
+  assert.deepEqual((await both({ currentObservationsOnly: true, observationEntity: "kes" })).meaning, ["JOURNAL", "KITLIVE"]);
   assert.deepEqual((await both({ currentObservationsOnly: true, observationSource: "external" })).meaning, ["JOURNAL", "KITLIVE"]);
   assert.deepEqual((await both({ observationSource: "external" })).meaning, ["JOURNAL", "KITLIVE", "KITOLD"]);
   assert.deepEqual((await both({ currentObservationsOnly: true, observationWeight: "heavy" })).meaning, ["HEAVY", "JOURNAL"]);

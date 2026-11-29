@@ -21,7 +21,7 @@ import { dbOf, type Q } from "../db";
 //
 //   "exact"           name = the name, as written.
 //   "case"            the same name apart from case (lower(name) = lower(?)); the lowest id when several.
-//   "case-and-space"  the same apart from case AND spaces ('nora hale' for 'Nora  Hale'), only when exactly one
+//   "case-and-space"  the same apart from case AND spaces ('nora lusk' for 'Nora  Lusk'), only when exactly one
 //                     entity is, and not an exact match (that is "exact"'s). A failed lookup is logged and
 //                     steps aside, as it always did: it must not cost a memory.
 //   alias             the entity the name was merged away into (0050). Asked only when no live name has it
@@ -69,8 +69,8 @@ export async function entitiesByCase(db: EntityDb, names: readonly string[]): Pr
 
 /**
  * The one kept entity whose name equals `name` apart from case and spaces
- * ('nora' for 'Nora', 'Nora  Hale' for 'Nora Hale'), or null when there is
- * none or more than one. Anything looser ('Nora' for 'Nora Hale') is only
+ * ('nora' for 'Nora', 'Nora  Lusk' for 'Nora Lusk'), or null when there is
+ * none or more than one. Anything looser ('Nora' for 'Nora Lusk') is only
  * suggested, by nearNames (memory/observations.ts).
  */
 export async function sameNameApartFromCase(env: Env, name: string): Promise<{ id: number; name: string } | null> {

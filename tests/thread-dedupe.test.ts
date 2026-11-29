@@ -84,8 +84,8 @@ const threads = async () => (await t.db.query<{ id: string; content: string; sta
 // thread dedupe
 // ---------------------------------------------------------------------------
 
-const BASE = "finish the tarot deck with Silas";
-const NEAR = "get the tarot deck finished with Silas";
+const BASE = "finish the garden map with Corin";
+const NEAR = "get the garden map finished with Corin";
 const SOMEWHAT = "think about the deck's card backs";
 
 test("a thread at or above the threshold is not opened; the reply names the one it looks like", async () => {

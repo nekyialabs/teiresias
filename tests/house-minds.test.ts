@@ -44,7 +44,7 @@ const CSRF = { "X-Teiresias": "1" };
 
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const asMind = async (_request: Request, env: Env): Promise<Response> => json({ reached: (env.MIND_TENANT_SLUG ?? "SILAS").toUpperCase() });
+const asMind = async (_request: Request, env: Env): Promise<Response> => json({ reached: (env.MIND_TENANT_SLUG ?? "CORIN").toUpperCase() });
 const handlers = { ...appHandlers, handleApiCompass: asMind, handleApiCue: asMind, handleMCPRequest: asMind, processSubconscious: async () => ({ ran: true }) } as typeof appHandlers;
 
 let t: TestDb;
@@ -73,7 +73,7 @@ function makeMinds(extra: Partial<MindsOptions> = {}): Minds {
     host,
     port: Number(port),
     provisioner: fake,
-    baseSlug: "SILAS",
+    baseSlug: "CORIN",
     now: () => clock.ms,
     release: async (url) => void released.push(url),
     migrationTotal: () => fake.migrateTotal,
@@ -163,7 +163,7 @@ async function call(method: string, route: string, options: Call = {}) {
 /** A call with the admin key. */
 const admin = (method: string, route: string, body?: unknown) => call(method, route, { bearer: ADMIN_KEY, body });
 
-const NEW_MIND = { name: "Ari", pronouns: "they/them", timezone: "Europe/London", hue: "teal", with: "Wren" };
+const NEW_MIND = { name: "Jem", pronouns: "they/them", timezone: "Europe/London", hue: "teal", with: "Wren" };
 
 /** Make a mind through the API and wait for the job. */
 async function makeMind(extra: Record<string, unknown> = {}) {
@@ -187,16 +187,16 @@ const auditLines = async () =>
 // ─── names ──────────────────────────────────────────────────────────────────
 
 test("a mind's short name comes from its name: letters and digits, accents off, upper case", () => {
-  assert.equal(deriveSlug("Ari"), "ARI");
+  assert.equal(deriveSlug("Jem"), "JEM");
   assert.equal(deriveSlug("Zoë Lin-2"), "ZOELIN2");
   assert.equal(deriveSlug("日本語"), "");
-  const ok = checkNewMind(NEW_MIND, "SILAS");
-  assert.ok(ok.ok && ok.value.slug === "ARI" && ok.value.with === "Wren");
+  const ok = checkNewMind(NEW_MIND, "CORIN");
+  assert.ok(ok.ok && ok.value.slug === "JEM" && ok.value.with === "Wren");
 });
 
 test("the fields of a new mind are checked, and what is kept back stays kept back", () => {
   const bad = (patch: Record<string, unknown>) => {
-    const r = checkNewMind({ ...NEW_MIND, ...patch }, "SILAS");
+    const r = checkNewMind({ ...NEW_MIND, ...patch }, "CORIN");
     assert.ok(!r.ok, JSON.stringify(patch));
     return (r as { error: string }).error;
   };
@@ -212,14 +212,14 @@ test("the fields of a new mind are checked, and what is kept back stays kept bac
   assert.equal(bad({ name: "A" }), say.SLUG_NOT_DERIVABLE);
   assert.equal(bad({ name: "A".repeat(25) }), say.SLUG_NOT_DERIVABLE);
   assert.equal(bad({ name: "7 Seas" }), say.SLUG_NOT_DERIVABLE, "a letter first");
-  for (const reserved of ["Silas", "Admin", "Jobs", "House", "Mcp"]) assert.equal(bad({ name: reserved }), say.SLUG_RESERVED(reserved.toUpperCase()));
+  for (const reserved of ["Corin", "Admin", "Jobs", "House", "Mcp"]) assert.equal(bad({ name: reserved }), say.SLUG_RESERVED(reserved.toUpperCase()));
   // The body may choose the short name itself; the same rules hold.
-  const chosen = checkNewMind({ ...NEW_MIND, name: "日本語", slug: "nihon" }, "SILAS");
+  const chosen = checkNewMind({ ...NEW_MIND, name: "日本語", slug: "nihon" }, "CORIN");
   assert.ok(chosen.ok && chosen.value.slug === "NIHON");
   assert.equal(bad({ slug: "a_b" }), say.SLUG_INVALID);
   assert.equal(bad({ slug: "ADMIN" }), say.SLUG_RESERVED("ADMIN"));
   // "with" is optional.
-  const bare = checkNewMind({ ...NEW_MIND, with: undefined }, "SILAS");
+  const bare = checkNewMind({ ...NEW_MIND, with: undefined }, "CORIN");
   assert.ok(bare.ok && bare.value.with === null);
 });
 
@@ -227,7 +227,7 @@ test("the fields of a new mind are checked, and what is kept back stays kept bac
 
 test("making a mind is a job with steps; it ends with the mind in the registry and nothing secret in any answer", async () => {
   const { made, job, slug } = await makeMind();
-  assert.equal(slug, "ARI");
+  assert.equal(slug, "JEM");
   assert.equal(made.headers.get("location"), `/api/admin/minds/jobs/${made.body.job.id}`);
   assert.equal(job.status, "done");
   assert.deepEqual(job.steps.map((s: any) => [s.key, s.status]), [
@@ -238,22 +238,22 @@ test("making a mind is a job with steps; it ends with the mind in the registry a
     assert.ok(step.startedAt && step.finishedAt && step.durationMs >= 0 && step.label, step.key);
   }
   assert.deepEqual(fake.calls, ["createRole", "createDatabase", "addVector", "closeDoor", "migrate", "seedSettings"]);
-  assert.deepEqual([...fake.roles], ["mind_ari_app"]);
-  assert.deepEqual([...fake.databases], ["mind_ari"]);
+  assert.deepEqual([...fake.roles], ["mind_jem_app"]);
+  assert.deepEqual([...fake.databases], ["mind_jem"]);
 
   const stored = (await storedFile()).minds[0];
-  assert.equal(stored.slug, "ARI");
+  assert.equal(stored.slug, "JEM");
   assert.equal(stored.status, "active");
   assert.equal(stored.hue, "teal");
   assert.equal(stored.database.password, fake.lastPassword, "the file keeps the login the server needs");
   assert.ok(fake.lastPassword.length >= 40);
 
   // No answer anywhere carries the database password or the signing key.
-  const answers = [made.text, (await admin("GET", "/api/admin/minds")).text, (await admin("GET", "/api/admin/minds/ari")).text, (await admin("GET", "/api/admin/audit")).text];
+  const answers = [made.text, (await admin("GET", "/api/admin/minds")).text, (await admin("GET", "/api/admin/minds/jem")).text, (await admin("GET", "/api/admin/audit")).text];
   for (const text of answers) {
     assert.ok(!text.includes(fake.lastPassword), "no password in an answer");
     assert.ok(!text.includes(stored.signingKey), "no signing key in an answer");
-    assert.ok(!text.includes("mind_ari_app"), "no login name in an answer");
+    assert.ok(!text.includes("mind_jem_app"), "no login name in an answer");
   }
   assert.ok(!logs.join("\n").includes(fake.lastPassword), "no password in the server log");
   const lines = await auditLines();
@@ -266,15 +266,15 @@ test("making a mind is a job with steps; it ends with the mind in the registry a
 test("a mind just made is served at once, with no restart: it lists, it has its own env, and the daemon would tick it", async () => {
   await makeMind();
   const list = await admin("GET", "/api/admin/minds");
-  assert.deepEqual(list.body.minds.map((m: any) => [m.slug, m.source, m.status]), [["SILAS", "env", "active"], ["LARK", "env", "active"], ["ARI", "registry", "active"]]);
-  const ari = list.body.minds.find((m: any) => m.slug === "ARI");
-  assert.deepEqual([ari.name, ari.pronouns, ari.hue, ari.connectors.count, ari.connectors.lastUsedAt], ["Ari", "they/them", "teal", 0, null]);
-  assert.ok(ari.created);
-  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["silas", "lark", "ari"]);
-  const entry = listTenants(env).find((x) => x.slug === "ARI")!;
-  assert.equal(entry.env.MIND_NAME, "Ari");
+  assert.deepEqual(list.body.minds.map((m: any) => [m.slug, m.source, m.status]), [["CORIN", "env", "active"], ["LARK", "env", "active"], ["JEM", "registry", "active"]]);
+  const jem = list.body.minds.find((m: any) => m.slug === "JEM");
+  assert.deepEqual([jem.name, jem.pronouns, jem.hue, jem.connectors.count, jem.connectors.lastUsedAt], ["Jem", "they/them", "teal", 0, null]);
+  assert.ok(jem.created);
+  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["corin", "lark", "jem"]);
+  const entry = listTenants(env).find((x) => x.slug === "JEM")!;
+  assert.equal(entry.env.MIND_NAME, "Jem");
   assert.equal(entry.env.MIND_TIMEZONE, "Europe/London");
-  assert.match(entry.env.POSTGRES.connectionString, /\/mind_ari$/);
+  assert.match(entry.env.POSTGRES.connectionString, /\/mind_jem$/);
 });
 
 test("a step that fails rolls back what the attempt made, and says plainly which step", async () => {
@@ -319,18 +319,18 @@ test("a failure is scrubbed of the new login's password, in the job and in the l
 });
 
 test("a role or database that was already there is never dropped by a rollback", async () => {
-  fake.roles.add("mind_ari_app");
+  fake.roles.add("mind_jem_app");
   const { job } = await makeMind();
   assert.equal(job.status, "failed");
-  assert.match(job.error, /^Creating the role failed: role "mind_ari_app" already exists/);
-  assert.ok(fake.roles.has("mind_ari_app"), "someone else's role is left alone");
+  assert.match(job.error, /^Creating the role failed: role "mind_jem_app" already exists/);
+  assert.ok(fake.roles.has("mind_jem_app"), "someone else's role is left alone");
   assert.ok(!job.steps.some((s: any) => s.rollback), "there was nothing of ours to take back");
   fake.roles.clear();
-  fake.databases.add("mind_ari");
+  fake.databases.add("mind_jem");
   const second = await makeMind();
   assert.equal(second.job.status, "failed");
-  assert.ok(fake.databases.has("mind_ari"), "a database that was there is left alone");
-  assert.ok(!fake.roles.has("mind_ari_app"), "the role this attempt made is taken away");
+  assert.ok(fake.databases.has("mind_jem"), "a database that was there is left alone");
+  assert.ok(!fake.roles.has("mind_jem_app"), "the role this attempt made is taken away");
 });
 
 test("when taking it back also fails, the job says what is left and where", async () => {
@@ -339,13 +339,13 @@ test("when taking it back also fails, the job says what is left and where", asyn
   const { job } = await makeMind();
   assert.equal(job.status, "failed");
   assert.match(job.error, /Cleaning up did not finish/);
-  assert.match(job.error, /drop the database mind_ari and the role mind_ari_app by hand/);
+  assert.match(job.error, /drop the database mind_jem and the role mind_jem_app by hand/);
   assert.equal(job.steps.find((s: any) => s.key === "rollbackDatabase").status, "failed");
   assert.equal(minds.list().length, 0);
 });
 
 test("making a mind is refused plainly: no Postgres login, a short name in the settings, a duplicate, one in progress, bad fields", async () => {
-  const none = new Minds({ dir, host: "127.0.0.1", port: 1, provisioner: null, baseSlug: "SILAS", now: () => clock.ms });
+  const none = new Minds({ dir, host: "127.0.0.1", port: 1, provisioner: null, baseSlug: "CORIN", now: () => clock.ms });
   env = makeEnv({ MINDS: none });
   let r = await admin("POST", "/api/admin/minds", NEW_MIND);
   assert.deepEqual([r.status, r.body.error], [503, say.NEEDS_POSTGRES_ADMIN]);
@@ -354,9 +354,9 @@ test("making a mind is refused plainly: no Postgres login, a short name in the s
 
   r = await admin("POST", "/api/admin/minds", { ...NEW_MIND, name: "Lark" });
   assert.deepEqual([r.status, r.body.error], [409, say.SLUG_TAKEN_BY_SETTINGS("LARK")]);
-  r = await admin("POST", "/api/admin/minds", { ...NEW_MIND, name: "Silas" });
+  r = await admin("POST", "/api/admin/minds", { ...NEW_MIND, name: "Corin" });
   assert.equal(r.status, 400);
-  assert.equal(r.body.error, say.SLUG_RESERVED("SILAS"));
+  assert.equal(r.body.error, say.SLUG_RESERVED("CORIN"));
   r = await admin("POST", "/api/admin/minds", { ...NEW_MIND, hue: "puce" });
   assert.equal(r.status, 400);
   r = await call("POST", "/api/admin/minds", { bearer: ADMIN_KEY });
@@ -370,11 +370,11 @@ test("making a mind is refused plainly: no Postgres login, a short name in the s
   assert.equal(running.status, "running");
   assert.equal(running.steps[0].status, "running", "the dashboard can see where it is");
   r = await admin("POST", "/api/admin/minds", NEW_MIND);
-  assert.deepEqual([r.status, r.body.error], [409, say.SLUG_BEING_MADE("ARI")]);
+  assert.deepEqual([r.status, r.body.error], [409, say.SLUG_BEING_MADE("JEM")]);
   release();
   await minds.jobs.idle();
   r = await admin("POST", "/api/admin/minds", NEW_MIND);
-  assert.deepEqual([r.status, r.body.error], [409, say.SLUG_TAKEN("ARI")]);
+  assert.deepEqual([r.status, r.body.error], [409, say.SLUG_TAKEN("JEM")]);
   const refusals = (await auditLines()).filter((l) => l.outcome === "refused").map((l) => l.reason);
   assert.deepEqual(refusals, ["no-postgres-admin", "slug-in-settings", "bad-fields", "bad-fields", "bad-fields", "slug-being-made", "slug-taken"]);
 });
@@ -391,7 +391,7 @@ test("a connector's secret is shown once, with the connection for its app, and o
   const apps = ["claude-code", "claude-desktop", "claude-ai", "chatgpt", "codex", "cursor", "other"];
   const seen: string[] = [];
   for (const app of apps) {
-    const r = await admin("POST", "/api/admin/minds/ari/connectors", { app, label: `my ${app}` });
+    const r = await admin("POST", "/api/admin/minds/jem/connectors", { app, label: `my ${app}` });
     assert.equal(r.status, 201, r.text);
     const { secret, connector, connection } = r.body;
     seen.push(secret);
@@ -406,7 +406,7 @@ test("a connector's secret is shown once, with the connection for its app, and o
   }
   assert.equal(new Set(seen).size, apps.length);
   // After that, only the hint.
-  const detail = await admin("GET", "/api/admin/minds/ARI");
+  const detail = await admin("GET", "/api/admin/minds/JEM");
   assert.equal(detail.body.mind.connectors.length, apps.length);
   for (const secret of seen) {
     assert.ok(!detail.text.includes(secret));
@@ -422,32 +422,32 @@ test("a connector's secret is shown once, with the connection for its app, and o
 test("a connector reaches its own mind in every channel, and never another", async () => {
   await makeMind();
   await makeMind({ name: "Wren" });
-  const ari = await addConnector("ARI");
+  const jem = await addConnector("JEM");
   const wren = await addConnector("WREN", "codex");
   const reached = async (r: Promise<{ body: any; status: number }>) => (await r).body?.reached;
 
-  assert.equal(await reached(call("GET", "/api/compass", { bearer: ari.secret })), "ARI");
-  assert.equal(await reached(call("GET", "/api/compass", { basic: ari.secret })), "ARI");
-  assert.equal(await reached(call("POST", `/mcp/${ari.secret}`, { body: {} })), "ARI");
-  assert.equal(await reached(call("POST", "/mcp", { bearer: ari.secret, body: {} })), "ARI");
+  assert.equal(await reached(call("GET", "/api/compass", { bearer: jem.secret })), "JEM");
+  assert.equal(await reached(call("GET", "/api/compass", { basic: jem.secret })), "JEM");
+  assert.equal(await reached(call("POST", `/mcp/${jem.secret}`, { body: {} })), "JEM");
+  assert.equal(await reached(call("POST", "/mcp", { bearer: jem.secret, body: {} })), "JEM");
   assert.equal(await reached(call("GET", "/api/compass", { bearer: wren.secret })), "WREN");
   assert.equal(await reached(call("POST", `/mcp/${wren.secret}`, { body: {} })), "WREN");
   // The other mind's secret does not open this one's, and a secret that is nobody's opens nothing.
   assert.equal((await call("GET", "/api/compass", { bearer: "x".repeat(43) })).status, 401);
-  assert.notEqual(await reached(call("POST", `/mcp/${"x".repeat(43)}`, { body: {} })), "ARI");
+  assert.notEqual(await reached(call("POST", `/mcp/${"x".repeat(43)}`, { body: {} })), "JEM");
   // The minds named in the settings run as they did.
   assert.equal(await reached(call("GET", "/api/compass", { bearer: LARK_KEY })), "LARK");
-  assert.equal(await reached(call("GET", "/api/compass", { bearer: BASE_KEY })), "SILAS");
+  assert.equal(await reached(call("GET", "/api/compass", { bearer: BASE_KEY })), "CORIN");
   // A connector is not a key to the house.
-  assert.equal((await call("GET", "/api/admin/minds", { bearer: ari.secret })).status, 401);
-  assert.equal((await call("GET", "/api/admin/pride/tenants", { bearer: ari.secret })).status, 401);
+  assert.equal((await call("GET", "/api/admin/minds", { bearer: jem.secret })).status, 401);
+  assert.equal((await call("GET", "/api/admin/pride/tenants", { bearer: jem.secret })).status, 401);
 });
 
 test("rotating a connector stops the old secret at once and shows the new one once", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
+  const c = await addConnector("JEM");
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 200);
-  const rotated = await admin("POST", `/api/admin/minds/ARI/connectors/${c.id}/rotate`);
+  const rotated = await admin("POST", `/api/admin/minds/JEM/connectors/${c.id}/rotate`);
   assert.equal(rotated.status, 200, rotated.text);
   assert.notEqual(rotated.body.secret, c.secret);
   assert.equal(rotated.body.connector.id, c.id);
@@ -456,31 +456,31 @@ test("rotating a connector stops the old secret at once and shows the new one on
   assert.ok(rotated.body.connection.snippet.includes(rotated.body.secret));
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 401, "the old secret is dead");
   assert.equal((await call("POST", `/mcp/${c.secret}`, { body: {} })).body?.reached, undefined);
-  assert.equal((await call("GET", "/api/compass", { bearer: rotated.body.secret })).body.reached, "ARI");
-  assert.ok(!(await admin("GET", "/api/admin/minds/ARI")).text.includes(rotated.body.secret));
-  assert.equal((await admin("POST", "/api/admin/minds/ARI/connectors/c_nothing/rotate")).status, 404);
+  assert.equal((await call("GET", "/api/compass", { bearer: rotated.body.secret })).body.reached, "JEM");
+  assert.ok(!(await admin("GET", "/api/admin/minds/JEM")).text.includes(rotated.body.secret));
+  assert.equal((await admin("POST", "/api/admin/minds/JEM/connectors/c_nothing/rotate")).status, 404);
 });
 
 test("revoking a connector stops it at once; the others go on; a revoked one cannot be rotated", async () => {
   await makeMind();
-  const a = await addConnector("ARI", "claude-code");
-  const b = await addConnector("ARI", "cursor");
-  const revoked = await admin("DELETE", `/api/admin/minds/ARI/connectors/${a.id}`);
+  const a = await addConnector("JEM", "claude-code");
+  const b = await addConnector("JEM", "cursor");
+  const revoked = await admin("DELETE", `/api/admin/minds/JEM/connectors/${a.id}`);
   assert.equal(revoked.status, 200);
   assert.ok(revoked.body.connector.revokedAt);
   assert.equal((await call("GET", "/api/compass", { bearer: a.secret })).status, 401);
   assert.equal((await call("GET", "/api/compass", { bearer: b.secret })).status, 200);
   assert.equal((await admin("GET", "/api/admin/minds")).body.minds[2].connectors.count, 1);
-  assert.equal((await admin("DELETE", `/api/admin/minds/ARI/connectors/${a.id}`)).status, 200, "revoking twice is the same answer");
-  const again = await admin("POST", `/api/admin/minds/ARI/connectors/${a.id}/rotate`);
+  assert.equal((await admin("DELETE", `/api/admin/minds/JEM/connectors/${a.id}`)).status, 200, "revoking twice is the same answer");
+  const again = await admin("POST", `/api/admin/minds/JEM/connectors/${a.id}/rotate`);
   assert.deepEqual([again.status, again.body.error], [409, say.CONNECTOR_REVOKED]);
   assert.equal((await storedFile()).minds[0].connectors[0].hash, "", "a revoked connector keeps no hash");
-  assert.equal((await admin("DELETE", "/api/admin/minds/ARI/connectors/c_nothing")).status, 404);
+  assert.equal((await admin("DELETE", "/api/admin/minds/JEM/connectors/c_nothing")).status, 404);
 });
 
 test("a connector's last-used time moves when it is used, at most once a minute", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
+  const c = await addConnector("JEM");
   const lastUsed = async () => (await storedFile()).minds[0].connectors[0].lastUsedAt;
   assert.equal(await lastUsed(), null);
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 200);
@@ -510,13 +510,13 @@ test("connectors belong to minds added here and to the first mind: a mind the se
     const r = await admin(method, route, { app: "cursor" });
     assert.deepEqual([r.status, r.body.error], [409, say.ENV_MIND_KEYS_ARE_IN_SETTINGS], route);
   }
-  const bad = await admin("POST", "/api/admin/minds/ARI/connectors", { app: "fax" });
+  const bad = await admin("POST", "/api/admin/minds/JEM/connectors", { app: "fax" });
   assert.equal(bad.status, 400);
   assert.match(bad.body.error, /^The app must be one of: claude-code, claude-desktop/);
-  assert.equal((await admin("POST", "/api/admin/minds/ARI/connectors", { app: "cursor", label: "a\nb" })).status, 400);
+  assert.equal((await admin("POST", "/api/admin/minds/JEM/connectors", { app: "cursor", label: "a\nb" })).status, 400);
   assert.equal((await admin("POST", "/api/admin/minds/NOBODY/connectors", { app: "cursor" })).status, 404);
   // The first mind has connectors too, but none of this id.
-  assert.deepEqual((await admin("POST", "/api/admin/minds/SILAS/connectors/c_x/rotate")).body.error, say.NO_SUCH_CONNECTOR);
+  assert.deepEqual((await admin("POST", "/api/admin/minds/CORIN/connectors/c_x/rotate")).body.error, say.NO_SUCH_CONNECTOR);
   // Their own keys go on working.
   assert.equal((await call("GET", "/api/compass", { bearer: LARK_KEY })).body.reached, "LARK");
 });
@@ -525,10 +525,10 @@ test("connectors belong to minds added here and to the first mind: a mind the se
 
 test("a paused mind's connectors are refused with a plain 403, its tick is skipped, its data is untouched; resuming brings it back", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
+  const c = await addConnector("JEM");
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 200);
 
-  const paused = await admin("POST", "/api/admin/minds/ARI/pause");
+  const paused = await admin("POST", "/api/admin/minds/JEM/pause");
   assert.equal(paused.status, 200);
   assert.equal(paused.body.mind.status, "paused");
   for (const r of [
@@ -541,17 +541,17 @@ test("a paused mind's connectors are refused with a plain 403, its tick is skipp
     assert.ok(r.text.includes(say.MIND_PAUSED_REFUSAL), r.text);
   }
   assert.equal((await call("POST", `/mcp/${c.secret}`, { body: {} })).body.error.message, say.MIND_PAUSED_REFUSAL, "an MCP client is answered in JSON-RPC");
-  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["silas", "lark"], "its tick is skipped");
-  assert.equal(listTenants(env).find((x) => x.slug === "ARI")!.paused, true);
-  assert.equal(minds.find("ARI")!.connectors.length, 1, "its connectors are kept");
-  assert.ok(fake.databases.has("mind_ari") && !fake.calls.includes("dropDatabase"), "its data is untouched");
+  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["corin", "lark"], "its tick is skipped");
+  assert.equal(listTenants(env).find((x) => x.slug === "JEM")!.paused, true);
+  assert.equal(minds.find("JEM")!.connectors.length, 1, "its connectors are kept");
+  assert.ok(fake.databases.has("mind_jem") && !fake.calls.includes("dropDatabase"), "its data is untouched");
   // Someone with no secret learns nothing from the pause.
   assert.equal((await call("GET", "/api/compass", { bearer: "y".repeat(43) })).body?.error, "Unauthorized");
 
-  const resumed = await admin("POST", "/api/admin/minds/ARI/resume");
+  const resumed = await admin("POST", "/api/admin/minds/JEM/resume");
   assert.equal(resumed.body.mind.status, "active");
-  assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).body.reached, "ARI");
-  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["silas", "lark", "ari"]);
+  assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).body.reached, "JEM");
+  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["corin", "lark", "jem"]);
 });
 
 test("a mind named in the settings can be paused from here too; the base mind cannot", async () => {
@@ -563,12 +563,12 @@ test("a mind named in the settings can be paused from here too; the base mind ca
   const refused = await call("GET", "/api/compass", { bearer: LARK_KEY });
   assert.equal(refused.status, 403);
   assert.equal(refused.body.error, say.MIND_PAUSED_REFUSAL);
-  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["silas"]);
+  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["corin"]);
   assert.equal((await storedFile()).pausedEnv.LARK, new Date(clock.ms).toISOString());
   // The base mind is what the server answers as when nobody is named.
-  const base = await admin("POST", "/api/admin/minds/SILAS/pause");
+  const base = await admin("POST", "/api/admin/minds/CORIN/pause");
   assert.deepEqual([base.status, base.body.error], [409, say.BASE_MIND_CANNOT_BE_PAUSED]);
-  assert.equal((await call("GET", "/api/compass", { bearer: BASE_KEY })).body.reached, "SILAS");
+  assert.equal((await call("GET", "/api/compass", { bearer: BASE_KEY })).body.reached, "CORIN");
   await admin("POST", "/api/admin/minds/LARK/resume");
   assert.equal((await call("GET", "/api/compass", { bearer: LARK_KEY })).body.reached, "LARK");
   assert.deepEqual((await storedFile()).pausedEnv, {});
@@ -578,14 +578,14 @@ test("a mind named in the settings can be paused from here too; the base mind ca
 
 test("a mind added here can sign in at the mind door with a connector; revoking or pausing ends that session", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
-  const door = (key: string) => call("POST", "/api/session/mind", { body: { mind: "ari", key }, csrf: true });
+  const c = await addConnector("JEM");
+  const door = (key: string) => call("POST", "/api/session/mind", { body: { mind: "jem", key }, csrf: true });
   assert.equal((await door("nope")).status, 401);
   const signedIn = await door(c.secret);
   assert.equal(signedIn.status, 200, signedIn.text);
-  assert.deepEqual(signedIn.body, { kind: "mind", mind: "ari" });
+  assert.deepEqual(signedIn.body, { kind: "mind", mind: "jem" });
   const cookie = signedIn.token!;
-  assert.equal((await call("GET", "/api/compass", { cookie })).body.reached, "ARI", "a session reads its own mind");
+  assert.equal((await call("GET", "/api/compass", { cookie })).body.reached, "JEM", "a session reads its own mind");
   assert.equal((await call("GET", "/api/admin/minds", { cookie })).status, 401, "a mind's session never reaches the house's controls");
   assert.equal((await call("POST", "/api/admin/minds", { cookie, csrf: true, body: NEW_MIND })).status, 401);
   // Another mind's connector does not open this door for this mind.
@@ -593,14 +593,14 @@ test("a mind added here can sign in at the mind door with a connector; revoking 
   const wren = await addConnector("WREN");
   assert.equal((await door(wren.secret)).status, 401);
   // Revoking ends the session.
-  await admin("DELETE", `/api/admin/minds/ARI/connectors/${c.id}`);
+  await admin("DELETE", `/api/admin/minds/JEM/connectors/${c.id}`);
   assert.equal((await call("GET", "/api/compass", { cookie })).status, 401);
   assert.equal((await door(c.secret)).status, 401);
   // Pausing ends a session, and the door says why only to someone who holds a key.
-  const c2 = await addConnector("ARI");
+  const c2 = await addConnector("JEM");
   const cookie2 = (await door(c2.secret)).token!;
   assert.equal((await call("GET", "/api/compass", { cookie: cookie2 })).status, 200);
-  await admin("POST", "/api/admin/minds/ARI/pause");
+  await admin("POST", "/api/admin/minds/JEM/pause");
   assert.equal((await call("GET", "/api/compass", { cookie: cookie2 })).status, 401);
   const door403 = await door(c2.secret);
   assert.deepEqual([door403.status, door403.body.error], [403, say.MIND_PAUSED_REFUSAL]);
@@ -611,7 +611,7 @@ test("a mind added here can sign in at the mind door with a connector; revoking 
 
 test("a mind's switches are read as they stand: the four outward flows off, dormancy on, the rest off", async () => {
   await makeMind();
-  const detail = (await admin("GET", "/api/admin/minds/ARI")).body.mind;
+  const detail = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
   const byKey = Object.fromEntries(detail.switches.map((s: any) => [s.key, s]));
   for (const key of ["external_embedding", "external_reflection", "external_consolidation", "external_dreams"]) {
     assert.deepEqual([byKey[key].kind, byKey[key].on, byKey[key].default], ["consent", false, false], key);
@@ -633,20 +633,20 @@ test("a mind's switches are read as they stand: the four outward flows off, dorm
 
 test("a mind's detail carries no Laya tally", async () => {
   await makeMind();
-  const detail = (await admin("GET", "/api/admin/minds/ARI")).body.mind;
+  const detail = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
   assert.equal("layaDays" in detail, false);
 });
 
 test("a mind's detail carries the cue's last 30 days of counts, and nothing else about the cue", async () => {
   await makeMind();
-  const first = (await admin("GET", "/api/admin/minds/ARI")).body.mind;
+  const first = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
   assert.deepEqual(first.cueDays, [], "no day yet: an empty list, not missing");
   const day = (back: number): string => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
   try {
     await t.db.query(
       `INSERT INTO cue_days (day, cued, silent_short, silent_nothing, silent_timeout, silent_error) VALUES (current_date, 3, 5, 2, 1, 0), (current_date - 29, 1, 0, 0, 0, 0), (current_date - 31, 9, 9, 9, 9, 9)`,
     );
-    const detail = (await admin("GET", "/api/admin/minds/ARI")).body.mind;
+    const detail = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
     assert.equal(detail.cueDays.length, 2, "the 32nd day back is not in the last 30");
     const [older, newer] = detail.cueDays;
     assert.deepEqual(older, { day: older.day, asked: 1, cued: 1, silent: { tooShort: 0, nothingPassed: 0, timeout: 0, error: 0 } });
@@ -661,16 +661,16 @@ test("a mind's detail carries the cue's last 30 days of counts, and nothing else
 
 test("setting a switch writes the mind's own setting, tells the mind once at its next landing, and not again", async () => {
   await makeMind();
-  const mindEnv = listTenants(env).find((x) => x.slug === "ARI")!.env;
-  const set = await admin("PUT", "/api/admin/minds/ARI/switches/external_dreams", { on: true });
+  const mindEnv = listTenants(env).find((x) => x.slug === "JEM")!.env;
+  const set = await admin("PUT", "/api/admin/minds/JEM/switches/external_dreams", { on: true });
   assert.equal(set.status, 200, set.text);
   assert.deepEqual([set.body.changed, set.body.switch.on, set.body.switch.kind], [true, true, "consent"]);
   const row = await t.db.query<{ value: unknown }>(`SELECT value FROM mind_settings WHERE key = 'external_dreams'`);
   assert.equal(row.rows[0].value, true, "the existing setting, the one the daemon reads");
-  assert.equal((await admin("GET", "/api/admin/minds/ARI")).body.mind.switches.find((s: any) => s.key === "external_dreams").on, true);
+  assert.equal((await admin("GET", "/api/admin/minds/JEM")).body.mind.switches.find((s: any) => s.key === "external_dreams").on, true);
 
   // Setting it as it already is changes nothing and tells the mind nothing.
-  const same = await admin("PUT", "/api/admin/minds/ARI/switches/external_dreams", { on: true });
+  const same = await admin("PUT", "/api/admin/minds/JEM/switches/external_dreams", { on: true });
   assert.equal(same.body.changed, false);
   assert.equal((await t.db.query(`SELECT 1 FROM house_notices`)).rows.length, 1);
 
@@ -686,48 +686,48 @@ test("setting a switch writes the mind's own setting, tells the mind once at its
 
 test("a switch changed twice before the mind lands is told as it now stands; changed back, it is not told at all", async () => {
   await makeMind();
-  const mindEnv = listTenants(env).find((x) => x.slug === "ARI")!.env;
-  await admin("PUT", "/api/admin/minds/ARI/switches/lessons", { on: true });
-  await admin("PUT", "/api/admin/minds/ARI/switches/lessons", { on: false });
+  const mindEnv = listTenants(env).find((x) => x.slug === "JEM")!.env;
+  await admin("PUT", "/api/admin/minds/JEM/switches/lessons", { on: true });
+  await admin("PUT", "/api/admin/minds/JEM/switches/lessons", { on: false });
   assert.equal((await t.db.query(`SELECT 1 FROM house_notices`)).rows.length, 0, "back to what the mind last knew: nothing to say");
-  await admin("PUT", "/api/admin/minds/ARI/switches/links", { on: true });
-  await admin("PUT", "/api/admin/minds/ARI/switches/dormancy", { on: false });
-  await admin("PUT", "/api/admin/minds/ARI/switches/links", { on: false });
+  await admin("PUT", "/api/admin/minds/JEM/switches/links", { on: true });
+  await admin("PUT", "/api/admin/minds/JEM/switches/dormancy", { on: false });
+  await admin("PUT", "/api/admin/minds/JEM/switches/links", { on: false });
   const landing = await handleMindOrient(mindEnv);
   assert.match(landing, /Dormancy was switched off from the house\./);
   assert.ok(!landing.includes("Links was switched"));
   assert.equal((await t.db.query(`SELECT 1 FROM house_notices WHERE shown_at IS NULL`)).rows.length, 0);
   // The mind is told when it goes on, with what that changes for it.
-  await admin("PUT", "/api/admin/minds/ARI/switches/lessons", { on: true });
+  await admin("PUT", "/api/admin/minds/JEM/switches/lessons", { on: true });
   assert.match(await handleMindOrient(mindEnv), /Lessons was switched on from the house\. You can now keep lessons/);
 });
 
 test("the house can set the base mind's switches too, and the same notice waits for it", async () => {
-  const set = await admin("PUT", "/api/admin/minds/SILAS/switches/mood_cloud", { on: true });
+  const set = await admin("PUT", "/api/admin/minds/CORIN/switches/mood_cloud", { on: true });
   assert.equal(set.status, 200);
   assert.match(await handleMindOrient(env), /Mood cloud was switched on from the house\./);
 });
 
 test("switches refuse what they do not know, and a body that is not on or off", async () => {
   await makeMind();
-  assert.deepEqual([(await admin("PUT", "/api/admin/minds/ARI/switches/ageing", { on: true })).status], [404]);
-  assert.deepEqual([(await admin("PUT", "/api/admin/minds/ARI/switches/lessons", { on: "yes" })).status], [400]);
-  assert.deepEqual([(await admin("PUT", "/api/admin/minds/ARI/switches/lessons", {})).body.error], [say.SWITCH_NEEDS_ON]);
-  assert.equal((await admin("POST", "/api/admin/minds/ARI/switches/lessons", { on: true })).status, 405);
+  assert.deepEqual([(await admin("PUT", "/api/admin/minds/JEM/switches/ageing", { on: true })).status], [404]);
+  assert.deepEqual([(await admin("PUT", "/api/admin/minds/JEM/switches/lessons", { on: "yes" })).status], [400]);
+  assert.deepEqual([(await admin("PUT", "/api/admin/minds/JEM/switches/lessons", {})).body.error], [say.SWITCH_NEEDS_ON]);
+  assert.equal((await admin("POST", "/api/admin/minds/JEM/switches/lessons", { on: true })).status, 405);
   assert.equal((await t.db.query(`SELECT 1 FROM mind_settings WHERE key = 'lessons'`)).rows.length, 0, "nothing was written");
 });
 
 test("whether the house sees a mind is the mind's own: the house reads it and cannot set it, either way", async () => {
   await makeMind();
-  const mindEnv = listTenants(env).find((x) => x.slug === "ARI")!.env;
-  const shown = async () => (await admin("GET", "/api/admin/minds/ARI")).body.mind.switches.find((s: any) => s.key === "pride_visible");
+  const mindEnv = listTenants(env).find((x) => x.slug === "JEM")!.env;
+  const shown = async () => (await admin("GET", "/api/admin/minds/JEM")).body.mind.switches.find((s: any) => s.key === "pride_visible");
   assert.deepEqual([(await shown()).on, (await shown()).editable], [true, false], "readable, and marked read-only for the UI");
 
   // The mind chose to be left out (by hand, on its own word). The house cannot flip it back into view.
   await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('pride_visible', 'false'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   const before = (await t.db.query(`SELECT value, updated_at FROM mind_settings WHERE key = 'pride_visible'`)).rows;
   for (const on of [true, false]) {
-    const r = await admin("PUT", "/api/admin/minds/ARI/switches/pride_visible", { on });
+    const r = await admin("PUT", "/api/admin/minds/JEM/switches/pride_visible", { on });
     assert.deepEqual([r.status, r.body.error], [409, say.SWITCH_NOT_THE_HOUSES]);
   }
   assert.deepEqual((await t.db.query(`SELECT value, updated_at FROM mind_settings WHERE key = 'pride_visible'`)).rows, before, "no write");
@@ -755,21 +755,21 @@ test("a mind whose database cannot be reached says so and is not changed", async
 
 test("deleting needs the short name exactly, and a backup tool unless the caller says to go without", async () => {
   await makeMind();
-  let r = await admin("DELETE", "/api/admin/minds/ARI");
-  assert.deepEqual([r.status, r.body.error], [400, say.DELETE_NEEDS_CONFIRM("ARI")]);
-  r = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ari" });
+  let r = await admin("DELETE", "/api/admin/minds/JEM");
+  assert.deepEqual([r.status, r.body.error], [400, say.DELETE_NEEDS_CONFIRM("JEM")]);
+  r = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "jem" });
   assert.equal(r.status, 400, "the short name as written, capitals and all");
-  r = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "WREN" });
+  r = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "WREN" });
   assert.equal(r.status, 400);
   fake.dumpAvailable = false;
-  r = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI" });
+  r = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM" });
   assert.deepEqual([r.status, r.body.error], [409, say.DELETE_NO_BACKUP_TOOL]);
-  assert.ok(fake.databases.has("mind_ari") && minds.find("ARI"), "nothing was touched");
+  assert.ok(fake.databases.has("mind_jem") && minds.find("JEM"), "nothing was touched");
   assert.ok(!fake.calls.includes("dropDatabase"));
   // Without a backup only when the body says so.
-  r = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI", withoutBackup: "yes" });
+  r = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM", withoutBackup: "yes" });
   assert.equal(r.status, 409, "only the word true");
-  r = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI", withoutBackup: true });
+  r = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM", withoutBackup: true });
   assert.equal(r.status, 202);
   await minds.jobs.idle();
   const job = (await admin("GET", `/api/admin/minds/jobs/${r.body.job.id}`)).body.job;
@@ -780,17 +780,17 @@ test("deleting needs the short name exactly, and a backup tool unless the caller
   assert.equal(fake.backups.length, 0);
   assert.equal(fake.databases.size + fake.roles.size, 0);
   assert.equal(minds.list().length, 0);
-  assert.equal((await admin("GET", "/api/admin/minds/ARI")).status, 404);
+  assert.equal((await admin("GET", "/api/admin/minds/JEM")).status, 404);
 });
 
 test("deleting writes a backup first, then drops the database and the role, then puts the images beside the backup", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
-  await mkdir(minds.imagesDirFor("ARI"), { recursive: true });
-  await writeFile(path.join(minds.imagesDirFor("ARI"), "a.png"), "pixels");
-  const password = minds.find("ARI")!.database.password;
+  const c = await addConnector("JEM");
+  await mkdir(minds.imagesDirFor("JEM"), { recursive: true });
+  await writeFile(path.join(minds.imagesDirFor("JEM"), "a.png"), "pixels");
+  const password = minds.find("JEM")!.database.password;
 
-  const r = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI" });
+  const r = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM" });
   assert.equal(r.status, 202);
   await minds.jobs.idle();
   const job = (await admin("GET", `/api/admin/minds/jobs/${r.body.job.id}`)).body.job;
@@ -801,7 +801,7 @@ test("deleting writes a backup first, then drops the database and the role, then
   assert.equal(fake.backups.length, 1);
   const backup = fake.backups[0];
   assert.equal(path.dirname(backup.file), minds.backupsDir);
-  assert.match(path.basename(backup.file), /^ari-\d{8}T\d{6}Z\.dump$/);
+  assert.match(path.basename(backup.file), /^jem-\d{8}T\d{6}Z\.dump$/);
   assert.equal(backup.connection.password, password, "the dump logs in as the mind's own login");
   assert.equal(job.steps[1].detail, path.basename(backup.file));
   assert.ok(!JSON.stringify(job).includes(password));
@@ -809,7 +809,7 @@ test("deleting writes a backup first, then drops the database and the role, then
   const kept = await readdir(minds.backupsDir);
   assert.deepEqual(kept, [`${path.basename(backup.file, ".dump")}-images`], "its images are put away beside the backup");
   assert.equal(await readFile(path.join(minds.backupsDir, kept[0], "a.png"), "utf8"), "pixels");
-  await assert.rejects(stat(minds.imagesDirFor("ARI")));
+  await assert.rejects(stat(minds.imagesDirFor("JEM")));
   assert.equal(minds.list().length, 0);
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 401, "its connectors are gone");
   assert.deepEqual((await auditLines()).filter((l) => l.action === "mind.delete").map((l) => l.outcome), ["started", "ok"]);
@@ -817,37 +817,37 @@ test("deleting writes a backup first, then drops the database and the role, then
 
 test("a backup that fails stops the delete with nothing dropped and the mind as it was", async () => {
   await makeMind();
-  await admin("POST", "/api/admin/minds/ARI/pause");
-  const c = await addConnector("ARI");
+  await admin("POST", "/api/admin/minds/JEM/pause");
+  const c = await addConnector("JEM");
   fake.failAt = "backup";
   fake.failureText = "pg_dump stopped with exit code 1: server version mismatch";
-  const r = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI" });
+  const r = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM" });
   await minds.jobs.idle();
   const job = (await admin("GET", `/api/admin/minds/jobs/${r.body.job.id}`)).body.job;
   assert.equal(job.status, "failed");
   assert.match(job.error, /^Writing a backup failed: pg_dump stopped with exit code 1: server version mismatch\. Nothing was dropped and the mind is as it was\.$/);
-  assert.ok(fake.databases.has("mind_ari") && fake.roles.has("mind_ari_app"));
-  assert.equal(minds.find("ARI")!.status, "paused", "back to how it was: paused");
+  assert.ok(fake.databases.has("mind_jem") && fake.roles.has("mind_jem_app"));
+  assert.equal(minds.find("JEM")!.status, "paused", "back to how it was: paused");
   assert.ok(c.secret);
   fake.failAt = null;
-  await admin("POST", "/api/admin/minds/ARI/resume");
-  assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).body.reached, "ARI");
+  await admin("POST", "/api/admin/minds/JEM/resume");
+  assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).body.reached, "JEM");
 });
 
 test("a delete that fails after the database is gone keeps the mind refused, and deleting again finishes it", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
+  const c = await addConnector("JEM");
   fake.failAt = "dropRole";
-  const r = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI" });
+  const r = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM" });
   await minds.jobs.idle();
   const job = (await admin("GET", `/api/admin/minds/jobs/${r.body.job.id}`)).body.job;
   assert.equal(job.status, "failed");
   assert.match(job.error, /may already be gone; it stays refused, and deleting it again finishes the job/);
-  assert.equal(minds.find("ARI")!.status, "deleting");
+  assert.equal(minds.find("JEM")!.status, "deleting");
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 403);
-  assert.equal((await admin("POST", "/api/admin/minds/ARI/resume")).status, 409, "it cannot be brought back");
+  assert.equal((await admin("POST", "/api/admin/minds/JEM/resume")).status, 409, "it cannot be brought back");
   fake.failAt = null;
-  const again = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI" });
+  const again = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM" });
   assert.equal(again.status, 202);
   await minds.jobs.idle();
   assert.equal((await admin("GET", `/api/admin/minds/jobs/${again.body.job.id}`)).body.job.status, "done");
@@ -859,7 +859,7 @@ test("a delete that fails after the database is gone keeps the mind refused, and
 test("a mind named in the settings cannot be deleted or made from here", async () => {
   let r = await admin("DELETE", "/api/admin/minds/LARK", { confirm: "LARK" });
   assert.deepEqual([r.status, r.body.error], [409, say.ENV_MIND_CANNOT_BE_DELETED]);
-  r = await admin("DELETE", "/api/admin/minds/SILAS", { confirm: "SILAS" });
+  r = await admin("DELETE", "/api/admin/minds/CORIN", { confirm: "CORIN" });
   assert.deepEqual([r.status, r.body.error], [409, say.ENV_MIND_CANNOT_BE_DELETED]);
   assert.equal(fake.calls.length, 0);
 });
@@ -868,12 +868,12 @@ test("a mind named in the settings cannot be deleted or made from here", async (
 
 test("every change leaves one line, newest first on read, and no line holds a secret, a hash, a hint or a password", async () => {
   await makeMind();
-  const c = await addConnector("ARI", "claude-code", "laptop");
-  const rotated = await admin("POST", `/api/admin/minds/ARI/connectors/${c.id}/rotate`);
-  await admin("PUT", "/api/admin/minds/ARI/switches/external_dreams", { on: true });
-  await admin("POST", "/api/admin/minds/ARI/pause");
-  await admin("POST", "/api/admin/minds/ARI/resume");
-  await admin("DELETE", `/api/admin/minds/ARI/connectors/${c.id}`);
+  const c = await addConnector("JEM", "claude-code", "laptop");
+  const rotated = await admin("POST", `/api/admin/minds/JEM/connectors/${c.id}/rotate`);
+  await admin("PUT", "/api/admin/minds/JEM/switches/external_dreams", { on: true });
+  await admin("POST", "/api/admin/minds/JEM/pause");
+  await admin("POST", "/api/admin/minds/JEM/resume");
+  await admin("DELETE", `/api/admin/minds/JEM/connectors/${c.id}`);
   await admin("POST", "/api/admin/minds/LARK/connectors", { app: "cursor" });
 
   const lines = await auditLines();
@@ -888,7 +888,7 @@ test("every change leaves one line, newest first on read, and no line holds a se
   assert.equal(lines[2].connector, c.id);
   assert.deepEqual(lines[4].detail, { switch: "external_dreams", on: true, changed: true });
   const raw = await readFile(path.join(dir, "audit.log"), "utf8");
-  for (const forbidden of [c.secret, rotated.body.secret, createHash("sha256").update(c.secret).digest("hex"), minds.find("ARI")!.database.password, minds.find("ARI")!.signingKey, ADMIN_KEY]) {
+  for (const forbidden of [c.secret, rotated.body.secret, createHash("sha256").update(c.secret).digest("hex"), minds.find("JEM")!.database.password, minds.find("JEM")!.signingKey, ADMIN_KEY]) {
     assert.ok(!raw.includes(forbidden));
   }
   assert.ok(!/"(hash|hint|secret|password)"/.test(raw));
@@ -921,13 +921,13 @@ test("a person signed in to the house is 'house' in the log; a change by cookie 
 
 test("none of it is reachable without the admin key or a house session: not by a mind's key, a connector, or a mind's session", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
+  const c = await addConnector("JEM");
   const mindCookie = (await call("POST", "/api/session/mind", { body: { mind: "lark", key: LARK_KEY }, csrf: true })).token!;
   const routes: Array<[string, string, unknown?]> = [
-    ["GET", "/api/admin/minds"], ["POST", "/api/admin/minds", NEW_MIND], ["GET", "/api/admin/minds/jobs/j_x"], ["GET", "/api/admin/minds/ARI"],
-    ["DELETE", "/api/admin/minds/ARI", { confirm: "ARI" }], ["POST", "/api/admin/minds/ARI/pause"], ["POST", "/api/admin/minds/ARI/resume"],
-    ["POST", "/api/admin/minds/ARI/connectors", { app: "cursor" }], ["POST", `/api/admin/minds/ARI/connectors/${c.id}/rotate`],
-    ["DELETE", `/api/admin/minds/ARI/connectors/${c.id}`], ["PUT", "/api/admin/minds/ARI/switches/lessons", { on: true }], ["GET", "/api/admin/audit"],
+    ["GET", "/api/admin/minds"], ["POST", "/api/admin/minds", NEW_MIND], ["GET", "/api/admin/minds/jobs/j_x"], ["GET", "/api/admin/minds/JEM"],
+    ["DELETE", "/api/admin/minds/JEM", { confirm: "JEM" }], ["POST", "/api/admin/minds/JEM/pause"], ["POST", "/api/admin/minds/JEM/resume"],
+    ["POST", "/api/admin/minds/JEM/connectors", { app: "cursor" }], ["POST", `/api/admin/minds/JEM/connectors/${c.id}/rotate`],
+    ["DELETE", `/api/admin/minds/JEM/connectors/${c.id}`], ["PUT", "/api/admin/minds/JEM/switches/lessons", { on: true }], ["GET", "/api/admin/audit"],
   ];
   const before = await readFile(path.join(dir, "minds.json"), "utf8");
   for (const [method, route, body] of routes) {
@@ -944,7 +944,7 @@ test("none of it is reachable without the admin key or a house session: not by a
   const r = await call("GET", "/api/admin/minds", { bearer: ADMIN_KEY, env: bare });
   assert.deepEqual([r.status, r.body.error], [503, say.MINDS_NOT_ON_THIS_SERVER]);
   // Unknown routes and methods are plain.
-  assert.equal((await admin("GET", "/api/admin/minds/ARI/nothing")).status, 404);
+  assert.equal((await admin("GET", "/api/admin/minds/JEM/nothing")).status, 404);
   assert.equal((await admin("PATCH", "/api/admin/minds")).status, 405);
   assert.equal((await admin("GET", "/api/admin/minds/not-a-slug!")).status, 404);
   assert.equal((await admin("GET", "/api/admin/minds/NOBODY")).body.error, say.NO_SUCH_MIND);
@@ -953,22 +953,22 @@ test("none of it is reachable without the admin key or a house session: not by a
 // ─── the minds named in the settings are untouched ──────────────────────────
 
 test("with no minds added, nothing about the minds named in the settings changes", async () => {
-  assert.equal((await call("GET", "/api/compass", { bearer: BASE_KEY })).body.reached, "SILAS");
+  assert.equal((await call("GET", "/api/compass", { bearer: BASE_KEY })).body.reached, "CORIN");
   assert.equal((await call("GET", "/api/compass", { bearer: LARK_KEY })).body.reached, "LARK");
   assert.equal((await call("GET", "/api/compass", { bearer: "wrong" })).status, 401);
   const list = (await admin("GET", "/api/admin/minds")).body;
-  assert.deepEqual(list.minds.map((m: any) => [m.slug, m.source, m.status, m.base, m.connectors.count]), [["SILAS", "env", "active", true, 0], ["LARK", "env", "active", false, 0]]);
+  assert.deepEqual(list.minds.map((m: any) => [m.slug, m.source, m.status, m.base, m.connectors.count]), [["CORIN", "env", "active", true, 0], ["LARK", "env", "active", false, 0]]);
   assert.deepEqual(list.hues, ["rose", "amber", "moss", "teal", "sky", "indigo", "violet", "clay"]);
   assert.deepEqual(list.apps, ["claude-code", "claude-desktop", "claude-ai", "chatgpt", "codex", "cursor", "other"]);
   // An env with no MINDS at all runs exactly as before.
   const old = makeEnv({ MINDS: undefined });
   assert.equal((await call("GET", "/api/compass", { bearer: LARK_KEY, env: old })).body.reached, "LARK");
-  assert.deepEqual(daemonRoster(old).map((m) => m.slug), ["silas", "lark"]);
+  assert.deepEqual(daemonRoster(old).map((m) => m.slug), ["corin", "lark"]);
   // A slug in both places: the settings win, and the registry's is not served.
   await makeMind();
-  const doubled = makeEnv({ TENANT_SLUGS: "LARK,ARI", POSTGRES_ARI: { connectionString: "postgresql://x@127.0.0.1:1/ari" }, IMAGES_ARI: {}, ARI_MIND_API_KEY: "ari-env-key" });
-  const c = await addConnector("ARI");
-  assert.equal((await call("GET", "/api/compass", { bearer: "ari-env-key", env: doubled })).body.reached, "ARI");
+  const doubled = makeEnv({ TENANT_SLUGS: "LARK,JEM", POSTGRES_JEM: { connectionString: "postgresql://x@127.0.0.1:1/jem" }, IMAGES_JEM: {}, JEM_MIND_API_KEY: "jem-env-key" });
+  const c = await addConnector("JEM");
+  assert.equal((await call("GET", "/api/compass", { bearer: "jem-env-key", env: doubled })).body.reached, "JEM");
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret, env: doubled })).status, 401, "the registry's connector does not open the settings' mind");
 });
 
@@ -979,7 +979,7 @@ test("a damaged minds file is an error, never 'no minds yet'; the minds in the s
   // The list answers (from nothing, there being no earlier good copy) and says the file cannot be read; every other route refuses.
   const list = await admin("GET", "/api/admin/minds");
   assert.deepEqual([list.status, list.body.registry], [200, "unreadable"]);
-  for (const [method, route, body] of [["GET", "/api/admin/minds/LARK"], ["POST", "/api/admin/minds", NEW_MIND], ["POST", "/api/admin/minds/LARK/pause"], ["POST", "/api/admin/minds/leftovers/ARI/clean"]] as const) {
+  for (const [method, route, body] of [["GET", "/api/admin/minds/LARK"], ["POST", "/api/admin/minds", NEW_MIND], ["POST", "/api/admin/minds/LARK/pause"], ["POST", "/api/admin/minds/leftovers/JEM/clean"]] as const) {
     const r = await admin(method, route, body);
     assert.deepEqual([r.status, r.body.error], [500, say.MINDS_FILE_UNREADABLE], route);
   }
@@ -989,7 +989,7 @@ test("a damaged minds file is an error, never 'no minds yet'; the minds in the s
   assert.equal((await call("GET", "/api/compass", { bearer: "wrong" })).status, 401);
   assert.equal(logs.filter((l) => l.includes("cannot be read")).length >= 1, true);
   assert.ok(!logs.join("\n").includes("not json"), "the log names the class, not the content");
-  for (const bad of ['{"version":2,"minds":[],"pausedEnv":{}}', '{"version":1,"minds":[{"slug":"ARI"}],"pausedEnv":{}}', '{"version":1,"minds":"x","pausedEnv":{}}']) {
+  for (const bad of ['{"version":2,"minds":[],"pausedEnv":{}}', '{"version":1,"minds":[{"slug":"JEM"}],"pausedEnv":{}}', '{"version":1,"minds":"x","pausedEnv":{}}']) {
     await writeFile(path.join(dir, "minds.json"), bad);
     assert.throws(() => new MindRegistry(dir).load(), RegistryError);
   }
@@ -997,20 +997,20 @@ test("a damaged minds file is an error, never 'no minds yet'; the minds in the s
 
 test("a mind added here whose database will not come up at start is left out, with the rest running", async () => {
   await makeMind();
-  const stored = minds.find("ARI")!;
+  const stored = minds.find("JEM")!;
   // Point it at a port nothing listens on, as a mind whose database is gone would be.
   const broken = makeMinds({ port: 1 });
   env = makeEnv({ MINDS: broken });
   const warned: string[] = [];
   await migrateRegistryMinds(broken, { warn: (l) => warned.push(l) });
   assert.equal(warned.length, 1);
-  assert.match(warned[0], /^ARI is not being served: its database could not be brought up to date \(/);
+  assert.match(warned[0], /^JEM is not being served: its database could not be brought up to date \(/);
   assert.ok(!warned[0].includes(stored.database.password));
-  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["silas", "lark"]);
+  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["corin", "lark"]);
   assert.equal((await call("GET", "/api/compass", { bearer: "z".repeat(43) })).status, 401);
   const list = await admin("GET", "/api/admin/minds");
-  assert.equal(list.body.minds.find((m: any) => m.slug === "ARI").status, "unavailable");
-  assert.equal((await admin("PUT", "/api/admin/minds/ARI/switches/lessons", { on: true })).body.error, say.MIND_UNAVAILABLE);
+  assert.equal(list.body.minds.find((m: any) => m.slug === "JEM").status, "unavailable");
+  assert.equal((await admin("PUT", "/api/admin/minds/JEM/switches/lessons", { on: true })).body.error, say.MIND_UNAVAILABLE);
   assert.equal((await call("GET", "/api/compass", { bearer: LARK_KEY, env })).body.reached, "LARK");
 });
 
@@ -1020,18 +1020,18 @@ test("a mind whose database is current migrates cleanly at start and is served",
   const log: string[] = [];
   await migrateRegistryMinds(minds, { warn: (l) => warned.push(l), log: (l) => log.push(l) });
   assert.deepEqual(warned, []);
-  assert.deepEqual(log, ["ARI: schema up to date"]);
-  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["silas", "lark", "ari"]);
+  assert.deepEqual(log, ["JEM: schema up to date"]);
+  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["corin", "lark", "jem"]);
 });
 
 // ─── what the real Postgres side is made of ─────────────────────────────────
 
 test("names that go into SQL are quoted, and a name this server does not make never reaches Postgres", async () => {
-  assert.equal(ident("mind_ari"), '"mind_ari"');
+  assert.equal(ident("mind_jem"), '"mind_jem"');
   assert.equal(ident('a"b'), '"a""b"');
   assert.equal(literal("it's"), "'it''s'");
-  assert.equal(safeName("mind_ari_app"), "mind_ari_app");
-  for (const bad of ['x"; DROP DATABASE postgres; --', "Mind_Ari", "mind-ari", "", "1abc", "a".repeat(64)]) assert.throws(() => safeName(bad), /not a name this server makes/);
+  assert.equal(safeName("mind_jem_app"), "mind_jem_app");
+  for (const bad of ['x"; DROP DATABASE postgres; --', "Mind_Jem", "mind-jem", "", "1abc", "a".repeat(64)]) assert.throws(() => safeName(bad), /not a name this server makes/);
   // Checked before any connection is made: this provisioner points at a port nothing listens on, and still refuses by name.
   const p = new PostgresProvisioner({ host: "127.0.0.1", port: 1, user: "admin", password: "pw" });
   await assert.rejects(p.createRole('x"; --', "pw"), /not a name this server makes/);
@@ -1060,12 +1060,12 @@ fs.writeFileSync(file, JSON.stringify({ args, pgpassword: process.env.PGPASSWORD
   const p = new PostgresProvisioner({ host: "127.0.0.1", port: 5432, user: "admin", password: "admin-pw", dump: { command: process.execPath, leadingArgs: [script] } });
   assert.equal(await p.backupAvailable(), true);
   const out = path.join(dir, "out.dump");
-  await p.backup({ host: "127.0.0.1", port: 5432, database: "mind_ari", user: "mind_ari_app", password: "the-mind-pw-1234" }, out);
+  await p.backup({ host: "127.0.0.1", port: 5432, database: "mind_jem", user: "mind_jem_app", password: "the-mind-pw-1234" }, out);
   const seen = JSON.parse(await readFile(out, "utf8"));
   assert.equal(seen.pgpassword, "the-mind-pw-1234");
   assert.ok(!seen.args.join(" ").includes("the-mind-pw-1234"), "not in argv");
   assert.ok(!seen.args.join(" ").includes("admin-pw"));
-  assert.ok(seen.args.includes("--format=custom") && seen.args.includes("--no-password") && seen.args.includes("--username=mind_ari_app") && seen.args.includes("--dbname=mind_ari"));
+  assert.ok(seen.args.includes("--format=custom") && seen.args.includes("--no-password") && seen.args.includes("--username=mind_jem_app") && seen.args.includes("--dbname=mind_jem"));
   if (process.platform !== "win32") assert.equal((await stat(out)).mode & 0o777, 0o600);
   // A dump that fails leaves no half file and says why.
   const failing = path.join(dir, "failing-dump.js");
@@ -1087,12 +1087,12 @@ test("the static file server never serves the minds file, the audit log or the b
   await writeFile(path.join(dir, "minds.json.abc123.tmp"), "{}");
   await writeFile(path.join(dir, "audit.log"), '{"action":"x"}');
   await mkdir(path.join(dir, "backups"));
-  await writeFile(path.join(dir, "backups", "ari-1.dump"), "dump");
+  await writeFile(path.join(dir, "backups", "jem-1.dump"), "dump");
   const server = createLocalMindServer({ async fetch() { return json({ worker: true }); } }, {} as Env, { assetsDir: dir });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    for (const route of ["/minds.json", "/Minds.JSON", "/minds%2Ejson", "/minds.json.abc123.tmp", "/audit.log", "/AUDIT.LOG", "/backups/ari-1.dump", "/backups", "/sub/backups/x"]) {
+    for (const route of ["/minds.json", "/Minds.JSON", "/minds%2Ejson", "/minds.json.abc123.tmp", "/audit.log", "/AUDIT.LOG", "/backups/jem-1.dump", "/backups", "/sub/backups/x"]) {
       const response = await fetch(`${base}${route}`);
       const text = await response.text();
       assert.equal(response.status, 404, route);
@@ -1133,15 +1133,15 @@ test("a notice is one row for each switch waiting, and it must say a change", as
 test("a body that is not JSON is refused plainly, and the refusal is in the log against the mind it was for", async () => {
   await makeMind();
   const bad = await fetchWith(
-    new Request("http://localhost/api/admin/minds/ari/connectors", { method: "POST", headers: { Authorization: `Bearer ${ADMIN_KEY}`, "Content-Type": "application/json" }, body: "{ nope" }),
+    new Request("http://localhost/api/admin/minds/jem/connectors", { method: "POST", headers: { Authorization: `Bearer ${ADMIN_KEY}`, "Content-Type": "application/json" }, body: "{ nope" }),
     env,
     handlers,
   );
   assert.equal(bad.status, 400);
   assert.deepEqual(await bad.json(), { error: say.MINDS_BAD_REQUEST });
   const line = (await auditLines()).at(-1);
-  assert.deepEqual([line.action, line.slug, line.outcome, line.reason], ["connector.create", "ARI", "refused", "bad-body"]);
-  assert.equal(minds.find("ARI")!.connectors.length, 0);
+  assert.deepEqual([line.action, line.slug, line.outcome, line.reason], ["connector.create", "JEM", "refused", "bad-body"]);
+  assert.equal(minds.find("JEM")!.connectors.length, 0);
 });
 
 // ─── review fixes ───────────────────────────────────────────────────────────
@@ -1160,31 +1160,31 @@ async function seedImages(slug: string) {
 
 test("a delete retried after the database is gone still puts the images away: they are never removed unless the caller said to go without a backup", async () => {
   await makeMind();
-  await seedImages("ARI");
+  await seedImages("JEM");
   fake.failAt = "dropRole";
-  const first = await deleteAndWait("ARI");
+  const first = await deleteAndWait("JEM");
   assert.equal(first.status, "failed");
-  assert.equal(minds.find("ARI")!.status, "deleting");
-  assert.ok(!fake.databases.has("mind_ari"), "the database is gone");
-  assert.equal(await readFile(path.join(minds.imagesDirFor("ARI"), "a.png"), "utf8"), "pixels", "the images are untouched");
+  assert.equal(minds.find("JEM")!.status, "deleting");
+  assert.ok(!fake.databases.has("mind_jem"), "the database is gone");
+  assert.equal(await readFile(path.join(minds.imagesDirFor("JEM"), "a.png"), "utf8"), "pixels", "the images are untouched");
 
   fake.failAt = null;
-  const retry = await deleteAndWait("ARI");
+  const retry = await deleteAndWait("JEM");
   assert.equal(retry.status, "done", retry.error);
   assert.equal(retry.steps.find((s: any) => s.key === "backup").status, "skipped", "nothing left to dump");
   const kept = await readdir(minds.backupsDir);
   assert.equal(kept.length, 1);
   assert.match(kept[0], /-images$/);
   assert.equal(await readFile(path.join(minds.backupsDir, kept[0], "a.png"), "utf8"), "pixels", "the images are put away, not removed");
-  await assert.rejects(stat(minds.imagesDirFor("ARI")));
+  await assert.rejects(stat(minds.imagesDirFor("JEM")));
 });
 
 test("only a delete that says withoutBackup removes the images", async () => {
   await makeMind();
-  await seedImages("ARI");
-  const job = await deleteAndWait("ARI", { confirm: "ARI", withoutBackup: true });
+  await seedImages("JEM");
+  const job = await deleteAndWait("JEM", { confirm: "JEM", withoutBackup: true });
   assert.equal(job.status, "done");
-  await assert.rejects(stat(minds.imagesDirFor("ARI")));
+  await assert.rejects(stat(minds.imagesDirFor("JEM")));
   await assert.rejects(readdir(minds.backupsDir), "nothing was put away");
 });
 
@@ -1198,14 +1198,14 @@ test("moving the images is tried again a few times, and a move that never works 
   minds = makeMinds({ rename: flaky, renameWaitMs: 1 });
   env = makeEnv();
   await makeMind();
-  await seedImages("ARI");
-  const ok = await deleteAndWait("ARI");
+  await seedImages("JEM");
+  const ok = await deleteAndWait("JEM");
   assert.equal(ok.status, "done", ok.error);
   assert.equal(tries, 3);
 
   tries = -1000;
   await makeMind();
-  await seedImages("ARI");
+  await seedImages("JEM");
   let always = 0;
   minds = makeMinds({
     rename: async () => {
@@ -1215,31 +1215,31 @@ test("moving the images is tried again a few times, and a move that never works 
     renameWaitMs: 1,
   });
   env = makeEnv();
-  const stuck = await deleteAndWait("ARI");
+  const stuck = await deleteAndWait("JEM");
   assert.equal(stuck.status, "failed");
   assert.match(stuck.error, /^Putting away its images failed: operation not permitted\./);
   assert.equal(always, 5, "tried a few times");
-  assert.equal(await readFile(path.join(minds.imagesDirFor("ARI"), "a.png"), "utf8"), "pixels", "nothing was removed");
-  assert.equal(minds.find("ARI")!.status, "deleting");
+  assert.equal(await readFile(path.join(minds.imagesDirFor("JEM"), "a.png"), "utf8"), "pixels", "nothing was removed");
+  assert.equal(minds.find("JEM")!.status, "deleting");
 });
 
 test("a minds file that goes bad does not un-pause a mind, bring back a connector, or end service", async () => {
   await makeMind();
-  const live = await addConnector("ARI");
-  const gone = await addConnector("ARI", "cursor");
-  await admin("DELETE", `/api/admin/minds/ARI/connectors/${gone.id}`);
+  const live = await addConnector("JEM");
+  const gone = await addConnector("JEM", "cursor");
+  await admin("DELETE", `/api/admin/minds/JEM/connectors/${gone.id}`);
   await admin("POST", "/api/admin/minds/LARK/pause");
   const good = await readFile(path.join(dir, "minds.json"), "utf8");
 
   await writeFile(path.join(dir, "minds.json"), "{ garbage");
   assert.equal((await call("GET", "/api/compass", { bearer: LARK_KEY })).status, 403, "still paused");
-  assert.equal((await call("GET", "/api/compass", { bearer: live.secret })).body.reached, "ARI", "still served");
+  assert.equal((await call("GET", "/api/compass", { bearer: live.secret })).body.reached, "JEM", "still served");
   assert.equal((await call("GET", "/api/compass", { bearer: gone.secret })).status, 401, "still revoked");
-  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["silas", "ari"], "LARK's tick stays skipped");
+  assert.deepEqual(daemonRoster(env).map((m) => m.slug), ["corin", "jem"], "LARK's tick stays skipped");
   const list = await admin("GET", "/api/admin/minds");
   assert.equal(list.body.registry, "unreadable");
-  assert.deepEqual(list.body.minds.map((m: any) => [m.slug, m.status]), [["SILAS", "active"], ["LARK", "paused"], ["ARI", "active"]]);
-  assert.deepEqual([(await admin("GET", "/api/admin/minds/LARK")).status, (await admin("GET", "/api/admin/minds/ARI")).body.error], [500, say.MINDS_FILE_UNREADABLE]);
+  assert.deepEqual(list.body.minds.map((m: any) => [m.slug, m.status]), [["CORIN", "active"], ["LARK", "paused"], ["JEM", "active"]]);
+  assert.deepEqual([(await admin("GET", "/api/admin/minds/LARK")).status, (await admin("GET", "/api/admin/minds/JEM")).body.error], [500, say.MINDS_FILE_UNREADABLE]);
   assert.equal((await admin("POST", "/api/admin/minds/LARK/resume")).status, 500);
   assert.equal(logs.filter((l) => l.includes("last good copy")).length, 1, "said once");
 
@@ -1249,23 +1249,23 @@ test("a minds file that goes bad does not un-pause a mind, bring back a connecto
 
 // An interrupted creation: the process died after the role, the database and the migrations, before the registry entry.
 async function interruptedCreation() {
-  fake.roles.add("mind_ari_app");
-  fake.databases.add("mind_ari");
+  fake.roles.add("mind_jem_app");
+  fake.databases.add("mind_jem");
   minds.registry.mutate((state) => {
-    state.creating.ARI = { startedAt: new Date(clock.ms).toISOString() };
+    state.creating.JEM = { startedAt: new Date(clock.ms).toISOString() };
   });
 }
 
 test("an interrupted creation is listed, and making the same mind again takes up what it left and finishes", async () => {
   await interruptedCreation();
   const before = await admin("GET", "/api/admin/minds");
-  assert.deepEqual(before.body.leftovers, [{ slug: "ARI", startedAt: new Date(clock.ms).toISOString() }]);
+  assert.deepEqual(before.body.leftovers, [{ slug: "JEM", startedAt: new Date(clock.ms).toISOString() }]);
 
   const { job } = await makeMind();
   assert.equal(job.status, "done", job.error);
   assert.deepEqual(job.steps.slice(0, 2).map((s: any) => [s.key, s.detail]), [["role", say.STEP_TAKEN_UP], ["database", say.STEP_TAKEN_UP]]);
   assert.ok(fake.calls.includes("setRolePassword") && !fake.calls.includes("createRole") && !fake.calls.includes("createDatabase"));
-  assert.equal(minds.find("ARI")!.database.password, fake.lastPassword, "the new login password is the one kept");
+  assert.equal(minds.find("JEM")!.database.password, fake.lastPassword, "the new login password is the one kept");
   assert.deepEqual((await admin("GET", "/api/admin/minds")).body.leftovers, []);
   assert.deepEqual((await storedFile()).creating, {});
   assert.deepEqual((await auditLines()).find((l) => l.outcome === "started").detail, { resumed: true });
@@ -1276,8 +1276,8 @@ test("a creation whose rollback also failed stays a leftover, and a second try c
   fake.alsoFail.add("dropDatabase").add("dropRole");
   const { job } = await makeMind();
   assert.equal(job.status, "failed");
-  assert.deepEqual((await admin("GET", "/api/admin/minds")).body.leftovers.map((l: any) => l.slug), ["ARI"]);
-  assert.ok(fake.roles.has("mind_ari_app") && fake.databases.has("mind_ari"));
+  assert.deepEqual((await admin("GET", "/api/admin/minds")).body.leftovers.map((l: any) => l.slug), ["JEM"]);
+  assert.ok(fake.roles.has("mind_jem_app") && fake.databases.has("mind_jem"));
   fake.failAt = null;
   fake.alsoFail.clear();
   const again = await makeMind();
@@ -1286,37 +1286,37 @@ test("a creation whose rollback also failed stays a leftover, and a second try c
 });
 
 test("a login or database that was there before, and is not ours, is not a leftover and is never taken up or dropped", async () => {
-  fake.roles.add("mind_ari_app");
+  fake.roles.add("mind_jem_app");
   const { job } = await makeMind();
   assert.equal(job.status, "failed");
-  assert.ok(fake.roles.has("mind_ari_app"));
+  assert.ok(fake.roles.has("mind_jem_app"));
   assert.deepEqual((await storedFile()).creating, {}, "nothing of ours was made, so there is nothing to clean");
-  const r = await admin("POST", "/api/admin/minds/leftovers/ARI/clean");
+  const r = await admin("POST", "/api/admin/minds/leftovers/JEM/clean");
   assert.deepEqual([r.status, r.body.error], [404, say.NO_SUCH_LEFTOVER]);
-  assert.ok(fake.roles.has("mind_ari_app"));
+  assert.ok(fake.roles.has("mind_jem_app"));
 });
 
 test("cleaning a leftover drops that exact pair and its record, and nothing else", async () => {
   await interruptedCreation();
   fake.roles.add("mind_other_app");
   fake.databases.add("mind_other");
-  const r = await admin("POST", "/api/admin/minds/leftovers/ARI/clean");
-  assert.deepEqual([r.status, r.body], [200, { cleaned: "ARI" }]);
+  const r = await admin("POST", "/api/admin/minds/leftovers/JEM/clean");
+  assert.deepEqual([r.status, r.body], [200, { cleaned: "JEM" }]);
   assert.deepEqual([...fake.roles], ["mind_other_app"]);
   assert.deepEqual([...fake.databases], ["mind_other"]);
   assert.deepEqual((await admin("GET", "/api/admin/minds")).body.leftovers, []);
-  assert.deepEqual((await auditLines()).at(-1), { ...(await auditLines()).at(-1), action: "mind.clean", slug: "ARI", outcome: "ok" });
+  assert.deepEqual((await auditLines()).at(-1), { ...(await auditLines()).at(-1), action: "mind.clean", slug: "JEM", outcome: "ok" });
   // Only an unfinished mind, and only by a GET-free POST.
-  assert.equal((await admin("POST", "/api/admin/minds/leftovers/ARI/clean")).status, 404);
-  assert.equal((await admin("GET", "/api/admin/minds/leftovers/ARI/clean")).status, 405);
+  assert.equal((await admin("POST", "/api/admin/minds/leftovers/JEM/clean")).status, 404);
+  assert.equal((await admin("GET", "/api/admin/minds/leftovers/JEM/clean")).status, 405);
   // Never a mind that is registered, whatever the record says.
   await makeMind();
   minds.registry.mutate((state) => {
-    state.creating.ARI = { startedAt: new Date(clock.ms).toISOString() };
+    state.creating.JEM = { startedAt: new Date(clock.ms).toISOString() };
   });
-  const registered = await admin("POST", "/api/admin/minds/leftovers/ARI/clean");
-  assert.deepEqual([registered.status, registered.body.error], [409, say.SLUG_TAKEN("ARI")]);
-  assert.ok(fake.databases.has("mind_ari"));
+  const registered = await admin("POST", "/api/admin/minds/leftovers/JEM/clean");
+  assert.deepEqual([registered.status, registered.body.error], [409, say.SLUG_TAKEN("JEM")]);
+  assert.ok(fake.databases.has("mind_jem"));
 });
 
 test("a database a mind named in the settings uses is never made over or dropped", async () => {
@@ -1334,14 +1334,14 @@ test("a database a mind named in the settings uses is never made over or dropped
   env = makeEnv();
   await makeMind();
   minds.registry.mutate((state) => void (state.minds[0].database.name = "mind_other"));
-  const tampered = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI" });
+  const tampered = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM" });
   assert.deepEqual([tampered.status, tampered.body.error], [409, say.DROP_NOT_ITS_NAMES]);
-  minds.registry.mutate((state) => void (state.minds[0].database.name = "mind_ari"));
-  env = makeEnv({ POSTGRES_LARK: { connectionString: "postgresql://nobody@127.0.0.1:1/mind_ari" } });
-  const shared = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI" });
+  minds.registry.mutate((state) => void (state.minds[0].database.name = "mind_jem"));
+  env = makeEnv({ POSTGRES_LARK: { connectionString: "postgresql://nobody@127.0.0.1:1/mind_jem" } });
+  const shared = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM" });
   assert.deepEqual([shared.status, shared.body.error], [409, say.DROP_IN_USE_BY_SETTINGS]);
   assert.ok(!fake.calls.includes("dropDatabase") && !fake.calls.includes("dropRole"), "nothing was dropped");
-  assert.equal(minds.find("ARI")!.status, "active");
+  assert.equal(minds.find("JEM")!.status, "active");
 });
 
 test("two requests to make the same mind at once: one job, one refusal", async () => {
@@ -1367,43 +1367,43 @@ test("pausing a mind named in the settings ends its sessions; resuming does not 
   assert.equal(fresh.status, 200);
   assert.equal((await call("GET", "/api/compass", { cookie: fresh.token! })).body.reached, "LARK");
   // A mind never paused keeps the sessions it had, and so does the base mind.
-  const baseCookie = (await call("POST", "/api/session/mind", { body: { mind: "silas", key: BASE_KEY }, csrf: true })).token!;
+  const baseCookie = (await call("POST", "/api/session/mind", { body: { mind: "corin", key: BASE_KEY }, csrf: true })).token!;
   await admin("POST", "/api/admin/minds/LARK/pause");
-  assert.equal((await call("GET", "/api/compass", { cookie: baseCookie })).body.reached, "SILAS");
+  assert.equal((await call("GET", "/api/compass", { cookie: baseCookie })).body.reached, "CORIN");
 });
 
 test("a mind added here: pausing and resuming ends its sessions and does not bring them back", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
-  const door = () => call("POST", "/api/session/mind", { body: { mind: "ari", key: c.secret }, csrf: true });
+  const c = await addConnector("JEM");
+  const door = () => call("POST", "/api/session/mind", { body: { mind: "jem", key: c.secret }, csrf: true });
   const cookie = (await door()).token!;
-  await admin("POST", "/api/admin/minds/ARI/pause");
-  await admin("POST", "/api/admin/minds/ARI/resume");
+  await admin("POST", "/api/admin/minds/JEM/pause");
+  await admin("POST", "/api/admin/minds/JEM/resume");
   assert.equal((await call("GET", "/api/compass", { cookie })).status, 401);
   const fresh = (await door()).token!;
-  assert.equal((await call("GET", "/api/compass", { cookie: fresh })).body.reached, "ARI");
+  assert.equal((await call("GET", "/api/compass", { cookie: fresh })).body.reached, "JEM");
 });
 
 test("a connector's env never falls back to the connector as its session key", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
-  const stored = minds.find("ARI")!;
+  const c = await addConnector("JEM");
+  const stored = minds.find("JEM")!;
   const active = minds.envFor(stored, env, c.secret);
-  assert.equal(sessionKeyOf(active), minds.sessionKeyFor("ARI"));
+  assert.equal(sessionKeyOf(active), minds.sessionKeyFor("JEM"));
   assert.notEqual(sessionKeyOf(active), c.secret);
-  await admin("POST", "/api/admin/minds/ARI/pause");
-  const paused = minds.envFor(minds.find("ARI")!, env, c.secret);
+  await admin("POST", "/api/admin/minds/JEM/pause");
+  const paused = minds.envFor(minds.find("JEM")!, env, c.secret);
   assert.equal(paused.MIND_SESSION_KEY, "");
   assert.equal(sessionKeyOf(paused), undefined, "no key at all, not the connector");
 });
 
 test("a connector is a full key for its mind: it can reach /process, like the mind's own key", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
+  const c = await addConnector("JEM");
   const ran = await call("POST", "/process", { bearer: c.secret });
   assert.deepEqual([ran.status, ran.body], [200, { status: "processed" }]);
   assert.equal((await call("POST", "/process", { bearer: "x".repeat(43) })).status, 401);
-  await admin("POST", "/api/admin/minds/ARI/pause");
+  await admin("POST", "/api/admin/minds/JEM/pause");
   assert.equal((await call("POST", "/process", { bearer: c.secret })).status, 403);
 });
 
@@ -1448,11 +1448,11 @@ fs.writeFileSync(file, JSON.stringify({ env: process.env }));
   try {
     const p = new PostgresProvisioner({ host: "h", port: 1, user: "u", password: "p", dump: { command: process.execPath, leadingArgs: [script] } });
     const out = path.join(dir, "env.dump");
-    await p.backup({ host: "127.0.0.1", port: 5433, database: "mind_ari", user: "mind_ari_app", password: "the-mind-pw-1234" }, out);
+    await p.backup({ host: "127.0.0.1", port: 5433, database: "mind_jem", user: "mind_jem_app", password: "the-mind-pw-1234" }, out);
     const seen = JSON.parse(await readFile(out, "utf8")).env as Record<string, string>;
     assert.ok(!JSON.stringify(seen).includes("admin-secret-in-the-server-environment"));
     assert.equal(seen.LOCAL_POSTGRES_ADMIN_PASSWORD, undefined);
-    assert.deepEqual([seen.PGPASSWORD, seen.PGHOST, seen.PGPORT, seen.PGUSER, seen.PGDATABASE], ["the-mind-pw-1234", "127.0.0.1", "5433", "mind_ari_app", "mind_ari"]);
+    assert.deepEqual([seen.PGPASSWORD, seen.PGHOST, seen.PGPORT, seen.PGUSER, seen.PGDATABASE], ["the-mind-pw-1234", "127.0.0.1", "5433", "mind_jem_app", "mind_jem"]);
     assert.equal(seen.SERVER_ONLY_MARKER, undefined, "a variable of the server's is not passed on");
   } finally {
     delete process.env.SERVER_ONLY_MARKER;
@@ -1470,7 +1470,7 @@ fs.writeFileSync(file, JSON.stringify({ env: process.env }));
 // ─── the first mind: connectors, and its details (slice S8) ─────────────────
 
 test("the first mind has connectors like any other: the secret shown once, working beside the key in the settings, rotated and revoked", async () => {
-  const made = await admin("POST", "/api/admin/minds/SILAS/connectors", { app: "claude-code" });
+  const made = await admin("POST", "/api/admin/minds/CORIN/connectors", { app: "claude-code" });
   assert.equal(made.status, 201, made.text);
   const secret: string = made.body.secret;
   assert.ok(secret.length >= 40);
@@ -1478,10 +1478,10 @@ test("the first mind has connectors like any other: the secret shown once, worki
   assert.equal(made.body.connection.url, "http://localhost/mcp");
 
   // It reaches the first mind, as a bearer key, as a Basic secret, and in the path; the real key goes on working.
-  assert.equal((await call("GET", "/api/compass", { bearer: secret })).body.reached, "SILAS");
-  assert.equal((await call("GET", "/api/compass", { basic: secret })).body.reached, "SILAS");
-  assert.equal((await call("POST", `/mcp/${secret}`, { body: { jsonrpc: "2.0", id: 1, method: "ping" } })).body.reached, "SILAS");
-  assert.equal((await call("GET", "/api/compass", { bearer: BASE_KEY })).body.reached, "SILAS");
+  assert.equal((await call("GET", "/api/compass", { bearer: secret })).body.reached, "CORIN");
+  assert.equal((await call("GET", "/api/compass", { basic: secret })).body.reached, "CORIN");
+  assert.equal((await call("POST", `/mcp/${secret}`, { body: { jsonrpc: "2.0", id: 1, method: "ping" } })).body.reached, "CORIN");
+  assert.equal((await call("GET", "/api/compass", { bearer: BASE_KEY })).body.reached, "CORIN");
   // It is not another mind's key, and another mind's is not its.
   assert.equal((await call("GET", "/api/compass", { bearer: LARK_KEY })).body.reached, "LARK");
   assert.equal((await call("GET", "/api/compass", { bearer: `${secret}x` })).status, 401);
@@ -1489,28 +1489,28 @@ test("the first mind has connectors like any other: the secret shown once, worki
   // The house keeps a hash and four characters; the secret is in no later answer, the registry or the audit log.
   const stored = await readFile(path.join(dir, "minds.json"), "utf8");
   assert.equal(stored.includes(secret), false);
-  const read = await admin("GET", "/api/admin/minds/SILAS");
+  const read = await admin("GET", "/api/admin/minds/CORIN");
   assert.equal(read.text.includes(secret), false);
   assert.deepEqual([read.body.mind.connectorsHere, read.body.mind.connectors.length, read.body.mind.connectors[0].hint], [true, 1, secret.slice(-4)]);
   assert.equal((await admin("GET", "/api/admin/audit")).text.includes(secret), false);
-  assert.equal((await admin("GET", "/api/admin/minds")).body.minds.find((m: any) => m.slug === "SILAS").connectors.count, 1);
+  assert.equal((await admin("GET", "/api/admin/minds")).body.minds.find((m: any) => m.slug === "CORIN").connectors.count, 1);
   assert.equal((await admin("GET", "/api/admin/minds")).body.minds.find((m: any) => m.slug === "LARK").connectors.count, 0);
   assert.equal(read.body.mind.connectors[0].lastUsedAt !== null, true, "using it is noted");
 
   // Rotate: the old stops, the new works. Revoke: it stops for good.
-  const rotated = await admin("POST", `/api/admin/minds/SILAS/connectors/${made.body.connector.id}/rotate`);
+  const rotated = await admin("POST", `/api/admin/minds/CORIN/connectors/${made.body.connector.id}/rotate`);
   assert.equal(rotated.status, 200, rotated.text);
   assert.equal((await call("GET", "/api/compass", { bearer: secret })).status, 401);
-  assert.equal((await call("GET", "/api/compass", { bearer: rotated.body.secret })).body.reached, "SILAS");
-  assert.equal((await admin("DELETE", `/api/admin/minds/SILAS/connectors/${made.body.connector.id}`)).status, 200);
+  assert.equal((await call("GET", "/api/compass", { bearer: rotated.body.secret })).body.reached, "CORIN");
+  assert.equal((await admin("DELETE", `/api/admin/minds/CORIN/connectors/${made.body.connector.id}`)).status, 200);
   assert.equal((await call("GET", "/api/compass", { bearer: rotated.body.secret })).status, 401);
-  assert.equal((await call("GET", "/api/compass", { bearer: BASE_KEY })).body.reached, "SILAS", "the key in the settings is untouched");
-  const lines = (await auditLines()).filter((l: any) => l.slug === "SILAS").map((l: any) => [l.action, l.outcome]);
+  assert.equal((await call("GET", "/api/compass", { bearer: BASE_KEY })).body.reached, "CORIN", "the key in the settings is untouched");
+  const lines = (await auditLines()).filter((l: any) => l.slug === "CORIN").map((l: any) => [l.action, l.outcome]);
   assert.deepEqual(lines, [["connector.create", "ok"], ["connector.rotate", "ok"], ["connector.revoke", "ok"]]);
 });
 
 test("a request made with the first mind's connector signs in as the first mind does, under the same key", async () => {
-  const made = await admin("POST", "/api/admin/minds/SILAS/connectors", { app: "cursor" });
+  const made = await admin("POST", "/api/admin/minds/CORIN/connectors", { app: "cursor" });
   const secret: string = made.body.secret;
   const viaConnector = minds.envForBase(env, secret);
   assert.equal(viaConnector.MIND_API_KEY, secret);
@@ -1519,10 +1519,10 @@ test("a request made with the first mind's connector signs in as the first mind 
 });
 
 test("a connector of the first mind can be made only by the house, and a mind named in the settings beside it still cannot have one", async () => {
-  assert.equal((await call("POST", "/api/admin/minds/SILAS/connectors", { body: { app: "cursor" } })).status, 401);
-  assert.equal((await call("POST", "/api/admin/minds/SILAS/connectors", { body: { app: "cursor" }, bearer: BASE_KEY })).status, 401);
+  assert.equal((await call("POST", "/api/admin/minds/CORIN/connectors", { body: { app: "cursor" } })).status, 401);
+  assert.equal((await call("POST", "/api/admin/minds/CORIN/connectors", { body: { app: "cursor" }, bearer: BASE_KEY })).status, 401);
   assert.equal((await admin("POST", "/api/admin/minds/LARK/connectors", { app: "cursor" })).status, 409);
-  assert.equal((await admin("POST", "/api/admin/minds/SILAS/connectors", { app: "fax" })).status, 400);
+  assert.equal((await admin("POST", "/api/admin/minds/CORIN/connectors", { app: "fax" })).status, 400);
 });
 
 describe("the first mind's details", () => {
@@ -1539,9 +1539,9 @@ describe("the first mind's details", () => {
   });
 
   test("the first mind is given its details before it has landed: the settings file, the running server and the registry all say who it is", async () => {
-    const before = (await admin("GET", "/api/admin/minds/SILAS")).body.mind;
+    const before = (await admin("GET", "/api/admin/minds/CORIN")).body.mind;
     assert.deepEqual([before.name, before.hue, before.with, before.detailed], ["Mind", null, null, false]);
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env });
     assert.equal(r.status, 200, r.text);
     assert.deepEqual(
       [r.body.mind.name, r.body.mind.pronouns, r.body.mind.timezone, r.body.mind.hue, r.body.mind.with, r.body.mind.detailed],
@@ -1553,16 +1553,16 @@ describe("the first mind's details", () => {
     assert.equal(minds.base().with, "Ada");
     assert.ok(minds.base().detailedAt);
     const line = (await auditLines()).at(-1);
-    assert.deepEqual([line.action, line.slug, line.outcome], ["mind.details", "SILAS", "ok"]);
+    assert.deepEqual([line.action, line.slug, line.outcome], ["mind.details", "CORIN", "ok"]);
     assert.equal(JSON.stringify(line).includes("Wren"), false, "the audit log says that, not what");
     // Again, before it has landed, is fine: the guide can be gone back through.
-    assert.equal((await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: { ...DETAILS, name: "Wren Ash" }, env })).status, 200);
+    assert.equal((await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: { ...DETAILS, name: "Wren Ash" }, env })).status, 200);
   });
 
   test("after the first mind has landed its identity is its own: the house refuses, and writes nothing", async () => {
     await t.db.exec(`INSERT INTO landings (model) VALUES ('test')`);
     try {
-      const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env });
+      const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env });
       assert.deepEqual([r.status, r.body.error], [409, say.DETAILS_AFTER_LANDING("Mind")]);
       assert.equal(await readFile(settings, "utf8"), KEEP);
       assert.equal(env.MIND_NAME, "Mind");
@@ -1585,7 +1585,7 @@ describe("the first mind's details", () => {
         if (/FROM landings/.test(sql)) during.push(await readFile(settings, "utf8"), JSON.stringify(minds.base()));
       }),
     });
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env: tapped });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env: tapped });
     assert.equal(r.status, 200, r.text);
     const lock = seen.findIndex((q) => /^LOCK TABLE landings IN SHARE ROW EXCLUSIVE MODE$/.test(q));
     const check = seen.findIndex((q) => /SELECT 1 AS landed FROM landings/.test(q));
@@ -1597,7 +1597,7 @@ describe("the first mind's details", () => {
 
   test("a settings file that cannot be written leaves nothing half-applied: the registry is put back, the server is as it was, and the audit line says it failed", async () => {
     const broken = makeEnv({ LOCAL_MIND_SETTINGS_FILE: path.join(dir, "not-there.env"), MIND_NAME: "Mind", MIND_PRONOUNS: "they/them", MIND_TIMEZONE: "UTC" });
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env: broken });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env: broken });
     assert.deepEqual([r.status, r.body.error], [500, say.DETAILS_NOT_SAVED]);
     assert.deepEqual([minds.base().hue, minds.base().with, minds.base().detailedAt], [null, null, null], "the registry is as it was");
     assert.deepEqual([broken.MIND_NAME, broken.MIND_TIMEZONE], ["Mind", "UTC"], "the running server is as it was");
@@ -1606,7 +1606,7 @@ describe("the first mind's details", () => {
     assert.equal(JSON.stringify(line).includes("Wren"), false);
     assert.equal(existsSync(path.join(dir, "not-there.env.lock")), false, "no lock is left");
     // And it can be done once the file is there.
-    assert.equal((await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env })).status, 200);
+    assert.equal((await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env })).status, 200);
   });
 
   test("if the registry cannot be put back either, that is said loudly (no values in it) and audited as half-applied", async () => {
@@ -1618,7 +1618,7 @@ describe("the first mind's details", () => {
       if (calls === 2) throw new RegistryError("minds.json cannot be written");
       return real(change);
     }) as typeof real;
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env: broken });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env: broken });
     assert.equal(r.status, 500);
     const line = (await auditLines()).at(-1);
     assert.deepEqual([line.action, line.outcome, line.reason], ["mind.details", "failed", "half-applied"]);
@@ -1631,7 +1631,7 @@ describe("the first mind's details", () => {
     minds.registry.mutate = (() => {
       throw new RegistryError("minds.json cannot be written");
     }) as typeof minds.registry.mutate;
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env });
     assert.deepEqual([r.status, r.body.error], [500, say.MINDS_FILE_UNREADABLE]);
     assert.equal(await readFile(settings, "utf8"), KEEP);
     assert.equal(env.MIND_NAME, "Mind");
@@ -1646,7 +1646,7 @@ describe("the first mind's details", () => {
         if (/FROM landings/.test(sql)) throw new Error("connection refused");
       }),
     });
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env: down });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env: down });
     assert.deepEqual([r.status, r.body.error], [502, say.MIND_DATABASE_UNREADABLE]);
     assert.equal(await readFile(settings, "utf8"), KEEP);
     assert.equal(minds.base().detailedAt, null);
@@ -1655,7 +1655,7 @@ describe("the first mind's details", () => {
   });
 
   test("a name in quotes is saved as it is typed and reads back as it is typed", async () => {
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: { ...DETAILS, name: '"Wren"', with: "'Ada'" }, env });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: { ...DETAILS, name: '"Wren"', with: "'Ada'" }, env });
     assert.equal(r.status, 200, r.text);
     assert.equal(r.body.mind.name, '"Wren"');
     assert.equal(parseEnvText(await readFile(settings, "utf8")).MIND_NAME, '"Wren"', "what a restart reads is what is live now");
@@ -1665,7 +1665,7 @@ describe("the first mind's details", () => {
   test("a new zone for the first mind does not move the clock of a mind named in the settings that had none of its own; one with its own is left alone", async () => {
     const tenantZone = () => listTenants(env).find((tn) => tn.slug === "LARK")!.env.MIND_TIMEZONE;
     assert.equal(tenantZone(), "UTC", "it lives in the first mind's zone, as it always did");
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env });
     assert.equal(r.status, 200, r.text);
     assert.equal(env.MIND_TIMEZONE, "Europe/London");
     assert.equal(tenantZone(), "UTC", "its clock did not move, live");
@@ -1675,13 +1675,13 @@ describe("the first mind's details", () => {
     // A mind with a zone of its own keeps it, and is not written to.
     await writeFile(settings, KEEP + "LARK_MIND_TIMEZONE=Asia/Tokyo\n");
     const own = makeEnv({ LOCAL_MIND_SETTINGS_FILE: settings, MIND_NAME: "Mind", MIND_TIMEZONE: "UTC", LARK_MIND_TIMEZONE: "Asia/Tokyo" });
-    assert.equal((await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: { ...DETAILS, timezone: "America/New_York" }, env: own })).status, 200);
+    assert.equal((await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: { ...DETAILS, timezone: "America/New_York" }, env: own })).status, 200);
     assert.equal(parseEnvText(await readFile(settings, "utf8")).LARK_MIND_TIMEZONE, "Asia/Tokyo");
     assert.equal(listTenants(own).find((tn) => tn.slug === "LARK")!.env.MIND_TIMEZONE, "Asia/Tokyo");
     // The same zone again is no change to anyone: nothing is pinned.
     await writeFile(settings, KEEP);
     const same = makeEnv({ LOCAL_MIND_SETTINGS_FILE: settings, MIND_NAME: "Mind", MIND_TIMEZONE: "UTC" });
-    await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: { ...DETAILS, timezone: "UTC" }, env: same });
+    await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: { ...DETAILS, timezone: "UTC" }, env: same });
     assert.equal("LARK_MIND_TIMEZONE" in parseEnvText(await readFile(settings, "utf8")), false);
   });
 
@@ -1690,15 +1690,15 @@ describe("the first mind's details", () => {
     const { slug } = await makeMind();
     assert.equal((await call("PUT", `/api/admin/minds/${slug}/details`, { bearer: ADMIN_KEY, body: DETAILS, env })).status, 409);
     for (const bad of [{ ...DETAILS, name: "" }, { ...DETAILS, pronouns: "" }, { ...DETAILS, timezone: "Mars/Olympus" }, { ...DETAILS, hue: "plaid" }, { ...DETAILS, with: "a\nb" }]) {
-      assert.equal((await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: bad, env })).status, 400, JSON.stringify(bad));
+      assert.equal((await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: bad, env })).status, 400, JSON.stringify(bad));
     }
     assert.equal(await readFile(settings, "utf8"), KEEP);
     const bare = makeEnv();
-    const r = await call("PUT", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, body: DETAILS, env: bare });
+    const r = await call("PUT", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, body: DETAILS, env: bare });
     assert.deepEqual([r.status, r.body.error], [409, say.DETAILS_NOT_KEPT_HERE]);
-    assert.equal((await call("PUT", "/api/admin/minds/SILAS/details", { body: DETAILS, env })).status, 401);
-    assert.equal((await call("PUT", "/api/admin/minds/SILAS/details", { bearer: BASE_KEY, body: DETAILS, env })).status, 401);
-    assert.equal((await call("GET", "/api/admin/minds/SILAS/details", { bearer: ADMIN_KEY, env })).status, 405);
+    assert.equal((await call("PUT", "/api/admin/minds/CORIN/details", { body: DETAILS, env })).status, 401);
+    assert.equal((await call("PUT", "/api/admin/minds/CORIN/details", { bearer: BASE_KEY, body: DETAILS, env })).status, 401);
+    assert.equal((await call("GET", "/api/admin/minds/CORIN/details", { bearer: ADMIN_KEY, env })).status, 405);
   });
 });
 
@@ -1715,27 +1715,27 @@ describe("the cue's door", () => {
 
   test("the base mind, an env-configured mind and a dashboard mind each take their own key or connector secret as a Bearer token", async () => {
     await makeMind();
-    const ari = await addConnector("ARI");
-    assert.equal((await cue({ bearer: BASE_KEY })).body.reached, "SILAS");
-    assert.equal((await cue({ bearer: BASE_CONNECTOR })).body.reached, "SILAS", "the base mind's connector secret, as /mcp takes it in the path");
+    const jem = await addConnector("JEM");
+    assert.equal((await cue({ bearer: BASE_KEY })).body.reached, "CORIN");
+    assert.equal((await cue({ bearer: BASE_CONNECTOR })).body.reached, "CORIN", "the base mind's connector secret, as /mcp takes it in the path");
     assert.equal((await cue({ bearer: LARK_KEY })).body.reached, "LARK");
     assert.equal((await cue({ bearer: LARK_CONNECTOR })).body.reached, "LARK", "an env mind's connector secret is not its key, and works");
-    assert.equal((await cue({ bearer: ari.secret })).body.reached, "ARI");
+    assert.equal((await cue({ bearer: jem.secret })).body.reached, "JEM");
   });
 
   test("another mind's connector reaches that mind and no other; nothing else is let in", async () => {
     await makeMind();
-    const ari = await addConnector("ARI");
+    const jem = await addConnector("JEM");
     // A secret picks the mind it belongs to; it never opens a different one.
-    assert.notEqual((await cue({ bearer: ari.secret })).body.reached, "LARK");
-    assert.notEqual((await cue({ bearer: LARK_CONNECTOR })).body.reached, "ARI");
+    assert.notEqual((await cue({ bearer: jem.secret })).body.reached, "LARK");
+    assert.notEqual((await cue({ bearer: LARK_CONNECTOR })).body.reached, "JEM");
     for (const who of [{}, { bearer: "wrong" }, { bearer: ADMIN_KEY }, { bearer: "x".repeat(43) }, { bearer: "has/slash" }, { basic: ADMIN_KEY }]) {
       const r = await cue(who);
       assert.equal(r.status, 401, JSON.stringify(Object.keys(who)));
     }
     // A connector that was revoked is refused.
-    await admin("DELETE", `/api/admin/minds/ARI/connectors/${ari.id}`);
-    assert.equal((await cue({ bearer: ari.secret })).status, 401);
+    await admin("DELETE", `/api/admin/minds/JEM/connectors/${jem.id}`);
+    assert.equal((await cue({ bearer: jem.secret })).status, 401);
   });
 
   test("a connector secret in a header is for the cue only: other mind routes still want the key", async () => {
@@ -1745,9 +1745,9 @@ describe("the cue's door", () => {
 
   test("a paused mind is refused", async () => {
     await makeMind();
-    const ari = await addConnector("ARI");
-    await admin("POST", "/api/admin/minds/ARI/pause");
-    const r = await cue({ bearer: ari.secret });
+    const jem = await addConnector("JEM");
+    await admin("POST", "/api/admin/minds/JEM/pause");
+    const r = await cue({ bearer: jem.secret });
     assert.equal(r.status, 403);
     assert.ok(r.text.includes(say.MIND_PAUSED_REFUSAL));
   });
@@ -1772,11 +1772,11 @@ describe("Laya's routes are gone", () => {
 
   test("neither /api/laya/systemone nor /api/laya/health is answered, whoever asks: an unknown route is what they get", async () => {
     await makeMind();
-    const ari = await addConnector("ARI");
+    const jem = await addConnector("JEM");
     const asked: Array<[string, string, Call]> = [
       ["POST", "/api/laya/systemone", { bearer: BASE_KEY }],
       ["POST", "/api/laya/systemone", { bearer: BASE_CONNECTOR }],
-      ["POST", "/api/laya/systemone", { bearer: ari.secret }],
+      ["POST", "/api/laya/systemone", { bearer: jem.secret }],
       ["POST", "/api/laya/systemone", { bearer: LARK_KEY }],
       ["GET", "/api/laya/health", { bearer: ADMIN_KEY }],
       ["GET", "/api/laya/health", { bearer: BASE_KEY }],
@@ -1838,50 +1838,50 @@ async function interrupt(slug: string): Promise<void> {
 
 test("a delete interrupted before the drop shows as interrupted, and can be put back, paused, with its database brought up to date", async () => {
   await makeMind();
-  const c = await addConnector("ARI");
-  await interrupt("ARI");
-  const listed = (await admin("GET", "/api/admin/minds")).body.minds.find((m: any) => m.slug === "ARI");
+  const c = await addConnector("JEM");
+  await interrupt("JEM");
+  const listed = (await admin("GET", "/api/admin/minds")).body.minds.find((m: any) => m.slug === "JEM");
   assert.equal(listed.status, "interrupted");
-  const detail = (await admin("GET", "/api/admin/minds/ARI")).body.mind;
+  const detail = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
   assert.equal(detail.status, "interrupted");
   assert.equal(detail.databaseKept, true);
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 403, "still refused while interrupted");
-  assert.equal((await admin("POST", "/api/admin/minds/ARI/resume")).status, 409, "resume is not the way back");
+  assert.equal((await admin("POST", "/api/admin/minds/JEM/resume")).status, 409, "resume is not the way back");
 
   const during = makeEnv({ UPDATES: { view: () => ({ inProgress: { version: "3.2.0", startedAt: "2026-10-26T12:00:00Z", runId: "r1" } }) } });
-  const waiting = await call("POST", "/api/admin/minds/ARI/restore", { bearer: ADMIN_KEY, env: during });
+  const waiting = await call("POST", "/api/admin/minds/JEM/restore", { bearer: ADMIN_KEY, env: during });
   assert.deepEqual([waiting.status, waiting.body.error], [409, say.UPDATE_UNDER_WAY], "not while an update is under way");
-  assert.equal(minds.find("ARI")!.status, "deleting");
+  assert.equal(minds.find("JEM")!.status, "deleting");
 
   fake.calls = [];
-  const r = await admin("POST", "/api/admin/minds/ARI/restore");
+  const r = await admin("POST", "/api/admin/minds/JEM/restore");
   assert.equal(r.status, 200, r.text);
   assert.equal(r.body.mind.status, "paused");
   assert.equal(r.body.note, undefined);
   assert.ok(fake.calls.includes("migrate"), "brought up to date, since the start skipped it");
-  assert.equal(minds.find("ARI")!.status, "paused");
+  assert.equal(minds.find("JEM")!.status, "paused");
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 403, "paused until resumed");
-  assert.equal((await admin("POST", "/api/admin/minds/ARI/resume")).status, 200);
+  assert.equal((await admin("POST", "/api/admin/minds/JEM/resume")).status, 200);
   assert.equal((await call("GET", "/api/compass", { bearer: c.secret })).status, 200, "its connector works again once resumed");
-  assert.ok(fake.databases.has("mind_ari"), "nothing was dropped");
+  assert.ok(fake.databases.has("mind_jem"), "nothing was dropped");
   const lines = await auditLines();
   assert.deepEqual(lines.filter((l) => l.action === "mind.restore").map((l) => l.outcome), ["refused", "ok"]);
-  assert.equal((await admin("POST", "/api/admin/minds/ARI/restore")).status, 409, "only an interrupted delete can be put back");
+  assert.equal((await admin("POST", "/api/admin/minds/JEM/restore")).status, 409, "only an interrupted delete can be put back");
 });
 
 test("a delete interrupted after the drop cannot be put back, and deleting again finishes it", async () => {
   await makeMind();
   fake.failAt = "dropRole";
-  const failed = await deleteAndWait("ARI");
+  const failed = await deleteAndWait("JEM");
   assert.equal(failed.status, "failed");
   fake.failAt = null;
-  const detail = (await admin("GET", "/api/admin/minds/ARI")).body.mind;
+  const detail = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
   assert.equal(detail.status, "interrupted", "a failed delete is interrupted too, once its job is over");
   assert.equal(detail.databaseKept, false);
-  const r = await admin("POST", "/api/admin/minds/ARI/restore");
+  const r = await admin("POST", "/api/admin/minds/JEM/restore");
   assert.deepEqual([r.status, r.body.error], [409, say.RESTORE_DATABASE_GONE]);
-  assert.equal(minds.find("ARI")!.status, "deleting");
-  const done = await deleteAndWait("ARI");
+  assert.equal(minds.find("JEM")!.status, "deleting");
+  const done = await deleteAndWait("JEM");
   assert.equal(done.status, "done", done.error);
   assert.equal(minds.list().length, 0);
 });
@@ -1896,25 +1896,25 @@ test("a delete that is running shows as deleting, not interrupted, and cannot be
     await held;
     return exists(database);
   };
-  const started = await admin("DELETE", "/api/admin/minds/ARI", { confirm: "ARI" });
+  const started = await admin("DELETE", "/api/admin/minds/JEM", { confirm: "JEM" });
   assert.equal(started.status, 202);
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(minds.find("ARI")!.status, "deleting");
-  assert.equal((await admin("GET", "/api/admin/minds/ARI")).body.mind.status, "deleting");
-  assert.equal((await admin("POST", "/api/admin/minds/ARI/restore")).status, 409);
+  assert.equal(minds.find("JEM")!.status, "deleting");
+  assert.equal((await admin("GET", "/api/admin/minds/JEM")).body.mind.status, "deleting");
+  assert.equal((await admin("POST", "/api/admin/minds/JEM/restore")).status, 409);
   open();
   await minds.jobs.idle();
 });
 
 test("a put-back whose migrations fail leaves the mind paused and unavailable, and says so", async () => {
   await makeMind();
-  await interrupt("ARI");
+  await interrupt("JEM");
   fake.failAt = "migrate";
-  const r = await admin("POST", "/api/admin/minds/ARI/restore");
+  const r = await admin("POST", "/api/admin/minds/JEM/restore");
   assert.equal(r.status, 200, r.text);
   assert.equal(r.body.note, say.RESTORE_MIGRATIONS_FAILED);
-  assert.equal(minds.find("ARI")!.status, "paused");
-  assert.equal(minds.unavailableReason("ARI"), "migrations");
+  assert.equal(minds.find("JEM")!.status, "paused");
+  assert.equal(minds.unavailableReason("JEM"), "migrations");
 });
 
 // ─── the cue's tally follows the mind's own choice about being shown ────────
@@ -1923,11 +1923,11 @@ test("a mind that chose not to be shown keeps its cue tally to itself: the house
   await makeMind();
   try {
     await t.db.query(`INSERT INTO cue_days (day, cued, silent_short, silent_nothing, silent_timeout, silent_error) VALUES (current_date, 3, 5, 2, 1, 0)`);
-    let detail = (await admin("GET", "/api/admin/minds/ARI")).body.mind;
+    let detail = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
     assert.equal(detail.cueHidden, false);
     assert.equal(detail.cueDays.length, 1);
     await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('pride_visible', 'false'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
-    detail = (await admin("GET", "/api/admin/minds/ARI")).body.mind;
+    detail = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
     assert.equal(detail.cueHidden, true);
     assert.equal(detail.cueDays, null, "no counts at all, not an empty list");
   } finally {

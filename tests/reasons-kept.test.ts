@@ -96,7 +96,7 @@ async function flag(on: boolean): Promise<void> {
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`, [JSON.stringify(on)]);
 }
 
-async function anchor(name = "Silas"): Promise<number> {
+async function anchor(name = "Corin"): Promise<number> {
   const [{ id }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'self') RETURNING id`, [name]);
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id]);
   return id;
@@ -296,8 +296,8 @@ test("predict_resolve with no lesson or evidence answers and writes as it always
 
 test("a lesson is kept with the claim and as a learned change; evidence is kept with the claim", async () => {
   await anchor();
-  const [{ id: maud }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
-  const [{ id: obs }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'the kettle still clicks') RETURNING id`, [maud]);
+  const [{ id: tova }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
+  const [{ id: obs }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'the kettle still clicks') RETURNING id`, [tova]);
   const id = await claim("the kettle is fixed by Friday");
   const reply = await handlePredictResolve(t.env, {
     id, status: "failed", lesson: "repairs take me twice as long as I think", evidence: { t: "observations", id: obs },
@@ -669,9 +669,9 @@ test("orient reasons: off reads and stamps nothing; a tenant without 0046 has no
 
 test("the audit counts each change with no reason kept, and not one with a reason; counts and ids only", async () => {
   await anchor();
-  await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less" });
-  await handleSpineAmend(t.env, { section: "texture.lamb", content: "gone soft", change_reason: "Maud noticed first" });
-  const [{ id: lion }] = await rows<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.lion'`);
+  await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" });
+  await handleSpineAmend(t.env, { section: "texture.lamb", content: "gone soft", change_reason: "Tova noticed first" });
+  const [{ id: lion }] = await rows<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.hare'`);
   const [{ id: lamb }] = await rows<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.lamb'`);
   // Flag off, no change_reason: archived with no reason kept.
   await handleSpineAmend(t.env, { action: "remove", id: lion, reason: "louder than I thought" });
@@ -710,12 +710,12 @@ test("the audit counts each change with no reason kept, and not one with a reaso
   assert.deepEqual(stored.detail, JSON.parse(JSON.stringify(report)));
   // Numbers and names, never a word the mind wrote.
   const json = JSON.stringify(stored.detail);
-  for (const words of ["roar", "gone soft", "tend what grows", "never true", "Maud"]) assert.ok(!json.includes(words), words);
+  for (const words of ["roar", "gone soft", "tend what grows", "never true", "Tova"]) assert.ok(!json.includes(words), words);
 });
 
 test("the next run counts from where the last stopped, at most once in 20 hours", async () => {
   await anchor();
-  await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less" });
+  await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" });
   const first = (await runLedgerAudit(t.env))!;
   assert.equal(first.identity_added.count, 1);
   assert.equal(await runLedgerAudit(t.env), null, "within 20 hours");
@@ -772,7 +772,7 @@ test("the audit counts more (answer 27): compass rows created, claims resolved w
 
 test("mind_health shows the latest audit's counts on one line under reasons_kept only; off, it is what it was (answer 27)", async () => {
   await anchor();
-  await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less" });
+  await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" });
   await handleSelfMark(t.env, { kind: "noticed", what: "I hum when I work" });
   const off = await handleMindHealth(t.env);
   assert.ok(!off.includes("Ledger audit"), "off and not run");

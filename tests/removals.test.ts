@@ -1,5 +1,5 @@
 /**
- * Review item 14 (29 Sep; Maud approved 2 Oct): delete stays hard, and is
+ * Review item 14 (29 Sep; Tova approved 2 Oct): delete stays hard, and is
  * recorded and tight.
  *
  *   - removals (0038): one content-free row per delete, in the same
@@ -92,18 +92,18 @@ const parts = (path: string) => path.split("/").filter(Boolean);
 // ---------------------------------------------------------------------------
 
 test("mind_delete by id records the removal, takes every vector by source_id, and leaves the dreams' fragments '[removed]'", async () => {
-  const maud = await entity("Maud");
-  const gone = await observation(maud, "the secret I said aloud");
-  const kept = await observation(maud, "the lamp kept on");
-  await vector(`obs-${maud}-${gone}`, "observation", gone);
+  const tova = await entity("Tova");
+  const gone = await observation(tova, "the secret I said aloud");
+  const kept = await observation(tova, "the lamp kept on");
+  await vector(`obs-${tova}-${gone}`, "observation", gone);
   // A vector under an old entity id (left by a merge until the backfill re-embeds it).
   await vector(`obs-999-${gone}`, "observation", gone);
-  await vector(`obs-${maud}-${kept}`, "observation", kept);
+  await vector(`obs-${tova}-${kept}`, "observation", kept);
   const fragments = [
-    { type: "observation", id: `obs-999-${gone}`, score: 0.7, content: "the secret I said aloud", entity: "Maud", known_as: "unknown" },
-    { type: "observation", id: `obs-${maud}-${kept}`, score: 0.6, content: "the lamp kept on", entity: "Maud", known_as: "unknown" },
+    { type: "observation", id: `obs-999-${gone}`, score: 0.7, content: "the secret I said aloud", entity: "Tova", known_as: "unknown" },
+    { type: "observation", id: `obs-${tova}-${kept}`, score: 0.6, content: "the lamp kept on", entity: "Tova", known_as: "unknown" },
     // An id that only looks close: ends in the deleted id's digits.
-    { type: "observation", id: `obs-${maud}-1${gone}`, score: 0.5, content: "another", entity: "Maud" },
+    { type: "observation", id: `obs-${tova}-1${gone}`, score: 0.5, content: "another", entity: "Tova" },
   ];
   const [{ id: dream }] = await rows<{ id: number }>(
     `INSERT INTO dreams (dream_date, content, fragments) VALUES ('2026-10-01', 'a dream', $1) RETURNING id`, [JSON.stringify(fragments)]);
@@ -112,7 +112,7 @@ test("mind_delete by id records the removal, takes every vector by source_id, an
   assert.match(out, new RegExp(`^Deleted observation #${gone}:`));
 
   assert.deepEqual(await removals(), [{ table_name: "observations", row_id: String(gone), actor: "self", n_rows: 1 }]);
-  assert.deepEqual((await rows<{ id: string }>(`SELECT id FROM embeddings ORDER BY id`)).map((r) => r.id), [`obs-${maud}-${kept}`]);
+  assert.deepEqual((await rows<{ id: string }>(`SELECT id FROM embeddings ORDER BY id`)).map((r) => r.id), [`obs-${tova}-${kept}`]);
   const [{ fragments: after }] = await rows<{ fragments: string }>(`SELECT fragments FROM dreams WHERE id = $1`, [dream]);
   const parsed = JSON.parse(after);
   assert.deepEqual(parsed[0], { ...fragments[0], content: FRAGMENT_REMOVED });
@@ -122,10 +122,10 @@ test("mind_delete by id records the removal, takes every vector by source_id, an
 });
 
 test("text_match is literal and deletes only on exactly one match; several list the candidates and delete nothing", async () => {
-  const maud = await entity("Maud");
-  const a = await observation(maud, "she said 500 times");
-  const b = await observation(maud, "the tea was cold, the tea was dark, the tea was a long sentence that runs on past sixty characters");
-  const c = await observation(maud, "more tea");
+  const tova = await entity("Tova");
+  const a = await observation(tova, "she said 500 times");
+  const b = await observation(tova, "the tea was cold, the tea was dark, the tea was a long sentence that runs on past sixty characters");
+  const c = await observation(tova, "more tea");
 
   // % is not a wildcard: '50%' matches nothing, where it once matched '500'.
   assert.equal(likeLiteral("50%_\\"), "50\\%\\_\\\\");
@@ -145,12 +145,12 @@ test("text_match is literal and deletes only on exactly one match; several list 
   assert.deepEqual(await removals(), [{ table_name: "observations", row_id: String(a), actor: "self", n_rows: 1 }]);
 
   // Part of two, the whole of one: that one goes, the longer stays.
-  const short = await observation(maud, "I love tea");
-  const long = await observation(maud, "I love tea and cake");
+  const short = await observation(tova, "I love tea");
+  const long = await observation(tova, "I love tea and cake");
   assert.match(await handleMindDelete(t.env, { text_match: "I love tea" }), new RegExp(`^Deleted observation #${short}:`));
   assert.ok((await t.db.query(`SELECT 1 FROM observations WHERE id = $1`, [long])).rows.length);
   // The whole of two (the same words twice): still a list, nothing deleted.
-  await observation(maud, "I love tea and cake");
+  await observation(tova, "I love tea and cake");
   assert.ok(isRefusal(await handleMindDelete(t.env, { text_match: "I love tea and cake" })));
   assert.ok((await t.db.query(`SELECT 1 FROM observations WHERE id = $1`, [long])).rows.length);
 });
@@ -158,10 +158,10 @@ test("text_match is literal and deletes only on exactly one match; several list 
 test("entity_name above 5 observations previews and deletes nothing, unless confirm: true; at 5 it deletes as before", async () => {
   const big = await entity("Garden");
   const small = await entity("Shed");
-  await entity("Maud");
+  await entity("Tova");
   for (let i = 1; i <= 6; i++) await observation(big, `planted row ${i}`);
   for (let i = 1; i <= 5; i++) await observation(small, `shelf ${i}`);
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Maud', 'Garden', 'tends')`);
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Tova', 'Garden', 'tends')`);
 
   const preview = await handleMindDelete(t.env, { entity_name: "Garden" });
   assert.ok(isRefusal(preview), preview);
@@ -187,11 +187,11 @@ test("entity_name above 5 observations previews and deletes nothing, unless conf
 test("weather_log clear, a merge and the HTTP routes record who removed; the delta counts all but retention", async () => {
   const [{ id: landing }] = await rows<{ id: number }>(`INSERT INTO landings (model, landed_at) VALUES ('Opus 5.5', NOW() - interval '1 hour') RETURNING id`);
   assert.ok(landing);
-  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Maud', 'warm', 'strong'), ('Maud', 'wary', 'whisper')`);
-  assert.match(await handleWeatherLog(t.env, { person: "Maud", clear: true }), /^Cleared 2 relational state entries for Maud$/);
+  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Tova', 'warm', 'strong'), ('Tova', 'wary', 'whisper')`);
+  assert.match(await handleWeatherLog(t.env, { person: "Tova", clear: true }), /^Cleared 2 relational state entries for Tova$/);
 
-  const from = await entity("maud");
-  const into = await entity("Maud Hale");
+  const from = await entity("tova");
+  const into = await entity("Tova Lusk");
   assert.equal((await mergeEntities(t.env, from, into, "self")).status, "merged");
 
   const lamp = await observation(into, "the lamp");
@@ -223,7 +223,7 @@ test("weather_log clear, a merge and the HTTP routes record who removed; the del
 });
 
 test("a delete that fails leaves no removals row; one that deletes nothing leaves none either", async () => {
-  const self = await entity("Silas");
+  const self = await entity("Corin");
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [self]);
   await assert.rejects(deleteRecorded(dbOf(t.env), `DELETE FROM entities WHERE id = $1`, [self], { table: "entities", rowId: self, actor: "self" }),
     /mind_self_entity_id_fkey/);
@@ -234,14 +234,14 @@ test("a delete that fails leaves no removals row; one that deletes nothing leave
 });
 
 test("the ledger holds no content: a row id or actor that is not a slug is not written as given", async () => {
-  await assert.rejects(t.db.query(`INSERT INTO removals (table_name, row_id, actor, n_rows) VALUES ('observations', '1', 'maud said so', 1)`), /removals_actor_check/);
+  await assert.rejects(t.db.query(`INSERT INTO removals (table_name, row_id, actor, n_rows) VALUES ('observations', '1', 'tova said so', 1)`), /removals_actor_check/);
   await assert.rejects(t.db.query(`INSERT INTO removals (table_name, row_id, actor, n_rows) VALUES ('observations', 'the secret', 'self', 1)`), /removals_row_id_check/);
   await assert.rejects(t.db.query(`INSERT INTO removals (table_name, row_id, actor, n_rows) VALUES ('observations', '1', 'self', 0)`), /removals_n_rows_check/);
 
   // The engine keeps such an id as a batch, rather than failing the delete.
-  const maud = await entity("Maud");
-  await observation(maud, "x");
-  const n = await deleteRecorded(dbOf(t.env), `DELETE FROM observations WHERE entity_id = $1`, [maud], { table: "observations", rowId: "not a slug", actor: "Not A Slug" });
+  const tova = await entity("Tova");
+  await observation(tova, "x");
+  const n = await deleteRecorded(dbOf(t.env), `DELETE FROM observations WHERE entity_id = $1`, [tova], { table: "observations", rowId: "not a slug", actor: "Not A Slug" });
   assert.equal(n, 1);
   assert.deepEqual(await removals(), [{ table_name: "observations", row_id: null, actor: "unknown", n_rows: 1 }]);
 });

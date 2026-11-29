@@ -73,19 +73,19 @@ test("deleting an entity records the about rows it takes, one ledger row for eac
   for (const links of [true, false]) {
     await t.db.exec(`TRUNCATE memory_entities, removals, entities, journals, observations RESTART IDENTITY CASCADE`);
     await switchOn("links", links);
-    const shed = await entity("Shed"); const maud = await entity("Maud");
+    const shed = await entity("Shed"); const tova = await entity("Tova");
     await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'a'), ('2026-11-02', 'b')`);
-    await about("journals", 1, shed); await about("journals", 2, shed); await about("journals", 1, maud);
+    await about("journals", 1, shed); await about("journals", 2, shed); await about("journals", 1, tova);
     const r = await deleteEntity(t.env, { entityName: "Shed", actor: "self" });
     assert.equal(r.found, true);
     const ledger = await q<{ table_name: string; row_id: string | null; actor: string; n_rows: number }>(`SELECT table_name, row_id, actor, n_rows FROM removals WHERE table_name = 'memory_entities' ORDER BY id`);
     assert.deepEqual(ledger.map((l) => [l.table_name, l.actor, l.n_rows]), [["memory_entities", "self", 1], ["memory_entities", "self", 1]], `links ${links}: one ledger row for each of the two`);
     assert.ok(ledger.every((l) => /^\d+$/.test(String(l.row_id))), "each carries its row's id");
-    assert.equal(await n(`memory_entities`), 1, "Maud's row stays");
+    assert.equal(await n(`memory_entities`), 1, "Tova's row stays");
     // The about rows went with the thing: the delta counts the entity (1), not them.
     assert.deepEqual(await readRemovedSince(t.env, new Date(Date.now() - 60_000)), [{ actor: "self", count: 1 }]);
     // One row: its id.
-    const one = await deleteEntity(t.env, { entityName: "Maud", actor: "http:test" });
+    const one = await deleteEntity(t.env, { entityName: "Tova", actor: "http:test" });
     assert.equal(one.found, true);
     const second = await q<{ row_id: string | null; actor: string; n_rows: number }>(`SELECT row_id, actor, n_rows FROM removals WHERE table_name = 'memory_entities' ORDER BY id DESC LIMIT 1`);
     assert.equal(second[0].n_rows, 1);
@@ -99,16 +99,16 @@ test("a memory deleted with its about rows (0011's dropAboutOf) does not count t
   const shed = await entity("Shed");
   const j = Number((await q<{ id: number }>(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'a') RETURNING id`))[0].id);
   await about("journals", j, shed);
-  await about("journals", j, await entity("Maud"));
+  await about("journals", j, await entity("Tova"));
   assert.match(await call("mind_delete", { journal_id: j }), /Deleted journal/);
   assert.equal(await n(`removals WHERE table_name = 'memory_entities'`), 1, "recorded, as one batch");
   assert.deepEqual(await readRemovedSince(t.env, new Date(Date.now() - 60_000)), [{ actor: "self", count: 1 }], "the journal, and not its two links");
 });
 
 test("an entity with no about rows leaves no ledger row for them; its observations' own rows are recorded as before", async () => {
-  const shed = await entity("Shed"); const maud = await entity("Maud");
+  const shed = await entity("Shed"); const tova = await entity("Tova");
   const o = await observation(shed, "A fact.");
-  await about("observations", o, maud);
+  await about("observations", o, tova);
   await deleteEntity(t.env, { entityName: "Shed", actor: "self" });
   const rows = await q<{ n_rows: number }>(`SELECT n_rows FROM removals WHERE table_name = 'memory_entities'`);
   assert.deepEqual(rows.map((r) => r.n_rows), [1], "the observation's row, recorded by dropLinksOf; the entity itself had none");
@@ -237,18 +237,18 @@ test("without the links switch about is ignored by both, and the schemas list it
 });
 
 test("mind_link list for a memory shows what it is about: thing, role, weight and status, the mind's own first", async () => {
-  const [sorrel, maud, quiet] = [await entity("Sorrel", "person"), await entity("Maud", "person"), await entity("Quiet")];
+  const [sorrel, tova, quiet] = [await entity("Sorrel", "person"), await entity("Tova", "person"), await entity("Quiet")];
   const a = await observation(sorrel, "One."); const b = await observation(sorrel, "Two."); const c = await observation(sorrel, "Three.");
   await q(`INSERT INTO memory_links (from_table, from_id, to_table, to_id, family, status, known_as, written_by) VALUES ('observations', $1, 'observations', $2, 'history', 'confirmed', 'lived', 'self')`, [String(a), String(b)]);
   await about("observations", a, sorrel);
-  await about("observations", a, maud, "daemon:names");
-  await q(`UPDATE memory_entities SET role = 'mentions', weight = 0.2 WHERE entity_id = $1`, [maud]);
+  await about("observations", a, tova, "daemon:names");
+  await q(`UPDATE memory_entities SET role = 'mentions', weight = 0.2 WHERE entity_id = $1`, [tova]);
   await q(`INSERT INTO memory_entities (mem_table, mem_id, entity_id, written_by, status, resolved_at) VALUES ('observations', $1, $2, 'self', 'declined', NOW())`, [String(a), quiet]);
   const out = await call("mind_link", { action: "list", from: { t: "observations", id: a } });
   const lines = out.split("\n");
   const at = lines.findIndex((l) => l === `observation #${a} is about:`);
   assert.ok(at > 0, out);
-  assert.deepEqual(lines.slice(at + 1), ["· Sorrel (1, confirmed)", "· Maud (mentions 0.2, proposed, read from the words)", "· Quiet (1, declined)"]);
+  assert.deepEqual(lines.slice(at + 1), ["· Sorrel (1, confirmed)", "· Tova (mentions 0.2, proposed, read from the words)", "· Quiet (1, declined)"]);
   assert.match(lines[0], /link/i, "the links come first");
   // A memory with about rows and no links says both; one with neither says only that it has no links.
   assert.match(await call("mind_link", { action: "list", from: { t: "observations", id: c } }), /^observation #\d+ has no links\.$/);

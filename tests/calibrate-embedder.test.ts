@@ -85,7 +85,7 @@ const unitOf = (axis: number, tilt = 0): Float64Array => {
 test("analysis on fake vectors: the quantiles, the fit, the overlap and the same-entity pairs come out as made", () => {
   const docs300: Float64Array[] = [], docs2: Float64Array[] = [], entities: Array<string | null> = [];
   // 30 documents, three per axis over ten axes, each tilted a little differently; the second space is the same vectors.
-  for (let i = 0; i < 30; i++) { const v = unitOf(Math.floor(i / 3) * 2, (i % 3) * 0.2); docs300.push(v); docs2.push(v); entities.push(i < 6 ? "Maud" : null); }
+  for (let i = 0; i < 30; i++) { const v = unitOf(Math.floor(i / 3) * 2, (i % 3) * 0.2); docs300.push(v); docs2.push(v); entities.push(i < 6 ? "Tova" : null); }
   const queries = [0, 4, 9, 13, 20, 27].map((own) => ({ q300: unitOf(Math.floor(own / 3) * 2, 0.05), q2: unitOf(Math.floor(own / 3) * 2, 0.05), own }));
   const r = analyse({ docs300, docs2, queries, entities, random: seededRandom(1) });
   assert.equal(r.documents, 30); assert.equal(r.queries, 6);
@@ -93,7 +93,7 @@ test("analysis on fake vectors: the quantiles, the fit, the overlap and the same
   near(r.fitPairs.a, 1, 1e-9); near(r.fitPairs.b, 0, 1e-9); near(r.fitPairs.r2, 1, 1e-9);
   assert.deepEqual({ ...r.overlap }, { mean: 5, all5: 1, atLeast3: 1, none: 0 });
   assert.deepEqual(r.space300, r.space2);
-  assert.equal(r.entityPairs.pairs, 15, "six memories of Maud: 15 pairs");
+  assert.equal(r.entityPairs.pairs, 15, "six memories of Tova: 15 pairs");
   assert.deepEqual(r.entityPairs.space300, r.entityPairs.space2);
   assert.equal(r.topHits300.length, 6);
   // A query's own row is left out: with it kept, the top hit is the near-perfect match of its own row.
@@ -138,7 +138,7 @@ test("the program prints numbers only: no row text, no query text, no vector; an
     const vector = unitOf(axisOfText(`${SENTINEL} row ${i}`) % 40, 0.1 * (i % 5));
     return {
       id: `obs-1-${String(i).padStart(3, "0")}`, source_type: "observation", source_id: i, content: `${SENTINEL} row ${i}`,
-      metadata: { entity: i < 20 ? "Maud" : "Ray", content: `${SENTINEL} row ${i}` }, vector: `[${Array.from(vector).join(",")}]`,
+      metadata: { entity: i < 20 ? "Tova" : "Ray", content: `${SENTINEL} row ${i}` }, vector: `[${Array.from(vector).join(",")}]`,
     };
   });
   const statements: string[] = [];
@@ -162,7 +162,7 @@ test("the program prints numbers only: no row text, no query text, no vector; an
 
   for (const text of [printed, logged.join("\n")]) {
     assert.doesNotMatch(text, new RegExp(SENTINEL), "no row text");
-    assert.doesNotMatch(text, /ZEPPELIN|rowan|Maud|Ray/i, "no words of a memory, and no entity's name");
+    assert.doesNotMatch(text, /ZEPPELIN|rowan|Tova|Ray/i, "no words of a memory, and no entity's name");
     assert.doesNotMatch(text, /\[-?\d\.\d+,-?\d/, "no vector");
   }
   assert.match(printed, /documents 60\s+queries 20/);

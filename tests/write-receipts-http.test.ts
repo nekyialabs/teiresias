@@ -130,7 +130,7 @@ test("X-Allow-Repeat: true (or allow_repeat in the body) writes again; the windo
 });
 
 test("a sit with a note is written once; a sit with none is a count, and sitting again is the act", async () => {
-  await send("POST", "/api/entities", { name: "Maud" });
+  await send("POST", "/api/entities", { name: "Tova" });
   await send("POST", "/api/observations", { entity_id: 1, content: "She likes the window seat." });
   const noted = { sit_note: "Still turning this over" };
   await send("POST", "/api/observations/1/sit", noted);

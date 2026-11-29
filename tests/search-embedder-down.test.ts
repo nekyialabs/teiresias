@@ -46,10 +46,10 @@ afterEach(() => {
 
 /** An observation with its vector, the content also in embeddings.content (the lexical half reads it). */
 async function addObservation(content: string, withVector = true): Promise<number> {
-  let entity = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`)).rows[0];
+  let entity = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`)).rows[0];
   if (!entity) {
     entity = (
-      await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)
+      await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)
     ).rows[0];
   }
   const { rows } = await t.db.query<{ id: number }>(
@@ -64,7 +64,7 @@ async function addObservation(content: string, withVector = true): Promise<numbe
         rows[0].id,
         sql(axis0()),
         content,
-        JSON.stringify({ source: "observation", entity: "Maud", content, added_at: "2026-09-20T10:00:00Z" }),
+        JSON.stringify({ source: "observation", entity: "Tova", content, added_at: "2026-09-20T10:00:00Z" }),
       ],
     );
   }

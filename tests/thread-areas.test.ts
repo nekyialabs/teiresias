@@ -51,7 +51,7 @@ const versions = async (id: string) => (await t.db.query<Record<string, any>>(`S
 const area = (params: Record<string, unknown>) => handleActiveArea(t.env, params);
 
 test("thread_areas off: active_carry ignores the new parameters and the tool list is the list it was", async () => {
-  const reply = await handleActiveCarry(t.env, { content: "write the essay", title: "Essay", area: "research", waiting_on: "Maud", resurface_at: "2026-11-01", people: ["Maud"] });
+  const reply = await handleActiveCarry(t.env, { content: "write the essay", title: "Essay", area: "research", waiting_on: "Tova", resurface_at: "2026-11-01", people: ["Tova"] });
   assert.match(reply, /^Thread created: \S+\nwrite the essay$/);
   const r = await row(idOf(reply));
   assert.equal(r.title, null);
@@ -157,25 +157,25 @@ test("active_area file: files an open thread under an area as a versioned change
 
 test("active_carry with thread_areas on: title, area, waiting_on (and its entity), dates and people are written; the reply is the reply it was", async () => {
   await setting("thread_areas", true);
-  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Sorrel', 'person')`);
-  await area({ action: "create", name: "Maud care" });
+  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Sorrel', 'person')`);
+  await area({ action: "create", name: "Tova care" });
   const reply = await handleActiveCarry(t.env, {
-    content: "ask about the appointment", title: "Appointment", area: "maud care", waiting_on: "Maud", waiting_until: "2026-10-25",
-    resurface_at: "2026-10-24", people: ["maud", "Sorrel"],
+    content: "ask about the appointment", title: "Appointment", area: "tova care", waiting_on: "Tova", waiting_until: "2026-10-25",
+    resurface_at: "2026-10-24", people: ["tova", "Sorrel"],
   });
   assert.match(reply, /^Thread created: \S+\nask about the appointment$/);
   const id = idOf(reply);
   const r = await row(id);
   assert.equal(r.title, "Appointment");
   assert.equal(r.area_id, 1);
-  assert.equal(r.waiting_on, "Maud");
+  assert.equal(r.waiting_on, "Tova");
   assert.equal(r.waiting_on_entity_id, 1);
   assert.equal(new Date(r.waiting_until).getDate(), 25);
   assert.equal(new Date(r.resurface_at).getDate(), 24);
   assert.ok(r.priority_set_at, "a thread opened with thread_areas on has its priority set now");
   const tagged = (await t.db.query<{ name: string }>(
     `SELECT e.name FROM thread_entities te JOIN entities e ON e.id = te.entity_id WHERE te.thread_id = $1 AND te.role = 'tagged' ORDER BY e.name`, [id])).rows;
-  assert.deepEqual(tagged.map((x) => x.name), ["Maud", "Sorrel"]);
+  assert.deepEqual(tagged.map((x) => x.name), ["Sorrel", "Tova"]);
   // The carry without any of them is the carry it was.
   const plain = await row(idOf(await handleActiveCarry(t.env, { content: "a plain one", force: true })));
   assert.equal(plain.title, null);
@@ -212,14 +212,14 @@ test("effectiveThreadPriority: a high thread untouched past the decay window rea
 
 test("active_open with thread_areas on shows the decay (and not in the row), the fields beside the words, and renews on a re-saved priority", async () => {
   await setting("thread_areas", true);
-  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person')`);
+  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person')`);
   await area({ action: "create", name: "research" });
   const id = idOf(await handleActiveCarry(t.env, {
-    content: "read the paper", priority: "high", title: "The paper", area: "research", waiting_on: "Maud", waiting_until: "2026-10-30", resurface_at: "2026-01-01", people: ["Maud"],
+    content: "read the paper", priority: "high", title: "The paper", area: "research", waiting_on: "Tova", waiting_until: "2026-10-30", resurface_at: "2026-01-01", people: ["Tova"],
   }));
   let out = await handleActiveOpen(t.env, {});
   assert.match(out, new RegExp(`\\*\\*${id}\\*\\* \\[high\\] intention — The paper\\n`));
-  assert.match(out, /Area: research · waiting on Maud, until 30 Oct · ↺ due \(1 Jan\) · About: Maud/);
+  assert.match(out, /Area: research · waiting on Tova, until 30 Oct · ↺ due \(1 Jan\) · About: Tova/);
   assert.ok(!out.includes("shown as medium"));
 
   await t.db.query(`UPDATE threads SET created_at = NOW() - interval '40 days', updated_at = NOW() - interval '25 days', priority_set_at = NOW() - interval '25 days' WHERE id = $1`, [id]);

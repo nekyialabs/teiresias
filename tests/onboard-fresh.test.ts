@@ -52,7 +52,7 @@ const realFetch = globalThis.fetch;
 
 before(async () => {
   c = await startFakeCluster();
-  const report = await onboardMind(c.deps(), { mind: "ari", introducedBy: "Maud", supportedBy: "Silas", pride: "visible" }, { apply: true });
+  const report = await onboardMind(c.deps(), { mind: "jem", introducedBy: "Tova", supportedBy: "Corin", pride: "visible" }, { apply: true });
   assert.equal(report.ok, true);
 
   // The service's own env for the new mind, from the files as onboarding wrote them.
@@ -65,11 +65,11 @@ before(async () => {
     LOCAL_MIND_DATA_DIR: dataDir,
   };
   const base = buildLocalEnv(parseLocalRuntimeConfig(source), source);
-  const ari = listTenants(base).find((t) => t.slug === "ARI");
-  assert.ok(ari, "ARI is a tenant of the runtime built from the files");
+  const jem = listTenants(base).find((t) => t.slug === "JEM");
+  assert.ok(jem, "JEM is a tenant of the runtime built from the files");
   assert.equal((base as unknown as Record<string, unknown>).WEATHER_API_KEY, undefined);
   env = {
-    ...ari.env,
+    ...jem.env,
     WORKERS_AI: { run: async () => { calls.ai++; return { response: "a voice" }; } },
   };
   globalThis.fetch = (async (input: unknown) => {
@@ -119,7 +119,7 @@ test("mind_health: every flow OFF and kept here, and no Opted-in line", async ()
 
 test("it writes and searches: the row is kept without a vector, and search says it is word matches only", async () => {
   for (let i = 0; i < Math.max(REFLECTION_MIN_OBS, CONSOLIDATION_MIN_OBS); i++) {
-    await handleMindWrite(env, { type: "observation", entity_name: "Maud", observations: [`the lantern on the landing, ${i}`] });
+    await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: [`the lantern on the landing, ${i}`] });
   }
   const out = await handleMindSearch(env, { query: "lantern" });
   assert.ok(out.startsWith(`${MEANING_SEARCH_KEPT_HOME}\n\n`), out.slice(0, 200));

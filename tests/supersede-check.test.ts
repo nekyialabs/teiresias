@@ -11,7 +11,7 @@ before(async () => { t = await startTestDb(); });
 after(async () => t.stop());
 beforeEach(async () => {
   await t.db.exec(`TRUNCATE observations, entities RESTART IDENTITY CASCADE`);
-  await t.db.exec(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Maud', 'person', 'default')`);
+  await t.db.exec(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Tova', 'person', 'default')`);
 });
 
 const SECRET_OLD = "the lighthouse keeper's quiet orchard ledger ".repeat(10);   // long: over the 280 bar
@@ -44,10 +44,10 @@ test("the report has ids, lengths, dates and overlap for each pair, and none of 
   assert.equal(report.summary.pairs_either_side_over_short_max, 1);
   assert.equal(report.summary.pairs_both_short, 0);
 
-  for (const text of [JSON.stringify(report), renderSupersedeReport("MAUD", report)]) {
+  for (const text of [JSON.stringify(report), renderSupersedeReport("TOVA", report)]) {
     assert.doesNotMatch(text, /lighthouse|orchard|ledger|harbour|weather/i, "no memory words anywhere in the output");
   }
-  assert.match(renderSupersedeReport("MAUD", report), new RegExp(`${oldId} -> ${newId}  1  ${SECRET_OLD.length}/${SECRET_NEW.length}`));
+  assert.match(renderSupersedeReport("TOVA", report), new RegExp(`${oldId} -> ${newId}  1  ${SECRET_OLD.length}/${SECRET_NEW.length}`));
 });
 
 test("it changes nothing: the rows are as they were, and a write inside its transaction is refused", async () => {
@@ -70,7 +70,7 @@ test("a mind with nothing superseded says so, and the count and medians are empt
   assert.equal(report.summary.superseded_total, 0);
   assert.equal(report.summary.median_old_length, null);
   assert.equal(report.summary.median_word_overlap, null);
-  assert.match(renderSupersedeReport("MAUD", report), /Nothing has been superseded/);
+  assert.match(renderSupersedeReport("TOVA", report), /Nothing has been superseded/);
 });
 
 test("the figures: short against long pairs, the 7-day window, low overlap, and a superseder that is gone", () => {
@@ -103,7 +103,7 @@ test("the plain report lists at most 50 pairs; the report object keeps every one
   }));
   const report = buildSupersedeReport(rows, new Date("2026-11-16T00:00:00Z"));
   assert.equal(report.pairs.length, 60);
-  const text = renderSupersedeReport("MAUD", report);
+  const text = renderSupersedeReport("TOVA", report);
   assert.match(text, /First 50 pairs/);
   assert.equal(text.split("\n").filter((l) => /^\d+ -> \d+ /.test(l)).length, 50);
 });

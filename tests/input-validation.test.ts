@@ -46,7 +46,7 @@ const tool = (name: string) => TOOLS.find((x) => x.name === name)!;
 
 test("an observation that is empty, blank or not text refuses the whole write, says which, and writes nothing", async () => {
   for (const bad of [["fine", "", "also fine"], ["fine", "   \n"], ["fine", 7], [null], [{ text: "x" }], [["nested"]]]) {
-    const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: bad });
+    const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: bad });
     assert.match(reply, /^Error: observation \d+ is empty or is not text\. Each one needs words of its own\. Nothing was written\.$/, JSON.stringify(bad));
   }
   assert.equal(await count(), 0);
@@ -56,19 +56,19 @@ test("an observation that is empty, blank or not text refuses the whole write, s
   assert.match(entity, /^Error: observation 2 is empty or is not text\. Each one needs words of its own\. Nothing was written\.$/);
   assert.equal(await count(), 0);
   // A thing that is not a list at all.
-  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: { a: 1 } }), /must be an array of strings/);
-  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: 5 }), /must be an array of strings/);
+  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: { a: 1 } }), /must be an array of strings/);
+  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: 5 }), /must be an array of strings/);
 });
 
 test("what minds send is still taken: a JSON array in a string, and a plain string as one observation, on both paths", async () => {
-  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: '["one","two"]' }), /Added 2 observations/);
-  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: "just one" }), /Added 1 observation /);
+  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: '["one","two"]' }), /Added 2 observations/);
+  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: "just one" }), /Added 1 observation /);
   assert.match(await handleMindWrite(t.env, { type: "entity", name: "Linnet", observations: '["a","b"]' }), /created\/updated with 2 observations/);
   // On the entity path a plain string used to be dropped without a word; it is the one observation it looks like.
   assert.match(await handleMindWrite(t.env, { type: "entity", name: "Birch", observations: "tall and pale" }), /created\/updated with 1 observation /);
   assert.equal(await count(), 6);
   // A JSON string that opens like a list but is not one is one observation too, as on the observation path.
-  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: "[not json" }), /Added 1 observation /);
+  assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: "[not json" }), /Added 1 observation /);
   // And an entity with none is an entity with none.
   assert.match(await handleMindWrite(t.env, { type: "entity", name: "Empty" }), /created\/updated with 0 observations/);
 });
@@ -83,7 +83,7 @@ test("a write that fails part-way for any reason says which observations were ke
   `);
   try {
     await assert.rejects(
-      handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["one", "two", "boom", "four"] }),
+      handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["one", "two", "boom", "four"] }),
       (e: Error) => {
         // The accepted sentence, whole; the database's own words are not repeated to the mind.
         assert.equal(e.message, "it stopped partway. Observation ids 1, 2 were kept before it; nothing after them was written. Add the rest again.");
@@ -92,7 +92,7 @@ test("a write that fails part-way for any reason says which observations were ke
     );
     assert.equal(await count(), 2);
     // The first failing: nothing was kept, so nothing is said.
-    await assert.rejects(handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["boom"] }), (e: Error) => !/kept before it|stopped partway/.test(e.message));
+    await assert.rejects(handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["boom"] }), (e: Error) => !/kept before it|stopped partway/.test(e.message));
   } finally {
     await t.db.exec(`DROP TRIGGER refuse_boom ON observations; DROP FUNCTION refuse_boom()`);
   }
@@ -131,18 +131,18 @@ test("every string and array in a tool's schema has a ceiling, and the ones that
 test("the parameter check refuses a string or an array past its ceiling, names the property and the limit, and never the value", () => {
   const schema = tool("mind_write").inputSchema;
   const long = "SECRET-WORDS ".repeat(2000); // 26,000 characters
-  const tooLongObservation = toolParameterProblem(schema, coerceToolParameters(schema, { type: "observation", entity_name: "Maud", observations: [long] }));
+  const tooLongObservation = toolParameterProblem(schema, coerceToolParameters(schema, { type: "observation", entity_name: "Tova", observations: [long] }));
   assert.equal(tooLongObservation, "arguments.observations[0] is too long (the most is 20,000 characters)");
-  const tooMany = toolParameterProblem(schema, { type: "observation", entity_name: "Maud", observations: Array.from({ length: 101 }, () => "x") });
+  const tooMany = toolParameterProblem(schema, { type: "observation", entity_name: "Tova", observations: Array.from({ length: 101 }, () => "x") });
   assert.equal(tooMany, "arguments.observations has too many items (the most is 100)");
   const longName = toolParameterProblem(schema, { type: "entity", name: "n".repeat(501) });
   assert.equal(longName, "arguments.name is too long (the most is 500 characters)");
-  assert.equal(toolParameterProblem(schema, { type: "observation", entity_name: "Maud", observations: Array.from({ length: 100 }, () => "x".repeat(20_000)) }), null, "the ceilings themselves are allowed");
+  assert.equal(toolParameterProblem(schema, { type: "observation", entity_name: "Tova", observations: Array.from({ length: 100 }, () => "x".repeat(20_000)) }), null, "the ceilings themselves are allowed");
   assert.ok(!String(tooLongObservation).includes("SECRET"));
   // Nested: an episode's facets.
   const episode = tool("episode_record").inputSchema;
-  assert.equal(toolParameterProblem(episode, { title: "t", facets: Array.from({ length: 101 }, () => ({ about: "Maud", note: "x" })) }), "arguments.facets has too many items (the most is 100)");
-  assert.equal(toolParameterProblem(episode, { title: "t", facets: [{ about: "Maud", note: "x".repeat(50_001) }] }), "arguments.facets[0].note is too long (the most is 20,000 characters)");
+  assert.equal(toolParameterProblem(episode, { title: "t", facets: Array.from({ length: 101 }, () => ({ about: "Tova", note: "x" })) }), "arguments.facets has too many items (the most is 100)");
+  assert.equal(toolParameterProblem(episode, { title: "t", facets: [{ about: "Tova", note: "x".repeat(50_001) }] }), "arguments.facets[0].note is too long (the most is 20,000 characters)");
 });
 
 test("over the wire: a tool call past a ceiling is refused with nothing written", async () => {
@@ -150,7 +150,7 @@ test("over the wire: a tool call past a ceiling is refused with nothing written"
     new Request("http://mind/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mind_write", arguments: args } }) }),
     t.env, { serverName: "t", serverVersion: "0", tools: TOOLS, toolHandlers: mcpToolHandlers },
   ).then((r) => r.json() as Promise<{ result: { content: Array<{ text: string }> } }>);
-  const out = await call({ type: "observation", entity_name: "Maud", observations: Array.from({ length: 101 }, (_, i) => `observation ${i}`) });
+  const out = await call({ type: "observation", entity_name: "Tova", observations: Array.from({ length: 101 }, (_, i) => `observation ${i}`) });
   assert.equal(out.result.content[0].text, "mind_write: arguments.observations has too many items (the most is 100). Nothing was written.");
   assert.equal(await count(), 0);
 });

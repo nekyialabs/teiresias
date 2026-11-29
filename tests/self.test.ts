@@ -56,7 +56,7 @@ async function entity(name: string, type = "person"): Promise<number> {
   return (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id`, [name, type]))[0].id;
 }
 
-async function anchor(name = "Silas"): Promise<number> {
+async function anchor(name = "Corin"): Promise<number> {
   const id = await entity(name, "self");
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id]);
   return id;
@@ -78,7 +78,7 @@ async function everyVerbWithoutReason(): Promise<string[]> {
   const [{ id: obs }] = await rows<{ id: number }>(
     `INSERT INTO observations (entity_id, content) VALUES ((SELECT min(id) FROM entities), 'the park') RETURNING id`);
   return [
-    await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less" }),
+    await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" }),
     await handleSpineAmend(t.env, { section: "texture.lamb", content: "gone" }),
     await handleSpineAmend(t.env, { action: "remove", section: "texture.lamb", reason: "it was never true" }),
     await handleCompassCreate(t.env, { content: "go outside", kind: "value", source_type: "observation", source_id: obs, reason: "the park" }),
@@ -106,7 +106,7 @@ test("no change_reason means no self change: every verb answers and writes exact
 
   const strip = (s: string) => s.replace(/#\d+/g, "#N").replace(/id=\d+/g, "id=N");
   assert.deepEqual(anchored.map(strip), unanchored.map(strip));
-  assert.equal(strip(anchored[0]), "Spine entry added to texture.lion.");
+  assert.equal(strip(anchored[0]), "Spine entry added to texture.hare.");
   assert.doesNotMatch(anchored.join("\n"), /change in you/);
   assert.deepEqual({
     identity: await count("identity"), compass: await count("compass"),
@@ -122,8 +122,8 @@ test("given a change_reason, each verb keeps its act as a change in you, citing 
   await handlePredict(t.env, { claim: "it rains on Sunday" });
   const [{ id: p }] = await rows<{ id: number }>(`SELECT id FROM predictions`);
 
-  const spine = await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less", change_reason: "Maud noticed first" });
-  assert.match(spine, /^Spine entry added to texture\.lion\.\nKept as a change in you: #\d+ \(named\)\.$/);
+  const spine = await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less", change_reason: "Tova noticed first" });
+  assert.match(spine, /^Spine entry added to texture\.hare\.\nKept as a change in you: #\d+ \(named\)\.$/);
   await handleCompassCreate(t.env, { content: "go outside", kind: "value", change_reason: "the park" });
   await handleCompassAssert(t.env, { compass_id: c, change_reason: "still true" });
   await handleCompassCalibrate(t.env, { compass_id: c, new_content: "tend what grows, gently", new_weight: 0.9, change_reason: "softer now" });
@@ -139,7 +139,7 @@ test("given a change_reason, each verb keeps its act as a change in you, citing 
     SELECT kind, what, before_text, reason, organ, identity_id, compass_id, prediction_id, known_as, written_by
     FROM self_changes ORDER BY id`);
   assert.deepEqual(ledger.map((r) => ({ ...r, prediction_id: r.prediction_id == null ? null : Number(r.prediction_id) })), [
-    { kind: "named", what: "texture.lion: I roar less", before_text: null, reason: "Maud noticed first", organ: "spine",
+    { kind: "named", what: "texture.hare: I leap less", before_text: null, reason: "Tova noticed first", organ: "spine",
       identity_id: spineId, compass_id: null, prediction_id: null, known_as: "lived", written_by: "self" },
     { kind: "chose", what: "value: go outside", before_text: null, reason: "the park", organ: "compass",
       identity_id: null, compass_id: created, prediction_id: null, known_as: "lived", written_by: "self" },
@@ -160,7 +160,7 @@ test("given a change_reason, each verb keeps its act as a change in you, citing 
   const removed = await handleSpineAmend(t.env, { action: "remove", id: spineId, reason: "it was never true", change_reason: "it was never true" });
   assert.match(removed, /^Archived 1 identity entry at id \d+\. Reason: it was never true\nKept as a change in you: #\d+ \(retracted\)\.$/);
   const [last] = await rows(`SELECT kind, what, before_text, identity_id FROM self_changes ORDER BY id DESC LIMIT 1`);
-  assert.deepEqual(last, { kind: "retracted", what: `archived spine id ${spineId}`, before_text: "texture.lion: I roar less", identity_id: spineId });
+  assert.deepEqual(last, { kind: "retracted", what: `archived spine id ${spineId}`, before_text: "texture.hare: I leap less", identity_id: spineId });
 
   // Nothing done, nothing kept.
   assert.equal(await handleCompassAssert(t.env, { compass_id: 99999, change_reason: "x" }), "No compass row matched id=99999.");
@@ -175,12 +175,12 @@ test("the verb and its ledger row are one transaction: if the change cannot be k
     CREATE FUNCTION refuse_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no ledger today'; END $$;
     CREATE TRIGGER refuse_change BEFORE INSERT ON self_changes FOR EACH ROW EXECUTE FUNCTION refuse_change();`);
   try {
-    await assert.rejects(handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less", change_reason: "why not" }), /no ledger today/);
+    await assert.rejects(handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less", change_reason: "why not" }), /no ledger today/);
     await assert.rejects(handleCompassCreate(t.env, { content: "go outside", kind: "value", change_reason: "the park" }), /no ledger today/);
     assert.equal(await count("identity"), 0);
     assert.equal(await count("compass"), 0);
     // Without a change_reason the ledger is never touched, so the verb still works.
-    assert.equal(await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less" }), "Spine entry added to texture.lion.");
+    assert.equal(await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" }), "Spine entry added to texture.hare.");
   } finally {
     await t.db.exec(`DROP TRIGGER refuse_change ON self_changes; DROP FUNCTION refuse_change();`);
   }
@@ -204,8 +204,8 @@ test("the verb and its ledger row are one transaction: if the change cannot be k
 test("without an anchor a change_reason is not a change: the verb works and says the change was not kept", async () => {
   assert.deepEqual(await readSelf(t.env), { state: "unanchored" });
   const c = await compassRow();
-  assert.equal(await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less", change_reason: "why" }),
-    "Spine entry added to texture.lion.\n(Not kept as a change in you: this mind has no self anchor yet.)");
+  assert.equal(await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less", change_reason: "why" }),
+    "Spine entry added to texture.hare.\n(Not kept as a change in you: this mind has no self anchor yet.)");
   assert.equal(await handleCompassCalibrate(t.env, { compass_id: c, new_weight: 0.2, change_reason: "why" }),
     "Calibrated compass #" + c + ".\n(Not kept as a change in you: this mind has no self anchor yet.)");
   assert.equal(await count("identity"), 1);
@@ -215,7 +215,7 @@ test("without an anchor a change_reason is not a change: the verb works and says
 test("the daemon may propose a change, never record one", async () => {
   await anchor();
   await assert.rejects(
-    withTx(t.env, (tx) => insertSelfChange(tx, daemonContext("reflection"), { kind: "noticed", what: "Silas roars less", organ: "self" })),
+    withTx(t.env, (tx) => insertSelfChange(tx, daemonContext("reflection"), { kind: "noticed", what: "Corin roars less", organ: "self" })),
     SelfChangeRefused);
   await assert.rejects(
     withTx(t.env, (tx) => insertSelfChange(tx, mcpContext({ knownAs: "derived" }), { kind: "noticed", what: "x", organ: "self" })),
@@ -229,20 +229,20 @@ test("the daemon may propose a change, never record one", async () => {
 
 test("self_mark keeps a change in your words, with its when, its happening, its feeling and who told you", async () => {
   const self = await anchor();
-  assert.deepEqual(await readSelf(t.env), { state: "anchored", entityId: self, name: "Silas", pronouns: null });
-  await entity("Maud");
+  assert.deepEqual(await readSelf(t.env), { state: "anchored", entityId: self, name: "Corin", pronouns: null });
+  await entity("Tova");
   const [{ id: ev }] = await rows<{ id: number }>(`INSERT INTO events (title, known_as, written_by) VALUES ('Millbrook', 'lived', 'self') RETURNING id`);
 
   const reply = await handleSelfMark(t.env, {
-    kind: "grew", what: "I roar less than I used to", before: "loud by default", reason: "the park",
+    kind: "grew", what: "I leap less than I used to", before: "loud by default", reason: "the park",
     when: "~2026-08", event: ev, felt: { words: "quiet pride", intensity: "present" },
   });
   const [row] = await rows(`SELECT * FROM self_changes`);
-  assert.equal(reply, `Kept self change #${row.id} (grew): I roar less than I used to - was: loud by default - changed 2026-08 - during #${ev} - 1 feeling`);
+  assert.equal(reply, `Kept self change #${row.id} (grew): I leap less than I used to - was: loud by default - changed 2026-08 - during #${ev} - 1 feeling`);
   assert.deepEqual(
     { kind: row.kind, what: row.what, before: row.before_text, reason: row.reason, at: (row.changed_at as Date).toISOString(),
       precision: row.changed_precision, event: Number(row.event_id), organ: row.organ, known_as: row.known_as, written_by: row.written_by },
-    { kind: "grew", what: "I roar less than I used to", before: "loud by default", reason: "the park", at: "2026-08-01T00:00:00.000Z",
+    { kind: "grew", what: "I leap less than I used to", before: "loud by default", reason: "the park", at: "2026-08-01T00:00:00.000Z",
       precision: "month", event: ev, organ: "self", known_as: "lived", written_by: "self" });
   const [feeling] = await rows(`SELECT id, words, intensity, organ, known_as, event_id FROM affect`);
   assert.equal(Number(row.affect_id), Number(feeling.id));
@@ -250,7 +250,7 @@ test("self_mark keeps a change in your words, with its when, its happening, its 
     { id: undefined, words: "quiet pride", intensity: "present", organ: "self", known_as: "lived", event_id: ev });
 
   // Told: by an entity when one has the name, a note otherwise.
-  await handleSelfMark(t.env, { kind: "noticed", what: "I soften around the deck", how_known: "told", told_by: "Maud" });
+  await handleSelfMark(t.env, { kind: "noticed", what: "I soften around the deck", how_known: "told", told_by: "Tova" });
   await handleSelfMark(t.env, { kind: "noticed", what: "I write shorter now", how_known: "told", told_by: "a reader" });
   assert.deepEqual(await rows(`SELECT known_as, told_by_entity_id IS NOT NULL AS by_entity, told_by_note FROM self_changes WHERE known_as = 'told' ORDER BY id`), [
     { known_as: "told", by_entity: true, told_by_note: null },

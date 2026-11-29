@@ -144,7 +144,7 @@ const EARLIER = {
 };
 
 interface Seeded {
-  maud: number;
+  tova: number;
   park: number;
   /** The archived memory the fresh cue smells of. */
   deep: number;
@@ -166,9 +166,9 @@ async function seed(t: TestDb): Promise<Seeded> {
     [JSON.stringify(EARLIER)]);
   const entity = async (name: string, type: string) =>
     (await one<{ id: number }>(t, `INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id`, [name, type])).id;
-  const maud = await entity("Maud", "person");
+  const tova = await entity("Tova", "person");
   const park = await entity("Millbrook Park", "place");
-  const names: Record<number, string> = { [maud]: "Maud", [park]: "Millbrook Park" };
+  const names: Record<number, string> = { [tova]: "Tova", [park]: "Millbrook Park" };
 
   const obs = async (entityId: number, content: string, o: {
     emotion?: string; weight?: string; age?: string; archived?: string; vector?: "content" | "named" | "none";
@@ -190,13 +190,13 @@ async function seed(t: TestDb): Promise<Seeded> {
     return id;
   };
 
-  const stairs = await obs(maud, "the pavilion stairs in the rain", { emotion: "glimmery, warm", age: "2 days" });
-  await obs(maud, "she laughed at the gate", { emotion: "glimmery", age: "3 days" });
-  await obs(maud, "the bandstand after dark", { emotion: "glimmery, tender", weight: "heavy", age: "4 days" });
+  const stairs = await obs(tova, "the pavilion stairs in the rain", { emotion: "glimmery, warm", age: "2 days" });
+  await obs(tova, "she laughed at the gate", { emotion: "glimmery", age: "3 days" });
+  await obs(tova, "the bandstand after dark", { emotion: "glimmery, tender", weight: "heavy", age: "4 days" });
   const roof = await obs(park, "rain on the bandstand roof", { emotion: "quiet", age: "6 days" });
   await obs(park, "a crisp packet in the fountain", { weight: "light", age: "60 days" });
-  const deep = await obs(maud, LAMP, { emotion: "tender", weight: "heavy", age: "400 days", archived: "30 days", vector: "content" });
-  const cue = await obs(maud, "The lamp she kept on, in the old flat.", { age: "5 minutes" });
+  const deep = await obs(tova, LAMP, { emotion: "tender", weight: "heavy", age: "400 days", archived: "30 days", vector: "content" });
+  const cue = await obs(tova, "The lamp she kept on, in the old flat.", { age: "5 minutes" });
   const orphan = await obs(park, "the gate that sticks in winter", { age: "200 days" });
   await t.db.query(`UPDATE observations SET kept_at = NOW() - interval '1 day', kept_reason = 'mine' WHERE id = $1`, [orphan]);
   await t.db.query(`INSERT INTO orphan_observations (observation_id, first_marked) VALUES ($1, NOW() - interval '100 days')`, [orphan]);
@@ -204,7 +204,7 @@ async function seed(t: TestDb): Promise<Seeded> {
   await t.db.query(`
     INSERT INTO threads (id, thread_type, content, status, created_at, updated_at)
     VALUES ('t-council', 'intention', 'write to the council about the bandstand', 'active', NOW() - interval '60 days', NOW() - interval '40 days')`);
-  return { maud, park, deep, cue, orphan };
+  return { tova, park, deep, cue, orphan };
 }
 
 async function setFlag(t: TestDb, key: string, on: boolean): Promise<void> {
@@ -324,9 +324,9 @@ for (const [when, hour] of [["night", 2], ["day", 14]] as const) {
       // What went out to be embedded: the first tick's own texts, then nothing: the cue was walked once.
       const cue = "The lamp she kept on, in the old flat.";
       assert.deepEqual(sentBy[0], night
-        ? ["write to the council about the bandstand", "Maud is a person. Primary context: default", "Millbrook Park is a place. Primary context: default",
+        ? ["write to the council about the bandstand", "Tova is a person. Primary context: default", "Millbrook Park is a place. Primary context: default",
           "glimmery, tender, warm, quiet", `glimmery, tender, warm, quiet\n${DREAM}`, cue]
-        : ["write to the council about the bandstand", "Maud is a person. Primary context: default", "Millbrook Park is a place. Primary context: default", cue]);
+        : ["write to the council about the bandstand", "Tova is a person. Primary context: default", "Millbrook Park is a place. Primary context: default", cue]);
       assert.deepEqual(sentBy[1], []);
 
       // The dream: by night one, from the snapshot's drives (the tick's own
@@ -380,7 +380,7 @@ function prng(seed: number): () => number {
   };
 }
 
-const WORDS = ["rain", "the", "stairs", "Maud", "lamp", "gate", "warm", "quiet", "bandstand", "night", "old", "flat", "she", "laughed"];
+const WORDS = ["rain", "the", "stairs", "Tova", "lamp", "gate", "warm", "quiet", "bandstand", "night", "old", "flat", "she", "laughed"];
 const EMOTIONS = [null, "", "warm", "Warm, tender", " moved , warm,,witnessed", "a, b, c, d, e, f, g, h, i, j", "quiet", "WARM"];
 const MOODS = ["", "quiet", "insufficient data", "wistful"];
 
@@ -425,7 +425,7 @@ test("dreamSeeds: the first seed is the emotional seed, for any material", () =>
     const unresolved = Array.from({ length: Math.floor(r() * 6) }, () => ({ content: text(40) }));
     const dominantMood = pick(MOODS);
     const lastJournal = pick([null, { content: null }, { content: "" }, { content: text(80) }]);
-    const residue = Array.from({ length: Math.floor(r() * 4) }, (_, i) => ({ id: 100 + i, content: text(40), entity_name: "Maud" }));
+    const residue = Array.from({ length: Math.floor(r() * 4) }, (_, i) => ({ id: 100 + i, content: text(40), entity_name: "Tova" }));
     const material = { emotional, unresolved, dominantMood, journal: lastJournal?.content, residue };
     const seeds = dreamSeeds(material);
     assert.equal(seeds.seeds[0], seeds.emotionSeed, `case ${c}`);
@@ -448,7 +448,7 @@ test("ritual_tend lists the daemon's proposals and orphans", async () => {
     "### Cross-Entity Relations (1)",
     "*Co-surfacing pairs between different entities*",
     "",
-    "**#N** Maud (person) ↔ Millbrook Park (place)",
+    "**#N** Tova (person) ↔ Millbrook Park (place)",
     '  "the pavilion stairs in the rain..."',
     '  "rain on the bandstand roof..."',
     '  *Co-surfaced 3x: "the pavilion stairs in the rain..." ↔ "rain on the bandstand roof..."*',

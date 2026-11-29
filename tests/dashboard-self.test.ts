@@ -91,7 +91,7 @@ test("voiceOf: she, he, they, it, you, and pronouns we do not know", () => {
   assert.deepEqual([he.sub, he.poss, he.refl], ["he", "his", "himself"]);
   const they = voiceOf(false, "Orrin", "they/them");
   assert.deepEqual([they.sub, they.poss, they.refl, they.has, they.does], ["they", "their", "themself", "have", "do"]);
-  const it = voiceOf(false, "Ghost", "it/its");
+  const it = voiceOf(false, "Rusty", "it/its");
   assert.deepEqual([it.refl, it.has], ["itself", "has"]);
   const you = voiceOf(true, "Wren", "she/her");
   assert.deepEqual([you.sub, you.Sub, you.poss, you.refl, you.has, you.does], ["you", "You", "your", "yourself", "have", "do"]);

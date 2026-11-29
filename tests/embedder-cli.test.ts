@@ -43,7 +43,7 @@ async function seed(n: number, unstamped = 0) {
   for (let i = 0; i < n + unstamped; i++) {
     await t.db.query(
       `INSERT INTO embeddings (id, source_type, source_id, embedding, content, metadata, embedding_model) VALUES ($1, 'observation', $2, $3, $4, $5, $6)`,
-      [`obs-1-${String(i).padStart(4, "0")}`, i + 1, lit(0), `${SECRET_WORDS} ${i}`, JSON.stringify({ entity: "Maud", content: `${SECRET_WORDS} ${i}` }), i < n ? WORKERS_EMBEDDING_MODEL : null]);
+      [`obs-1-${String(i).padStart(4, "0")}`, i + 1, lit(0), `${SECRET_WORDS} ${i}`, JSON.stringify({ entity: "Tova", content: `${SECRET_WORDS} ${i}` }), i < n ? WORKERS_EMBEDDING_MODEL : null]);
   }
 }
 

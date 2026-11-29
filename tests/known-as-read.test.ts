@@ -1,4 +1,4 @@
-// 'read', a sixth way of knowing (Maud and Silas, 27 Sep: reading a paper, an
+// 'read', a sixth way of knowing (Tova and Corin, 27 Sep: reading a paper, an
 // article or a document is neither lived nor told). Every known_as CHECK on a
 // provenance table takes it. Every door where the mind declares provenance
 // takes it, what was read is kept in told_by_note, the readers badge it
@@ -57,11 +57,11 @@ test("every provenance table's known_as check takes 'read', and an unknown word 
     assert.ok(row.def.includes("'read'::text"), table);
     assert.equal(row.def.includes("'derived'"), !INLINE.has(table), `${table}: derived only where it was`);
   }
-  const [{ id: maud }] = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows;
-  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, told_by_note) VALUES ($1, 'a finding', 'read', 'Kakapo breeding, 2026')`, [maud]);
+  const [{ id: tova }] = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows;
+  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, told_by_note) VALUES ($1, 'a finding', 'read', 'Kakapo breeding, 2026')`, [tova]);
   await t.db.query(`INSERT INTO events (title, known_as, written_by) VALUES ('read the paper', 'read', 'self')`);
   await t.db.query(`INSERT INTO affect (words, organ, known_as, written_by) VALUES ('awed', 'episode', 'read', 'self')`);
-  await assert.rejects(t.db.query(`INSERT INTO observations (entity_id, content, known_as) VALUES ($1, 'x', 'dreamt')`, [maud]), /known_as_check/);
+  await assert.rejects(t.db.query(`INSERT INTO observations (entity_id, content, known_as) VALUES ($1, 'x', 'dreamt')`, [tova]), /known_as_check/);
   await assert.rejects(t.db.query(`INSERT INTO events (title, known_as, written_by) VALUES ('x', 'derived', 'self')`), /known_as_check/);
 });
 
@@ -121,7 +121,7 @@ test("episode_record: a read happening keeps what was read verbatim; a read face
 });
 
 test("self_mark: a change read about oneself is kept as read, with what was read", async () => {
-  const [{ id }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Faber', 'person') RETURNING id`);
+  const [{ id }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Ewart', 'person') RETURNING id`);
   await rows(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id]);
   const reply = await handleSelfMark(t.env, { kind: "learned", what: "My journal shows I write shorter now", how_known: "read", told_by: "journal/2026-09-26.md" });
   assert.match(reply, / - read: journal\/2026-09-26\.md/);
@@ -150,8 +150,8 @@ test("mind_write: how_known is optional (default unknown); read keeps its note; 
   for (const [params, why] of [
     [{ how_known: "told" }, /how_known told needs told_by/],
     [{ how_known: "derived" }, /how_known must be one of lived, told, read, inferred, unknown/],
-    [{ told_by: "Maud" }, /told_by goes with how_known told or read/],
-    [{ how_known: "lived", told_by: "Maud" }, /told_by goes with how_known told or read/],
+    [{ told_by: "Tova" }, /told_by goes with how_known told or read/],
+    [{ how_known: "lived", told_by: "Tova" }, /told_by goes with how_known told or read/],
   ] as const) {
     const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "kākāpō", observations: ["no"], ...params });
     assert.match(reply, why);
@@ -183,7 +183,7 @@ test("the readers badge a read row 'read: <what>', as they badge a told one", ()
   });
   assert.equal(badge(mark("read", "DOC kākāpō report 2026")), " [read: DOC kākāpō report 2026]");
   assert.equal(badge(mark("read", null)), " [read]");
-  assert.match(badge(mark("told", "Maud")), /^ \[told by Maud · heard /);
+  assert.match(badge(mark("told", "Tova")), /^ \[told by Tova · heard /);
   assert.equal(badge(mark("lived", null)), "");
   const h: Happening = {
     id: 7, title: "Reading about the chicks", kind: "reading", gist: null, at: null, until: null, precision: "day", tz: null,

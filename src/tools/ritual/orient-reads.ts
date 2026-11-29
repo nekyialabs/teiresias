@@ -820,7 +820,7 @@ const BONDS_LIMIT = 10;
  * per entity, named by the entity, so a mind sees one "Toward Nora" line
  * where a merge left two spellings. mergeEntities (shared/surgery.ts) moves
  * entity_id to the survivor but leaves the person text as it was written
- * ("Nora Hale"). A row with no entity is grouped by its person text, lower
+ * ("Nora Lusk"). A row with no entity is grouped by its person text, lower
  * case. As in today's query (orient.ts, which groups by the exact person
  * text and is left as it is), a row with no timestamp is never the latest.
  *

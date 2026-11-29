@@ -65,7 +65,7 @@ test("a pulse survives the next tick, fading by its own age", async () => {
 });
 
 test("a newer pulse about one signal doesn't erase an older pulse about another", async () => {
-  // Silas's case.
+  // Corin's case.
   await t.db.query(
     `INSERT INTO drive_states (state_type, content, source, created_at)
      VALUES ('environment', '{"her_presence": 0.8}'::jsonb, 'pulse', NOW() - interval '10 minutes'),

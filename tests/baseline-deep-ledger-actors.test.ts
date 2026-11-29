@@ -17,10 +17,10 @@ let obs: number;
 
 before(async () => {
   t = await startTestDb();
-  const maud = (await t.db.query<{ id: number }>(
-    `INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  const tova = (await t.db.query<{ id: number }>(
+    `INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
   obs = (await t.db.query<{ id: number }>(
-    `INSERT INTO observations (entity_id, content) VALUES ($1, 'planted the rowan') RETURNING id`, [maud])).rows[0].id;
+    `INSERT INTO observations (entity_id, content) VALUES ($1, 'planted the rowan') RETURNING id`, [tova])).rows[0].id;
 });
 
 after(async () => {
@@ -33,7 +33,7 @@ const move = (by: string, mv: string, rule: string | null, reason: string | null
 test("the HTTP door (http:<actor>) moves a memory to the deep by_hand, or rescues one, under its own name", async () => {
   await move("http:dashboard", "to_deep", "by_hand");
   await move("http:unknown", "rescued", null);
-  await move("http:curl.maud", "to_deep", "by_hand");
+  await move("http:curl.tova", "to_deep", "by_hand");
   await move(`http:${"a".repeat(64)}`, "rescued", null);
 });
 
@@ -57,7 +57,7 @@ test("an http: actor is a plain lower-case slug", async () => {
 
 test("a host script (host:<script>) has the same rights as the HTTP door, no more", async () => {
   await move("host:rescue-read-archived", "rescued", null);
-  await move("host:merge-maud-hale-into-maud", "to_deep", "by_hand");
+  await move("host:merge-tova-lusk-into-tova", "to_deep", "by_hand");
   await move(`host:${"a".repeat(75)}`, "rescued", null);
 
   await assert.rejects(move("host:rescue-read-archived", "to_deep", "let_go"), /deep_moves_shape_check/);

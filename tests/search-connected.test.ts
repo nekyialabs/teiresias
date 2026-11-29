@@ -51,7 +51,7 @@ beforeEach(async () => {
     RESTART IDENTITY CASCADE;
     DELETE FROM mind_settings WHERE key IN ('lessons', 'embedding_provider', 'ageing');
   `);
-  maud = 0;
+  tova = 0;
 });
 afterEach(() => {
   restoreDeps?.();
@@ -60,16 +60,16 @@ afterEach(() => {
 
 const one = async <T>(sql: string, params: unknown[] = []): Promise<T> => (await t.db.query<T>(sql, params)).rows[0];
 
-let maud = 0;
+let tova = 0;
 async function observation(content: string, o: { tilt?: number; source?: string; knownAs?: string } = {}): Promise<number> {
-  if (!maud) maud = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).id;
+  if (!tova) tova = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).id;
   const id = (await one<{ id: number }>(
-    `INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, $2, 'medium', NOW() - interval '3 days') RETURNING id`, [maud, content])).id;
+    `INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, $2, 'medium', NOW() - interval '3 days') RETURNING id`, [tova, content])).id;
   if (o.source) await t.db.query(`UPDATE observations SET source = $2 WHERE id = $1`, [id, o.source]);
   if (o.knownAs) await t.db.query(`UPDATE observations SET known_as = $2, written_by = 'daemon:consolidation' WHERE id = $1`, [id, o.knownAs]);
   // A memory with no tilt has no vector: a search cannot find it, but a link can name it.
   if (o.tilt !== undefined) {
-    await vectorUpsert(dbOf(t.env), [{ id: `obs-${maud}-${id}`, values: vec(o.tilt), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "observation", entity: "Maud", content } }]);
+    await vectorUpsert(dbOf(t.env), [{ id: `obs-${tova}-${id}`, values: vec(o.tilt), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "observation", entity: "Tova", content } }]);
   }
   return id;
 }
@@ -234,7 +234,7 @@ test(`with a filter that narrows the pool (entity, source, weight, date, keyword
   const b = await observation("the harbour wall was repainted");
   await obsLink(a, b);
   assert.match(await search({ query: "gateway" }), /Connected/);
-  for (const filter of [{ entity: "Maud" }, { weight: "medium" }, { keyword: "gateway" }, { date_from: "2020-01-01" }]) {
+  for (const filter of [{ entity: "Tova" }, { weight: "medium" }, { keyword: "gateway" }, { date_from: "2020-01-01" }]) {
     const rec = recording(t.env);
     const out = await search({ query: "gateway", ...filter }, rec.env);
     assert.doesNotMatch(out, /Connected/, JSON.stringify(filter));

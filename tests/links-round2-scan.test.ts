@@ -8,37 +8,37 @@ import { test } from "node:test";
 
 import { buildNameScanner, nameSetHash, scanNames, type ScanThing } from "../src/memory/name-scan";
 
-const MAUD: ScanThing = { id: 1, name: "Maud" };
-const KEEP = (extra: ScanThing[] = []): ScanThing[] => [MAUD, { id: 2, name: "Sorrel", aliases: ["Cazza"] }, ...extra];
+const TOVA: ScanThing = { id: 1, name: "Tova" };
+const KEEP = (extra: ScanThing[] = []): ScanThing[] => [TOVA, { id: 2, name: "Sorrel", aliases: ["Rilla"] }, ...extra];
 const ids = (text: string, things: readonly ScanThing[]): number[] => scanNames(things, text).things.map((h) => h.id);
 
 test("a name is found apart from case, and a thing is counted once per time it is named", () => {
-  const r = scanNames(KEEP(), "maud came; MAUD left. Then Maud slept.");
-  assert.deepEqual(r.things.map((h) => [h.id, h.count, h.names]), [[1, 3, ["Maud"]]]);
+  const r = scanNames(KEEP(), "tova came; TOVA left. Then Tova slept.");
+  assert.deepEqual(r.things.map((h) => [h.id, h.count, h.names]), [[1, 3, ["Tova"]]]);
   assert.deepEqual(r.skipped, []);
 });
 
 test("an alias finds its thing, and the names the text used are said", () => {
-  const r = scanNames(KEEP(), "Cazza laughed, and Sorrel too.");
-  assert.deepEqual(r.things.map((h) => [h.id, h.count, h.names]), [[2, 2, ["Cazza", "Sorrel"]]]);
+  const r = scanNames(KEEP(), "Rilla laughed, and Sorrel too.");
+  assert.deepEqual(r.things.map((h) => [h.id, h.count, h.names]), [[2, 2, ["Rilla", "Sorrel"]]]);
 });
 
 test("a name inside a longer word is not a match; a possessive, a comma and a hyphen are boundaries", () => {
-  assert.deepEqual(ids("Maudland, salmary and Maudanne are not her.", KEEP()), []);
-  assert.deepEqual(ids("Maud's hat", KEEP()), [1]);
-  assert.deepEqual(ids("Maud, who", KEEP()), [1]);
-  assert.deepEqual(ids("(Maud)", KEEP()), [1]);
-  assert.deepEqual(ids("Maud-Ann", KEEP()), [1]);
-  assert.deepEqual(ids("xMaud", KEEP()), []);
-  assert.deepEqual(ids("Maud_two", KEEP()), []);
+  assert.deepEqual(ids("Tovaland, saltova and Tovaanne are not her.", KEEP()), []);
+  assert.deepEqual(ids("Tova's hat", KEEP()), [1]);
+  assert.deepEqual(ids("Tova, who", KEEP()), [1]);
+  assert.deepEqual(ids("(Tova)", KEEP()), [1]);
+  assert.deepEqual(ids("Tova-Ann", KEEP()), [1]);
+  assert.deepEqual(ids("xTova", KEEP()), []);
+  assert.deepEqual(ids("Tova_two", KEEP()), []);
   // A name of one language's letters is not found inside another word of the same script, accents included.
-  assert.deepEqual(ids("Marýland and Maud", KEEP()), [1]);
+  assert.deepEqual(ids("Marýland and Tova", KEEP()), [1]);
 });
 
 test("a curly apostrophe is the plain one, and white space inside a name may be a line break", () => {
-  const things: ScanThing[] = [{ id: 7, name: "Maud O'Hara" }];
-  assert.deepEqual(ids("It was Maud O’Hara.", things), [7]);
-  assert.deepEqual(ids("It was Maud\n  O'Hara.", things), [7]);
+  const things: ScanThing[] = [{ id: 7, name: "Tova O'Hara" }];
+  assert.deepEqual(ids("It was Tova O’Hara.", things), [7]);
+  assert.deepEqual(ids("It was Tova\n  O'Hara.", things), [7]);
 });
 
 test("composed and decomposed accents are the same name, in the name, an alias and the text", () => {
@@ -59,12 +59,12 @@ test("a name that ends in something that is not a letter is bounded on the lette
   assert.deepEqual(ids("we use xnode.js", things), []);
 });
 
-test("the longer name wins its span: Maud inside Maud Ann is not counted", () => {
-  const things: ScanThing[] = [MAUD, { id: 5, name: "Maud Ann" }];
-  const r = scanNames(things, "Maud Ann came, and Maud stayed.");
+test("the longer name wins its span: Tova inside Tova Ann is not counted", () => {
+  const things: ScanThing[] = [TOVA, { id: 5, name: "Tova Ann" }];
+  const r = scanNames(things, "Tova Ann came, and Tova stayed.");
   assert.deepEqual(r.things.map((h) => [h.id, h.count]), [[5, 1], [1, 1]]);
   // Said in the other order of the names the thing was given: the same.
-  const flipped = scanNames([...things].reverse(), "Maud Ann came, and Maud stayed.");
+  const flipped = scanNames([...things].reverse(), "Tova Ann came, and Tova stayed.");
   assert.deepEqual(flipped.things.map((h) => [h.id, h.count]).sort(), [[1, 1], [5, 1]]);
   // A longer name that contains the shorter one in its middle holds the span too.
   const mid: ScanThing[] = [{ id: 1, name: "York" }, { id: 2, name: "New York City" }];
@@ -72,8 +72,8 @@ test("the longer name wins its span: Maud inside Maud Ann is not counted", () =>
 });
 
 test("two names that only overlap are both counted", () => {
-  const things: ScanThing[] = [{ id: 5, name: "Maud Ann" }, { id: 6, name: "Ann Lee" }];
-  assert.deepEqual(ids("Maud Ann Lee", things).sort(), [5, 6]);
+  const things: ScanThing[] = [{ id: 5, name: "Tova Ann" }, { id: 6, name: "Ann Lee" }];
+  assert.deepEqual(ids("Tova Ann Lee", things).sort(), [5, 6]);
 });
 
 test("short: under three letters is skipped, with its reason, and never linked", () => {
@@ -97,25 +97,25 @@ test("common: a common English word is skipped, a phrase is common only if the w
 
 test("shared: a name or an alias that two live things hold is skipped, for each of them", () => {
   const things: ScanThing[] = [
-    { id: 1, name: "Robin Hale", aliases: ["Robin"] },
-    { id: 2, name: "Robin Quill", aliases: ["robin"] },
-    { id: 3, name: "Maud", aliases: ["Robin Hale"] },
+    { id: 1, name: "Robin Lusk", aliases: ["Robin"] },
+    { id: 2, name: "Robin Bryce", aliases: ["robin"] },
+    { id: 3, name: "Tova", aliases: ["Robin Lusk"] },
   ];
-  const r = scanNames(things, "Robin came, and Robin Hale left, and Robin Quill too.");
-  assert.deepEqual(r.things.map((h) => h.id), [2], "only Robin Quill is held by one thing alone");
-  assert.deepEqual(r.skipped.map((s) => [s.name, s.reason, s.count]), [["Robin", "shared", 1], ["Robin Hale", "shared", 1]]);
+  const r = scanNames(things, "Robin came, and Robin Lusk left, and Robin Bryce too.");
+  assert.deepEqual(r.things.map((h) => h.id), [2], "only Robin Bryce is held by one thing alone");
+  assert.deepEqual(r.skipped.map((s) => [s.name, s.reason, s.count]), [["Robin", "shared", 1], ["Robin Lusk", "shared", 1]]);
   // The same thing holding a name twice (as its name and an alias) is not shared with itself.
-  assert.deepEqual(ids("Maud Ann", [{ id: 1, name: "Maud Ann", aliases: ["maud ann"] }]), [1]);
+  assert.deepEqual(ids("Tova Ann", [{ id: 1, name: "Tova Ann", aliases: ["tova ann"] }]), [1]);
 });
 
 test("self: the mind's own thing is skipped, by every name it has, only when it is given as the self", () => {
-  const things: ScanThing[] = [{ id: 10, name: "Fabula", aliases: ["Fabby"], self: true }, MAUD];
-  const r = scanNames(things, "Fabula and Fabby and Maud.");
-  assert.deepEqual(r.things.map((h) => h.id), [MAUD.id]);
-  assert.deepEqual(r.skipped.map((s) => [s.name, s.reason]), [["Fabula", "self"], ["Fabby", "self"]]);
+  const things: ScanThing[] = [{ id: 10, name: "Odessa", aliases: ["Dessy"], self: true }, TOVA];
+  const r = scanNames(things, "Odessa and Dessy and Tova.");
+  assert.deepEqual(r.things.map((h) => h.id), [TOVA.id]);
+  assert.deepEqual(r.skipped.map((s) => [s.name, s.reason]), [["Odessa", "self"], ["Dessy", "self"]]);
   // No anchor, no skip: a scanner never guesses the self.
-  const unanchored = scanNames([{ id: 10, name: "Fabula" }, MAUD], "Fabula and Maud.");
-  assert.deepEqual(unanchored.things.map((h) => h.id), [10, MAUD.id]);
+  const unanchored = scanNames([{ id: 10, name: "Odessa" }, TOVA], "Odessa and Tova.");
+  assert.deepEqual(unanchored.things.map((h) => h.id), [10, TOVA.id]);
   assert.deepEqual(unanchored.skipped, []);
 });
 
@@ -144,20 +144,20 @@ test("empty, blank and odd input is nothing, not an error", () => {
   const sc = buildNameScanner(KEEP([{ id: 9, name: "   " }]));
   assert.deepEqual(sc.scan(""), { things: [], skipped: [] });
   assert.deepEqual(sc.scan("  \n\t "), { things: [], skipped: [] });
-  assert.deepEqual(buildNameScanner([]).scan("Maud"), { things: [], skipped: [] });
-  assert.deepEqual(sc.scan("\u{1F600} Maud \u{1F600}").things.map((h) => h.id), [1]);
+  assert.deepEqual(buildNameScanner([]).scan("Tova"), { things: [], skipped: [] });
+  assert.deepEqual(sc.scan("\u{1F600} Tova \u{1F600}").things.map((h) => h.id), [1]);
 });
 
 test("the fingerprint follows the names: a new thing, a new alias, a rename and the anchor change it; the order of things does not", () => {
-  const base: ScanThing[] = [MAUD, { id: 2, name: "Sorrel", aliases: ["Cazza"] }];
+  const base: ScanThing[] = [TOVA, { id: 2, name: "Sorrel", aliases: ["Rilla"] }];
   const h = nameSetHash(base);
   assert.equal(nameSetHash([...base].reverse()), h, "order is not a change");
-  assert.equal(nameSetHash([{ id: 2, name: "sorrel ", aliases: [" CAZZA"] }, MAUD]), h, "case and spacing are not a change");
-  assert.notEqual(nameSetHash([...base, { id: 3, name: "Grain" }]), h, "a new thing");
-  assert.notEqual(nameSetHash([MAUD, { id: 2, name: "Sorrel", aliases: ["Cazza", "KC"] }]), h, "a new alias");
-  assert.notEqual(nameSetHash([MAUD, { id: 2, name: "Sorrel Hale", aliases: ["Cazza"] }]), h, "a rename");
-  assert.notEqual(nameSetHash([MAUD, { id: 2, name: "Sorrel", aliases: [] }]), h, "an alias gone");
-  assert.notEqual(nameSetHash([{ ...MAUD, self: true }, base[1]]), h, "the anchor moved");
+  assert.equal(nameSetHash([{ id: 2, name: "sorrel ", aliases: [" RILLA"] }, TOVA]), h, "case and spacing are not a change");
+  assert.notEqual(nameSetHash([...base, { id: 3, name: "Rusty" }]), h, "a new thing");
+  assert.notEqual(nameSetHash([TOVA, { id: 2, name: "Sorrel", aliases: ["Rilla", "KC"] }]), h, "a new alias");
+  assert.notEqual(nameSetHash([TOVA, { id: 2, name: "Sorrel Lusk", aliases: ["Rilla"] }]), h, "a rename");
+  assert.notEqual(nameSetHash([TOVA, { id: 2, name: "Sorrel", aliases: [] }]), h, "an alias gone");
+  assert.notEqual(nameSetHash([{ ...TOVA, self: true }, base[1]]), h, "the anchor moved");
   assert.equal(buildNameScanner(base).hash, h);
 });
 

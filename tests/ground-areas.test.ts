@@ -78,7 +78,7 @@ const resolved = (id: string, area: number | null, daysAgo: number, mergedInto: 
 
 async function areas(): Promise<void> {
   await t.db.exec(`
-    INSERT INTO thread_areas (id, name, parent_id, position) VALUES (1, 'Us (Maud and me)', NULL, 0), (2, 'research', NULL, 1), (3, 'reading', 2, 0), (4, 'the house', NULL, 2);
+    INSERT INTO thread_areas (id, name, parent_id, position) VALUES (1, 'Us (Tova and me)', NULL, 0), (2, 'research', NULL, 1), (3, 'reading', 2, 0), (4, 'the house', NULL, 2);
   `);
 }
 
@@ -90,7 +90,7 @@ async function seed(): Promise<void> {
   await thread({ id: "u4", area: 1, priority: "low", opened: 30 });
   await thread({ id: "r1", area: 2, priority: "high", opened: 4 });
   await thread({ id: "r2", area: 2, priority: "medium", opened: 9 });
-  await thread({ id: "rd1", area: 3, priority: "medium", opened: 1, title: "A named one", waiting_on: "Maud", waiting_until: "2026-11-02" });
+  await thread({ id: "rd1", area: 3, priority: "medium", opened: 1, title: "A named one", waiting_on: "Tova", waiting_until: "2026-11-02" });
   await thread({ id: "rd2", area: 3, priority: "low", opened: 8, resurface_at: "2026-01-01" });
   await thread({ id: "rd3", area: 3, priority: "medium", opened: 6 });
   await thread({ id: "f1", priority: "medium", opened: 7 });
@@ -99,7 +99,7 @@ async function seed(): Promise<void> {
   await resolved("x2", 2, 3, "r1");
   await resolved("x3", 2, 10);
   await resolved("x4", null, 1);
-  await t.db.query(`INSERT INTO identity (section, content) VALUES ('texture.lion', 'I roar less')`);
+  await t.db.query(`INSERT INTO identity (section, content) VALUES ('texture.hare', 'I leap less')`);
 }
 
 test("with thread_areas off: grouped by thread_type, whatever the areas hold", async () => {
@@ -111,14 +111,14 @@ test("with thread_areas off: grouped by thread_type, whatever the areas hold", a
   assert.deepEqual(holdingLines(await handleMindGround(t.env)), before);
 });
 
-const FLAT_REST = "\n\n**Recently completed:**\n+ thread x4 → done\n+ thread x1 → done\n\n**Texture:** I roar less\n\n**Ground here.**\n";
+const FLAT_REST = "\n\n**Recently completed:**\n+ thread x4 → done\n+ thread x1 → done\n\n**Texture:** I leap less\n\n**Ground here.**\n";
 
 test("ground per area: a heading per area (nested indented), Unfiled last; count, top two by recency x priority, waiting on, due mark, resolved this week", async () => {
   await seed();
   await setting("thread_areas", true);
   const lines = holdingLines(await handleMindGround(t.env));
   assert.deepEqual(lines, [
-    GROUND_GROUP_HEADING("Us (Maud and me)", 4),
+    GROUND_GROUP_HEADING("Us (Tova and me)", 4),
     "· thread u1",
     "→ thread u2",
     GROUND_GROUP_MORE(2),
@@ -129,7 +129,7 @@ test("ground per area: a heading per area (nested indented), Unfiled last; count
     `  ${GROUND_GROUP_HEADING("reading", 3)}`,
     `  ${GROUND_RESURFACE_MARK} · thread rd2`,
     "  · A named one",
-    "    waiting on Maud, until 2 Nov",
+    "    waiting on Tova, until 2 Nov",
     `  ${GROUND_GROUP_MORE(1)}`,
     GROUND_UNFILED_HEADING(2),
     "· thread f1",

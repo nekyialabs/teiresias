@@ -12,7 +12,7 @@ import { compareSelfRead, recordSelfRead, scoreSelfRead } from "../src/memory/se
 import { startTestDb, type TestDb } from "./helpers/test-db";
 
 // Per-mind affect lexicon (2026-09-23): a mind's own words are read before
-// the shared (Silas-built) lexicon, for that mind only, and a mind with no
+// the shared (Corin-built) lexicon, for that mind only, and a mind with no
 // words of its own must read exactly as it did before.
 
 let t: TestDb;
@@ -35,7 +35,7 @@ beforeEach(async () => {
 // Real signal, including tokens the shared lexicon can't read and a compound.
 const COUNTS = { settled: 6, tender: 4, "quiet pride": 2, fraught: 3, "moved, warm": 1, zxqv: 2 };
 
-async function observe(emotion: string, times = 1, entity = "Maud"): Promise<void> {
+async function observe(emotion: string, times = 1, entity = "Tova"): Promise<void> {
   const e = await t.db.query<{ id: number }>(
     `INSERT INTO entities (name, entity_type) VALUES ($1, 'person')
      ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
@@ -264,7 +264,7 @@ test("lexicon proposals never push the shared pending queue past its cap", async
   assert.equal(pending.rows[0].n, 200);
 });
 
-// 21 Oct (bug 23, Grain's first night offers): when and where something was felt is not a feeling word.
+// 21 Oct (bug 23, Rusty's first night offers): when and where something was felt is not a feeling word.
 test("a time or a place used three times is not proposed as a feeling word; a real one in the same data still is", async () => {
   await observe("night", 3);
   await observe("morning landing", 4);

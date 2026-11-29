@@ -22,14 +22,14 @@ test("an empty database is migrated to the baseline, and a second start applies 
   const t = await startBareTestDb();
   try {
     const log: string[] = [];
-    await migrateMinds([{ slug: "SILAS", databaseUrl: url(t) }], { log: (l) => log.push(l) });
-    assert.deepEqual(log, [`SILAS: applied ${APPLIED}`]);
+    await migrateMinds([{ slug: "CORIN", databaseUrl: url(t) }], { log: (l) => log.push(l) });
+    assert.deepEqual(log, [`CORIN: applied ${APPLIED}`]);
     assert.deepEqual(await versions(t), ALL_VERSIONS);
     assert.equal((await t.db.query(`SELECT 1 FROM organs`)).rows.length, 12);
 
     log.length = 0;
-    await migrateMinds([{ slug: "SILAS", databaseUrl: url(t) }], { log: (l) => log.push(l) });
-    assert.deepEqual(log, ["SILAS: schema up to date"]);
+    await migrateMinds([{ slug: "CORIN", databaseUrl: url(t) }], { log: (l) => log.push(l) });
+    assert.deepEqual(log, ["CORIN: schema up to date"]);
   } finally {
     await t.stop();
   }
@@ -41,10 +41,10 @@ test("two minds on one database are migrated once; each distinct database is mig
   try {
     const log: string[] = [];
     await migrateMinds(
-      [{ slug: "SILAS", databaseUrl: url(a) }, { slug: "LINNET", databaseUrl: url(b) }, { slug: "ALIAS", databaseUrl: url(a) }],
+      [{ slug: "CORIN", databaseUrl: url(a) }, { slug: "LINNET", databaseUrl: url(b) }, { slug: "ALIAS", databaseUrl: url(a) }],
       { log: (l) => log.push(l) },
     );
-    assert.deepEqual(log, [`SILAS: applied ${APPLIED}`, `LINNET: applied ${APPLIED}`, "ALIAS: same database as SILAS"]);
+    assert.deepEqual(log, [`CORIN: applied ${APPLIED}`, `LINNET: applied ${APPLIED}`, "ALIAS: same database as CORIN"]);
     assert.deepEqual(await versions(a), ALL_VERSIONS);
     assert.deepEqual(await versions(b), ALL_VERSIONS);
   } finally {
@@ -74,8 +74,8 @@ test("a database with a version this code does not know stops the start (the cod
     await migrateDatabase(url(t));
     await t.db.exec(`INSERT INTO schema_migrations (version, checksum) VALUES ('0099', 'abc')`);
     await assert.rejects(
-      migrateMinds([{ slug: "SILAS", databaseUrl: url(t) }]),
-      (e: unknown) => e instanceof StartupMigrationError && /^SILAS: this database has migration 0099 applied and this checkout has no file for it/.test(e.message),
+      migrateMinds([{ slug: "CORIN", databaseUrl: url(t) }]),
+      (e: unknown) => e instanceof StartupMigrationError && /^CORIN: this database has migration 0099 applied and this checkout has no file for it/.test(e.message),
     );
   } finally {
     await t.stop();
@@ -88,7 +88,7 @@ test("an applied file that has changed on disk stops the start", async () => {
     await migrateDatabase(url(t));
     await t.db.exec(`UPDATE schema_migrations SET checksum = 'something-else' WHERE version = '0001'`);
     await assert.rejects(
-      migrateMinds([{ slug: "SILAS", databaseUrl: url(t) }]),
+      migrateMinds([{ slug: "CORIN", databaseUrl: url(t) }]),
       (e: unknown) => e instanceof StartupMigrationError && /0001_baseline\.sql has changed since it was applied/.test(e.message),
     );
   } finally {

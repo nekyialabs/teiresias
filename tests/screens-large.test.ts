@@ -17,7 +17,7 @@ const KEY = "key-for-the-large-mind-test";
 const ADMIN = "admin-key-for-the-large-mind-test";
 const MEMORIES = 10_000;
 const BOUND_MS = 15_000;
-const SLUG = envMindSlug({ BASE_MIND_SLUG: "SILAS" } as Env).toLowerCase();
+const SLUG = envMindSlug({ BASE_MIND_SLUG: "CORIN" } as Env).toLowerCase();
 
 let t: TestDb;
 let env: Env;

@@ -10,17 +10,17 @@ before(async () => {
   t = await startTestDb();
   // About the landing's text, not the embedding switch: on, so the "Embedding is off for you" line is not part of this golden.
   await allowExternalFlowsForTests(t, "external_embedding");
-  // Maud is logged often and recently; Silas once, nine days ago.
+  // Tova is logged often and recently; Corin once, nine days ago.
   for (let i = 0; i < 12; i++) {
     await t.db.query(
       `INSERT INTO relational_state (person, feeling, intensity, timestamp)
-       VALUES ('Maud', $1, 'present', NOW() - ($2 || ' hours')::interval)`,
+       VALUES ('Tova', $1, 'present', NOW() - ($2 || ' hours')::interval)`,
       [i === 0 ? "grateful in the uncomfortable way" : `older feeling ${i}`, String(i * 3 + 3)]
     );
   }
   await t.db.query(
     `INSERT INTO relational_state (person, feeling, intensity, timestamp)
-     VALUES ('Silas', 'kinship', 'strong', NOW() - interval '9 days')`
+     VALUES ('Corin', 'kinship', 'strong', NOW() - interval '9 days')`
   );
   // A mood snapshot from before a five-hour gap.
   await t.db.query(
@@ -36,9 +36,9 @@ after(async () => {
 
 test("every person keeps their latest feeling, dated", async () => {
   const out = await handleMindOrient(t.env);
-  assert.match(out, /Toward Maud: grateful in the uncomfortable way \(present\) · logged 3h ago/);
+  assert.match(out, /Toward Tova: grateful in the uncomfortable way \(present\) · logged 3h ago/);
   // Older than a week, getRelativeTime gives the date ("14 Sept").
-  assert.match(out, /Toward Silas: kinship \(strong\) · logged \d+ \w+\n/);
+  assert.match(out, /Toward Corin: kinship \(strong\) · logged \d+ \w+\n/);
   assert.doesNotMatch(out, /older feeling/);
 });
 

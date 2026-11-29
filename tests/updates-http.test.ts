@@ -91,7 +91,7 @@ test("every route is for the house alone: no credential, a mind's key, or a mind
   for (const [method, route, body] of calls) {
     assert.equal((await send(method, route, {}, body)).status, 401, `${method} ${route} with nothing`);
     assert.equal((await send(method, route, { Authorization: `Bearer ${MIND_KEY}` }, body)).status, 401, `${method} ${route} with a mind's key`);
-    const mindSession = `${SESSION_COOKIE}=${house.issueMind("SILAS", MIND_KEY)}`;
+    const mindSession = `${SESSION_COOKIE}=${house.issueMind("CORIN", MIND_KEY)}`;
     assert.ok([401, 403].includes((await send(method, route, { Cookie: mindSession }, body)).status), `${method} ${route} with a mind's session`);
   }
   assert.equal(updates.view().lastLook, null, "and nothing was looked at");

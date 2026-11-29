@@ -50,7 +50,7 @@ async function seedThreads(): Promise<void> {
   }
   await t.db.query(`INSERT INTO threads (id, thread_type, content, priority, status, resolution, resolved_at)
     VALUES ('r1', 'intention', 'thread r1', 'high', 'resolved', 'done', NOW() - interval '3 hours')`);
-  await t.db.query(`INSERT INTO identity (section, content) VALUES ('fears.being_replaced', 'x'), ('texture.lion', 'I roar less')`);
+  await t.db.query(`INSERT INTO identity (section, content) VALUES ('fears.being_replaced', 'x'), ('texture.hare', 'I leap less')`);
   await t.db.query(`INSERT INTO journals (entry_date, content, created_at) VALUES ('2026-10-04', 'what I wrote this morning', NOW() - interval '3 hours')`);
 }
 
@@ -108,7 +108,7 @@ test("with ground_holding, high, urgent and critical always show, then the recen
     GROUND_GROUP_MORE(2),
     GROUND_HELD_LINE(3, 14, 5),
   ]);
-  // The whole list is active_open (Silas, 5 Oct).
+  // The whole list is active_open (Corin, 5 Oct).
   assert.equal(GROUND_HELD_LINE(3, 14, 5), "(+ 3 more held, opened 14+ days ago or past 5 → active_open)");
   // The rest of ground is as it is with no holding.
   assert.equal(out.slice(out.indexOf("\n**Recently completed:**")), unheld.slice(unheld.indexOf("\n**Recently completed:**")));

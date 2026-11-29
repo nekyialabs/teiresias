@@ -12,15 +12,15 @@ import { after, before, test } from "node:test";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 
 let t: TestDb;
-let maud: number;
+let tova: number;
 let obs: number;
 
 before(async () => {
   t = await startTestDb();
-  maud = (await t.db.query<{ id: number }>(
-    `INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  tova = (await t.db.query<{ id: number }>(
+    `INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
   obs = (await t.db.query<{ id: number }>(
-    `INSERT INTO observations (entity_id, content) VALUES ($1, 'planted the rowan') RETURNING id`, [maud])).rows[0].id;
+    `INSERT INTO observations (entity_id, content) VALUES ($1, 'planted the rowan') RETURNING id`, [tova])).rows[0].id;
 });
 
 after(async () => {
@@ -29,14 +29,14 @@ after(async () => {
 
 const newObservation = async (content: string): Promise<number> =>
   (await t.db.query<{ id: number }>(
-    `INSERT INTO observations (entity_id, content) VALUES ($1, $2) RETURNING id`, [maud, content])).rows[0].id;
+    `INSERT INTO observations (entity_id, content) VALUES ($1, $2) RETURNING id`, [tova, content])).rows[0].id;
 
 test("a fresh memory and a fresh entity are neither kept, touched nor closed", async () => {
   const fresh = await newObservation("a fresh thing");
   const row = (await t.db.query(
     `SELECT kept_at, kept_reason, touched_at FROM observations WHERE id = $1`, [fresh])).rows[0];
   assert.deepEqual(row, { kept_at: null, kept_reason: null, touched_at: null });
-  const e = (await t.db.query(`SELECT closed_at, closed_reason FROM entities WHERE id = $1`, [maud])).rows[0];
+  const e = (await t.db.query(`SELECT closed_at, closed_reason FROM entities WHERE id = $1`, [tova])).rows[0];
   assert.deepEqual(e, { closed_at: null, closed_reason: null });
 });
 

@@ -119,7 +119,7 @@ async function thread(id: string, content: string, tilt: number) {
 }
 
 interface World {
-  maudId: number;
+  tovaId: number;
   otherId: number;
   obsA: number;
   obsB: number;
@@ -131,15 +131,15 @@ interface World {
  * composite by far), obsB 95.8%, dream 91.2%, spine row 85.7%.
  */
 async function seedWorld(): Promise<World> {
-  const maudId = await entity("Maud");
+  const tovaId = await entity("Tova");
   const otherId = await entity("Bram");
-  const obsA = await observation(maudId, "Maud", "the gateway fix was promised on Friday", 0.2, { weight: "heavy" });
+  const obsA = await observation(tovaId, "Tova", "the gateway fix was promised on Friday", 0.2, { weight: "heavy" });
   const obsB = await observation(otherId, "Bram", "Bram asked about the gateway again", 0.3);
   const journalId = await journal("2025-09-01", "an old journal entry about the gateway", 0.1);
   await thread("thread-owe-1", "I owe Bram the gateway fix by the weekend", 0.05);
   await vector("dream-3", 0.45, { source: "dream", content: "a gateway made of water", dream_date: "2026-09-20", recurring: "no" });
-  await vector("identity-7", 0.6, { source: "identity", section: "texture.lion", content: "I keep what I promise." });
-  return { maudId, otherId, obsA, obsB, journalId };
+  await vector("identity-7", 0.6, { source: "identity", section: "texture.hare", content: "I keep what I promise." });
+  return { tovaId, otherId, obsA, obsB, journalId };
 }
 
 /** Access tracking is fire-and-forget; let it land and undo it, so two calls meet one state. */
@@ -170,7 +170,7 @@ test("closestBlock: the three nearest by cosine, with the kind, the reference, t
   const c = (kind: ClosestCandidate["kind"], ref: string, cosine: number, preview = "p"): ClosestCandidate => ({ kind, ref, vectorId: `x-${ref}`, cosine, preview });
   const out = closestBlock([
     c("observation", "obs #1", 0.7), c("thread", "th-1", 0.9, "line one\n   line two"), c("journal", "#4", 0.8),
-    c("image", "img-2", 0.75), c("entity", "Maud", 0.71),
+    c("image", "img-2", 0.75), c("entity", "Tova", 0.71),
   ]);
   assert.equal(out, [
     HEADER,
@@ -229,7 +229,7 @@ test(`a thread with the top cosine is first in Closest, and still in its own sec
   // ... and nothing was taken out of them.
   const open = out.slice(out.indexOf("**Open threads:**"));
   assert.match(open, /\*\*\[thread\] thread-owe-1\*\* \[task\] \(99\.9%\)\nI owe Bram the gateway fix/);
-  assert.match(open, /\*\*Spine:\*\*\n\*\*\[identity\] texture\.lion\*\* \(85.7%\)/);
+  assert.match(open, /\*\*Spine:\*\*\n\*\*\[identity\] texture\.hare\*\* \(85.7%\)/);
   const memories = out.slice(out.indexOf("**Memories:**"), out.indexOf("**Open threads:**"));
   assert.match(memories, /the gateway fix was promised on Friday/);
   assert.match(memories, /an old journal entry about the gateway/);
@@ -253,7 +253,7 @@ test(`spine rows and entities take part, a stored image never does, and a dream 
   await seedWorld();
   // Close enough to lead: an entity (above the Entities bar), a stored image (kept, never searched: the image feature is removed), and a dream.
   await vector("entity-9", 0.01, { source: "entity", name: "Gateway", entity_type: "thing" });
-  await vector("img-4", 0.02, { source: "image", description: "a photo of the gateway", entity: "Maud" });
+  await vector("img-4", 0.02, { source: "image", description: "a photo of the gateway", entity: "Tova" });
   await vector("dream-5", 0.03, { source: "dream", content: "the gateway opens", dream_date: "2026-09-21", recurring: "no" });
   const ls = lines(blockOf(await search({ query: "gateway" })));
   assert.match(ls[0], /^- \[entity\] Gateway \(100\.0%\): thing$/);
@@ -284,8 +284,8 @@ test(`a word-only hit, with no cosine of its own, is not in Closest (and is stil
 
 test(`with fewer than two candidates that have a cosine, there is no block`, async () => {
   await localMind();
-  const maud = await entity("Maud");
-  await observation(maud, "Maud", "the gateway fix", 0.2);
+  const tova = await entity("Tova");
+  await observation(tova, "Tova", "the gateway fix", 0.2);
   assert.doesNotMatch(await search({ query: "gateway" }), /Closest/);
   // One with a cosine and one found only by its words is still one.
   await vector("journal-77", 0, { source: "journal", title: "zzz", content: "gateway gateway, whole entry" }, "some-other-model");
@@ -293,7 +293,7 @@ test(`with fewer than two candidates that have a cosine, there is no block`, asy
   assert.match(out, /word match/);
   assert.doesNotMatch(out, /Closest/);
   // A second with a cosine, and it shows.
-  await observation(maud, "Maud", "the gateway again", 0.3);
+  await observation(tova, "Tova", "the gateway again", 0.3);
   assert.match(await search({ query: "gateway" }), /Closest/);
 });
 
@@ -311,8 +311,8 @@ test(`type filter - Closest draws only from that type`, async () => {
 
 test(`a memory filter keeps Closest to the memories that passed it`, async () => {
   const w = await seedWorld();
-  await observation(w.maudId, "Maud", "Maud mentioned the gateway too", 0.25);
-  const out = await search({ query: "gateway", entity: "Maud" });
+  await observation(w.tovaId, "Tova", "Tova mentioned the gateway too", 0.25);
+  const out = await search({ query: "gateway", entity: "Tova" });
   const block = blockOf(out);
   assert.ok(block, out);
   const ls = lines(block);
@@ -328,7 +328,7 @@ test(`a memory filter keeps Closest to the memories that passed it`, async () =>
 
 test(`superseded memories are out of Closest unless include_expired brings them in`, async () => {
   const w = await seedWorld();
-  await observation(w.maudId, "Maud", "an old belief about the gateway", 0.001, { supersededBy: w.obsA });
+  await observation(w.tovaId, "Tova", "an old belief about the gateway", 0.001, { supersededBy: w.obsA });
   assert.doesNotMatch(await search({ query: "gateway" }), /an old belief about the gateway/);
   const withExpired = await search({ query: "gateway", include_expired: true });
   assert.match(blockOf(withExpired), /\[memory\] obs #\d+ \(100\.0%\) \[superseded\]: an old belief about the gateway/);
@@ -375,13 +375,13 @@ test("a happening is in Closest by its own vector, never by its members' cosines
 // ---- ageing: a quiet belief Closest shows alone ----
 
 test("a quiet belief shown only in Closest gets its overturn line", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   // The belief is the nearest of all, but old and light: the composite leaves it out of the two places the Memories section has.
-  const belief = await observation(maud, "Maud", "the old promise stood", 0.01, { weight: "light", addedAt: "NOW() - interval '300 days'" });
-  const by = await observation(maud, "Maud", "that promise was overturned", 0.9, { addedAt: "NOW() - interval '2 days'" });
-  await observation(maud, "Maud", "the gateway fix, done", 0.02, { weight: "heavy" });
-  await observation(maud, "Maud", "gateway notes, the first", 0.5, { weight: "heavy" });
-  await observation(maud, "Maud", "gateway notes, the second", 0.55, { weight: "heavy" });
+  const belief = await observation(tova, "Tova", "the old promise stood", 0.01, { weight: "light", addedAt: "NOW() - interval '300 days'" });
+  const by = await observation(tova, "Tova", "that promise was overturned", 0.9, { addedAt: "NOW() - interval '2 days'" });
+  await observation(tova, "Tova", "the gateway fix, done", 0.02, { weight: "heavy" });
+  await observation(tova, "Tova", "gateway notes, the first", 0.5, { weight: "heavy" });
+  await observation(tova, "Tova", "gateway notes, the second", 0.55, { weight: "heavy" });
   await t.db.query(
     `INSERT INTO memory_links (from_table, from_id, to_table, to_id, family, kind, status, known_as, written_by, shadow, created_at)
      VALUES ('observations', $1, 'observations', $2, 'history', 'overturned', 'confirmed', 'lived', 'self', false, NOW() - interval '2 days')`,
@@ -403,14 +403,14 @@ test("a quiet belief shown only in Closest gets its overturn line", async () => 
 // ---- provenance on the lines ----
 
 test("Closest carries the section's tags: told, archived and ranked down, and the daemon's reading left out beside lived rows", async () => {
-  const maud = await entity("Maud");
-  await observation(maud, "Maud", "an archived gateway thought", 0.01, { archived: true });
-  await observation(maud, "Maud", "Maud said the gateway was fine", 0.05, { knownAs: "told", toldBy: "Maud", writtenBy: "self" });
-  await observation(maud, "Maud", "a gist about the gateway", 0.1, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
-  await observation(maud, "Maud", "a plain lived gateway memory", 0.2);
+  const tova = await entity("Tova");
+  await observation(tova, "Tova", "an archived gateway thought", 0.01, { archived: true });
+  await observation(tova, "Tova", "Tova said the gateway was fine", 0.05, { knownAs: "told", toldBy: "Tova", writtenBy: "self" });
+  await observation(tova, "Tova", "a gist about the gateway", 0.1, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
+  await observation(tova, "Tova", "a plain lived gateway memory", 0.2);
   const out = await search({ query: "gateway" });
   const ls = lines(blockOf(out));
-  assert.match(ls[0], /^- \[memory\] obs #2 \(99\.9%\) \[told by Maud · heard \d+ \w+ \d{4}\]: Maud said the gateway was fine$/);
+  assert.match(ls[0], /^- \[memory\] obs #2 \(99\.9%\) \[told by Tova · heard \d+ \w+ \d{4}\]: Tova said the gateway was fine$/);
   assert.match(ls[1], /^- \[memory\] obs #4 \(98\.1%\): a plain lived gateway memory$/);
   assert.match(ls[2], /^- \[memory\] obs #1 \(100\.0%\) \[archived, ranked down\]: an archived gateway thought$/);
   assert.doesNotMatch(blockOf(out), /a gist/, "the daemon's reading stays in its section");
@@ -418,9 +418,9 @@ test("Closest carries the section's tags: told, archived and ranked down, and th
 });
 
 test("when only the daemon's readings qualify, Closest shows them as such, never as memories", async () => {
-  const maud = await entity("Maud");
-  await observation(maud, "Maud", "a gist about the gateway", 0.1, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
-  await observation(maud, "Maud", "another gist of the gateway", 0.2, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
+  const tova = await entity("Tova");
+  await observation(tova, "Tova", "a gist about the gateway", 0.1, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
+  await observation(tova, "Tova", "another gist of the gateway", 0.2, { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" });
   await vector("dream-5", 0.03, { source: "dream", content: "the gateway opens", dream_date: "2026-09-21", recurring: "no" });
   const ls = lines(blockOf(await search({ query: "gateway" })));
   assert.equal(ls.length, 3);
@@ -431,12 +431,12 @@ test("when only the daemon's readings qualify, Closest shows them as such, never
 });
 
 test("the daemon's reading in Closest is held to its section's cap", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const derived = { source: "consolidated", knownAs: "derived", writtenBy: "daemon:consolidation" };
   // Six recent, heavy gists fill the five places of the daemon's reading; a seventh, old and light, is the nearest of all
   // but has no place there.
-  for (let i = 0; i < 6; i++) await observation(maud, "Maud", `a recent gist ${i} of the gateway`, 0.3 + i * 0.01, { weight: "heavy", ...derived });
-  await observation(maud, "Maud", "an old gist that is nearest", 0.001, { weight: "light", addedAt: "NOW() - interval '400 days'", ...derived });
+  for (let i = 0; i < 6; i++) await observation(tova, "Tova", `a recent gist ${i} of the gateway`, 0.3 + i * 0.01, { weight: "heavy", ...derived });
+  await observation(tova, "Tova", "an old gist that is nearest", 0.001, { weight: "light", addedAt: "NOW() - interval '400 days'", ...derived });
   const out = await search({ query: "gateway" });
   assert.doesNotMatch(out, /an old gist that is nearest/, "not in the section, so not in Closest");
   const ls = lines(blockOf(out));
@@ -448,12 +448,12 @@ test("the daemon's reading in Closest is held to its section's cap", async () =>
 // Closest names an archived row the way its section does: [archived, ranked down] under the archived demotion.
 // Its percentage is the row's own cosine, which no demotion touches, so it is also the score from before it.
 test("Closest and the archived demotion agree: an archived row is ranked down, below a lived memory of nearly the same cosine", async () => {
-  const maud = await entity("Maud");
-  await observation(maud, "Maud", "an archived gateway thought", 0.01, { archived: true });
-  await observation(maud, "Maud", "a plain lived gateway memory", 0.2);
+  const tova = await entity("Tova");
+  await observation(tova, "Tova", "an archived gateway thought", 0.01, { archived: true });
+  await observation(tova, "Tova", "a plain lived gateway memory", 0.2);
 
   const on = await search({ query: "gateway" });
-  // Silas, 11 Oct 2026: an archived row headed Closest on a "right now" question.
+  // Corin, 11 Oct 2026: an archived row headed Closest on a "right now" question.
   // Ranked by its cosine less CLOSEST_ARCHIVED_GAP, it sits below the lived memory (98.1%), still showing its own 100.0%.
   assert.match(lines(blockOf(on))[0], /^- \[memory\] obs #2 \(98\.1%\): a plain lived gateway memory$/);
   assert.match(lines(blockOf(on))[1], /^- \[memory\] obs #1 \(100\.0%\) \[archived, ranked down\]: an archived gateway thought$/);

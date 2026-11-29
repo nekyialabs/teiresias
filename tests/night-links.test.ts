@@ -190,7 +190,7 @@ test("candidates: live, non-derived memories from the last 3 days that carry a m
   await obs(e, "outside the window", { days: 5 });
   const closed = await entity("Closed", { closed: true });
   await obs(closed, "on a closed entity");
-  const selfEntity = await entity("Faber", { type: "person" });
+  const selfEntity = await entity("Ewart", { type: "person" });
   await rows(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'operator')`, [selfEntity]);
   await obs(selfEntity, "about myself");
   // Two live links and nothing else: no mark at all.
@@ -605,7 +605,7 @@ test("the tick: link fade runs only with its switch, and the lesson pass only wi
     assert.deepEqual(await passRows("Lesson proposals"), [{ pass: "Lesson proposals", ok: true, n: 2 }]);
     assert.equal(calls.length, 1);
 
-    // Grain: external_consolidation off keeps lessons off whatever lesson_proposals says; nothing is called.
+    // Rusty: external_consolidation off keeps lessons off whatever lesson_proposals says; nothing is called.
     await setFlag("external_consolidation", false);
     await t.db.exec(`DELETE FROM night_log`);
     await processSubconscious(night);
@@ -646,7 +646,7 @@ test("on: a candidate whose offers would pass the night's five is left whole, to
 
 test("run-pass --pass night-links: refuses by day, says off for a mind that did not choose it, and otherwise runs the daemon's own pass in its mode", async () => {
   await group(0, 0.9);
-  const args = { mind: "SILAS", pass: "night-links" as const, force: false, regenerate: false };
+  const args = { mind: "CORIN", pass: "night-links" as const, force: false, regenerate: false };
   const day = { ...DAEMON_PASSES, isNight: () => false };
   const night = { ...DAEMON_PASSES, isNight: () => true };
   assert.match((await runOnePass(t.env, args, day))[0], /night-only pass and it is day for this mind; add --force/);

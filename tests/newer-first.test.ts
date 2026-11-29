@@ -195,8 +195,8 @@ test("not across different things: a journal about something else stays where it
 
 test("not across different entities: an older observation of another entity near the replaced fact is not moved", async () => {
   const { n } = await scene();
-  // Same words as the old fact, but Grain's: it was never replaced by anything, and an observation is not judged by the vector bar.
-  const other = await obs("OTHERS Grain keeps the kiln at the harbour", { who: "Grain", angle: 20, daysAgo: 10 });
+  // Same words as the old fact, but Rusty's: it was never replaced by anything, and an observation is not judged by the vector bar.
+  const other = await obs("OTHERS Rusty keeps the kiln at the harbour", { who: "Rusty", angle: 20, daysAgo: 10 });
   const ys = await readYields(t.env, [await vid.obs(other), await vid.obs(n)]);
   assert.equal(ys.size, 0);
   const { memories } = sections(await search());
@@ -490,8 +490,8 @@ test("a chain is followed CHAIN_DEPTH replacements back, and no further", async 
 });
 
 test("a journal has no entity: it goes below a replacement of another entity's fact that it sounds like, by design", async () => {
-  const p = await obs("PLATE Grain keeps the kiln at the harbour", { who: "Grain", angle: 0, daysAgo: 30 });
-  const n = await obs("NEWEST Grain moved the kiln to the shed", { who: "Grain", angle: 70, daysAgo: 2 });
+  const p = await obs("PLATE Rusty keeps the kiln at the harbour", { who: "Rusty", angle: 0, daysAgo: 30 });
+  const n = await obs("NEWEST Rusty moved the kiln to the shed", { who: "Rusty", angle: 70, daysAgo: 2 });
   await supersede(p, n);
   // Written of Mara's kiln, but a journal says nothing of whose it is: as near to the replaced fact as the bar says, it is a restatement.
   const j = await journal("JOURNAL Mara left her kiln at the harbour, as before", { angle: 20, daysAgo: 10 });

@@ -29,7 +29,7 @@ async function memory(entityId: number, text: string): Promise<number> {
 }
 
 test("a pair that co-surfaced twice and one that co-surfaced nine times are filed under the same confidence", async () => {
-  const a = await entity("Maud");
+  const a = await entity("Tova");
   const b = await entity("Linnet");
   const [a1, a2, a3, a4] = [await memory(a, "one"), await memory(a, "two"), await memory(a, "three"), await memory(a, "four")];
   const b1 = await memory(b, "five");
@@ -42,9 +42,9 @@ test("a pair that co-surfaced twice and one that co-surfaced nine times are file
 });
 
 test("proximity offers are filed under their constant, whatever the observation counts", async () => {
-  const a = await entity("Maud");
+  const a = await entity("Tova");
   const b = await entity("Linnet");
-  for (let i = 0; i < 5; i++) await memory(a, `maud ${i}`);
+  for (let i = 0; i < 5; i++) await memory(a, `tova ${i}`);
   for (let i = 0; i < 40; i++) await memory(b, `rowan ${i}`);
   await runProposals(t.env);
   const rows = (await t.db.query<{ confidence: number }>(`SELECT confidence FROM daemon_proposals WHERE proposal_type = 'proximity'`)).rows;
@@ -54,7 +54,7 @@ test("proximity offers are filed under their constant, whatever the observation 
 
 test("the constants are the numbers the old formulas produced for the commonest case, and the list shows no percentage", async () => {
   assert.equal(PROPOSAL_CONFIDENCE_PROXIMITY, 0.6, "proximity was capped at 0.6 for every offerable pair");
-  const a = await entity("Maud");
+  const a = await entity("Tova");
   const b = await entity("Linnet");
   const a1 = await memory(a, "one");
   const a2 = await memory(a, "two");

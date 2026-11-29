@@ -93,7 +93,7 @@ test("excludeSourceTypes drops a type without starving the rest", async () => {
 test("archivedObservationsOnly finds archived observations behind a crowd of active ones", async () => {
   const rand = prng(4);
   const [{ id: entityId }] = (
-    await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)
+    await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)
   ).rows;
   for (let i = 1; i <= 150; i++) {
     const archived = i > 140; // 10 archived, all further from the query than the active 140

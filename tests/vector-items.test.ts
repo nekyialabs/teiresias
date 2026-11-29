@@ -29,11 +29,11 @@ test("a reflection's vector item carries its journal_type and neither added_at n
 });
 
 test("an entity's vector: the words, and the item", () => {
-  const e = { id: 3, name: "Maud", entity_type: "person", primary_context: "home" };
-  assert.equal(entityVectorText(e), "Maud is a person. Primary context: home");
+  const e = { id: 3, name: "Tova", entity_type: "person", primary_context: "home" };
+  assert.equal(entityVectorText(e), "Tova is a person. Primary context: home");
   const item = entityVectorItem(e, vec(), "2026-10-11T00:00:00.000Z");
   assert.equal(item.id, "entity-3");
   assert.equal(modelOfVector(item.values), WORKERS_EMBEDDING_MODEL);
-  assert.deepEqual(item.metadata, { source: "entity", name: "Maud", entity_type: "person", context: "home", updated_at: "2026-10-11T00:00:00.000Z" });
+  assert.deepEqual(item.metadata, { source: "entity", name: "Tova", entity_type: "person", context: "home", updated_at: "2026-10-11T00:00:00.000Z" });
 });
 

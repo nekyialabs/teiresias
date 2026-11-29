@@ -135,7 +135,7 @@ const worked = [
   step("pause", "done", "Paused the minds and the nightly work", 100),
   step("backup", "done", "Backed up Wren and Orrin", 2100, "58 MB, checked"),
   step("place", "done", "Put 1.1.0 in place", 4800, "1.0.0 kept beside it"),
-  step("database:SILAS", "done", "Updated Wren's database", 600, "1 change"),
+  step("database:CORIN", "done", "Updated Wren's database", 600, "1 change"),
   step("database:ORRIN", "done", "Updated Orrin's database", 500, "1 change"),
   step("restart", "done", "Restarted; Wren and Orrin answered", 2300),
   step("wake", "done", "Woke the minds and the nightly work", 100),
@@ -240,7 +240,7 @@ test("update that did not take: the !! line with the database's words, the put-b
   const error = { step: "database:ORRIN", text: "0005_search_index.sql failed and was rolled back: ERROR: could not create index \"observations_embedding_idx\"" };
   const steps = [
     ...worked.slice(0, 4),
-    step("database:SILAS", "done", "Updated Wren's database", 600, "1 change"),
+    step("database:CORIN", "done", "Updated Wren's database", 600, "1 change"),
     step("database:ORRIN", "failed", "Updated Orrin's database", 200, null, { failed: "Orrin's database refused its change" }),
     step("restart", "pending", "Restarted", null),
     step("put-back", "done", "Put 1.0.0 back", 1200, null, { kind: "back" }),
@@ -444,9 +444,9 @@ test("update --check: a waiting update ends with 10, and says what it brings, pl
 
 test("update --check: the minds of an initialised house are named", async () => {
   mkdirSync(home, { recursive: true });
-  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "SILAS", pgVersion: null });
+  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "CORIN", pgVersion: null });
   mkdirSync(path.join(home, "config"), { recursive: true });
-  writeFileSync(path.join(home, "config", "teiresias.env"), "BASE_MIND_SLUG=SILAS\nMIND_NAME=Wren\nTENANT_SLUGS=ORRIN\nORRIN_MIND_NAME=Orrin\n");
+  writeFileSync(path.join(home, "config", "teiresias.env"), "BASE_MIND_SLUG=CORIN\nMIND_NAME=Wren\nTENANT_SLUGS=ORRIN\nORRIN_MIND_NAME=Orrin\n");
   setup(surface(NEXT));
   const r = await run(["update", "--check"]);
   assert.match(r.out, /Your minds  Wren and Orrin pause for about a minute/);
@@ -555,7 +555,7 @@ test("update --check: every state of the house has its own case, and none falls 
 
 test("update --check: a skipped version is not 'waiting' to a script (exit 0), and is said", async () => {
   mkdirSync(home, { recursive: true });
-  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "SILAS", pgVersion: null });
+  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "CORIN", pgVersion: null });
   setup(surface(NEXT));
   assert.equal((await run(["update", "--check"])).code, 10);
   const state = JSON.parse(readFileSync(path.join(home, UPDATES_FILE), "utf8")) as Record<string, unknown>;
@@ -567,7 +567,7 @@ test("update --check: a skipped version is not 'waiting' to a script (exit 0), a
 
 test("update --check: with the switch off it still looks, because it was asked to", async () => {
   mkdirSync(home, { recursive: true });
-  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "SILAS", pgVersion: null });
+  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "CORIN", pgVersion: null });
   writeFileSync(path.join(home, UPDATES_FILE), JSON.stringify({ format: 1, looking: { on: false, changedAt: "2026-11-02T08:00:00.000Z" } }));
   setup(surface(NEXT));
   assert.equal((await run(["update", "--check"])).code, 10);
@@ -575,7 +575,7 @@ test("update --check: with the switch off it still looks, because it was asked t
 
 const initialised = (): void => {
   mkdirSync(home, { recursive: true });
-  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "SILAS", pgVersion: null });
+  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "CORIN", pgVersion: null });
 };
 
 test("update --check: a look that failed says so and ends 1, even when an earlier look found something waiting", async () => {

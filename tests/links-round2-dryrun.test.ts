@@ -76,12 +76,12 @@ test("the dry run says what the pass would do: rows by kind, the things that gai
     "· threads: 1 of 1 would gain a link (2 links)",
     "· tensions: 1 of 1 would gain a link (2 links)",
     "In all: 10 rows, 16 links.",
-    "· Maud: 6 rows", "· Orchard: 5 rows", "· Sorrel: 4 rows", "· Pim Hale: 1 rows",
+    "· Tova: 6 rows", "· Orchard: 5 rows", "· Sorrel: 4 rows", "· Pim Lusk: 1 rows",
     "· Hope (a common English word): in 1 rows", "· Al (under 3 letters): in 1 rows",
-    "· Pim (two or more things have this name): in 1 rows", "· Fabula (your own self): in 1 rows",
+    "· Pim (two or more things have this name): in 1 rows", "· Odessa (your own self): in 1 rows",
   ]) assert.ok(out.includes(line), `says: ${line}\n${out}`);
-  assert.ok(out.indexOf("· Maud: 6 rows") < out.indexOf("· Orchard: 5 rows") && out.indexOf("· Orchard: 5 rows") < out.indexOf("· Sorrel: 4 rows"), "most first");
-  assert.ok(!out.includes("Maudland"), "no text of a memory is quoted");
+  assert.ok(out.indexOf("· Tova: 6 rows") < out.indexOf("· Orchard: 5 rows") && out.indexOf("· Orchard: 5 rows") < out.indexOf("· Sorrel: 4 rows"), "most first");
+  assert.ok(!out.includes("Tovaland"), "no text of a memory is quoted");
   assert.match(out, /ask the house to switch link_names on/);
   assert.match(out, /about_decline/);
 });
@@ -111,7 +111,7 @@ test("a link already there, the mind's or an offer's, and one it declined are co
   const ins = (entity: number, role: string, status: string, known: string, by: string) => q(
     `INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at)
      VALUES ('journals', '1', $1, $2, 0.5, $3, $4, $5, ${status === "proposed" ? "NULL" : "NOW()"})`, [entity, role, status, known, by]);
-  await ins(w.maud, "about", "confirmed", "lived", "self");
+  await ins(w.tova, "about", "confirmed", "lived", "self");
   await ins(w.sorrel, "mentions", "proposed", "derived", "daemon:other");
   await ins(w.orchard, "mentions", "declined", "derived", "daemon:names");
   const run = await dryRunNames(dbOf(t.env));
@@ -154,9 +154,9 @@ test("a kind it ran out of time before is said to be not read, not shown as 0 of
 
 test("the left-alone counts of a kind read in part are scaled like the rest", async () => {
   const w = await seedNamesWorld(t.db);
-  await t.db.exec(`INSERT INTO journals (entry_date, content) SELECT '2026-11-09', 'Maud and Sorrel, entry ' || g FROM generate_series(1, 2100) g`);
+  await t.db.exec(`INSERT INTO journals (entry_date, content) SELECT '2026-11-09', 'Tova and Sorrel, entry ' || g FROM generate_series(1, 2100) g`);
   await t.db.exec(`INSERT INTO memory_entities (mem_table, mem_id, entity_id, role, weight, status, known_as, written_by, resolved_at)
-    SELECT 'journals', id::text, ${w.maud}, 'mentions', 0.2, 'confirmed', 'derived', 'daemon:names', NOW() FROM journals WHERE id > 5`);
+    SELECT 'journals', id::text, ${w.tova}, 'mentions', 0.2, 'confirmed', 'derived', 'daemon:names', NOW() FROM journals WHERE id > 5`);
   const out = await walkNames();
   assert.match(out, /· journals: about \d+ of 2105 would gain a link \(about \d+ links\) \[read 2000\]; left alone: about 2\d{3} named things already linked/);
 });
@@ -165,20 +165,20 @@ test("with no self anchored the dry run says the pass will not run until one is"
   await seedNamesWorld(t.db);
   await t.db.exec(`DELETE FROM mind_self`);
   assert.match(await walkNames(), /No self is anchored \(self_anchor\), so the night pass will not run until one is/);
-  assert.ok(!/No self is anchored/.test(await (async () => { await t.db.exec(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Fabula'`); return walkNames(); })()));
+  assert.ok(!/No self is anchored/.test(await (async () => { await t.db.exec(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Odessa'`); return walkNames(); })()));
 });
 
 test("the lists are cut at the limit, and say how many more", async () => {
   await seedNamesWorld(t.db);
   const out = await walkNames({ limit: 2 });
-  assert.match(out, /· Maud: 6 rows\n· Orchard: 5 rows\n· \.\.\.\(2 more:/);
+  assert.match(out, /· Tova: 6 rows\n· Orchard: 5 rows\n· \.\.\.\(2 more:/);
   assert.match(out, /Skipped names/);
-  assert.equal((await walkNames({ limit: 500 })).includes("· Pim Hale: 1 rows"), true);
+  assert.equal((await walkNames({ limit: 500 })).includes("· Pim Lusk: 1 rows"), true);
 });
 
 test("it is bounded and honest: a kind with more rows than it reads is read by its newest and said as about; and 1,000 journals with 1,000 things is quick", async () => {
   await seedNamesWorld(t.db);
-  await t.db.exec(`INSERT INTO journals (entry_date, content) SELECT '2026-11-09', 'Maud and Sorrel, entry ' || g FROM generate_series(1, 2100) g`);
+  await t.db.exec(`INSERT INTO journals (entry_date, content) SELECT '2026-11-09', 'Tova and Sorrel, entry ' || g FROM generate_series(1, 2100) g`);
   const started = Date.now();
   const out = await walkNames();
   assert.ok(Date.now() - started < 8000, `2,100 journals in ${Date.now() - started} ms`);

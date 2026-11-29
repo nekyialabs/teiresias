@@ -59,24 +59,24 @@ async function proposals() {
 }
 
 async function seedShards() {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const garden = await entity("Garden", "place");
   const linnet = await entity("Linnet", "concept");
   // One mind_write call: three rows in the same second, one context.
   const call = [
     await obs(garden, "we planted the rowan by the gate", "2026-08-12T14:02:07.100Z", { context: "episodic" }),
-    await obs(garden, "Maud dug, I held the lantern", "2026-08-12T14:02:07.400Z", { context: "episodic" }),
+    await obs(garden, "Tova dug, I held the lantern", "2026-08-12T14:02:07.400Z", { context: "episodic" }),
     await obs(linnet, "the rowan is for the birds", "2026-08-12T14:02:07.900Z", { context: "episodic" }),
   ];
-  // Heavy and medium rows about Maud, each within 20 minutes of the last.
+  // Heavy and medium rows about Tova, each within 20 minutes of the last.
   const near = [
-    await obs(maud, "Maud cried at the letter", "2026-08-20T09:00:00Z", { weight: "heavy" }),
-    await obs(maud, "she read it twice", "2026-08-20T09:15:00Z", { weight: "medium" }),
-    await obs(maud, "then we walked", "2026-08-20T09:30:00Z", { weight: "medium" }),
+    await obs(tova, "Tova cried at the letter", "2026-08-20T09:00:00Z", { weight: "heavy" }),
+    await obs(tova, "she read it twice", "2026-08-20T09:15:00Z", { weight: "medium" }),
+    await obs(tova, "then we walked", "2026-08-20T09:30:00Z", { weight: "medium" }),
   ];
   // Not gathered: light rows, rows too far apart, resting, derived or placed rows, an import.
-  await obs(maud, "tea", "2026-08-21T10:00:00Z", { weight: "light" });
-  await obs(maud, "more tea", "2026-08-21T10:05:00Z", { weight: "light" });
+  await obs(tova, "tea", "2026-08-21T10:00:00Z", { weight: "light" });
+  await obs(tova, "more tea", "2026-08-21T10:05:00Z", { weight: "light" });
   await obs(linnet, "berries early", "2026-08-22T10:00:00Z", { weight: "heavy" });
   await obs(linnet, "berries gone", "2026-08-22T10:45:00Z", { weight: "heavy" });
   await obs(garden, "resting 1", "2026-08-23T10:00:00Z", { archived_at: "2026-09-01T00:00:00Z", context: "research" });
@@ -87,7 +87,7 @@ async function seedShards() {
   await obs(garden, "placed 1", "2026-08-25T10:00:00Z", { event_id: ev, context: "creative-space" });
   await obs(garden, "placed 2", "2026-08-25T10:00:00Z", { event_id: ev, context: "creative-space" });
   for (let i = 0; i < 13; i++) await obs(linnet, `imported ${i}`, "2026-08-26T10:00:00Z", { context: "default" });
-  return { maud, garden, linnet, call, near, ev };
+  return { tova, garden, linnet, call, near, ev };
 }
 
 test("off, nothing is read or proposed", async () => {
@@ -109,7 +109,7 @@ test("proposes the same-call rows first, then heavy/medium rows near in time, an
   assert.match(first.reason, /^3 observations written in one call, 12 Aug 2026 15:02 \(context episodic\), about Garden, Linnet\.$/);
   assert.equal(second.detail.signal, "near_in_time");
   assert.deepEqual(second.detail.members, near);
-  assert.match(second.reason, /^3 heavy and medium observations about Maud, each within 20 minutes of the last, 20 Aug 2026 10:00 to 10:30\.$/);
+  assert.match(second.reason, /^3 heavy and medium observations about Tova, each within 20 minutes of the last, 20 Aug 2026 10:00 to 10:30\.$/);
 
   // The daemon only proposed: no event, no event_id, no citation.
   assert.equal((await rows(`SELECT 1 FROM events WHERE title <> 'kept'`)).length, 0);
@@ -145,7 +145,7 @@ test("ritual_tend lists a gathering; only the mind accepts it; accepted, it is o
   const tend = await handleMindProposals(t.env, {});
   assert.match(tend, /### Gatherings \(2\)\n/);
   assert.match(tend, new RegExp(`\\*\\*#${p.id}\\*\\* "Garden and Linnet, 12 Aug 2026"\\n  \\*3 observations written in one call`));
-  assert.match(tend, new RegExp(`  · #${call[0]} \\(Garden\\) we planted the rowan by the gate\\n  · #${call[1]} \\(Garden\\) Maud dug`));
+  assert.match(tend, new RegExp(`  · #${call[0]} \\(Garden\\) we planted the rowan by the gate\\n  · #${call[1]} \\(Garden\\) Tova dug`));
   assert.match(tend, /\{action:'accept', proposal_id, title\?, gist\?\} → gathers them into one happening \(event_gather\)/);
   assert.doesNotMatch(tend, /Cross-Entity Relations/);
 
@@ -177,16 +177,16 @@ test("ritual_tend lists a gathering; only the mind accepts it; accepted, it is o
   const [, q] = await proposals();
   const second = await handleMindProposals(t.env, { action: "accept", proposal_id: q.id });
   const [ev2] = await rows<any>(`SELECT title, happened_at FROM events WHERE id = $1`, [Number(/happening #(\d+)/.exec(second)![1])]);
-  assert.deepEqual(ev2, { title: "Maud, 20 Aug 2026", happened_at: null });
+  assert.deepEqual(ev2, { title: "Tova, 20 Aug 2026", happened_at: null });
 
   // Since the last landing, it happened by its shards' earliest recording, not by today's accept.
   const since = await readSinceLanding(t.env, null);
-  const undated = since.happened.rows.find((h) => h.title === "Maud, 20 Aug 2026")!;
-  const [earliest] = await rows<{ at: Date }>(`SELECT MIN(added_at) AS at FROM observations WHERE event_id = (SELECT id FROM events WHERE title = 'Maud, 20 Aug 2026')`);
+  const undated = since.happened.rows.find((h) => h.title === "Tova, 20 Aug 2026")!;
+  const [earliest] = await rows<{ at: Date }>(`SELECT MIN(added_at) AS at FROM observations WHERE event_id = (SELECT id FROM events WHERE title = 'Tova, 20 Aug 2026')`);
   assert.equal(undated.recordedAt.getTime(), new Date(earliest.at).getTime());
   assert.match(happeningLine(undated), /\(by at least 20 Aug( 2026)? \d\d:\d\d\)$/);
   const order = since.happened.rows.map((h) => h.title);
-  assert.ok(order.indexOf("Maud, 20 Aug 2026") < order.indexOf("Planting the rowan"), "newest happening first, 20 Aug before 12 Aug");
+  assert.ok(order.indexOf("Tova, 20 Aug 2026") < order.indexOf("Planting the rowan"), "newest happening first, 20 Aug before 12 Aug");
 });
 
 test("a rejection is permanent: none of its rows is offered again", async () => {

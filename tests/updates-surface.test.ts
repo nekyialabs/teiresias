@@ -228,7 +228,7 @@ test("a layer: a new migration with a number the layer already holds", () => {
 });
 
 test("a layer: a tool that went, one whose input changed, one the running version never had", () => {
-  const r = report('{"format":1,"tools":["mind_write","mind_search","mind_grain"]}', (to) => {
+  const r = report('{"format":1,"tools":["mind_write","mind_search","mind_rusty"]}', (to) => {
     delete to.tools.mind_search;
     to.tools.mind_write = schemaOf({ text: { type: "number" } }, ["text"]);
   });
@@ -236,7 +236,7 @@ test("a layer: a tool that went, one whose input changed, one the running versio
   const said = r.tools.problems.map((p) => p.reason);
   assert.ok(said.some((s) => /^mind_write changed: /.test(s)));
   assert.ok(said.includes("mind_search is gone in 3.2.0"));
-  assert.ok(said.includes("mind_grain is not a tool of the version you run (3.1.0)"));
+  assert.ok(said.includes("mind_rusty is not a tool of the version you run (3.1.0)"));
 });
 
 test("a layer: a route that went or changed hands; a method list; a path that was never there", () => {
@@ -252,13 +252,13 @@ test("a layer: a route that went or changed hands; a method list; a path that wa
 });
 
 test("a layer: a setting that went, a switch whose default moved, one that was never there", () => {
-  const r = report('{"format":1,"settings":["MIND_NAME","links","lessons","MIND_GRAIN"]}', (to) => {
+  const r = report('{"format":1,"settings":["MIND_NAME","links","lessons","MIND_RUSTY"]}', (to) => {
     to.settings.env = [];
     to.settings.switches.links = { default: "on" };
     delete to.settings.switches.lessons;
   });
   const said = r.settings.problems.map((p) => p.reason);
-  assert.deepEqual(said.sort(), ["MIND_GRAIN is not a setting of the version you run (3.1.0)", "MIND_NAME is gone in 3.2.0", "lessons is gone in 3.2.0", "links now starts on (was off)"].sort());
+  assert.deepEqual(said.sort(), ["MIND_RUSTY is not a setting of the version you run (3.1.0)", "MIND_NAME is gone in 3.2.0", "lessons is gone in 3.2.0", "links now starts on (was off)"].sort());
 });
 
 test("a layer file: small, strict and said plainly when it is wrong", () => {

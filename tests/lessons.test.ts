@@ -143,7 +143,7 @@ test("a lesson is kept without a vector when the embedder is down or external_em
 });
 
 test("missingEvidence names each row that is not there (an id past int4 is a row that is not there)", async () => {
-  const e = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const e = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   const o = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'a thing') RETURNING id`, [e]))[0].id;
   assert.deepEqual(await missingEvidence(t.env, [{ t: "observations", id: o }]), []);
   assert.deepEqual(await missingEvidence(t.env, [{ t: "observations", id: o }, { t: "journals", id: 999 }, { t: "predictions", id: 3_000_000_000 }]),

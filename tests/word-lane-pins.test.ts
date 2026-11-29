@@ -186,14 +186,14 @@ test("an exact phrase ranks first against a row with the same words in another o
 // ---- the unembedded branch, in any mode ----
 
 test("a row with no vector yet is found by a sentence, and ranked with the rest", async () => {
-  await t.db.exec(`INSERT INTO entities(id,name,entity_type) VALUES(901,'Maud','person');
+  await t.db.exec(`INSERT INTO entities(id,name,entity_type) VALUES(901,'Tova','person');
     INSERT INTO observations(id,entity_id,content) VALUES(901,901,'zinnia seedlings arrived on tuesday'),(902,901,'the zinnia bed was weeded');`);
   assert.equal((await t.db.query<{ n: number }>(`SELECT count(*)::int n FROM embeddings WHERE id LIKE 'obs-901-%'`)).rows[0]!.n, 0);
-  const hits = await vectorLexical(dbOf(t.env), "what did Maud say about the zinnia seedlings", { topK: 10, mode: "any" });
+  const hits = await vectorLexical(dbOf(t.env), "what did Tova say about the zinnia seedlings", { topK: 10, mode: "any" });
   assert.deepEqual(hits.matches.map((m) => m.id), ["obs-901-901", "obs-901-902"], "more of the words first");
   assert.equal(hits.matches[0]!.similarity, undefined);
   // Strict wants every word; neither row holds them all.
-  assert.deepEqual((await vectorLexical(dbOf(t.env), "what did Maud say about the zinnia seedlings", { topK: 10, mode: "strict" })).matches, []);
+  assert.deepEqual((await vectorLexical(dbOf(t.env), "what did Tova say about the zinnia seedlings", { topK: 10, mode: "strict" })).matches, []);
   // A filter that leaves the kind out leaves the row out.
   assert.deepEqual((await vectorLexical(dbOf(t.env), "zinnia seedlings", { topK: 10, mode: "any", filter: { sourceTypes: ["journal"] } })).matches, []);
 });

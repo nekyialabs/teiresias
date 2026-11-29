@@ -109,7 +109,7 @@ test("an invalid stored provider: the refusal says what to set, the not-yet-embe
   await t.db.exec(`INSERT INTO journals (entry_date, content, tags, journal_type) VALUES ('2026-10-01', 'waiting for a vector', '[]', 'entry')`);
   // A vector stamped by a model the mind no longer has: invisible to its searches until it is moved.
   await t.db.query(`INSERT INTO embeddings (id, source_type, source_id, embedding, content, metadata, embedding_model)
-    VALUES ('obs-1-1', 'observation', 1, $1, 'rowan, from an older model', '{"entity": "Maud", "content": "rowan"}', 'some-older-embedder')`, [`[${unit.join(",")}]`]);
+    VALUES ('obs-1-1', 'observation', 1, $1, 'rowan, from an older model', '{"entity": "Tova", "content": "rowan"}', 'some-older-embedder')`, [`[${unit.join(",")}]`]);
   await provider('"gemini"');
   await assert.rejects(getEmbedding(t.env, "x"), /not one of "workers", "workers-gemma-2"; set it to "workers-gemma-2" and the daemon re-embeds the history/);
 

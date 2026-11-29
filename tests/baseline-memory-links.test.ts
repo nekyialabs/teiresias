@@ -12,12 +12,12 @@ import { after, before, test } from "node:test";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 
 let t: TestDb;
-let maud: number;
+let tova: number;
 
 before(async () => {
   t = await startTestDb();
-  maud = (await t.db.query<{ id: number }>(
-    `INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  tova = (await t.db.query<{ id: number }>(
+    `INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
 });
 
 after(async () => {
@@ -27,7 +27,7 @@ after(async () => {
 /** Two fresh observations, so a test's links never meet another test's. */
 async function pair(): Promise<[number, number]> {
   const rows = (await t.db.query<{ id: number }>(
-    `INSERT INTO observations (entity_id, content) VALUES ($1, 'planted the rowan'), ($1, 'the rowan flowered') RETURNING id`, [maud])).rows;
+    `INSERT INTO observations (entity_id, content) VALUES ($1, 'planted the rowan'), ($1, 'the rowan flowered') RETURNING id`, [tova])).rows;
   return [rows[0].id, rows[1].id];
 }
 
@@ -137,7 +137,7 @@ test("history_edges reads the confirmed history links not in shadow, the event l
   const own = await startTestDb();
   try {
     const m = (await own.db.query<{ id: number }>(
-      `INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+      `INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
     const [a, b] = (await own.db.query<{ id: number }>(
       `INSERT INTO observations (entity_id, content) VALUES ($1, 'planted the rowan'), ($1, 'the rowan flowered') RETURNING id`, [m])).rows.map((r) => r.id);
     const put = (r: Row) => {

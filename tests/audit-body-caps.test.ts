@@ -12,12 +12,12 @@ import { createLocalMindServer } from "../src/local/server";
 function testEnv() {
   const config = parseLocalRuntimeConfig({
     LOCAL_MIND_DATA_DIR: "/tmp/teiresias-server-test",
-    BASE_MIND_SLUG: "SILAS",
-    MIND_SILAS_DATABASE: "mind_silas",
-    MIND_SILAS_USER: "mind_silas_app",
-    MIND_SILAS_PASSWORD: "test-password",
+    BASE_MIND_SLUG: "CORIN",
+    MIND_CORIN_DATABASE: "mind_corin",
+    MIND_CORIN_USER: "mind_corin_app",
+    MIND_CORIN_PASSWORD: "test-password",
     MIND_API_KEY: "example-api-key-for-test",
-    MCP_CONNECTOR_SECRET: "silas-connector-for-test",
+    MCP_CONNECTOR_SECRET: "corin-connector-for-test",
   });
   return buildLocalEnv(config, {});
 }

@@ -92,13 +92,13 @@ test("active_amend keeps the earlier version first, changes what is named, moves
 });
 
 test("active_amend: waiting_on finds its entity, an empty string clears, people replaces the tags and leaves what was mentioned", async () => {
-  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Sorrel', 'person'), ('Grain', 'person')`);
-  const id = await carry("talk to Sorrel about the plan", { people: ["Grain"] });
-  assert.deepEqual((await tags(id)).filter((x) => x.role === "tagged"), [{ name: "Grain", role: "tagged" }]);
-  assert.equal(await amend({ thread_id: id, waiting_on: "sorrel", waiting_until: "2026-10-30", resurface_at: "2026-10-28", people: ["Maud", "Sorrel"] }), `Thread ${id} amended.`);
+  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Sorrel', 'person'), ('Rusty', 'person')`);
+  const id = await carry("talk to Sorrel about the plan", { people: ["Rusty"] });
+  assert.deepEqual((await tags(id)).filter((x) => x.role === "tagged"), [{ name: "Rusty", role: "tagged" }]);
+  assert.equal(await amend({ thread_id: id, waiting_on: "sorrel", waiting_until: "2026-10-30", resurface_at: "2026-10-28", people: ["Tova", "Sorrel"] }), `Thread ${id} amended.`);
   let r = await row(id);
   assert.deepEqual([r.waiting_on, r.waiting_on_entity_id], ["sorrel", 2]);
-  assert.deepEqual((await tags(id)).filter((x) => x.role === "tagged").map((x) => x.name), ["Maud", "Sorrel"]);
+  assert.deepEqual((await tags(id)).filter((x) => x.role === "tagged").map((x) => x.name), ["Sorrel", "Tova"]);
   assert.equal(await amend({ thread_id: id, waiting_on: "someone not in entities" }), `Thread ${id} amended.`);
   r = await row(id);
   assert.deepEqual([r.waiting_on, r.waiting_on_entity_id], ["someone not in entities", null]);
@@ -146,8 +146,8 @@ test("active_amend renews a priority: a re-saved priority, an append and an amen
 // ---------------------------------------------------------------------------
 
 test("active_merge folds B into A as dated lines, copies B's tags, resolves B as merged, withdraws B's vector, keeps A's earlier version", async () => {
-  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Sorrel', 'person')`);
-  const a = await carry("draft the Nekyia launch plan", { people: ["Maud"] });
+  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Sorrel', 'person')`);
+  const a = await carry("draft the Nekyia launch plan", { people: ["Tova"] });
   const b = await carry("launch plan: list the shop items\nthen price them", { people: ["Sorrel"] });
   await appendToThread(t.env, mcpContext(), b, "also check the Ko-fi page");
   assert.equal((await vectors()).length, 2);
@@ -165,7 +165,7 @@ test("active_merge folds B into A as dated lines, copies B's tags, resolves B as
   assert.deepEqual([B.status, B.resolution, B.merged_into], ["resolved", `Merged into ${a}`, a]);
   assert.ok(B.resolved_at);
   assert.ok(B.content.startsWith("launch plan: list the shop items\nthen price them\n["), "B's own words are kept as they were");
-  assert.deepEqual((await tags(a)).filter((x) => x.role === "tagged").map((x) => x.name), ["Maud", "Sorrel"]);
+  assert.deepEqual((await tags(a)).filter((x) => x.role === "tagged").map((x) => x.name), ["Sorrel", "Tova"]);
   assert.deepEqual((await vectors()).map((v) => v.id), [`thread-${a}`], "B's vector is withdrawn, A's remains");
   assert.equal((await vectors())[0].content.includes("then price them"), true, "A's vector is made again from the folded words");
   const versions = await readThreadVersions(t.env, a);

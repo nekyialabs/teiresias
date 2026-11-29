@@ -33,9 +33,9 @@ after(async () => {
 beforeEach(async () => {
   for (const t of [a, b]) {
     await t.db.exec(`TRUNCATE night_log, subconscious, landings, mood_log, relations, observations, entities RESTART IDENTITY CASCADE`);
-    await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Silas', 'person')`);
+    await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Corin', 'person')`);
     await t.db.query(`INSERT INTO observations (entity_id, content, context, weight) VALUES (1, 'tea in the park', 'default', 'heavy'), (2, 'a long walk', 'default', 'medium')`);
-    await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Maud', 'Silas', 'friend')`);
+    await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Tova', 'Corin', 'friend')`);
   }
 });
 

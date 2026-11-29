@@ -81,7 +81,7 @@ test("the server's answer is read tolerantly, and a field that is not there is t
   const state = normalizeSetupState({
     version: "3.1.0", guide: true, open: true, step: "consent",
     cloudflare: { configured: true, skipped: false, canSave: true },
-    mind: { slug: "SILAS", name: "Wren", pronouns: "she/her", timezone: "Europe/London", hue: "amber", with: "Ada", detailed: true, landed: false },
+    mind: { slug: "CORIN", name: "Wren", pronouns: "she/her", timezone: "Europe/London", hue: "amber", with: "Ada", detailed: true, landed: false },
     consentReviewed: false, connector: { count: 1, lastUsedAt: "2026-11-01T10:00:00.000Z" }, finished: false,
   });
   assert.deepEqual([state.step, state.mind.name, state.mind.detailed, state.connector.count, state.cloudflare.configured], ["consent", "Wren", true, 1, true]);
@@ -265,7 +265,7 @@ test("the body sent for a mind: trimmed, the blank 'with' left out, and the same
   const form = { ...newMindForm([], "Europe/London"), name: " Wren ", pronouns: "she/her", with: "  ", hue: "amber" as const };
   assert.deepEqual(detailsBody(form), { name: "Wren", pronouns: "she/her", timezone: "Europe/London", hue: "amber" });
   assert.deepEqual(detailsBody({ ...form, with: " Ada " }), { name: "Wren", pronouns: "she/her", timezone: "Europe/London", hue: "amber", with: "Ada" });
-  assert.deepEqual(req.detailsSet("silas", detailsBody(form)), { method: "PUT", path: "/api/admin/minds/SILAS/details", body: detailsBody(form) });
+  assert.deepEqual(req.detailsSet("corin", detailsBody(form)), { method: "PUT", path: "/api/admin/minds/CORIN/details", body: detailsBody(form) });
   assert.deepEqual(req.mindCreate(detailsBody(form)), { method: "POST", path: "/api/admin/minds", body: detailsBody(form) });
 });
 
@@ -441,7 +441,7 @@ test("'Leave the rest for later' and going back are held while a secret is on th
 });
 
 test("where a reload lands, from what the server says (the whole way from its answer to the step)", () => {
-  const server = (over: Record<string, unknown>) => normalizeSetupState({ version: "3.1.0", guide: true, open: true, step: "database", cloudflare: {}, mind: { slug: "SILAS" }, ...over });
+  const server = (over: Record<string, unknown>) => normalizeSetupState({ version: "3.1.0", guide: true, open: true, step: "database", cloudflare: {}, mind: { slug: "CORIN" }, ...over });
   const lands = (passwordSet: boolean, over: Record<string, unknown>) => openingStep(passwordSet, server(over).step);
   assert.equal(lands(false, { step: "connect" }), "welcome", "before the password there is only the welcome, whatever the server says");
   assert.equal(lands(true, { step: "database" }), "database");
@@ -471,8 +471,8 @@ test("the end of the guide: the guide's state and the address change together, s
     apply: (state: { open: boolean }) => log.push(batching ? `apply:inside:${state.open}` : `apply:outside:${state.open}`),
     navigate: (to: string) => log.push(batching ? `navigate:inside:${to}` : `navigate:outside:${to}`),
   };
-  await finishGuide(deps, "/minds/SILAS/room");
-  assert.deepEqual(log, ["finish", "batch", "apply:inside:false", "navigate:inside:/minds/SILAS/room"]);
+  await finishGuide(deps, "/minds/CORIN/room");
+  assert.deepEqual(log, ["finish", "batch", "apply:inside:false", "navigate:inside:/minds/CORIN/room"]);
 
   // A failure to tell the server changes nothing: neither the state nor the address.
   const failed: string[] = [];
@@ -482,7 +482,7 @@ test("the end of the guide: the guide's state and the address change together, s
   // Why it is one move: with the guide over, the gate sends '/setup' home (the bounce), and lets the room through.
   const input = { status, session: house, guideOpen: false } as const;
   assert.deepEqual(decideGate({ ...input, pathname: "/setup" }), { action: "redirect", to: "/" });
-  assert.deepEqual(decideGate({ ...input, pathname: "/minds/SILAS/room" }), { action: "allow", shell: "house" });
+  assert.deepEqual(decideGate({ ...input, pathname: "/minds/CORIN/room" }), { action: "allow", shell: "house" });
   assert.deepEqual(decideGate({ ...input, pathname: "/" }), { action: "allow", shell: "house" }, "and Home is Home from then on");
 });
 

@@ -2,7 +2,7 @@
  * Entity named (11 Oct 2026): the entities a RELATIONAL search query names.
  *
  * Found by three minds: a relational question names an entity ("who is Wren
- * to me", "what am I to Nora", "who is Harry"), and embedding models rank
+ * to me", "what am I to Nora", "who is Percy"), and embedding models rank
  * memories ABOUT the topic, or generated text (dreams, daemon reflections),
  * above the memories filed UNDER that entity (observations.entity_id). With
  * mind_search (search.ts):

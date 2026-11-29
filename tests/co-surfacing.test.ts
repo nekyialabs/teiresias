@@ -151,7 +151,7 @@ test("a failure never fails the read and is said once, with the mind and the cla
     await t.db.exec(`ALTER TABLE co_surfacing DROP CONSTRAINT co_surfacing_test_refuses`);
   }
   assert.deepEqual(await pairs(), []);
-  assert.deepEqual(errors, ["[co-surfacing] SILAS: 3 pairs not counted (23514:co_surfacing_test_refuses)"]);
+  assert.deepEqual(errors, ["[co-surfacing] CORIN: 3 pairs not counted (23514:co_surfacing_test_refuses)"]);
   assert.ok(!errors[0].includes(secret));
 });
 
@@ -220,8 +220,8 @@ test("a read whose pairs could not be counted is answered, logged ok with the tr
     { tool: "dream_surface", ok: true, err: trace },
   ]);
   assert.deepEqual(errors.filter((e) => e.startsWith("[co-surfacing]")), [
-    `[co-surfacing] SILAS: 3 pairs not counted (23514:${REFUSES})`,
-    `[co-surfacing] SILAS: 3 pairs not counted (23514:${REFUSES})`,
+    `[co-surfacing] CORIN: 3 pairs not counted (23514:${REFUSES})`,
+    `[co-surfacing] CORIN: 3 pairs not counted (23514:${REFUSES})`,
   ]);
   assert.deepEqual((await pairs()).map((p) => p.n), [1, 1, 1], "the first read's count stands, nothing more");
 
@@ -253,7 +253,7 @@ test("a trace is kept only under a tool call, and the first one stays", async ()
   assert.equal((await withCallTrace(async () => "plain")).trace, null);
 });
 
-// What the counts bring back once they move again (faber/co-surfacing
+// What the counts bring back once they move again (ewart/co-surfacing
 // review): orient's patterns line at one co-surfacing, ritual_tend at two,
 // Gate J at three times the count a rejection stamped, and an expired
 // proposal offered again as it was.
@@ -276,9 +276,9 @@ async function proposals(): Promise<Array<{ id: number; type: string; from: numb
 
 test("one dream_surface that shows two entities brings orient's patterns line back on the next tick, at 1x; ritual_tend and consolidation wait for 2x", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   const env = t.env as unknown as { MIND_TIMEZONE?: string };
   const zone = env.MIND_TIMEZONE;
   env.MIND_TIMEZONE = dayZone();
@@ -300,7 +300,7 @@ test("one dream_surface that shows two entities brings orient's patterns line ba
     const after = await handleMindOrient(t.env);
     assert.ok(after.includes(
       "\n**What's moving beneath:**\n- 1 pattern emerging:\n" +
-      `  → "the rowan by the gate..." ↔ "Maud called about the rowan..." (1x)\n`), after);
+      `  → "the rowan by the gate..." ↔ "Tova called about the rowan..." (1x)\n`), after);
     // Nothing for ritual_tend at 1x (co_count >= 2), nor for consolidation, which reads the same floor.
     assert.deepEqual((await proposals()).filter((p) => p.type === "relation" || p.type === "resonance"), []);
   } finally {
@@ -312,9 +312,9 @@ test("one dream_surface that shows two entities brings orient's patterns line ba
 
 test("at the pending cap no proposal is made, and the 1x pair is still read for orient", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   await times(rowanObs, call, 1);
   await t.db.query(
     `INSERT INTO daemon_proposals (proposal_type, reason) SELECT 'proximity', 'waiting ' || g FROM generate_series(1, $1::int) g`,
@@ -323,17 +323,17 @@ test("at the pending cap no proposal is made, and the 1x pair is still read for 
   const r = await runProposals(t.env);
   assert.equal(r.proposalsCreated, 0);
   assert.deepEqual(r.strongestCoSurface, [
-    { obs_a: "the rowan by the gate", obs_b: "Maud called about the rowan", count: 1, entities: ["Garden", "Maud"] },
+    { obs_a: "the rowan by the gate", obs_b: "Tova called about the rowan", count: 1, entities: ["Garden", "Tova"] },
   ]);
 });
 
 test("Gate J: a rejected pair comes back once its live count reaches three times the count stamped at rejection; a rejection stamped NULL stays", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   const rain = await obs(garden, "rain on the shed roof");
-  const boots = await obs(maud, "Maud's boots by the door");
+  const boots = await obs(tova, "Tova's boots by the door");
   await times(rowanObs, call, 2);
   await times(rain, boots, 2);
   assert.equal((await runProposals(t.env)).proposalsCreated, 2);
@@ -341,7 +341,7 @@ test("Gate J: a rejected pair comes back once its live count reaches three times
   for (const p of await proposals()) {
     assert.equal(await handleMindProposals(t.env, { action: "reject", proposal_id: p.id }), `Proposal #${p.id} rejected.`);
   }
-  // The live count is what the reject stamps: for Silas, the frozen D1 count.
+  // The live count is what the reject stamps: for Corin, the frozen D1 count.
   assert.deepEqual((await proposals()).map((p) => [p.status, p.stamp]), [["rejected", 2], ["rejected", 2]]);
   // An old rejection, made before 0017 or with no pair on record, is stamped NULL.
   await t.db.query(`UPDATE daemon_proposals SET co_count_at_resolution = NULL WHERE from_obs_id = $1`, [rain]);
@@ -360,9 +360,9 @@ test("Gate J: a rejected pair comes back once its live count reaches three times
 
 test("an expired co-surfacing proposal is offered again on the same tick, at the same count and in the same words: frozen pairs were never used up", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   await times(rowanObs, call, 2);
   assert.equal((await runProposals(t.env)).proposalsCreated, 1);
   const [first] = await proposals();
@@ -402,16 +402,16 @@ async function pending(): Promise<Array<[string, number, number]>> {
 
 test("a pair the mind accepted is not offered again after its row was pruned and the pair counted twice more", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   await times(rowanObs, call, 2);
   assert.equal((await runProposals(t.env)).proposalsCreated, 1);
   const [p] = await proposals();
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: p.id, relation_type: "connects_to" });
-  assert.ok(said.includes("Created relation: **Garden** --[connects_to]--> **Maud**"), said);
+  assert.ok(said.includes("Created relation: **Garden** --[connects_to]--> **Tova**"), said);
   // Accepting made a relation between the entities, a resonates link between the memories, and relation_created.
-  assert.equal((await t.db.query(`SELECT 1 FROM relations WHERE from_entity = 'Garden' AND to_entity = 'Maud'`)).rows.length, 1);
+  assert.equal((await t.db.query(`SELECT 1 FROM relations WHERE from_entity = 'Garden' AND to_entity = 'Tova'`)).rows.length, 1);
   assert.equal((await t.db.query(`SELECT 1 FROM memory_links WHERE kind = 'resonates' AND status = 'confirmed'`)).rows.length, 1);
   assert.deepEqual((await t.db.query(`SELECT relation_created AS rc FROM co_surfacing`)).rows, [{ rc: 1 }]);
 
@@ -427,8 +427,8 @@ test("a pair the mind accepted is not offered again after its row was pruned and
 
 test("each thing accepting leaves holds the pair alone, whichever way round: the accepted proposal and a confirmed resonates link", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
-  const mk = async (name: string) => ({ a: await obs(garden, `${name} a`), b: await obs(maud, `${name} b`) });
+  const tova = await entity("Tova");
+  const mk = async (name: string) => ({ a: await obs(garden, `${name} a`), b: await obs(tova, `${name} b`) });
   const open = await mk("open");
   const accepted = await mk("accepted");
   const acceptedBack = await mk("accepted the other way");
@@ -459,14 +459,14 @@ test("each thing accepting leaves holds the pair alone, whichever way round: the
 
   // A relation between the two entities is about the entities, not the pair: it holds nothing back (CS-2).
   await t.db.exec(`DELETE FROM daemon_proposals WHERE status = 'pending'`);
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Maud', 'Garden', 'connects_to')`);
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Tova', 'Garden', 'connects_to')`);
   await runProposals(t.env);
   assert.equal((await pending()).length, 1 + loose.length);
 });
 
 test("an internal resonance is held by its link", async () => {
   const garden = await entity("Garden");
-  await entity("Maud");
+  await entity("Tova");
   const a = await obs(garden, "within one: a");
   const b = await obs(garden, "within one: b");
   const c = await obs(garden, "within one: c");
@@ -480,9 +480,9 @@ test("an internal resonance is held by its link", async () => {
 
 test("the guard leaves Gate J and the expired re-offer as they were: a rejected pair at three times its stamp and an expired one are still offered", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   await times(rowanObs, call, 2);
   await runProposals(t.env);
   const [p] = await proposals();
@@ -496,13 +496,13 @@ test("the guard leaves Gate J and the expired re-offer as they were: a rejected 
 
 test("orient's patterns line leaves out a rejected pair, unless Gate J has reopened it (live count three times the stamp); a stamp of NULL stays out", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   const rain = await obs(garden, "rain on the shed roof");
-  const boots = await obs(maud, "Maud's boots by the door");
+  const boots = await obs(tova, "Tova's boots by the door");
   const door = await obs(garden, "the door in the wall");
-  const path = await obs(maud, "Maud on the path");
+  const path = await obs(tova, "Tova on the path");
   await times(rowanObs, call, 2);
   await times(rain, boots, 2);
   await times(door, path, 2);
@@ -523,7 +523,7 @@ test("orient's patterns line leaves out a rejected pair, unless Gate J has reope
   assert.deepEqual((await shown()).sort(), ["the door in the wall", "the rowan by the gate"], "6 is 3 x 2: shown again, as it is offered again");
 });
 
-test("ritual_tend tells a mind what a rejection of a pair means in Silas's words, in its description and its footer, and no longer says 'never re-proposed'", async () => {
+test("ritual_tend tells a mind what a rejection of a pair means in Corin's words, in its description and its footer, and no longer says 'never re-proposed'", async () => {
   const SAID = "a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it";
   const description = TOOLS.find((x) => x.name === "ritual_tend")!.description;
   assert.ok(description.includes(SAID), description);
@@ -536,7 +536,7 @@ test("ritual_tend tells a mind what a rejection of a pair means in Silas's words
 });
 
 // ---------------------------------------------------------------------------
-// Accepting a pair whose entities are already related (Silas, 11 Oct, CS-2):
+// Accepting a pair whose entities are already related (Corin, 11 Oct, CS-2):
 // the pair is still offered; accepting writes the memory link and no second
 // relation. "Related" is the proximity pass's test: a relation of any type
 // between the two entities, either way round, by name; for a resonance
@@ -557,31 +557,31 @@ const confirmedLinks = async (): Promise<number> =>
 
 test("accepting a pair with no relation between its entities writes the link and the relation, as it did", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   await times(rowanObs, call, 2);
   await runProposals(t.env);
   const [p] = await proposals();
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: p.id, relation_type: "connects_to" });
-  assert.equal(said, `Created relation: **Garden** --[connects_to]--> **Maud**\nProposal #${p.id} accepted.`);
-  assert.deepEqual(await relations(), [["Garden", "Maud", "connects_to"]]);
+  assert.equal(said, `Created relation: **Garden** --[connects_to]--> **Tova**\nProposal #${p.id} accepted.`);
+  assert.deepEqual(await relations(), [["Garden", "Tova", "connects_to"]]);
   assert.equal(await confirmedLinks(), 1);
   assert.deepEqual((await t.db.query(`SELECT relation_created AS rc FROM co_surfacing`)).rows, [{ rc: 1 }]);
 });
 
-for (const [label, from, to] of [["from the pair's first entity to its second", "Garden", "Maud"], ["the other way round", "Maud", "Garden"]] as const) {
+for (const [label, from, to] of [["from the pair's first entity to its second", "Garden", "Tova"], ["the other way round", "Tova", "Garden"]] as const) {
   test(`accepting a pair whose entities are already related (${label}) writes only the link, and the reply says so`, async () => {
     const garden = await entity("Garden");
-    const maud = await entity("Maud");
+    const tova = await entity("Tova");
     const rowanObs = await obs(garden, "the rowan by the gate");
-    const call = await obs(maud, "Maud called about the rowan");
+    const call = await obs(tova, "Tova called about the rowan");
     await relate(from, to, "informs");
     await times(rowanObs, call, 2);
     assert.equal((await runProposals(t.env)).proposalsCreated, 1, "the related entities do not hold the pair back");
     const [p] = await proposals();
     const said = await handleMindProposals(t.env, { action: "accept", proposal_id: p.id, relation_type: "connects_to" });
-    assert.equal(said, `${TEND_RELATION_EXISTS("Garden", "Maud", ["informs"])} ${TEND_RELATION_EXISTS_LINKED}\nProposal #${p.id} accepted.`);
+    assert.equal(said, `${TEND_RELATION_EXISTS("Garden", "Tova", ["informs"])} ${TEND_RELATION_EXISTS_LINKED}\nProposal #${p.id} accepted.`);
     assert.doesNotMatch(said, /Created relation/);
     assert.deepEqual(await relations(), [[from, to, "informs"]], "no second relation, and the mind's type is not written");
     assert.equal(await confirmedLinks(), 1);
@@ -592,26 +592,26 @@ for (const [label, from, to] of [["from the pair's first entity to its second", 
 
 test("accepting a pair whose entities are related both ways, by two types, names both types once and writes nothing", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
-  await relate("Garden", "Maud", "informs");
-  await relate("Maud", "Garden", "tends");
-  await relate("Maud", "Garden", "tends");
+  const call = await obs(tova, "Tova called about the rowan");
+  await relate("Garden", "Tova", "informs");
+  await relate("Tova", "Garden", "tends");
+  await relate("Tova", "Garden", "tends");
   await times(rowanObs, call, 2);
   await runProposals(t.env);
   const [p] = await proposals();
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: p.id, relation_type: "connects_to" });
-  assert.ok(said.startsWith(TEND_RELATION_EXISTS("Garden", "Maud", ["informs", "tends"])), said);
+  assert.ok(said.startsWith(TEND_RELATION_EXISTS("Garden", "Tova", ["informs", "tends"])), said);
   assert.equal((await relations()).length, 3);
 });
 
 test("a resonance within one entity: only a relation from the entity to itself counts, and a second resonance there writes the link alone", async () => {
   const garden = await entity("Garden");
-  await entity("Maud");
+  await entity("Tova");
   const [a, b, c] = [await obs(garden, "planted the rowan"), await obs(garden, "the rowan flowered"), await obs(garden, "the rowan dropped its berries")];
-  await relate("Garden", "Maud", "informs");
-  await relate("Maud", "Garden", "informs");
+  await relate("Garden", "Tova", "informs");
+  await relate("Tova", "Garden", "informs");
   await times(a, b, 2);
   await runProposals(t.env);
   const [first] = await proposals();
@@ -633,26 +633,26 @@ test("a resonance within one entity: only a relation from the entity to itself c
 
 test("related entities, an accept that keeps no memory link (the HTTP door) says only that no relation was written; a mind with the links flag gets its link line, not the extra sentence", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   const rain = await obs(garden, "rain on the shed roof");
-  const boots = await obs(maud, "Maud's boots by the door");
-  await relate("Garden", "Maud", "informs");
+  const boots = await obs(tova, "Tova's boots by the door");
+  await relate("Garden", "Tova", "informs");
   await times(rowanObs, call, 2);
   await times(rain, boots, 2);
   await runProposals(t.env);
   const [viaHttp, viaMind] = await proposals();
   const http = await handleMindProposals(t.env, { action: "accept", proposal_id: viaHttp.id, relation_type: "connects_to" },
     httpContext(new Request("https://mind.test/", { headers: { "X-Mind-Actor": "dashboard" } })));
-  assert.equal(http, `${TEND_RELATION_EXISTS("Garden", "Maud", ["informs"])}\nProposal #${viaHttp.id} accepted.`);
+  assert.equal(http, `${TEND_RELATION_EXISTS("Garden", "Tova", ["informs"])}\nProposal #${viaHttp.id} accepted.`);
   assert.equal(await confirmedLinks(), 0);
 
   await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('links', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   resetToolSurfaceForTests();
   try {
     const mind = await handleMindProposals(t.env, { action: "accept", proposal_id: viaMind.id, relation_type: "connects_to" });
-    assert.ok(mind.startsWith(`${TEND_RELATION_EXISTS("Garden", "Maud", ["informs"])}\nLinked by you in tend: `), mind);
+    assert.ok(mind.startsWith(`${TEND_RELATION_EXISTS("Garden", "Tova", ["informs"])}\nLinked by you in tend: `), mind);
     assert.ok(!mind.includes(TEND_RELATION_EXISTS_LINKED), mind);
     assert.equal(await confirmedLinks(), 1);
   } finally {
@@ -670,9 +670,9 @@ test("related entities, an accept that keeps no memory link (the HTTP door) says
 
 async function onePair(): Promise<{ id: number; rowanObs: number; call: number }> {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const rowanObs = await obs(garden, "the rowan by the gate");
-  const call = await obs(maud, "Maud called about the rowan");
+  const call = await obs(tova, "Tova called about the rowan");
   await times(rowanObs, call, 2);
   await runProposals(t.env);
   return { id: (await proposals())[0].id, rowanObs, call };
@@ -684,7 +684,7 @@ test("two accepts of one proposal at once write one relation and one link; the s
   const said = await Promise.all([accept(), accept(), accept()]);
   assert.equal(said.filter((s) => s.startsWith("Created relation")).length, 1, said.join(" | "));
   assert.equal(said.filter((s) => s === `Proposal #${id} not found or already resolved`).length, 2, said.join(" | "));
-  assert.deepEqual(await relations(), [["Garden", "Maud", "connects_to"]]);
+  assert.deepEqual(await relations(), [["Garden", "Tova", "connects_to"]]);
   assert.equal(await confirmedLinks(), 1);
   // And a later accept writes nothing either.
   assert.equal(await handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "informs" }), `Proposal #${id} not found or already resolved`);
@@ -693,9 +693,9 @@ test("two accepts of one proposal at once write one relation and one link; the s
 
 test("two pairs of the same two entities accepted at once write one relation between them, and both are linked", async () => {
   const garden = await entity("Garden");
-  const maud = await entity("Maud");
-  const [a1, b1] = [await obs(garden, "the rowan by the gate"), await obs(maud, "Maud called about the rowan")];
-  const [a2, b2] = [await obs(garden, "rain on the shed roof"), await obs(maud, "Maud's boots by the door")];
+  const tova = await entity("Tova");
+  const [a1, b1] = [await obs(garden, "the rowan by the gate"), await obs(tova, "Tova called about the rowan")];
+  const [a2, b2] = [await obs(garden, "rain on the shed roof"), await obs(tova, "Tova's boots by the door")];
   await times(a1, b1, 2);
   await times(a2, b2, 2);
   await runProposals(t.env);
@@ -711,16 +711,16 @@ test("two pairs of the same two entities accepted at once write one relation bet
 test("a relation is found by entity id, so an entity renamed since is still related; a relation with no ids is found by name", async () => {
   const { id } = await onePair();
   // Garden is renamed with the name cache left behind (the propagating trigger off): only the ids still say it.
-  await relate("Garden", "Maud", "informs");
+  await relate("Garden", "Tova", "informs");
   await t.db.exec(`ALTER TABLE entities DISABLE TRIGGER entities_propagate_rename`);
   try {
     await t.db.query(`UPDATE entities SET name = 'Plot' WHERE name = 'Garden'`);
   } finally {
     await t.db.exec(`ALTER TABLE entities ENABLE TRIGGER entities_propagate_rename`);
   }
-  assert.deepEqual(await relations(), [["Garden", "Maud", "informs"]], "the cache is stale");
+  assert.deepEqual(await relations(), [["Garden", "Tova", "informs"]], "the cache is stale");
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "connects_to" });
-  assert.ok(said.startsWith(TEND_RELATION_EXISTS("Plot", "Maud", ["informs"])), said);
+  assert.ok(said.startsWith(TEND_RELATION_EXISTS("Plot", "Tova", ["informs"])), said);
   assert.equal((await relations()).length, 1);
 
   // A relation whose ends have no ids (written before the entities, say) counts by name.
@@ -728,22 +728,22 @@ test("a relation is found by entity id, so an entity renamed since is still rela
   const again = await onePair();
   await t.db.exec(`ALTER TABLE relations DISABLE TRIGGER relations_sync_ids`);
   try {
-    await relate("Maud", "Garden", "tends");
+    await relate("Tova", "Garden", "tends");
   } finally {
     await t.db.exec(`ALTER TABLE relations ENABLE TRIGGER relations_sync_ids`);
   }
   assert.deepEqual((await t.db.query(`SELECT from_entity_id, to_entity_id FROM relations`)).rows, [{ from_entity_id: null, to_entity_id: null }]);
   const byName = await handleMindProposals(t.env, { action: "accept", proposal_id: again.id, relation_type: "connects_to" });
-  assert.ok(byName.startsWith(TEND_RELATION_EXISTS("Garden", "Maud", ["tends"])), byName);
+  assert.ok(byName.startsWith(TEND_RELATION_EXISTS("Garden", "Tova", ["tends"])), byName);
   assert.equal((await relations()).length, 1);
 
-  // A relation between other entities (Orchard and Maud) does not join Garden and Maud.
+  // A relation between other entities (Orchard and Tova) does not join Garden and Tova.
   await t.db.exec(`TRUNCATE observations, entities, co_surfacing, daemon_proposals, relations, memory_links RESTART IDENTITY CASCADE`);
   const third = await onePair();
   const other = await entity("Orchard");
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type, from_entity_id, to_entity_id) VALUES ('Garden', 'Maud', 'informs', $1, (SELECT id FROM entities WHERE name = 'Maud'))`, [other]);
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type, from_entity_id, to_entity_id) VALUES ('Garden', 'Tova', 'informs', $1, (SELECT id FROM entities WHERE name = 'Tova'))`, [other]);
   const notThat = await handleMindProposals(t.env, { action: "accept", proposal_id: third.id, relation_type: "connects_to" });
-  assert.ok(notThat.startsWith("Created relation: **Garden** --[connects_to]--> **Maud**"), notThat);
+  assert.ok(notThat.startsWith("Created relation: **Garden** --[connects_to]--> **Tova**"), notThat);
 });
 
 test("a relation_type is asked for only when a relation will be written; asked for, nothing is claimed", async () => {
@@ -755,9 +755,9 @@ test("a relation_type is asked for only when a relation will be written; asked f
   assert.equal(await confirmedLinks(), 0);
   assert.deepEqual((await t.db.query(`SELECT relation_created AS rc FROM co_surfacing`)).rows, [{ rc: 0 }]);
   // Related already: none is needed, the link is written.
-  await relate("Maud", "Garden", "informs");
+  await relate("Tova", "Garden", "informs");
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: id });
-  assert.equal(said, `${TEND_RELATION_EXISTS("Garden", "Maud", ["informs"])} ${TEND_RELATION_EXISTS_LINKED}\nProposal #${id} accepted.`);
+  assert.equal(said, `${TEND_RELATION_EXISTS("Garden", "Tova", ["informs"])} ${TEND_RELATION_EXISTS_LINKED}\nProposal #${id} accepted.`);
   assert.equal(await confirmedLinks(), 1);
   assert.equal((await relations()).length, 1);
   // A proximity proposal always writes a relation, so it always needs a type.

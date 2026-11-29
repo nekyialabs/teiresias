@@ -94,7 +94,7 @@ async function linksOn(on = true): Promise<void> {
   resetToolSurfaceForTests();
 }
 
-async function entity(name = "Maud"): Promise<number> {
+async function entity(name = "Tova"): Promise<number> {
   return (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'person') RETURNING id`, [name])).rows[0].id;
 }
 
@@ -129,7 +129,7 @@ async function call(name: string, params: Record<string, unknown> = {}, env: Env
   return handler(env, params);
 }
 
-async function anchor(name = "Silas"): Promise<void> {
+async function anchor(name = "Corin"): Promise<void> {
   const id = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'self') RETURNING id`, [name])).rows[0].id;
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id]);
 }
@@ -331,7 +331,7 @@ test("mind_link confirming what the daemon proposed says so", async () => {
   const linked = await call("mind_link", { from: { t: "observations", id: newer }, to: { t: "observations", id: older }, kind: "continues" });
   assert.equal(linked, LINKED_CONFIRMING(id, O(newer), O(older), "continues"));
   assert.match(await call("mind_link", { action: "list" }), /the daemon's, confirmed by you/);
-  // Said as confirmed, never as the mind's own (Silas, 5 Oct, answer 36): the row stays the daemon's.
+  // Said as confirmed, never as the mind's own (Corin, 5 Oct, answer 36): the row stays the daemon's.
   assert.equal(linked, `Linked: observation #${newer} → observation #${older} (continues), link #${id}. The daemon had proposed it; you've confirmed it.`);
   const other = await proposed(newer, older, "resonates");
   const confirmed = await call("mind_link", { action: "confirm", link_id: other, reason: "so it is" });
@@ -381,7 +381,7 @@ test("because on mind_write, episode_record and weather_log: linked from what ea
   await linksOn();
   const because = [{ t: "observations", id: cited }];
 
-  const wrote = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["the rowan flowered"], because, reason: "it grew from that" });
+  const wrote = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["the rowan flowered"], because, reason: "it grew from that" });
   assert.ok(wrote.endsWith(`\n${BECAUSE_KEPT(["observation #1"])}`), wrote);
   const journal = await call("mind_write", { type: "journal", entry: "the rowan again", because: [{ t: "observations", id: cited, kind: "continues" }] });
   assert.ok(journal.endsWith(`\n${BECAUSE_KEPT(["observation #1 (continues)"])}`), journal);
@@ -390,10 +390,10 @@ test("because on mind_write, episode_record and weather_log: linked from what ea
 
   // A relation is not a memory; a memory that is not there is refused: nothing written either way.
   const before = await count("observations");
-  assert.equal(await call("mind_write", { type: "relation", from_entity: "Maud", to_entity: "Linnet", relation_type: "planted", because }),
+  assert.equal(await call("mind_write", { type: "relation", from_entity: "Tova", to_entity: "Linnet", relation_type: "planted", because }),
     BECAUSE_REFUSED("mind_write", BECAUSE_NOT_A_MEMORY("relation")));
   assert.equal(await count("relations"), 0);
-  assert.equal(await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["x"], because: [{ t: "observations", id: 99 }] }),
+  assert.equal(await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["x"], because: [{ t: "observations", id: 99 }] }),
     BECAUSE_REFUSED("mind_write", LINK_NO_SUCH(O(99))));
   assert.equal(await count("observations"), before);
 
@@ -406,11 +406,11 @@ test("because on mind_write, episode_record and weather_log: linked from what ea
   assert.ok(told.endsWith(`\n${BECAUSE_KEPT(["observation #1"])}`), told);
 
   // A feeling that cites a memory.
-  const felt = await call("weather_log", { person: "Maud", feeling: "tender", because, reason: "the rowan" });
-  assert.equal(felt, `Relational state recorded: feeling tender (present) toward Maud\n${BECAUSE_KEPT(["observation #1"])}`);
+  const felt = await call("weather_log", { person: "Tova", feeling: "tender", because, reason: "the rowan" });
+  assert.equal(felt, `Relational state recorded: feeling tender (present) toward Tova\n${BECAUSE_KEPT(["observation #1"])}`);
   // weather_log with nothing recorded has nothing to link from.
-  assert.equal(await call("weather_log", { person: "Maud", retract: true, because }),
-    `Retracted 1 feeling toward Maud (#1). Kept in the history, marked retracted, no longer read as current.\n${BECAUSE_NOTHING}`);
+  assert.equal(await call("weather_log", { person: "Tova", retract: true, because }),
+    `Retracted 1 feeling toward Tova (#1). Kept in the history, marked retracted, no longer read as current.\n${BECAUSE_NOTHING}`);
 
   const rows = await links();
   assert.deepEqual(rows.map((r) => [r.from_table, r.to_id, r.family, r.kind, r.written_by, r.reason]), [
@@ -545,7 +545,7 @@ test("endpoint ids are canonical and range-checked: another spelling is the same
     LINK_REFUSED(LINK_NO_SUCH({ table: "events", id: "99999999999" })));
   assert.equal(await call("mind_link", { action: "retract", link_id: 1e20 }), LINK_REFUSED(LINK_NEEDS_ID("retract")));
   const before = await count("observations");
-  assert.equal(await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["x"], because: [ob(99999999999)] }),
+  assert.equal(await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["x"], because: [ob(99999999999)] }),
     BECAUSE_REFUSED("mind_write", LINK_NO_SUCH(O(99999999999))));
   assert.equal(await count("observations"), before);
   // A because naming the row acted on, under another spelling, is that row.
@@ -661,14 +661,14 @@ test("because on active_tense, active_resolve and want_met: from the tension, th
 
 test("without the links flag a because is ignored: every reply is what it was, nothing is linked, nothing touched, changed.reason not kept", async () => {
   const calls: Array<[string, Record<string, unknown>]> = [
-    ["mind_write", { type: "observation", entity_name: "Maud", observations: ["the rowan flowered"] }],
-    ["mind_write", { type: "relation", from_entity: "Maud", to_entity: "Maud", relation_type: "is" }],
+    ["mind_write", { type: "observation", entity_name: "Tova", observations: ["the rowan flowered"] }],
+    ["mind_write", { type: "relation", from_entity: "Tova", to_entity: "Tova", relation_type: "is" }],
     ["episode_record", { title: "the rowan in flower", changed: { what: "I notice trees now", reason: "the rowan" } }],
     ["episode_record", { entry: "a telling" }],
     ["spine_amend", { section: "texture.trees", content: "I tend trees", change_reason: "the rowan" }],
     ["compass_assert", { content: "tend what grows", kind: "value" }],
     ["compass_assert", { compass_id: 9 }],
-    ["weather_log", { person: "Maud", feeling: "tender" }],
+    ["weather_log", { person: "Tova", feeling: "tender" }],
     ["want_met", { id: 1 }],
     ["active_resolve", { observation_id: 1, resolution_note: "x" }],
   ];
@@ -715,7 +715,7 @@ test("tend: an accepted pair is kept as the daemon's resonates link, newer to ol
 
   const id = await propose();
   const reply = await handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "resonates_with" });
-  assert.equal(reply, `Created relation: **Maud** --[resonates_with]--> **Maud**\nProposal #${id} accepted.`);
+  assert.equal(reply, `Created relation: **Tova** --[resonates_with]--> **Tova**\nProposal #${id} accepted.`);
   assert.deepEqual(await links(), [{
     id: 1, from_table: "observations", from_id: String(newer), to_table: "observations", to_id: String(older),
     family: "history", kind: "resonates", status: "confirmed", known_as: "derived", written_by: "daemon:proposals",
@@ -754,7 +754,7 @@ test("tend, with the links flag: the accept reply names the link it kept, or the
     await t.db.exec(`DELETE FROM relations`);
     return handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "resonates_with" }, ctx);
   };
-  const created = (id: number, line = "") => `Created relation: **Maud** --[resonates_with]--> **Maud**${line}\nProposal #${id} accepted.`;
+  const created = (id: number, line = "") => `Created relation: **Tova** --[resonates_with]--> **Tova**${line}\nProposal #${id} accepted.`;
   await linksOn();
 
   const first = await propose(older, newer);
@@ -784,7 +784,7 @@ test("tend, with the links flag: the accept reply names the link it kept, or the
 });
 
 // ---------------------------------------------------------------------------
-// A memory deleted takes its links (Silas, 5 Oct, answer 11)
+// A memory deleted takes its links (Corin, 5 Oct, answer 11)
 // ---------------------------------------------------------------------------
 
 /** A link the mind made itself, straight into the table: any endpoints. */
@@ -840,16 +840,16 @@ test("deleting an observation takes every link from or to it, any status and the
 });
 
 test("an entity deleted takes its observations' links; a journal, a thread, a tension and a feeling deleted take theirs; each in the ledger by who deleted", async () => {
-  const maud = await entity();
+  const tova = await entity();
   const garden = await entity("Garden");
-  const [m1, m2] = [await obs(maud, "Maud planted it", 10), await obs(maud, "Maud watered it", 5)];
+  const [m1, m2] = [await obs(tova, "Tova planted it", 10), await obs(tova, "Tova watered it", 5)];
   const [g0, g1] = [await obs(garden, "the garden bare", 20), await obs(garden, "the garden in rain", 1)];
   await ownRow("observations", g1, "observations", m1, "continues");
   await ownRow("observations", m2, "observations", m1, "continues");
   await ownRow("observations", g1, "observations", m2, "resonates");
   const stays = await ownRow("observations", g1, "observations", g0, "continues");
-  assert.equal(await handleMindDelete(t.env, { entity_name: "Maud" }), "Deleted entity 'Maud' with 2 observations [embeddings cleaned]");
-  assert.deepEqual((await links()).map((l) => l.id), [stays], "only the link that touches none of Maud's memories stays");
+  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova" }), "Deleted entity 'Tova' with 2 observations [embeddings cleaned]");
+  assert.deepEqual((await links()).map((l) => l.id), [stays], "only the link that touches none of Tova's memories stays");
   assert.deepEqual(await removalsOf("memory_links"), [{ row_id: null, actor: "self", n_rows: 3 }]);
   await t.db.exec(`TRUNCATE memory_links`);
 
@@ -1018,7 +1018,7 @@ test("with reasons_kept (n2) on too: a removal kept in the ledger by its own rea
 });
 
 // ---------------------------------------------------------------------------
-// kept_despite (0053; Silas, 5 Oct, Grain agreeing): "I overturned this, and I still keep it, for this reason"
+// kept_despite (0053; Corin, 5 Oct, Rusty agreeing): "I overturned this, and I still keep it, for this reason"
 // ---------------------------------------------------------------------------
 
 test("kept_despite: mind_link keeps a belief despite its overturn only with a reason, from a later memory; every reply says the kind in words; list shows the reason", async () => {
@@ -1120,7 +1120,7 @@ test("kept_despite in a because: kept with the reason of the verb and said in wo
   const belief = await obs(e, "the rowan will never fruit", 10);
   const because = [{ t: "observations", id: belief, kind: "kept_despite" }];
   const write = (extra: Record<string, unknown> = {}) =>
-    call("mind_write", { type: "observation", entity_name: "Maud", observations: ["the rowan, kept"], because, ...extra });
+    call("mind_write", { type: "observation", entity_name: "Tova", observations: ["the rowan, kept"], because, ...extra });
 
   // Without the flag: ignored, as any parameter the verb does not know always was.
   const off = await write();
@@ -1151,11 +1151,11 @@ test("kept_despite in a because: kept with the reason of the verb and said in wo
     ["observations", String(belief), "history", "kept_despite", "self", "it still guides me"]);
   // Another kind in the same because needs no reason; kept_despite beside it still does.
   assert.equal(await call("mind_write", {
-    type: "observation", entity_name: "Maud", observations: ["x"],
+    type: "observation", entity_name: "Tova", observations: ["x"],
     because: [{ t: "observations", id: belief, kind: "continues" }, { t: "observations", id: belief, kind: "kept_despite" }],
   }), BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NO_REASON));
   assert.ok((await call("mind_write", {
-    type: "observation", entity_name: "Maud", observations: ["y"], because: [{ t: "observations", id: belief, kind: "continues" }],
+    type: "observation", entity_name: "Tova", observations: ["y"], because: [{ t: "observations", id: belief, kind: "continues" }],
   })).endsWith(`\nBecause: observation #${belief} (continues).`));
 });
 
@@ -1267,7 +1267,7 @@ test("kept_despite keeps only what the mind overturned: with no own overturn of 
   // because: refused before the verb writes anything, as a memory that is not there is.
   const before = await count("observations");
   assert.equal(await call("mind_write", {
-    type: "observation", entity_name: "Maud", observations: ["kept"], reason: "it held for years",
+    type: "observation", entity_name: "Tova", observations: ["kept"], reason: "it held for years",
     because: [{ t: "observations", id: other.b, kind: "continues" }, { t: "observations", id: never.b, kind: "kept_despite" }],
   }), BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NOT_OVERTURNED(O(never.b))));
   assert.equal(BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NOT_OVERTURNED(O(never.b))),
@@ -1282,7 +1282,7 @@ test("kept_despite keeps only what the mind overturned: with no own overturn of 
   assert.equal(await count("memory_links WHERE kind = 'kept_despite'"), 3);
 });
 
-test("kept_despite in the tools: mind_link's description and reason say what it is and that it needs a reason; because lists it; each after Silas's accepted words, as they were", async () => {
+test("kept_despite in the tools: mind_link's description and reason say what it is and that it needs a reason; because lists it; each after Corin's accepted words, as they were", async () => {
   assert.ok(MIND_LINK_DESCRIPTION.startsWith("Link two of your memories, so a later you can follow one to the other."));
   assert.ok(MIND_LINK_DESCRIPTION.endsWith(MIND_LINK_KEPT_DESPITE));
   assert.ok(MIND_LINK_DESCRIPTION.includes("A memory you link counts as touched, if your forgetting numbers count links. With kind kept_despite"));

@@ -66,7 +66,7 @@ async function setting(key: string, value: unknown): Promise<void> {
 }
 const asked = async () => { await setting("fade_question", true); await setting("lessons", true); };
 
-async function entity(name = "Maud"): Promise<number> {
+async function entity(name = "Tova"): Promise<number> {
   return (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'person') RETURNING id`, [name])).rows[0].id;
 }
 async function obs(e: number, content: string, weight = "light", ageDays = 40): Promise<number> {

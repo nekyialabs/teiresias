@@ -45,20 +45,20 @@ const old = (name: string) => q(`UPDATE entities SET updated_at = now() - interv
 // --- 6a archive_old ---
 
 test("archive_old needs a whole number of days from 1, and never archives the anchored self", async () => {
-  await entity("Fabula", "self");
+  await entity("Odessa", "self");
   await entity("Shed");
-  await q(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Fabula'`);
-  await old("Fabula"); await old("Shed");
+  await q(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Odessa'`);
+  await old("Odessa"); await old("Shed");
   for (const bad of [0, -5, 1.5, "30", Number.NaN]) {
     assert.match(await handleGraphShape(t.env, { action: "archive_old", older_than_days: bad }), /older_than_days must be a whole number of at least 1\. Nothing was archived\./, String(bad));
   }
   assert.equal(await salienceOf("Shed"), "active");
   assert.match(await handleGraphShape(t.env, { action: "archive_old", older_than_days: 30 }), /^Archived 1 entities/);
   assert.equal(await salienceOf("Shed"), "archive");
-  assert.equal(await salienceOf("Fabula"), "active", "the self stays");
-  assert.equal(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Fabula", salience: "archive" }), "Fabula is the anchored self, so it is not archived. Nothing changed.");
-  assert.equal(await salienceOf("Fabula"), "active");
-  assert.match(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Fabula", salience: "background" }), /^Set Fabula salience/);
+  assert.equal(await salienceOf("Odessa"), "active", "the self stays");
+  assert.equal(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Odessa", salience: "archive" }), "Odessa is the anchored self, so it is not archived. Nothing changed.");
+  assert.equal(await salienceOf("Odessa"), "active");
+  assert.match(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Odessa", salience: "background" }), /^Set Odessa salience/);
   // Left out, it is 30 days, as it was.
   await entity("Barn"); await old("Barn");
   assert.match(await handleGraphShape(t.env, { action: "archive_old" }), /older than 30 days/);

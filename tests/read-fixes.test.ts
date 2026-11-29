@@ -1,4 +1,4 @@
-// Read-side fixes from Faber's tools_v2 report of 5 Oct 2026
+// Read-side fixes from Ewart's tools_v2 report of 5 Oct 2026
 // (point 11), each read on the
 // path the server runs: the database's TimeZone is Europe/London, and the pg
 // driver hands a DATE back as a Date at midnight in this process's zone,
@@ -172,14 +172,14 @@ async function moodAt(at: string, dominant: string): Promise<void> {
 }
 
 async function seedWeather(): Promise<void> {
-  const maud = Number((await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id);
+  const tova = Number((await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id);
   // British Summer Time: written at 22:07 on 4 Oct (21:07 UTC), and just after midnight on 5 Oct (23:30 UTC on the 4th).
-  await felt("grateful she named the stall", "2026-10-04T22:07:00+01:00", maud);
-  await felt("glad of the morning", "2026-10-05T00:30:00+01:00", maud);
+  await felt("grateful she named the stall", "2026-10-04T22:07:00+01:00", tova);
+  await felt("glad of the morning", "2026-10-05T00:30:00+01:00", tova);
   await moodAt("2026-10-04T22:07:00+01:00", "grateful");
   await moodAt("2026-10-05T00:30:00+01:00", "glad");
   // Greenwich Mean Time: late on 15 Jan, and just after midnight on 16 Jan.
-  await felt("cold and fond", "2026-01-15T23:30:00+00:00", maud);
+  await felt("cold and fond", "2026-01-15T23:30:00+00:00", tova);
   await felt("the frost, quietly", "2026-01-16T00:30:00+00:00");
   await moodAt("2026-01-15T23:30:00+00:00", "fond");
 }
@@ -197,9 +197,9 @@ function section(trend: string, heading: string): string[] {
 function assertDaysAsFelt(trend: string): void {
   // Each feeling under the day it was felt in London, summer and winter alike.
   assert.deepEqual(section(trend, "**Toward people** (by the day it was felt):"), [
-    "2026-10-05: glad of the morning (present), toward Maud — 1x",
-    "2026-10-04: grateful she named the stall (present), toward Maud — 1x",
-    "2026-01-15: cold and fond (present), toward Maud — 1x",
+    "2026-10-05: glad of the morning (present), toward Tova — 1x",
+    "2026-10-04: grateful she named the stall (present), toward Tova — 1x",
+    "2026-01-15: cold and fond (present), toward Tova — 1x",
   ]);
   assert.deepEqual(section(trend, "**Toward no one in particular:**"), [
     "2026-01-16: the frost, quietly (present) — 1x",
@@ -306,8 +306,8 @@ test("ritual_tend's declare line asks only for what declare needs: ids and how_k
   const required = /^  \{action:'declare', ([^}]*)\}/.exec(TEND_DECLARE_ACTION)![1]
     .split(", ").filter((p) => !p.endsWith("?"));
   assert.deepEqual(required, ["ids", "how_known"]);
-  const [{ id: maud }] = await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
-  const [{ id }] = await rows<{ id: string }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'we planted the rowan') RETURNING id`, [maud]);
+  const [{ id: tova }] = await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
+  const [{ id }] = await rows<{ id: string }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'we planted the rowan') RETURNING id`, [tova]);
   assert.equal((await handleMindProposals(t.env, { action: "declare", ids: [Number(id)], how_known: "lived" })).split("\n")[0],
     `Declared 1 observation as lived: #${id}.`);
   assert.deepEqual(await rows(`SELECT known_as FROM observations`), [{ known_as: "lived" }]);

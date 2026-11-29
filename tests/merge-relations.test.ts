@@ -1,4 +1,4 @@
-// Bug 24 (Silas, 21 Oct, after a dedupe of 13 merges): graph_shape merge
+// Bug 24 (Corin, 21 Oct, after a dedupe of 13 merges): graph_shape merge
 // moved the source's relations to the survivor by name, so a relation the two
 // had with each other became a self-link (vault-search → vault-search,
 // mentions), and a relation each had to the same third entity was there twice.
@@ -58,36 +58,36 @@ test("a relation between the two goes, either way round, and is recorded; nothin
 });
 
 test("a relation each had to the same third is kept once, the oldest; a different type is not a duplicate", async () => {
-  const from = await entity("Teddy cat");
-  const into = await entity("Teddy");
-  await entity("Maud", "person");
-  await relate("Teddy", "Maud", "lives_with");
-  await relate("Teddy cat", "Maud", "lives_with");
-  await relate("Teddy cat", "Maud", "naps_on");
-  await relate("Maud", "Teddy cat", "feeds");
+  const from = await entity("Mochi cat");
+  const into = await entity("Mochi");
+  await entity("Tova", "person");
+  await relate("Mochi", "Tova", "lives_with");
+  await relate("Mochi cat", "Tova", "lives_with");
+  await relate("Mochi cat", "Tova", "naps_on");
+  await relate("Tova", "Mochi cat", "feeds");
 
   const r = await mergeEntities(t.env, from, into, "self");
   assert.ok(r.status === "merged" && r.relationsBetween === 0 && r.relationsDuplicate === 1);
   const kept = (await t.db.query<{ id: number }>(`SELECT id FROM relations WHERE relation_type = 'lives_with'`)).rows;
   assert.deepEqual(kept.map((k) => k.id), [1], "the oldest stays");
-  assert.deepEqual(await relations(), ["Teddy -lives_with-> Maud", "Teddy -naps_on-> Maud", "Maud -feeds-> Teddy"]);
+  assert.deepEqual(await relations(), ["Mochi -lives_with-> Tova", "Mochi -naps_on-> Tova", "Tova -feeds-> Mochi"]);
 });
 
 test("only what the merge makes goes: a self-link either had stays, a pair the survivor already had twice stays, a copy in another store stays", async () => {
-  const from = await entity("Teddy cat");
-  const into = await entity("Teddy");
-  await entity("Maud", "person");
-  await relate("Teddy", "Teddy", "is");
-  await relate("Teddy cat", "Teddy cat", "chases");
-  await relate("Teddy", "Maud", "loves");
-  await relate("Teddy", "Maud", "loves");
-  await relate("Teddy", "Maud", "lives_with");
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type, store_in) VALUES ('Teddy cat', 'Maud', 'lives_with', 'private')`);
+  const from = await entity("Mochi cat");
+  const into = await entity("Mochi");
+  await entity("Tova", "person");
+  await relate("Mochi", "Mochi", "is");
+  await relate("Mochi cat", "Mochi cat", "chases");
+  await relate("Mochi", "Tova", "loves");
+  await relate("Mochi", "Tova", "loves");
+  await relate("Mochi", "Tova", "lives_with");
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type, store_in) VALUES ('Mochi cat', 'Tova', 'lives_with', 'private')`);
 
   const r = await mergeEntities(t.env, from, into, "self");
   assert.ok(r.status === "merged" && r.relationsBetween === 0 && r.relationsDuplicate === 0, JSON.stringify(r));
   assert.deepEqual(await relations(), [
-    "Teddy -is-> Teddy", "Teddy -chases-> Teddy", "Teddy -loves-> Maud", "Teddy -loves-> Maud", "Teddy -lives_with-> Maud", "Teddy -lives_with-> Maud",
+    "Mochi -is-> Mochi", "Mochi -chases-> Mochi", "Mochi -loves-> Tova", "Mochi -loves-> Tova", "Mochi -lives_with-> Tova", "Mochi -lives_with-> Tova",
   ]);
 });
 

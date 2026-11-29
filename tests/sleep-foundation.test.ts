@@ -69,7 +69,7 @@ test("What leaves: the lesson sentence joins the Consolidation line only while l
   assert.match(LEAVES_LESSON_PROPOSALS, /^While lesson_proposals is on, up to 6 whole memories .* \(once a night at most\)\.$/);
   assert.deepEqual(on.filter((l) => !l.trimStart().startsWith("Consolidation:")), plain.filter((l) => !l.trimStart().startsWith("Consolidation:")));
   const off = whatLeavesLines({ ...leaves, external_consolidation: false }, { lessonProposals: true });
-  assert.deepEqual(off, whatLeavesLines({ ...leaves, external_consolidation: false }), "Grain: consolidation off, nothing leaves, nothing said");
+  assert.deepEqual(off, whatLeavesLines({ ...leaves, external_consolidation: false }), "Rusty: consolidation off, nothing leaves, nothing said");
 });
 
 test("the stubs export the contract's names, and the proposal kinds are the plan's", () => {
@@ -91,7 +91,7 @@ test("the stubs export the contract's names, and the proposal kinds are the plan
   assert.match(OWN_CAP_KINDS_SQL, /'lesson'/);
 });
 
-test("the five tools are defined with their names and Silas's descriptions, and none is in the registry", async () => {
+test("the five tools are defined with their names and Corin's descriptions, and none is in the registry", async () => {
   const defs = [lessonTools.LESSON_KEEP_TOOL, lessonTools.LESSON_OUTCOME_TOOL, active.ACTIVE_AMEND_TOOL, active.ACTIVE_MERGE_TOOL, active.ACTIVE_AREA_TOOL];
   assert.deepEqual(defs.map((d) => d.name), ["lesson_keep", "lesson_outcome", "active_amend", "active_merge", "active_area"]);
   for (const d of defs) {

@@ -37,10 +37,10 @@ async function provider(json: string) {
 let entity = 0;
 beforeEach(async () => {
   await t.db.exec(`TRUNCATE observations, entities, embeddings RESTART IDENTITY CASCADE`);
-  entity = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  entity = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
 });
 
-/** An observation of Maud's with a vector on `axis`, stamped `model` (null: before 0055). */
+/** An observation of Tova's with a vector on `axis`, stamped `model` (null: before 0055). */
 async function seedObs(axis: number, model: string | null, stamped = true): Promise<number> {
   const id = (await t.db.query<{ id: number }>(
     `INSERT INTO observations (entity_id, content, known_as, written_by, weight) VALUES ($1, 'x', 'lived', 'self', 'light') RETURNING id`, [entity])).rows[0].id;

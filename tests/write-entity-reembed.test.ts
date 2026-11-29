@@ -41,24 +41,24 @@ async function entityVector(name: string): Promise<Record<string, unknown> | und
 }
 
 test("a new entity is embedded with the type and context it was given", async () => {
-  await handleMindWrite(t.env, { type: "entity", name: "Maud", entity_type: "person", context: "relational-models", observations: ["my person"] });
-  assert.ok(embedded.includes("Maud is a person. Context: relational-models"));
+  await handleMindWrite(t.env, { type: "entity", name: "Tova", entity_type: "person", context: "relational-models", observations: ["my person"] });
+  assert.ok(embedded.includes("Tova is a person. Context: relational-models"));
 });
 
 test("an existing entity written again without entity_type or context keeps its own in the vector", async () => {
-  await handleMindWrite(t.env, { type: "entity", name: "Maud", entity_type: "person", context: "relational-models", observations: ["my person"] });
+  await handleMindWrite(t.env, { type: "entity", name: "Tova", entity_type: "person", context: "relational-models", observations: ["my person"] });
   embedded = [];
-  await handleMindWrite(t.env, { type: "entity", name: "Maud", observations: ["laughs at ducks"] });
+  await handleMindWrite(t.env, { type: "entity", name: "Tova", observations: ["laughs at ducks"] });
 
-  assert.ok(embedded.includes("Maud is a person. Context: relational-models"), embedded.join(" | "));
+  assert.ok(embedded.includes("Tova is a person. Context: relational-models"), embedded.join(" | "));
   assert.ok(!embedded.some((s) => s.includes("is a concept")), "never re-embedded as a concept");
-  const meta = await entityVector("Maud");
+  const meta = await entityVector("Tova");
   if (meta) {
     assert.equal(meta.entity_type, "person");
     assert.equal(meta.context, "relational-models");
   }
   const [row] = (await t.db.query<{ entity_type: string; primary_context: string }>(
-    `SELECT entity_type, primary_context FROM entities WHERE name = 'Maud'`)).rows;
+    `SELECT entity_type, primary_context FROM entities WHERE name = 'Tova'`)).rows;
   assert.deepEqual(row, { entity_type: "person", primary_context: "relational-models" }, "the row is as it was");
 });
 
@@ -70,8 +70,8 @@ test("a different type named on an existing entity does not change the row, and 
 });
 
 test("mind_write names the ids of the observations it added", async () => {
-  const one = await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["likes the rain"] });
-  const two = await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["reads late", "drinks tea"] });
+  const one = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["likes the rain"] });
+  const two = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["reads late", "drinks tea"] });
   const entity = await handleMindWrite(t.env, { type: "entity", name: "Linnet", entity_type: "person", observations: ["a cat", "orange"] });
   const ids = (await t.db.query<{ id: number; content: string }>(`SELECT id, content FROM observations ORDER BY id`)).rows;
   const id = (c: string) => ids.find((r) => r.content === c)!.id;

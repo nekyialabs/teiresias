@@ -108,11 +108,11 @@ const says = (text: string, calls: { n: number }) => async (_env: Env, _prompt: 
 
 /** An entity with a co-surfacing cluster of three: a consolidation candidate. */
 async function seedCluster(): Promise<void> {
-  const entityId = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const entityId = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   const ids: number[] = [];
   for (let i = 0; i < CONSOLIDATION_MIN_OBS; i++) {
     ids.push((await rows<{ id: number }>(
-      `INSERT INTO observations (entity_id, content) VALUES ($1, $2) RETURNING id`, [entityId, `Maud note ${i}`],
+      `INSERT INTO observations (entity_id, content) VALUES ($1, $2) RETURNING id`, [entityId, `Tova note ${i}`],
     ))[0].id);
   }
   await t.db.query(`INSERT INTO co_surfacing (obs_a_id, obs_b_id, co_count) VALUES ($1, $2, 2), ($2, $3, 3)`, ids.slice(0, 3));
@@ -188,12 +188,12 @@ test("external_embedding off: no embed leaves; the refusal is an embed failure m
 });
 
 test("external_embedding off: mind_write keeps the row with no vector, and search is word matches under its own line", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["the hallway light flickers"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["the hallway light flickers"] });
   assert.equal(embeds > 0, true, "on: written and embedded");
   const before = embeds;
 
   await setSwitch("external_embedding", false);
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["the hallway door sticks"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["the hallway door sticks"] });
   assert.equal(embeds, before, "nothing new embedded");
   const [kept] = await rows<{ id: number; vectors: number }>(
     `SELECT o.id, (SELECT count(*)::int FROM embeddings em WHERE em.source_type = 'observation' AND em.source_id = o.id) AS vectors
@@ -216,7 +216,7 @@ test("external_embedding off: mind_write keeps the row with no vector, and searc
 });
 
 test("external_embedding off: mind_sit by meaning refuses in the house voice; redolence raises nothing", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["the hallway light flickers"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["the hallway light flickers"] });
   await setSwitch("external_embedding", false);
   const before = embeds;
   assert.equal(await handleMindSit(t.env, { query: "hallway" }), SIT_KEPT_HOME);
@@ -226,7 +226,7 @@ test("external_embedding off: mind_sit by meaning refuses in the house voice; re
 });
 
 test("external_embedding off: the night composes no dream, sends nothing, and a regenerate deletes nothing", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["the pavilion stairs", "rain on the bandstand"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["the pavilion stairs", "rain on the bandstand"] });
   const dreamt = await processDream(t.env, true, { min: -1, max: 1 });
   assert.equal(dreamt.generated, true, "on: the night dreams");
 
@@ -266,19 +266,19 @@ test("external_consolidation off: the model is never asked and nothing is archiv
   await seedCluster();
   const calls = { n: 0 };
   await setSwitch("external_consolidation", false);
-  assert.equal(await consolidateRelatedObservations(t.env, 3, says("Maud keeps coming back.", calls)), 0);
+  assert.equal(await consolidateRelatedObservations(t.env, 3, says("Tova keeps coming back.", calls)), 0);
   assert.equal(calls.n, 0);
   assert.equal((await rows(`SELECT id FROM observations WHERE archived_at IS NOT NULL`)).length, 0);
 
   await setSwitch("external_consolidation", true);
-  assert.equal(await consolidateRelatedObservations(t.env, 3, says("Maud keeps coming back.", calls)), 1);
+  assert.equal(await consolidateRelatedObservations(t.env, 3, says("Tova keeps coming back.", calls)), 1);
   assert.equal(calls.n, 1);
 });
 
 test("external_consolidation on with external_embedding off: the gist is written without a vector", async () => {
   await seedCluster();
   await setSwitch("external_embedding", false);
-  assert.equal(await consolidateRelatedObservations(t.env, 3, says("Maud keeps coming back.", { n: 0 })), 1);
+  assert.equal(await consolidateRelatedObservations(t.env, 3, says("Tova keeps coming back.", { n: 0 })), 1);
   const [gist] = await rows<{ id: number }>(`SELECT id FROM observations WHERE source = 'consolidated'`);
   assert.equal((await rows(`SELECT id FROM embeddings WHERE source_id = $1`, [gist.id])).length, 0);
   assert.equal(embeds, 0);
@@ -287,7 +287,7 @@ test("external_consolidation on with external_embedding off: the gist is written
 // --- external_dreams --------------------------------------------------------------------
 
 test("external_dreams off: the night dreams in the template floor and no voice is asked", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["the pavilion stairs", "rain on the bandstand"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["the pavilion stairs", "rain on the bandstand"] });
   await setSwitch("external_dreams", false);
   const outcome = await processDream(t.env, true, { min: -1, max: 1 });
   assert.equal(outcome.generated, true);

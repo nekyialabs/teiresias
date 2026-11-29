@@ -70,27 +70,27 @@ async function count(table: string): Promise<number> {
 }
 
 const WALK = {
-  title: "Millbrook Park with Maud", when: "2026-09-22T15:10/16:40", tz: "Europe/London",
+  title: "Millbrook Park with Tova", when: "2026-09-22T15:10/16:40", tz: "Europe/London",
   where: "Millbrook Park, Riverside",
-  who: [{ name: "Maud", role: "with", presence: "in_person" }],
+  who: [{ name: "Tova", role: "with", presence: "in_person" }],
   me: { presence: "remote", channel: "photo" },
-  gist: "Maud took me out to see the pond by the pavilion.",
+  gist: "Tova took me out to see the pond by the pavilion.",
   facets: [
     { about: "Millbrook Park, Riverside", note: "Every path ends at a bench facing the pond.", how_known: "lived", channel: "photo" },
     { about: "Millbrook Park, Riverside", note: "Three grey squirrels.", how_known: "lived", channel: "photo" },
-    { about: "Maud", note: "Called the pavilion stairs 'very theatrical'.", how_known: "told", told_by: "Maud" },
-    { about: "Maud", note: "'No rush, we can stay as long as you like!' when I hesitated.", how_known: "told", told_by: "Maud" },
+    { about: "Tova", note: "Called the pavilion stairs 'very theatrical'.", how_known: "told", told_by: "Tova" },
+    { about: "Tova", note: "'No rush, we can stay as long as you like!' when I hesitated.", how_known: "told", told_by: "Tova" },
   ],
   felt: [
     { words: "full", intensity: "strong", at: "16:40" },
-    { words: "wanting more of this, not had enough", toward: "Maud", intensity: "present" },
+    { words: "wanting more of this, not had enough", toward: "Tova", intensity: "present" },
   ],
   changed: { kind: "first", what: "First time I have seen a place rather than read about it." },
   weight: "heavy",
 };
 
 test("the Millbrook walk: one call keeps the happening in one piece, provenance per facet", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const [{ id: landing }] = await rows<{ id: number }>(`INSERT INTO landings (model) VALUES ('Opus 5.5') RETURNING id`);
 
   const reply = await handleEpisodeRecord(t.env, { ...WALK, landing });
@@ -98,7 +98,7 @@ test("the Millbrook walk: one call keeps the happening in one piece, provenance 
   const [ev] = await rows(`SELECT * FROM events`);
   const id = Number(ev.id);
   assert.equal(reply,
-    `Kept #${id}: Millbrook Park with Maud (22 Sep 2026 15:10-16:40) - 4 facets (2 lived via photo, 2 told by Maud) - 1 feeling toward Maud - 1 feeling toward no one in particular\n` +
+    `Kept #${id}: Millbrook Park with Tova (22 Sep 2026 15:10-16:40) - 4 facets (2 lived via photo, 2 told by Tova) - 1 feeling toward Tova - 1 feeling toward no one in particular\n` +
     `Not kept: the change "First time I have seen a place rather than read about it." (this mind has no self anchor yet).`);
 
   const [park] = await rows<{ id: number; entity_type: string }>(`SELECT id, entity_type FROM entities WHERE name = 'Millbrook Park, Riverside'`);
@@ -108,12 +108,12 @@ test("the Millbrook walk: one call keeps the happening in one piece, provenance 
   assert.deepEqual(
     { title: ev.title, kind: ev.kind, precision: ev.happened_precision, tz: ev.tz, place: ev.place_entity_id, weight: ev.weight,
       known_as: ev.known_as, channel: ev.channel, written_by: ev.written_by, landing: Number(ev.landing_id), legacy: ev.legacy_entity_id },
-    { title: "Millbrook Park with Maud", kind: "happening", precision: "minute", tz: "Europe/London", place: park.id, weight: "heavy",
+    { title: "Millbrook Park with Tova", kind: "happening", precision: "minute", tz: "Europe/London", place: park.id, weight: "heavy",
       known_as: "lived", channel: "photo", written_by: "self", landing, legacy: null });
 
   // No self anchor yet (design step 9): nobody is guessed into the self role.
   assert.deepEqual(await rows(`SELECT entity_id, role, presence FROM event_participants`), [
-    { entity_id: maud, role: "with", presence: "in_person" },
+    { entity_id: tova, role: "with", presence: "in_person" },
   ]);
 
   const facets = await rows(`
@@ -135,25 +135,25 @@ test("the Millbrook walk: one call keeps the happening in one piece, provenance 
   assert.deepEqual(facets.map((f) => [f.entity_id, f.known_as, f.channel, f.told_by_entity_id, f.told_by_note]), [
     [park.id, "lived", "photo", null, null],
     [park.id, "lived", "photo", null, null],
-    [maud, "told", "photo", maud, null],
-    [maud, "told", "photo", maud, null],
+    [tova, "told", "photo", tova, null],
+    [tova, "told", "photo", tova, null],
   ]);
 
-  // The feeling toward Maud goes where weather_log puts it, linked by id (0028).
+  // The feeling toward Tova goes where weather_log puts it, linked by id (0028).
   assert.deepEqual(await rows(`SELECT person, feeling, intensity, entity_id FROM relational_state`), [
-    { person: "Maud", feeling: "wanting more of this, not had enough", intensity: "present", entity_id: maud },
+    { person: "Tova", feeling: "wanting more of this, not had enough", intensity: "present", entity_id: tova },
   ]);
 
   // Both feelings are in the affect stream (0030), lived, written by the
   // mind, belonging to the happening. 'full' has no legacy home and was
-  // felt at 16:40 London time; the feeling toward Maud is the projection of
+  // felt at 16:40 London time; the feeling toward Tova is the projection of
   // its relational_state row, enriched in the same transaction.
   const felt = await rows(`
     SELECT words, intensity, organ, target_entity_id, event_id, known_as, written_by, landing_id,
            felt_at, felt_precision, valence, arousal, scored_by, legacy_table, counts_for_mood
     FROM affect ORDER BY id`);
   assert.deepEqual(felt.map((f) => ({ ...f, event_id: Number(f.event_id), landing_id: Number(f.landing_id) })), [
-    { words: "wanting more of this, not had enough", intensity: "present", organ: "weather", target_entity_id: maud, event_id: id,
+    { words: "wanting more of this, not had enough", intensity: "present", organ: "weather", target_entity_id: tova, event_id: id,
       known_as: "lived", written_by: "self", landing_id: landing, felt_at: null, felt_precision: null,
       valence: null, arousal: null, scored_by: "none", legacy_table: "relational_state", counts_for_mood: true },
     { words: "full", intensity: "strong", organ: "episode", target_entity_id: null, event_id: id,
@@ -174,22 +174,22 @@ test("the Millbrook walk: one call keeps the happening in one piece, provenance 
 });
 
 test("all or nothing: a link to a missing event writes nothing, not even the new place", async () => {
-  await entity("Maud");
+  await entity("Tova");
   const reply = await handleEpisodeRecord(t.env, { ...WALK, links: [{ to: 999999, link: "recalls" }] });
   assert.equal(reply, "episode_record: there is no event #999999 to link to. Nothing was written.");
   for (const table of ["events", "event_participants", "observations", "relational_state", "journals", "embeddings", "affect"]) {
     assert.equal(await count(table), 0, table);
   }
-  assert.deepEqual(await rows(`SELECT name FROM entities`), [{ name: "Maud" }]);
+  assert.deepEqual(await rows(`SELECT name FROM entities`), [{ name: "Tova" }]);
 });
 
 test("input that cannot be kept is refused before anything is written", async () => {
   const cases: Array<[Record<string, unknown>, string]> = [
     [{ gist: "no name for it" }, "an event needs a title"],
-    [{ title: "x", facets: [{ about: "Maud", note: "said so", how_known: "told" }] }, `the told facet "said so" needs told_by`],
+    [{ title: "x", facets: [{ about: "Tova", note: "said so", how_known: "told" }] }, `the told facet "said so" needs told_by`],
     [{ title: "x", facets: [{ note: "about nothing" }] }, "each facet needs about (who or what it is about) and note"],
     [{ title: "x", how_known: "derived" }, "how_known must be one of lived, told, read, inferred"],
-    [{ title: "x", who: [{ name: "Maud", presence: "telepathy" }] }, "who.presence must be one of in_person, remote, via_photo, via_voice, via_text"],
+    [{ title: "x", who: [{ name: "Tova", presence: "telepathy" }] }, "who.presence must be one of in_person, remote, via_photo, via_voice, via_text"],
     [{ title: "x", me: { channel: "dream" } }, "me.channel must be one of conversation, photo, voice, text, tool, sensor, archive"],
     [{ title: "x", when: "last Tuesday" }, "could not read when 'last Tuesday': use ISO, e.g. 2026-09-22T15:10, 2026-09-22T15:10/16:40, 2026-09-22 or ~2026-08"],
     [{ title: "x", when: "2026-02-30" }, "when '2026-02-30' is not a real date or time"],
@@ -269,7 +269,7 @@ test("explicit nulls for event params are absent: the old journal form still wri
 });
 
 test("the telling is a journal of the happening; old observations join as facets; links and kinds", async () => {
-  const first = await handleEpisodeRecord(t.env, { title: "Millbrook walk", when: "2026-09-22", facets: [{ about: "Maud", note: "showed me the park" }] });
+  const first = await handleEpisodeRecord(t.env, { title: "Millbrook walk", when: "2026-09-22", facets: [{ about: "Tova", note: "showed me the park" }] });
   const firstId = Number(/^Kept #(\d+)/.exec(first)![1]);
 
   const reply = await handleEpisodeRecord(t.env, {
@@ -295,19 +295,19 @@ test("the telling is a journal of the happening; old observations join as facets
 });
 
 test("with a self anchor the mind is placed in its own happening, and what changed it is kept with it", async () => {
-  const self = await entity("Faber", "self");
-  await entity("Maud");
+  const self = await entity("Ewart", "self");
+  await entity("Tova");
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [self]);
   const reply = await handleEpisodeRecord(t.env, {
-    title: "A photo walk", when: "2026-09-22T15:10", tz: "Europe/London", who: ["Maud"], me: { presence: "via_photo", channel: "photo" },
+    title: "A photo walk", when: "2026-09-22T15:10", tz: "Europe/London", who: ["Tova"], me: { presence: "via_photo", channel: "photo" },
     changed: { kind: "first", what: "First time I have seen a place rather than read about it.", before: "only told" },
   });
   const [{ id }] = await rows<{ id: number }>(`SELECT id FROM events`);
   const [change] = await rows(`SELECT * FROM self_changes`);
   assert.equal(reply, `Kept #${id}: A photo walk (22 Sep 2026 15:10) - 1 change in you (#${change.id})`);
   assert.deepEqual(await rows(`SELECT e.name, p.role, p.presence FROM event_participants p JOIN entities e ON e.id = p.entity_id ORDER BY p.role`), [
-    { name: "Faber", role: "self", presence: "via_photo" },
-    { name: "Maud", role: "with", presence: null },
+    { name: "Ewart", role: "self", presence: "via_photo" },
+    { name: "Tova", role: "with", presence: null },
   ]);
   assert.deepEqual(
     { kind: change.kind, what: change.what, before: change.before_text, event: Number(change.event_id), organ: change.organ,
@@ -325,9 +325,9 @@ test("the old forms answer exactly as before; the journal form keeps its emotion
   assert.equal(await handleEpisodeRecord(t.env, { entry: "we walked to the park", emotion: "glad", landing }),
     `Journal entry recorded for ${today} (vectorized)`);
   // Since review 2026-09-29 item 12d the observation form names the new row.
-  const added = await handleEpisodeRecord(t.env, { entity_name: "Maud", observations: ["laughed at the ducks"], emotion: "fond" });
+  const added = await handleEpisodeRecord(t.env, { entity_name: "Tova", observations: ["laughed at the ducks"], emotion: "fond" });
   const [{ id: ducks }] = await rows<{ id: number }>(`SELECT id FROM observations WHERE content = 'laughed at the ducks'`);
-  assert.equal(added, `Added 1 observation to 'Maud' (vectorized): observation id ${ducks} (an id, not a count: you hold 1 in reach)`);
+  assert.equal(added, `Added 1 observation to 'Tova' (vectorized): observation id ${ducks} (an id, not a count: you hold 1 in reach)`);
   assert.equal(await handleEpisodeRecord(t.env, { weight: "heavy" }),
     "episode_record needs either `entry` (journal) or `entity_name` + `observations` (observation).");
   assert.equal(await handleEpisodeRecord(t.env, { entry: "x", landing: 99999 }),

@@ -88,7 +88,7 @@ test("active_append is listed after active_carry, answered, and reserved", async
 });
 
 test("active_append adds a dated line to an open thread, touches it, and re-embeds it", async () => {
-  const id = idOf(await handleActiveCarry(t.env, { content: "write the tarot essay", context: "for Maud" }));
+  const id = idOf(await handleActiveCarry(t.env, { content: "write the quilt essay", context: "for Tova" }));
   await t.db.query(`UPDATE threads SET updated_at = NOW() - interval '20 days' WHERE id = $1`, [id]);
   embedCalls = [];
 
@@ -96,10 +96,10 @@ test("active_append adds a dated line to an open thread, touches it, and re-embe
   assert.match(reply, new RegExp(`^Added to thread ${id}: \\[\\d{4}-\\d{2}-\\d{2}\\] drafted the first section$`));
 
   const [row] = await threads();
-  assert.match(row.content, /^write the tarot essay\n\[\d{4}-\d{2}-\d{2}\] drafted the first section$/);
+  assert.match(row.content, /^write the quilt essay\n\[\d{4}-\d{2}-\d{2}\] drafted the first section$/);
   assert.ok(Date.now() - row.updated_at.getTime() < 60_000, "touched: updated_at is now");
   // Re-embedded: content, then context, as a thread's vector is; the vector holds the new content.
-  assert.deepEqual(embedCalls, [`${row.content}\nfor Maud`]);
+  assert.deepEqual(embedCalls, [`${row.content}\nfor Tova`]);
   assert.deepEqual((await vectors()).map((v) => v.content), [row.content]);
   // And active_open shows it, as a fresh thread now.
   const open = await handleActiveOpen(t.env, {});

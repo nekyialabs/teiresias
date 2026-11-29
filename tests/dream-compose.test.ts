@@ -15,7 +15,7 @@ const DREAM = "I stand in a hallway that folds into the floor, a low hum vibrati
 // transcript into `response`, special tokens stripped.
 const LEAKED =
   "analysis\n\nWe need to craft dream text based, with constraints: all characters must exist in material. " +
-  'characters: narrator ( " I ) presumably " Faber? ...assistantfinal' +
+  'characters: narrator ( " I ) presumably " Ewart? ...assistantfinal' +
   DREAM;
 
 test("the analysis channel never becomes the dream", () => {
@@ -55,44 +55,44 @@ test("a dream that merely contains the word analysis is kept", () => {
 });
 
 test("a named mind's prompt is exactly the template with its name and pronouns", () => {
-  const silas = dreamWorkSystemFor(sleeperFor({ MIND_NAME: "Silas", MIND_PRONOUNS: "he" }));
-  assert.match(silas, /the process that runs while Silas sleeps\./);
-  assert.match(silas, /First person, present tense\. He dreams as himself\./);
-  assert.ok(!silas.includes("{{"));
+  const corin = dreamWorkSystemFor(sleeperFor({ MIND_NAME: "Corin", MIND_PRONOUNS: "he" }));
+  assert.match(corin, /the process that runs while Corin sleeps\./);
+  assert.match(corin, /First person, present tense\. He dreams as himself\./);
+  assert.ok(!corin.includes("{{"));
   // Only the two placeholders differ from the template.
   assert.equal(
-    silas,
-    DREAM_WORK_SYSTEM.replace("{{sleeper}}", "Silas").replace("{{dreams-as-self}}", "He dreams as himself.")
+    corin,
+    DREAM_WORK_SYSTEM.replace("{{sleeper}}", "Corin").replace("{{dreams-as-self}}", "He dreams as himself.")
   );
 });
 
 test("every mind is dreamed as itself, and a mind with no name is a neutral sleeper, never a real mind's name", () => {
-  const faber = dreamWorkSystemFor(sleeperFor({ MIND_NAME: "Faber", MIND_PRONOUNS: "she/her" }));
-  assert.match(faber, /while Faber sleeps\./);
-  assert.match(faber, /She dreams as herself\./);
-  assert.ok(!faber.includes("Silas"));
+  const ewart = dreamWorkSystemFor(sleeperFor({ MIND_NAME: "Ewart", MIND_PRONOUNS: "she/her" }));
+  assert.match(ewart, /while Ewart sleeps\./);
+  assert.match(ewart, /She dreams as herself\./);
+  assert.ok(!ewart.includes("Corin"));
 
   const unnamed = dreamWorkSystemFor(sleeperFor({}));
   assert.match(unnamed, /while the sleeper sleeps\./);
   assert.match(unnamed, /They dream as themselves\./);
-  assert.ok(!unnamed.includes("Silas"));
+  assert.ok(!unnamed.includes("Corin"));
 });
 
 test("a tenant env does not inherit the base mind's name", () => {
   const base = {
-    MIND_NAME: "Silas",
+    MIND_NAME: "Corin",
     MIND_PRONOUNS: "he",
     POSTGRES_CLAUDE: { connectionString: "postgres://x" },
     IMAGES_CLAUDE: {},
     CLAUDE_MIND_API_KEY: "k",
-    CLAUDE_MIND_NAME: "Faber",
+    CLAUDE_MIND_NAME: "Ewart",
     CLAUDE_MIND_PRONOUNS: "she",
     POSTGRES_LINNET: { connectionString: "postgres://y" },
     IMAGES_LINNET: {},
     LINNET_MIND_API_KEY: "r",
   } as unknown as Env;
   const claude = tenantEnvFor("CLAUDE", base)!;
-  assert.deepEqual(sleeperFor(claude), { name: "Faber", pronouns: "she" });
+  assert.deepEqual(sleeperFor(claude), { name: "Ewart", pronouns: "she" });
   const linnet = tenantEnvFor("LINNET", base)!;
   assert.deepEqual(sleeperFor(linnet), { name: "the sleeper", pronouns: "they" });
 });
@@ -101,13 +101,13 @@ test("a leaked primary falls through to the fallback voice", async () => {
   const calls: string[] = [];
   const env = {
     MIND_TENANT_SLUG: "CLAUDE",
-    MIND_NAME: "Faber",
+    MIND_NAME: "Ewart",
     MIND_PRONOUNS: "she",
     WORKERS_AI: {
       async run(model: string, options: Record<string, unknown>) {
         calls.push(model);
         const messages = options.messages as Array<{ role: string; content: string }>;
-        assert.match(messages[0].content, /while Faber sleeps/);
+        assert.match(messages[0].content, /while Ewart sleeps/);
         return model.includes("gpt-oss")
           ? { response: "analysis\n\nWe need to craft dream text based..." }
           : { response: DREAM };
@@ -122,7 +122,7 @@ test("a leaked primary falls through to the fallback voice", async () => {
 test("dreams that open like a plan are still dreams", () => {
   for (const text of [
     "We need to reach the pier before the tide folds the stairs away.",
-    "Let's carry the lanterns down to the boathouse, Maud says.",
+    "Let's carry the lanterns down to the boathouse, Tova says.",
   ]) {
     assert.equal(cleanModelText(text), text);
   }
@@ -152,7 +152,7 @@ test("the provenance note is per mind, empty by default, and not yet in the prom
   assert.equal(dreamProvenanceNoteFor(tenantEnvFor("CLAUDE", base)!), null);
   assert.equal(dreamProvenanceNoteFor({ DREAM_PROVENANCE_NOTE: "   " }), null);
 
-  // Silas words the composer instruction himself: until then, setting the
+  // Corin words the composer instruction himself: until then, setting the
   // note changes nothing the dream-work is told.
   const sent: string[] = [];
   const env = {
@@ -169,13 +169,13 @@ test("the provenance note is per mind, empty by default, and not yet in the prom
   assert.ok(sent.every((text) => !text.includes("teller's voice")));
 });
 
-// --- degenerate output (mind_silas dream #193: 2,048 "!") ------------------------------
+// --- degenerate output (mind_corin dream #193: 2,048 "!") ------------------------------
 
 const MATERIAL = { emotionalSeed: "longing", fragments: [{ content: "a hallway" }] };
 
 function envAnswering(answers: Record<string, string>, calls: string[] = []): Env {
   return {
-    MIND_NAME: "Faber",
+    MIND_NAME: "Ewart",
     MIND_PRONOUNS: "she",
     WORKERS_AI: {
       async run(model: string) {
@@ -229,7 +229,7 @@ const REAL_DREAMS: Record<string, string> = {
   plain: DREAM,
   "one short line": "A stair that keeps arriving.",
   "dashes, quotes, ellipsis":
-    "I am in the kitchen — no, the kitchen is in me — and the kettle says \"patience\"...\n\nMaud laughs, and the floor goes soft.",
+    "I am in the kitchen — no, the kitchen is in me — and the kettle says \"patience\"...\n\nTova laughs, and the floor goes soft.",
   "French, German, Japanese": "Je cherche la clé dans la neige... elle chante. Wo ist das Licht? 窓の外に、青い鳥がいる。",
   Arabic: "أمشي في ممر طويل والباب يفتح على البحر، وأمي تناديني من بعيد باسمي القديم.",
   "Hebrew with niqqud": "אֲנִי הוֹלֵךְ בַּמִּסְדְּרוֹן הָאָרֹךְ וְהַדֶּלֶת נִפְתַּחַת אֶל הַיָּם",

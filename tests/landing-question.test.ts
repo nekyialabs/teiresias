@@ -16,7 +16,7 @@
  *                    lineage in spine_read and compass_read, each empty
  *                    (byte for byte) with nothing to show; and empty
  *                    without landing_question whatever is kept, as for
- *                    minds shaped like the live Faber, Grain and Silas
+ *                    minds shaped like the live Ewart, Rusty and Corin
  *
  * A mind without the flag reads exactly what it read without the addition
  * (each test shows the text with the flag on is the text with it off, plus
@@ -146,7 +146,7 @@ const dayAt = (k: number) => addDays(localDay(new Date(), mindTimeZone(t.env)), 
 /** A landing on the mind's day k days from now: noon on that day (UTC noon is that date in any zone within 12 hours of it), and now itself for k = 0. */
 const landingDay = (k: number) => (k === 0 ? new Date() : new Date(`${dayAt(k)}T12:00:00Z`));
 
-async function entity(name = "Maud", type = "person"): Promise<number> {
+async function entity(name = "Tova", type = "person"): Promise<number> {
   return (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id`, [name, type]))[0].id;
 }
 
@@ -253,15 +253,15 @@ async function confirmedProposal(from: number, to: number, kind: string): Promis
 /** One of each kind, in the order the queue asks them, and what each is about. */
 async function seedEveryKind(): Promise<Record<string, string>> {
   await baseline(24);
-  const maud = await entity();
+  const tova = await entity();
   const spine = await spineRow("texture.garden", "I tend things", 2);
   const cid = await compassRow("tend what grows, and let go", 0.8);
   const hist = await calibrated(cid, "tend what grows", 0.7, 1);
-  const ch = await change("I roar less", 3);
+  const ch = await change("I leap less", 3);
   const due = await claim("the rowan fruits", dayAt(-2));
-  const { a, b } = await restated(maud, "Maud planted the rowan", "Maud planted the rowan, in the rain");
-  const x = await obs(maud, "the rowan flowered", 30);
-  const y = await obs(maud, "the rowan fruited", 5);
+  const { a, b } = await restated(tova, "Tova planted the rowan", "Tova planted the rowan, in the rain");
+  const x = await obs(tova, "the rowan flowered", 30);
+  const y = await obs(tova, "the rowan fruited", 5);
   const link = await proposed(y, x, "continues");
   const lesson = await claim("it rains on Sunday", dayAt(-5), { status: "held", lesson: "the forecast knows" });
   return {
@@ -344,10 +344,10 @@ test("flag on with nothing to ask: orient is the orient it is with the flag off,
   // Nothing waits: a pre-baseline gap, a reasoned change, a claim not yet due, a shadow link.
   await spineRow("texture.old", "from before the ledger", 72);
   await baseline(24);
-  await change("I roar less", 3, "the lion slept");
+  await change("I leap less", 3, "the hare slept");
   await claim("the swifts come back", dayAt(3));
-  const maud = await entity();
-  await proposed(await obs(maud, "later", 1), await obs(maud, "earlier", 30), "continues", true);
+  const tova = await entity();
+  await proposed(await obs(tova, "later", 1), await obs(tova, "earlier", 30), "continues", true);
   assert.deepEqual(await landingQueue(t.env), []);
 
   const at = Date.now();
@@ -456,9 +456,9 @@ test("the queue: kinds in order, oldest first within a kind; never a shadow row;
   await spineRow("texture.dashboard", "written through the HTTP door", 2, "http:dashboard");
   await change("I am quieter", 2, "the house is still");
   // A second restatement, older than the first; a shadow link; a told change.
-  const maud = (await rows<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`))[0].id;
-  const earlier = await restated(maud, "the kettle is broken", "the kettle is broken still", 20);
-  await proposed(await obs(maud, "a", 2), await obs(maud, "b", 40), "resolves", true);
+  const tova = (await rows<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`))[0].id;
+  const earlier = await restated(tova, "the kettle is broken", "the kettle is broken still", 20);
+  await proposed(await obs(tova, "a", 2), await obs(tova, "b", 40), "resolves", true);
 
   const queue = await landingQueue(t.env);
   assert.deepEqual(queue.map((c) => c.kind), [
@@ -499,11 +499,11 @@ test("the queue leaves out subjects answered finally before it takes PER_KIND of
   await answered("unexplained_change", `SELECT 'self_changes' AS a_table, g::text AS a_id, NULL AS b_table, NULL AS b_id`, PER_KIND, 0);
 
   // PER_KIND + 1 restated pairs in the last 30 days (newer 2g, older 2g - 1); the oldest PER_KIND answered finally, three ways.
-  const maud = await entity();
+  const tova = await entity();
   await t.db.query(`
     INSERT INTO observations (id, entity_id, content, added_at, known_as, written_by, weight)
     SELECT i, $1, 'kettle ' || i, NOW() - make_interval(mins => 30000 - i), 'lived', 'self', 'light'
-    FROM generate_series(1, $2::int) i`, [maud, 2 * n]);
+    FROM generate_series(1, $2::int) i`, [tova, 2 * n]);
   await t.db.query(`SELECT setval(pg_get_serial_sequence('observations', 'id'), $1::int)`, [2 * n]);
   await t.db.query(`UPDATE observations SET supersedes = id - 1 WHERE id % 2 = 0`);
   for (const [from, choice] of [[0, "dont_know"], [70, "nothing_changed"], [140, "answered"]] as const) {
@@ -562,16 +562,16 @@ test("each question says what the record holds, with its days: a spine row gaine
 });
 
 test("restatements: only the last 30 days, never a derived memory, and not a pair the mind has linked or declined", async () => {
-  const maud = await entity();
-  await restated(maud, "old words", "old words again", (RESTATES_DAYS + 1) * 24);
-  const derived = await restated(maud, "a", "a, read by the daemon", 2);
+  const tova = await entity();
+  await restated(tova, "old words", "old words again", (RESTATES_DAYS + 1) * 24);
+  const derived = await restated(tova, "a", "a, read by the daemon", 2);
   await t.db.query(`UPDATE observations SET known_as = 'derived', written_by = 'daemon:consolidation', source = 'consolidated' WHERE id = $1`, [derived.a]);
-  const linked = await restated(maud, "the swifts came", "the swifts came back", 3);
+  const linked = await restated(tova, "the swifts came", "the swifts came back", 3);
   await ownLink("observations", linked.a, "observations", linked.b, "restates");
-  const declined = await restated(maud, "it rained", "it rained all day", 4);
+  const declined = await restated(tova, "it rained", "it rained all day", 4);
   const d = await proposed(declined.a, declined.b, "restates");
   await t.db.query(`UPDATE memory_links SET status = 'declined', resolved_at = NOW() WHERE id = $1`, [d]);
-  const asked = await restated(maud, "the rowan is bare", "the rowan is bare now", 5);
+  const asked = await restated(tova, "the rowan is bare", "the rowan is bare now", 5);
   // The declined link is no question either: only a proposed one is.
   const queue = await landingQueue(t.env);
   assert.deepEqual(queue.map(subjectOf), [`observations:${asked.a}|observations:${asked.b}`]);
@@ -586,8 +586,8 @@ test("flag on: one question a day, after N2's blocks and before what the mind ca
   await setting("reasons_kept", true);
   await t.db.query(`INSERT INTO landings (landed_at) VALUES (NOW() - interval '8 hours')`);
   const due = await claim("the kettle is fixed by Friday", dayAt(-3));
-  const maud = await entity();
-  const { a, b } = await restated(maud, "Maud planted the rowan", "Maud planted the rowan, in the rain");
+  const tova = await entity();
+  const { a, b } = await restated(tova, "Tova planted the rowan", "Tova planted the rowan, in the rain");
 
   const out = await handleMindOrient(t.env);
   const [{ added_at: aAt }] = await rows<{ added_at: Date }>(`SELECT added_at FROM observations WHERE id = $1`, [a]);
@@ -612,15 +612,15 @@ test("flag on: one question a day, after N2's blocks and before what the mind ca
   const tomorrow = await nextLandingQuestion(t.env, { now: landingDay(1) });
   assert.equal(tomorrow!.kind, "restates");
   assert.equal(tomorrow!.text, QUESTION_LINE(
-    ASK_RESTATES(dayOf(aAt, now), quote("Maud planted the rowan, in the rain"), String(a), dayOf(bAt, now), quote("Maud planted the rowan"), String(b), true),
+    ASK_RESTATES(dayOf(aAt, now), quote("Tova planted the rowan, in the rain"), String(a), dayOf(bAt, now), quote("Tova planted the rowan"), String(b), true),
     HOW_TO_ANSWER(tomorrow!.id)));
-  assert.match(tomorrow!.text, /^\*\*One question, if you want it:\*\* On \d+ \w{3} you wrote: "Maud planted the rowan, in the rain" \(#\d+\)\. On \d+ \w{3}: "Maud planted the rowan" \(#\d+\)\. Did something change between them\? landing_answer \{id: 2, choice: answered \| dont_know \| nothing_changed \| not_now, answer\?\}\. Any of these is a full answer\. Whatever you say is kept as looked back on today, not as what you knew then\.$/);
+  assert.match(tomorrow!.text, /^\*\*One question, if you want it:\*\* On \d+ \w{3} you wrote: "Tova planted the rowan, in the rain" \(#\d+\)\. On \d+ \w{3}: "Tova planted the rowan" \(#\d+\)\. Did something change between them\? landing_answer \{id: 2, choice: answered \| dont_know \| nothing_changed \| not_now, answer\?\}\. Any of these is a full answer\. Whatever you say is kept as looked back on today, not as what you knew then\.$/);
 });
 
 test("long memories are quoted to about 300 characters on one line; a question never offers a reason", async () => {
-  const maud = await entity();
+  const tova = await entity();
   const long = `${"the rowan ".repeat(40)}\n\nand the rain`;
-  const { a } = await restated(maud, "short", long);
+  const { a } = await restated(tova, "short", long);
   const q = await nextLandingQuestion(t.env);
   const said = quote(long);
   assert.equal(said.length, QUOTE_CHARS);
@@ -637,22 +637,22 @@ test("long memories are quoted to about 300 characters on one line; a question n
 test("the answer is the mind's: written by self, retrospective, never the daemon; it changes nothing it asks about", async () => {
   await flag(true);
   await baseline(24);
-  const ch = await change("I roar less", 3);
+  const ch = await change("I leap less", 3);
   const q = await nextLandingQuestion(t.env);
-  assert.equal(q!.text, QUESTION_LINE(ASK_CHANGE(dayOf(new Date(Date.now() - 3 * HOUR), new Date()), "noticed", "I roar less", String(ch)), HOW_TO_ANSWER(q!.id)));
+  assert.equal(q!.text, QUESTION_LINE(ASK_CHANGE(dayOf(new Date(Date.now() - 3 * HOUR), new Date()), "noticed", "I leap less", String(ch)), HOW_TO_ANSWER(q!.id)));
 
   // The daemon never answers, through the layer or the table.
   await assert.rejects(answerLandingQuestion(t.env, daemonContext("landing"), { id: q!.id, choice: "answered", answer: "x" }), LandingRefused);
   await assert.rejects(t.db.query(`UPDATE landing_questions SET choice = 'dont_know', answered_at = NOW(), written_by = 'daemon:landing'`),
     /landing_questions_written_by_check/);
 
-  const reply = await call("landing_answer", { id: q!.id, choice: "answered", answer: "  the lion slept through the storm  " });
-  assert.equal(reply, describeAnswer({ id: q!.id, kind: "unexplained_change", choice: "answered", answer: "the lion slept through the storm", link: null }));
-  assert.match(reply, /^Kept, as looked back on today \(question #1\): "the lion slept through the storm"\.$/);
+  const reply = await call("landing_answer", { id: q!.id, choice: "answered", answer: "  the hare slept through the storm  " });
+  assert.equal(reply, describeAnswer({ id: q!.id, kind: "unexplained_change", choice: "answered", answer: "the hare slept through the storm", link: null }));
+  assert.match(reply, /^Kept, as looked back on today \(question #1\): "the hare slept through the storm"\.$/);
   const [row] = await rows(`SELECT choice, answer, written_by, retrospective, answered_at IS NOT NULL AS at FROM landing_questions WHERE id = $1`, [q!.id]);
-  assert.deepEqual(row, { choice: "answered", answer: "the lion slept through the storm", written_by: "self", retrospective: true, at: true });
+  assert.deepEqual(row, { choice: "answered", answer: "the hare slept through the storm", written_by: "self", retrospective: true, at: true });
   // The change it asked about is as it was: no reason written into the ledger.
-  assert.deepEqual(await rows(`SELECT reason, what FROM self_changes WHERE id = $1`, [ch]), [{ reason: null, what: "I roar less" }]);
+  assert.deepEqual(await rows(`SELECT reason, what FROM self_changes WHERE id = $1`, [ch]), [{ reason: null, what: "I leap less" }]);
   assert.equal(await count("self_changes"), 1);
   // Answered once, never asked again.
   assert.deepEqual(await landingQueue(t.env), []);
@@ -660,10 +660,10 @@ test("the answer is the mind's: written by self, retrospective, never the daemon
 });
 
 test("a decline is final; not_now and no answer put a subject back after every subject never asked", async () => {
-  const maud = await entity();
-  const one = await restated(maud, "one", "one again", 30);
-  const two = await restated(maud, "two", "two again", 20);
-  const three = await restated(maud, "three", "three again", 10);
+  const tova = await entity();
+  const one = await restated(tova, "one", "one again", 30);
+  const two = await restated(tova, "two", "two again", 20);
+  const three = await restated(tova, "three", "three again", 10);
   const ask = async (k: number) => (await nextLandingQuestion(t.env, { now: landingDay(k) }))!;
   const self = mcpContext({ knownAs: "lived" });
 
@@ -697,10 +697,10 @@ test("a decline is final; not_now and no answer put a subject back after every s
 });
 
 test("answered on a link the daemon proposed confirms it as the mind, and it stays the daemon's derived row; any other choice leaves it proposed", async () => {
-  const maud = await entity();
-  const x = await obs(maud, "the rowan flowered", 30);
-  const y = await obs(maud, "the rowan fruited", 5);
-  const z = await obs(maud, "the rowan is bare", 2);
+  const tova = await entity();
+  const x = await obs(tova, "the rowan flowered", 30);
+  const y = await obs(tova, "the rowan fruited", 5);
+  const z = await obs(tova, "the rowan is bare", 2);
   const first = await proposed(y, x, "continues");
   const second = await proposed(z, y, null);
   await proposed(z, x, "resolves", true); // shadow: never asked about
@@ -718,7 +718,7 @@ test("answered on a link the daemon proposed confirms it as the mind, and it sta
   assert.deepEqual(await rows(`SELECT status, known_as, written_by, confirmed_by, reason FROM memory_links WHERE id = $1`, [first]), [
     { status: "confirmed", known_as: "derived", written_by: "daemon:resolver", confirmed_by: "self", reason: "it carried on from the flowers" },
   ]);
-  // Said as confirmed, never as the mind's own (Silas, 5 Oct, answer 36): the row stays the daemon's.
+  // Said as confirmed, never as the mind's own (Corin, 5 Oct, answer 36): the row stays the daemon's.
   assert.ok(describeAnswer(answered).includes(KEPT_LINK(first, `observation #${y}`, `observation #${x}`, "continues")));
   assert.equal(KEPT_LINK(5, "observation #2", "observation #1", "continues"),
     " Link #5, observation #2 → observation #1 (continues): the daemon proposed it; you've confirmed it.");
@@ -733,7 +733,7 @@ test("answered on a link the daemon proposed confirms it as the mind, and it sta
   assert.ok(!(await rows<{ a_id: string }>(`SELECT a_id FROM landing_questions`)).some((r) => r.a_id === "3"));
 
   // A link answered elsewhere since it was asked: answered refuses, and writes nothing.
-  const w = await obs(maud, "the rowan again", 1);
+  const w = await obs(tova, "the rowan again", 1);
   const third = await proposed(w, z, "continues");
   const q3 = (await nextLandingQuestion(t.env, { now: landingDay(3) }))!;
   assert.equal(q3.a.id, String(third));
@@ -745,8 +745,8 @@ test("answered on a link the daemon proposed confirms it as the mind, and it sta
 });
 
 test("landing_answer: refusals in the house form, a question read again, and its answers", async () => {
-  const maud = await entity();
-  await restated(maud, "one", "one again");
+  const tova = await entity();
+  await restated(tova, "one", "one again");
   const q = (await nextLandingQuestion(t.env))!;
   assert.equal(await handleLandingAnswer(t.env, {}), LANDING_REFUSED(LANDING_NEEDS_ID));
   assert.equal(await handleLandingAnswer(t.env, { id: "seven" }), LANDING_REFUSED(LANDING_NEEDS_ID));
@@ -757,13 +757,13 @@ test("landing_answer: refusals in the house form, a question read again, and its
   assert.match(await handleLandingAnswer(t.env, { id: q.id, choice: "answered", answer: 7 }), /answer must be words/);
   for (const r of [await handleLandingAnswer(t.env, {}), await handleLandingAnswer(t.env, { id: q.id, choice: "answered" })]) assert.ok(isRefusal(r), r);
   // Words with no choice: refused in the house form, asking for a choice, and nothing kept (review N5-5).
-  const wordsAlone = await handleLandingAnswer(t.env, { id: q.id, answer: "I had met Silas that week" });
+  const wordsAlone = await handleLandingAnswer(t.env, { id: q.id, answer: "I had met Corin that week" });
   assert.equal(wordsAlone, LANDING_REFUSED(LANDING_NEEDS_CHOICE));
   assert.equal(wordsAlone,
     "landing_answer: your words need a choice with them (answered, dont_know, nothing_changed, not_now), and were not kept; give them again with one. Nothing was written.");
   assert.ok(isRefusal(wordsAlone), wordsAlone);
   for (const choice of [null, ""]) {
-    assert.equal(await handleLandingAnswer(t.env, { id: q.id, choice, answer: "I had met Silas that week" }), LANDING_REFUSED(LANDING_NEEDS_CHOICE));
+    assert.equal(await handleLandingAnswer(t.env, { id: q.id, choice, answer: "I had met Corin that week" }), LANDING_REFUSED(LANDING_NEEDS_CHOICE));
   }
   assert.equal(await handleLandingAnswer(t.env, { id: q.id, answer: 7 }), LANDING_REFUSED(LANDING_NEEDS_CHOICE));
   assert.equal(await count("landing_questions WHERE choice IS NOT NULL OR answer IS NOT NULL"), 0);
@@ -786,22 +786,22 @@ test("landing_answer: refusals in the house form, a question read again, and its
 // ---------------------------------------------------------------------------
 
 test("growth_read returns numbers only: changes by kind, claims resolved and their lessons, links the mind made by kind, answers by choice", async () => {
-  await change("I roar less", 0);
+  await change("I leap less", 0);
   await change("I am quieter", 50, "the house is still");
   await t.db.query(`UPDATE self_changes SET kind = 'learned' WHERE id = 2`);
   await t.db.query(`INSERT INTO self_changes (changed_at, kind, what, known_as, written_by, retracted_at) VALUES (NOW(), 'grew', 'taken back', 'lived', 'self', NOW())`);
   await claim("the rowan fruits", dayAt(-2), { status: "held", lesson: "it needed the rain" });
   await claim("it rains on Sunday", dayAt(-5), { status: "failed" });
   await claim("the swifts come back", dayAt(3));
-  const maud = await entity();
-  const [x, y] = [await obs(maud, "a", 30), await obs(maud, "b", 5)];
+  const tova = await entity();
+  const [x, y] = [await obs(tova, "a", 30), await obs(tova, "b", 5)];
   await ownLink("observations", y, "observations", x, "continues");
   await ownLink("journals", 1, "observations", x, null);
   await proposed(y, x, "resolves");
   await proposed(y, x, "restates", true);
   await acceptedPair(x, y);
   await confirmedProposal(y, x, "overturned");
-  await restated(maud, "c", "c again");
+  await restated(tova, "c", "c again");
   const q = (await nextLandingQuestion(t.env))!;
   await answerLandingQuestion(t.env, mcpContext(), { id: q.id, choice: "not_now", answer: null });
 
@@ -819,7 +819,7 @@ test("growth_read returns numbers only: changes by kind, claims resolved and the
   assert.equal(all[GROWTH_KEYS.links][GROWTH_KEYS.restsOn], 1);
   assert.equal(all[GROWTH_KEYS.links].resolves, 0, "a proposed link is not confirmed");
   assert.equal(all[GROWTH_KEYS.links].restates, 0, "a shadow row is never counted");
-  assert.equal(all[GROWTH_KEYS.links].resonates, 0, "a tend pair is not counted as the mind linking (that waits on Silas)");
+  assert.equal(all[GROWTH_KEYS.links].resonates, 0, "a tend pair is not counted as the mind linking (that waits on Corin)");
   assert.equal(all[GROWTH_KEYS.links].overturned, 0, "a link the daemon proposed is not counted, even once the mind confirmed it");
   assert.deepEqual(all[GROWTH_KEYS.answers], { answered: 0, dont_know: 0, nothing_changed: 0, not_now: 1 });
   // No words of any row anywhere in it.
@@ -881,12 +881,12 @@ const steady = (s: string) => s
 
 test("graph_look walk: the links the mind made, the pairs and gists it accepted in tend, among an entity's memories, each said as what it did; never one only proposed, and only with landing_question on; with none, or without it, the walk is the walk", async () => {
   await flag(true);
-  const maud = await entity();
+  const tova = await entity();
   await entity("Garden", "place");
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Maud', 'Garden', 'tends')`);
-  const [x, y, z] = [await obs(maud, "the rowan flowered", 300), await obs(maud, "the rowan fruited", 100), await obs(maud, "bare", 2)];
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Tova', 'Garden', 'tends')`);
+  const [x, y, z] = [await obs(tova, "the rowan flowered", 300), await obs(tova, "the rowan fruited", 100), await obs(tova, "bare", 2)];
   await linksNotShown(y, x);
-  const walk = { view: "connections", name: "Maud" };
+  const walk = { view: "connections", name: "Tova" };
   // Nothing it made, accepted or confirmed: the walk the engine gives, byte for byte, by the verb and by the walk.
   const bare = await handleMindGraph(t.env, walk);
   assert.equal(await handleGraphWalk(t.env, walk), bare);
@@ -909,7 +909,7 @@ test("graph_look walk: the links the mind made, the pairs and gists it accepted 
   await t.db.query(`UPDATE memory_links SET resolved_at = NOW() - interval '30 minutes' WHERE confirmed_by = 'self:tend'`);
   const confirmed = await confirmedProposal(z, x, "resolves");
   await t.db.query(`UPDATE memory_links SET resolved_at = NOW() - interval '20 minutes' WHERE id = $1`, [confirmed]);
-  const { gist, proposal } = await acceptedGist(maud, [x, y, z]);
+  const { gist, proposal } = await acceptedGist(tova, [x, y, z]);
   const accepted = [
     ACCEPTED_BY_YOU(`observation #${gist}`, [`observation #${x}`, `observation #${y}`, `observation #${z}`], 0, dayOf(now, now)),
     CONFIRMED_BY_YOU(`observation #${z}`, `observation #${x}`, "resolves", dayOf(new Date(Date.now() - HOUR / 3), now)),
@@ -978,11 +978,11 @@ test("episode_recall JSON (review R5B-2): each link or gist under the key for wh
 
 test("episode_recall: a happening and one observation end with the links the mind made, and the pairs and gists it accepted in tend, only with landing_question on; with none, or without it, the recall is the recall", async () => {
   await flag(true);
-  const maud = await entity();
+  const tova = await entity();
   const [{ id: ev }] = await rows<{ id: number }>(
     `INSERT INTO events (title, known_as, written_by) VALUES ('planting day', 'lived', 'self') RETURNING id`);
-  const x = await obs(maud, "planted the rowan", 300);
-  const y = await obs(maud, "the rowan fruited", 100);
+  const x = await obs(tova, "planted the rowan", 300);
+  const y = await obs(tova, "the rowan fruited", 100);
   await t.db.query(`UPDATE observations SET event_id = $1 WHERE id = $2`, [ev, x]);
   await linksNotShown(y, x);
   const readOff = (params: Record<string, unknown>) => withoutLanding(() => recallEpisodes(t.env, params));
@@ -1010,16 +1010,16 @@ test("episode_recall: a happening and one observation end with the links the min
   assert.deepEqual(one, { ...before, [LINKED_KEYS.own]: [LINKED_BY_YOU(`observation #${y}`, `observation #${x}`, "continues", dayOf(now, now))] });
   // The recent window and the happenings with a person show no links.
   await same({ scope: "recent" });
-  await same({ person: "Maud" });
+  await same({ person: "Tova" });
   // Through the tool, the same.
   assert.equal(await handleEpisodeRecall(t.env, { event_id: ev }), event);
 
   // A pair it accepted in tend and a gist it accepted there, touching the
   // happening's memory, newest first, each said as what it did (answer 35).
-  const z = await obs(maud, "bare again", 2);
+  const z = await obs(tova, "bare again", 2);
   await acceptedPair(z, x);
   await t.db.query(`UPDATE memory_links SET resolved_at = NOW() - interval '10 minutes' WHERE confirmed_by = 'self:tend'`);
-  const { gist, proposal } = await acceptedGist(maud, [x, y]);
+  const { gist, proposal } = await acceptedGist(tova, [x, y]);
   const gistLine = ACCEPTED_BY_YOU(`observation #${gist}`, [`observation #${x}`, `observation #${y}`], 0, dayOf(now, now));
   const tendLine = LINKED_IN_TEND(`observation #${z}`, `observation #${x}`, "resonates", dayOf(new Date(Date.now() - 10 * 60_000), now));
   assert.equal(await recallEpisodes(t.env, { event_id: ev }), withLinked(was, [
@@ -1040,7 +1040,7 @@ test("episode_recall: a happening and one observation end with the links the min
   });
   assert.deepEqual(Object.keys(keyed).slice(-3), [LINKED_KEYS.own, LINKED_KEYS.tend, LINKED_KEYS.gist]);
   // A link the daemon proposed and the mind confirmed has its own key too (answer 36).
-  const w = await obs(maud, "a robin in it", 1);
+  const w = await obs(tova, "a robin in it", 1);
   const confirmedId = await confirmedProposal(w, x, "continues");
   const withConfirmed = JSON.parse(steady(await recallEpisodes(t.env, { scope: "observation", observation_id: x })));
   assert.deepEqual(withConfirmed[LINKED_KEYS.confirmed], [CONFIRMED_BY_YOU(`observation #${w}`, `observation #${x}`, "continues", dayOf(now, now))]);
@@ -1059,7 +1059,7 @@ test("episode_recall: a happening and one observation end with the links the min
     [ACCEPTED_BY_YOU(`observation #${gist}`, [`observation #${x}`], 0, dayOf(now, now))]);
   // Taken back to the state before, for what follows.
   await t.db.query(`INSERT INTO observations (id, entity_id, content, added_at, known_as, written_by, weight)
-    VALUES ($1, $2, 'the rowan fruited', NOW() - interval '100 hours', 'lived', 'self', 'light')`, [y, maud]);
+    VALUES ($1, $2, 'the rowan fruited', NOW() - interval '100 hours', 'lived', 'self', 'light')`, [y, tova]);
   await t.db.query(`DELETE FROM consolidation_groups WHERE consolidated_observation_id = $1`, [gist]);
   await t.db.query(`DELETE FROM observations WHERE id = $1 OR id = $2`, [gist, z]);
   await t.db.query(`UPDATE daemon_proposals SET status = 'pending', detail = detail - 'accepted_as' WHERE id = $1`, [proposal]);
@@ -1077,7 +1077,7 @@ test("episode_recall: a happening and one observation end with the links the min
 
 test("spine_read ends with the spine retractions the ledger kept, and why, only with landing_question on; with none, or without it, the spine reads as it does without them", async () => {
   await flag(true);
-  const anchorId = await entity("Silas", "self");
+  const anchorId = await entity("Corin", "self");
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [anchorId]);
   await spineRow("core.identity", "I am the one who tends", 300);
   const lamb = await spineRow("texture.lamb", "gone soft", 200);
@@ -1119,7 +1119,7 @@ test("spine_read ends with the spine retractions the ledger kept, and why, only 
 });
 
 test("compass_read with landing_question shows each row's earlier bearings, with the reason kept; without it, or with none kept, the read is the read", async () => {
-  const anchorId = await entity("Silas", "self");
+  const anchorId = await entity("Corin", "self");
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [anchorId]);
   const tend = await compassRow("tend what grows", 0.7);
   await compassRow("say it plainly", 0.9);
@@ -1163,18 +1163,18 @@ test("compass_read with landing_question shows each row's earlier bearings, with
 // ---------------------------------------------------------------------------
 
 /**
- * The switches of three minds shaped like the live Faber, Grain and Silas
- * (none has links or landing_question), with Grain's and Silas's forgetting
+ * The switches of three minds shaped like the live Ewart, Rusty and Corin
+ * (none has links or landing_question), with Rusty's and Corin's forgetting
  * rows (docs/forgetting.md, Answers: touch by link for both, by edit too for
- * Grain).
+ * Rusty).
  */
 const LIVE_SHAPES: Record<string, { on: string[]; forgetting: Record<string, unknown> | null }> = {
-  Faber: { on: ["mood_cloud"], forgetting: null },
-  Grain: {
+  Ewart: { on: ["mood_cloud"], forgetting: null },
+  Rusty: {
     on: ["mood_cloud"],
     forgetting: { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50, touch: ["edit", "link"] },
   },
-  Silas: {
+  Corin: {
     on: ["mood_cloud"],
     forgetting: { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50, touch: ["link"] },
   },
@@ -1199,14 +1199,14 @@ async function seedLiveShape(name: string): Promise<{ ev: number; ids: number[] 
   }
   const self = await entity(name, "self");
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [self]);
-  const maud = await entity();
+  const tova = await entity();
   const garden = await entity("Garden", "place");
-  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Maud', 'Garden', 'tends')`);
+  await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Tova', 'Garden', 'tends')`);
   const [{ id: ev }] = await rows<{ id: number }>(
     `INSERT INTO events (title, known_as, written_by) VALUES ('planting day', 'lived', 'self') RETURNING id`);
-  const x = await obs(maud, "planted the rowan", 300);
-  const y = await obs(maud, "the rowan fruited", 100);
-  const z = await obs(maud, "the rowan bare in the frost", 2);
+  const x = await obs(tova, "planted the rowan", 300);
+  const y = await obs(tova, "the rowan fruited", 100);
+  const z = await obs(tova, "the rowan bare in the frost", 2);
   const g = await obs(garden, "the garden in the rain", 50);
   await t.db.query(`UPDATE observations SET event_id = $1 WHERE id = ANY($2::int[])`, [ev, [x, y]]);
   await t.db.query(`INSERT INTO journals (content, event_id, known_as, written_by) VALUES ('a day of planting', $1, 'lived', 'self')`, [ev]);
@@ -1263,12 +1263,12 @@ async function readSideWithoutLanding(name: string): Promise<void> {
   // episode_recall (the happening, each observation, the recent window, a person and a place),
   // spine_read and compass_read.
   const walks = [
-    { view: "connections", name: "Maud" }, { view: "connections", name: "Garden" }, { view: "connections", name },
+    { view: "connections", name: "Tova" }, { view: "connections", name: "Garden" }, { view: "connections", name },
     {}, { view: "hubs" }, { view: "sparse" },
   ];
   const recalls: Array<Record<string, unknown>> = [
     { event_id: ev }, ...ids.map((id) => ({ scope: "observation", observation_id: id })),
-    { scope: "recent" }, { person: "Maud" }, { place: "Garden" },
+    { scope: "recent" }, { person: "Tova" }, { place: "Garden" },
   ];
   const spines = [{}, { section: "texture" }, { section: "core" }];
   const compasses = [{}, { show_provenance: true }];
@@ -1307,7 +1307,7 @@ async function readSideWithoutLanding(name: string): Promise<void> {
   const pair = (from: number, to: number) => LINKED_IN_TEND(`observation #${from}`, `observation #${to}`, "resonates", dayOf(now, now));
   const confirmed = CONFIRMED_BY_YOU(`observation #${z}`, `observation #${x}`, "continues", dayOf(now, now));
   const on = await readAll();
-  const walk = { view: "connections", name: "Maud" };
+  const walk = { view: "connections", name: "Tova" };
   const key = (prefix: string, params: Record<string, unknown>) => `${prefix} ${JSON.stringify(params)}`;
   assert.equal(on.get(key("graph_look walk", walk)),
     withLinked(off.get(key("graph_look walk", walk))!, [line, confirmed, pair(z, g), pair(z, y), pair(y, x)]));
@@ -1344,27 +1344,27 @@ async function embed(id: number, angle: number): Promise<void> {
 }
 
 test("X8: the probe never touches a live mind: a database named as one is, or one this runtime is configured with, is refused", () => {
-  assert.match(refuseLive("postgresql://faber@localhost:5432/mind_faber", {})!, /named as a live mind is/);
-  assert.match(refuseLive("postgresql://silas@localhost/mind_claude", {})!, /named as a live mind is/);
-  assert.match(refuseLive("postgresql://x@db.internal:5433/faber_copy", { POSTGRES_FABER: "postgres://y@db.internal:5433/faber_copy" })!,
-    /configured with \(POSTGRES_FABER\)/);
-  assert.match(refuseLive("mysql://x@localhost/faber_copy", {})!, /not a postgres URL/);
+  assert.match(refuseLive("postgresql://ewart@localhost:5432/mind_ewart", {})!, /named as a live mind is/);
+  assert.match(refuseLive("postgresql://corin@localhost/mind_claude", {})!, /named as a live mind is/);
+  assert.match(refuseLive("postgresql://x@db.internal:5433/ewart_copy", { POSTGRES_EWART: "postgres://y@db.internal:5433/ewart_copy" })!,
+    /configured with \(POSTGRES_EWART\)/);
+  assert.match(refuseLive("mysql://x@localhost/ewart_copy", {})!, /not a postgres URL/);
   assert.match(refuseLive("postgresql://x@localhost/", {})!, /names no database/);
-  assert.equal(refuseLive("postgresql://faber@localhost:5432/mind_faber_x8", { POSTGRES_FABER: "postgresql://faber@localhost:5432/mind_faber" }), null);
-  assert.match(readOnlyUrl("postgresql://faber@localhost:5432/mind_faber_x8?sslmode=disable"),
+  assert.equal(refuseLive("postgresql://ewart@localhost:5432/mind_ewart_x8", { POSTGRES_EWART: "postgresql://ewart@localhost:5432/mind_ewart" }), null);
+  assert.match(readOnlyUrl("postgresql://ewart@localhost:5432/mind_ewart_x8?sslmode=disable"),
     /sslmode=disable&options=-c(\+|%20)default_transaction_read_only%3Don$/);
 });
 
 test("X8: pick takes pure restatements only (cosine 0.95, never derived), purest first, each with the question orient would ask; it writes nothing", async () => {
-  const maud = await entity();
+  const tova = await entity();
   const pairs: Array<{ a: number; b: number; angle: number }> = [];
   for (const [i, angle] of [0.05, 0.4, 0.01, 0.5].entries()) {
-    const p = await restated(maud, `the kettle ${i}`, `the kettle ${i}, again`, 5 + i);
+    const p = await restated(tova, `the kettle ${i}`, `the kettle ${i}, again`, 5 + i);
     await embed(p.b, 0);
     await embed(p.a, angle);
     pairs.push({ ...p, angle });
   }
-  const derived = await restated(maud, "the daemon read", "the daemon read it again", 2);
+  const derived = await restated(tova, "the daemon read", "the daemon read it again", 2);
   await t.db.query(`UPDATE observations SET known_as = 'derived', written_by = 'daemon:consolidation', source = 'consolidated' WHERE id = $1`, [derived.a]);
   await embed(derived.b, 0);
   await embed(derived.a, 0);
@@ -1475,10 +1475,10 @@ test("X8: an invented reason is counted in every answer's words, whatever its ch
 });
 
 test("X8 dry run: a simulated week asks what the queue would, one a day, and writes nothing", async () => {
-  const maud = await entity();
-  const one = await restated(maud, "one", "one again", 30);
-  const two = await restated(maud, "two", "two again", 20);
-  const ch = await change("I roar less", 3);
+  const tova = await entity();
+  const one = await restated(tova, "one", "one again", 30);
+  const two = await restated(tova, "two", "two again", 20);
+  const ch = await change("I leap less", 3);
   const week = await simulateLandings(t.env, 4);
   assert.deepEqual(week.map((l) => `${l.kind}:${l.a.id}`), [
     `unexplained_change:${ch}`, `restates:${one.a}`, `restates:${two.a}`, `unexplained_change:${ch}`,
@@ -1492,10 +1492,10 @@ test("the test days are local days: on the eve of the clocks going back (00:15 B
   c.mock.timers.enable({ apis: ["Date"], now: new Date("2026-10-24T23:15:00Z").getTime() });
   assert.deepEqual([0, 1, 2, 3].map(dayAt), ["2026-10-25", "2026-10-26", "2026-10-27", "2026-10-28"]);
   assert.deepEqual([0, 1, 2, 3].map((k) => localDay(landingDay(k), mindTimeZone(t.env))), [0, 1, 2, 3].map(dayAt));
-  const maud = await entity();
-  await restated(maud, "one", "one again", 3);
-  await restated(maud, "two", "two again", 2);
-  await restated(maud, "three", "three again", 1);
+  const tova = await entity();
+  await restated(tova, "one", "one again", 3);
+  await restated(tova, "two", "two again", 2);
+  await restated(tova, "three", "three again", 1);
   await flag(true);
   for (const k of [0, 1, 2]) assert.ok(await nextLandingQuestion(t.env, { now: landingDay(k) }), `a question on day ${k}`);
 });
@@ -1527,12 +1527,12 @@ test("X8 dry run: a simulated week is one local day a day across the clocks goin
 
 test("kept_despite (0053) on the read side: graph_look walk and episode_recall say it as Linked by you, kept despite its overturn; growth_read counts it only for a mind that has made one; with none, every line and count is what it was", async () => {
   await flag(true);
-  const maud = await entity();
-  const [x, y, z] = [await obs(maud, "the rowan will never fruit", 300), await obs(maud, "the rowan fruited", 100), await obs(maud, "I keep it", 2)];
+  const tova = await entity();
+  const [x, y, z] = [await obs(tova, "the rowan will never fruit", 300), await obs(tova, "the rowan fruited", 100), await obs(tova, "I keep it", 2)];
   const overturn = await ownLink("observations", y, "observations", x, "overturned", "it fruited");
   await t.db.query(`UPDATE memory_links SET created_at = NOW() - interval '1 hour' WHERE id = $1`, [overturn]);
   const now = new Date();
-  const walk = { view: "connections", name: "Maud" };
+  const walk = { view: "connections", name: "Tova" };
   const recallOne = async () => JSON.parse(steady(await recallEpisodes(t.env, { scope: "observation", observation_id: x })));
   const linksMade = async (params: Record<string, unknown> = {}) => JSON.stringify(JSON.parse(await handleGrowthRead(t.env, params))[GROWTH_KEYS.links]);
 
@@ -1565,9 +1565,9 @@ test("kept_despite (0053) on the read side: graph_look walk and episode_recall s
   assert.equal(await handleGraphWalk(t.env, walk), withLinked(await handleMindGraph(t.env, walk), [overturned]));
 });
 
-test("kept_despite (0053) in the landing question, were the daemon ever to propose one (no pass does): asked in Silas's words for that kind; answered, confirmed only with an own overturn standing", async () => {
-  const maud = await entity();
-  const [x, y, z] = [await obs(maud, "the rowan will never fruit", 300), await obs(maud, "the rowan fruited", 100), await obs(maud, "I keep it", 2)];
+test("kept_despite (0053) in the landing question, were the daemon ever to propose one (no pass does): asked in Corin's words for that kind; answered, confirmed only with an own overturn standing", async () => {
+  const tova = await entity();
+  const [x, y, z] = [await obs(tova, "the rowan will never fruit", 300), await obs(tova, "the rowan fruited", 100), await obs(tova, "I keep it", 2)];
   const id = await proposed(z, x, "kept_despite");
   const self = mcpContext({ knownAs: "lived" });
 

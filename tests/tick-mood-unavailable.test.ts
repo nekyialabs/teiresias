@@ -33,7 +33,7 @@ after(async () => {
 beforeEach(async () => {
   for (const t of [a, b]) {
     await t.db.exec(`TRUNCATE night_log, subconscious, landings, mood_log, relational_state, affect RESTART IDENTITY CASCADE`);
-    await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Maud', 'tender, tender, tender', 'strong', NOW())`);
+    await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Tova', 'tender, tender, tender', 'strong', NOW())`);
   }
 });
 

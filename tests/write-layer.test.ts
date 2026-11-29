@@ -115,21 +115,21 @@ test("withTx savepoint: a tolerated failure keeps the rest of the transaction", 
   assert.deepEqual((await rows<{ name: string }>(`SELECT name FROM entities ORDER BY name`)).map((r) => r.name), ["outer"]);
 });
 
-// --- mind_write: the count beside the ids (Maud, 20 Oct 2026) ---------------------
+// --- mind_write: the count beside the ids (Tova, 20 Oct 2026) ---------------------
 
 test("the count beside a new id is the observations held, the deep apart, and an id far ahead of it reads as an id", async () => {
-  // Silas's case: a sequence that spent thousands of numbers long ago.
+  // Corin's case: a sequence that spent thousands of numbers long ago.
   await t.db.query(`SELECT setval(pg_get_serial_sequence('observations', 'id'), 9998)`);
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["walks at dusk", "keeps a list"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["walks at dusk", "keeps a list"] });
   await t.db.query(`UPDATE observations SET archived_at = now() WHERE content = 'keeps a list'`);
-  const out = await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["hums while cooking"] });
-  assert.equal(out, `Added 1 observation to 'Maud' (vectorized): observation id 10001 (an id, not a count: you hold 2 in reach and 1 in the deep)`);
+  const out = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["hums while cooking"] });
+  assert.equal(out, `Added 1 observation to 'Tova' (vectorized): observation id 10001 (an id, not a count: you hold 2 in reach and 1 in the deep)`);
 });
 
 test("a count that cannot be read leaves its note out, and the write stands", async () => {
   const refusing = { ...t.env, DB_OVERRIDE: failWhen(dbOf(t.env), /AS held/, () => new Error("count refused")) } as typeof t.env;
-  const out = await handleMindWrite(refusing, { type: "observation", entity_name: "Maud", observations: ["likes the rain"] });
-  assert.match(out, /^Added 1 observation to 'Maud' \(vectorized\): observation id \d+$/);
+  const out = await handleMindWrite(refusing, { type: "observation", entity_name: "Tova", observations: ["likes the rain"] });
+  assert.match(out, /^Added 1 observation to 'Tova' \(vectorized\): observation id \d+$/);
   assert.equal((await rows(`SELECT 1 FROM observations WHERE content = 'likes the rain'`)).length, 1);
 });
 
@@ -137,10 +137,10 @@ test("a count that cannot be read leaves its note out, and the write stands", as
 
 test("mind_write observation: legacy columns as before, provenance beside them", async () => {
   const out = await handleMindWrite(t.env, {
-    type: "observation", entity_name: "Maud", observations: ["likes the rain"], emotion: "tender!",
+    type: "observation", entity_name: "Tova", observations: ["likes the rain"], emotion: "tender!",
   });
   const [{ id: rain }] = await rows<{ id: number }>(`SELECT id FROM observations WHERE content = 'likes the rain'`);
-  assert.equal(out, `Added 1 observation to 'Maud' (vectorized): observation id ${rain} (an id, not a count: you hold 1 in reach)`);
+  assert.equal(out, `Added 1 observation to 'Tova' (vectorized): observation id ${rain} (an id, not a count: you hold 1 in reach)`);
 
   const [obs] = await rows<Record<string, unknown>>(
     `SELECT o.id, o.entity_id, e.name, e.entity_type, e.primary_context, o.content, o.salience, o.emotion, o.weight,
@@ -150,7 +150,7 @@ test("mind_write observation: legacy columns as before, provenance beside them",
   );
   const { id, entity_id, ...rest } = obs;
   assert.deepEqual(rest, {
-    name: "Maud", entity_type: "concept", primary_context: "default",
+    name: "Tova", entity_type: "concept", primary_context: "default",
     content: "likes the rain", salience: "active", emotion: "tender", weight: "medium",
     certainty: "believed", source: "conversation", context: "default", has_valid_from: true,
     valid_until: null, supersedes: null, superseded_by: null,
@@ -162,7 +162,7 @@ test("mind_write observation: legacy columns as before, provenance beside them",
   const { added_at, ...meta } = vector.metadata;
   assert.ok(added_at);
   assert.deepEqual(meta, {
-    source: "observation", entity: "Maud", content: "likes the rain", context: "default",
+    source: "observation", entity: "Tova", content: "likes the rain", context: "default",
     weight: "medium", certainty: "believed", observation_source: "conversation",
   });
 });
@@ -201,30 +201,30 @@ test("mind_write journal and relation: provenance written, legacy shape kept", a
     known_as: "unknown", ...MIND_OVER_MCP,
   });
 
-  const maud = await entity("Maud");
-  const silas = await entity("Silas");
+  const tova = await entity("Tova");
+  const corin = await entity("Corin");
   assert.equal(
-    await handleMindWrite(t.env, { type: "relation", from_entity: "Maud", to_entity: "Silas", relation_type: "knows" }),
-    "Relation created: Maud --[knows]--> Silas"
+    await handleMindWrite(t.env, { type: "relation", from_entity: "Tova", to_entity: "Corin", relation_type: "knows" }),
+    "Relation created: Tova --[knows]--> Corin"
   );
   const [rel] = await rows<Record<string, unknown>>(
     `SELECT from_entity, to_entity, relation_type, from_context, to_context, store_in, from_entity_id, to_entity_id,
             ${PROVENANCE} FROM relations`
   );
   assert.deepEqual(rel, {
-    from_entity: "Maud", to_entity: "Silas", relation_type: "knows",
+    from_entity: "Tova", to_entity: "Corin", relation_type: "knows",
     from_context: "default", to_context: "default", store_in: "default",
-    from_entity_id: maud, to_entity_id: silas, known_as: "unknown", ...MIND_OVER_MCP,
+    from_entity_id: tova, to_entity_id: corin, known_as: "unknown", ...MIND_OVER_MCP,
   });
 
-  const refused = await handleMindWrite(t.env, { type: "relation", from_entity: "Maud", to_entity: "Nobody", relation_type: "knows" });
+  const refused = await handleMindWrite(t.env, { type: "relation", from_entity: "Tova", to_entity: "Nobody", relation_type: "knows" });
   assert.match(refused, /^Error: no entity named 'Nobody' — relation not created/);
   assert.equal((await rows(`SELECT 1 FROM relations`)).length, 1);
 });
 
 test("episode_record is first-person: its journals and observations are lived", async () => {
   await handleEpisodeRecord(t.env, { entry: "we walked to the park" });
-  await handleEpisodeRecord(t.env, { entity_name: "Maud", observations: ["laughed at the ducks"] });
+  await handleEpisodeRecord(t.env, { entity_name: "Tova", observations: ["laughed at the ducks"] });
   assert.deepEqual(await rows(`SELECT known_as, written_by, channel FROM journals`), [
     { known_as: "lived", written_by: "self", channel: null },
   ]);
@@ -248,10 +248,10 @@ test("a consolidated observation written by the mind is still derived", async ()
 // --- supersede: the pair lands together ---------------------------------------------
 
 test("a repeated observation supersedes the old one, both pointers in one transaction", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["lives in Norway"] });
-  const out = await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["lives in Norway"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["lives in Norway"] });
+  const out = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["lives in Norway"] });
   const [{ id: newest }] = await rows<{ id: number }>(`SELECT MAX(id) AS id FROM observations`);
-  assert.equal(out, `Added 1 observation to 'Maud' (vectorized): observation id ${newest} (an id, not a count: you hold 2 in reach). Superseded 1 older observation.`);
+  assert.equal(out, `Added 1 observation to 'Tova' (vectorized): observation id ${newest} (an id, not a count: you hold 2 in reach). Superseded 1 older observation.`);
 
   const [old, fresh] = await rows<{ id: number; valid_until: Date | null; superseded_by: number | null; supersedes: number | null }>(
     `SELECT id, valid_until, superseded_by, supersedes FROM observations ORDER BY id`
@@ -263,15 +263,15 @@ test("a repeated observation supersedes the old one, both pointers in one transa
 });
 
 test("a failed observation insert writes nothing and supersedes nothing", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["lives in Norway"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["lives in Norway"] });
   // mind_write refuses the weight before anything runs; the layer below it
   // is what a database refusal rolls back.
   assert.match(
-    await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["lives in Norway"], weight: "enormous" }),
+    await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["lives in Norway"], weight: "enormous" }),
     /Nothing was written\.$/
   );
   await assert.rejects(
-    addObservations(t.env, mcpContext(), "Maud", ["lives in Norway"], { weight: "enormous", context: "default" })
+    addObservations(t.env, mcpContext(), "Tova", ["lives in Norway"], { weight: "enormous", context: "default" })
   );
   const all = await rows<{ valid_until: Date | null; superseded_by: number | null }>(`SELECT valid_until, superseded_by FROM observations`);
   assert.deepEqual(all, [{ valid_until: null, superseded_by: null }]);
@@ -280,7 +280,7 @@ test("a failed observation insert writes nothing and supersedes nothing", async 
 // --- mind_edit ------------------------------------------------------------------------
 
 test("mind_edit observation: the version row and the update land together or not at all", async () => {
-  await handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations: ["first words"] });
+  await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["first words"] });
   const [{ id }] = await rows<{ id: number }>(`SELECT id FROM observations`);
 
   const out = await handleMindEdit(t.env, { observation_id: id, new_content: "second words" });
@@ -317,7 +317,7 @@ test("mcpContext: the mind over MCP declares nothing it does not know", () => {
 
 test("mind_read names every row one write superseded, from their forward pointers; one reads as it always did", async () => {
   // The review's case: one write superseded two rows, and the new row's scalar kept only one of them.
-  const [{ id: e }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
+  const [{ id: e }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
   const [{ id: a }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'walks at dusk') RETURNING id`, [e]);
   const [{ id: b }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'walks at dusk, again') RETURNING id`, [e]);
   const [{ id: c }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content, supersedes) VALUES ($1, 'walks at dusk, always', $2) RETURNING id`, [e, b]);

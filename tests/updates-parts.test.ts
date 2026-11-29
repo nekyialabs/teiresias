@@ -396,7 +396,7 @@ test("an updater outside a service's group: a unit of its own, a job of its own,
   const [create, run] = escapeSteps("windows", "r1", "C:\\n\\node.exe", words, { taskFile: "C:\\t\\task.xml" });
   assert.deepEqual(create.args, ["/Create", "/TN", updateTaskName("r1"), "/XML", "C:\\t\\task.xml", "/F"]);
   assert.deepEqual(run.args, ["/Run", "/TN", updateTaskName("r1")]);
-  const xml = updateTaskXml({ windowsUser: "PC\\maud", windowsDir: "C:\\Windows", node: "C:\\n\\node.exe", words: ["C:\\a b\\cli.mjs", "update", "--run", "C:\\p.json"] });
+  const xml = updateTaskXml({ windowsUser: "PC\\tova", windowsDir: "C:\\Windows", node: "C:\\n\\node.exe", words: ["C:\\a b\\cli.mjs", "update", "--run", "C:\\p.json"] });
   assert.match(xml, /<Triggers \/>/, "it runs only when asked to, once");
   assert.match(xml, /<Command>C:\\Windows\\System32\\conhost\.exe<\/Command>/, "with no window");
   assert.match(xml, /<Arguments>--headless C:\\n\\node\.exe &quot;C:\\a b\\cli\.mjs&quot; update --run C:\\p\.json<\/Arguments>/);

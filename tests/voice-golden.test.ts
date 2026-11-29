@@ -31,7 +31,7 @@ test("the rarer sentences of the voice are what they were", () => {
   assert.equal(AGEING_HEALTH_UNREAD, "Ageing:        not read just now");
   assert.equal(ARCHIVE_REASON_PARAM, "For keep (required) and let_go (optional): your reason, one line, at most 200 characters");
   assert.equal(GRAPH_CLOSE_REASON_PARAM, "For close (required): why it is closed, one line, at most 200 characters");
-  assert.equal(BOND_RELATED("Maud, Ray"), "**Related to:** Maud, Ray");
+  assert.equal(BOND_RELATED("Tova, Ray"), "**Related to:** Tova, Ray");
   assert.equal(PARAM_REQUIRED("body", "name"), "body.name is required");
   assert.equal(SELF_ALREADY_HERE(", a person"), "already here, a person");
   assert.equal(
@@ -83,8 +83,8 @@ test("the rarer sentences of the voice are what they were", () => {
     "Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice.",
   );
   assert.equal(
-    TEND_PROXIMITY_REASON("Maud", 5, "Ray", 7, 12),
-    "Entity proximity: Maud (5 obs) and Ray (7 obs) — 12 combined observations, no existing relation",
+    TEND_PROXIMITY_REASON("Tova", 5, "Ray", 7, 12),
+    "Entity proximity: Tova (5 obs) and Ray (7 obs) — 12 combined observations, no existing relation",
   );
   assert.equal(THREAD_DEDUPE_LIKE("t-1"), "This looks like thread t-1");
   assert.equal(

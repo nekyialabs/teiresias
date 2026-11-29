@@ -42,11 +42,11 @@ test("consolidation_groups.composed_by is a nullable model id, NULL unless the g
      WHERE table_name = 'consolidation_groups' AND column_name = 'composed_by'`);
   assert.deepEqual(column, { data_type: "text", is_nullable: "YES", column_default: null });
 
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud composed_by', 'person') RETURNING id`))[0].id;
-  await t.db.query(`INSERT INTO consolidation_groups (summary, entity_id, source_observation_ids) VALUES ('written without', $1, ARRAY[1])`, [maud]);
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova composed_by', 'person') RETURNING id`))[0].id;
+  await t.db.query(`INSERT INTO consolidation_groups (summary, entity_id, source_observation_ids) VALUES ('written without', $1, ARRAY[1])`, [tova]);
   await t.db.query(
-    `INSERT INTO consolidation_groups (summary, entity_id, source_observation_ids, composed_by) VALUES ('written with', $1, ARRAY[1], '@cf/test/model')`, [maud]);
-  assert.deepEqual(await rows(`SELECT summary, composed_by FROM consolidation_groups WHERE entity_id = $1 ORDER BY id`, [maud]),
+    `INSERT INTO consolidation_groups (summary, entity_id, source_observation_ids, composed_by) VALUES ('written with', $1, ARRAY[1], '@cf/test/model')`, [tova]);
+  assert.deepEqual(await rows(`SELECT summary, composed_by FROM consolidation_groups WHERE entity_id = $1 ORDER BY id`, [tova]),
     [{ summary: "written without", composed_by: null }, { summary: "written with", composed_by: "@cf/test/model" }]);
 });
 

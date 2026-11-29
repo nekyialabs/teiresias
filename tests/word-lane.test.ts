@@ -12,11 +12,11 @@ let t: TestDb;
 const flat = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));
 
 const MEMORIES: Record<string, string> = {
-  "obs-1-1": "Maud said the greenhouse needs new glass before winter",
+  "obs-1-1": "Tova said the greenhouse needs new glass before winter",
   "obs-1-2": "The greenhouse tomatoes ripened early this year",
-  "obs-1-3": "Maud booked the train to Leeds for Friday",
-  "obs-1-4": "Silas said nothing about the kiln",
-  "obs-1-5": "what did Maud say about the greenhouse door hinge",
+  "obs-1-3": "Tova booked the train to Leeds for Friday",
+  "obs-1-4": "Corin said nothing about the kiln",
+  "obs-1-5": "what did Tova say about the greenhouse door hinge",
   "obs-1-6": "The quillamoor fern was moved to the porch",
 };
 
@@ -32,17 +32,17 @@ const ids = async (question: string, options: { mode?: "strict" | "any"; topK?: 
   (await vectorLexical(dbOf(t.env), question, { topK: options.topK ?? 10, mode: options.mode ?? "any" })).matches.map((m) => m.id);
 
 test("a sentence question finds a memory that shares only some of its content words", async () => {
-  const found = await ids("what did Maud say about the greenhouse");
+  const found = await ids("what did Tova say about the greenhouse");
   assert.ok(found.includes("obs-1-1"), found.join());
   assert.ok(found.includes("obs-1-2"));
-  assert.ok(found.includes("obs-1-3"), "Maud alone is a word match");
+  assert.ok(found.includes("obs-1-3"), "Tova alone is a word match");
   // The same question in strict mode finds only a memory that holds every word, which is none but one.
-  assert.deepEqual(await ids("what did Maud say about the greenhouse", { mode: "strict" }), ["obs-1-5"]);
+  assert.deepEqual(await ids("what did Tova say about the greenhouse", { mode: "strict" }), ["obs-1-5"]);
 });
 
 test("more of the words, and rarer words, rank higher", async () => {
-  const found = await ids("what did Maud say about the greenhouse");
-  assert.ok(found.indexOf("obs-1-1") < found.indexOf("obs-1-2"), "greenhouse + maud + said beats greenhouse alone");
+  const found = await ids("what did Tova say about the greenhouse");
+  assert.ok(found.indexOf("obs-1-1") < found.indexOf("obs-1-2"), "greenhouse + tova + said beats greenhouse alone");
   assert.ok(found.indexOf("obs-1-1") < found.indexOf("obs-1-3"));
   // A word held by one memory outweighs a word held by three.
   const rare = await ids("the quillamoor and the greenhouse");
@@ -89,11 +89,11 @@ test("strict mode is the default and its SQL and results are as they were", asyn
 });
 
 test("the any query is capped, ordered and joined to the same index column", () => {
-  const { sql, params } = buildLexicalSql("what did Maud say about the greenhouse", { topK: 7, mode: "any" });
+  const { sql, params } = buildLexicalSql("what did Tova say about the greenhouse", { topK: 7, mode: "any" });
   assert.match(sql, /e\.content_tsv @@ q/);
   assert.match(sql, /LIMIT \$2/);
   assert.equal(params[1], 7);
-  assert.deepEqual(String(params[0]).split(" or ").sort(), ["greenhouse", "maud", "say"]);
+  assert.deepEqual(String(params[0]).split(" or ").sort(), ["greenhouse", "say", "tova"]);
 });
 
 test("the filters and the cosine still apply in any mode", async () => {
@@ -110,10 +110,10 @@ test("prepareWords weighs a rarer word higher", async () => {
 });
 
 test("reading a question: function words go, quotes stay, duplicates fold", () => {
-  const q = readWordQuery('What did Maud say about "the glass door" and the Greenhouse, Maud?');
-  assert.deepEqual(q.units.map((u) => u.text), ['"the glass door"', "maud", "say", "greenhouse"]);
+  const q = readWordQuery('What did Tova say about "the glass door" and the Greenhouse, Tova?');
+  assert.deepEqual(q.units.map((u) => u.text), ['"the glass door"', "tova", "say", "greenhouse"]);
   assert.equal(q.whole, null, "a quoted question is not also tried as one phrase");
-  assert.equal(readWordQuery("tell Maud the news").whole, '"tell maud the news"');
+  assert.equal(readWordQuery("tell Tova the news").whole, '"tell tova the news"');
   assert.deepEqual(readWordQuery("").units, []);
   assert.ok(WORD_LANE_STOPWORDS.has("what") && !WORD_LANE_STOPWORDS.has("greenhouse"));
   // Another script is not filtered.
@@ -121,10 +121,10 @@ test("reading a question: function words go, quotes stay, duplicates fold", () =
 });
 
 test("a word everywhere is left out when anything rarer is asked, and kept when it is all there is", () => {
-  const q = readWordQuery("maud greenhouse");
-  const freq = new Map([["maud", 5000], ["greenhouse", 3]]);
+  const q = readWordQuery("tova greenhouse");
+  const freq = new Map([["tova", 5000], ["greenhouse", 3]]);
   assert.equal(anyQueryText(weighUnits(q, freq)), "greenhouse");
-  assert.equal(anyQueryText(weighUnits(readWordQuery("maud"), freq)), "maud");
+  assert.equal(anyQueryText(weighUnits(readWordQuery("tova"), freq)), "tova");
 });
 
 test("memories that tie on score come newest first by their own id, numerically, not by the id as text", async () => {

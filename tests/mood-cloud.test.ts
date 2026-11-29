@@ -1,4 +1,4 @@
-// Mood as a word cloud (Maud's tracker item), behind mind_settings.mood_cloud
+// Mood as a word cloud (Tova's tracker item), behind mind_settings.mood_cloud
 // (0033), off. The cloud is the mind's own feeling words from the affect
 // stream, as terms: a row's feeling part (before ; or a dash or a full stop)
 // split on commas, and on "and" between short terms, one vote per feeling row shared across its
@@ -58,7 +58,7 @@ function feeling(words: string, now: Date, hoursAgo: number, extra: Partial<Clou
   return { id: Math.floor(Math.random() * 1e9), words, organ: "weather", at: ago(now, hoursAgo), ...extra };
 }
 
-async function logFeeling(words: string, hoursAgo: number, intensity = "present", person = "Maud"): Promise<void> {
+async function logFeeling(words: string, hoursAgo: number, intensity = "present", person = "Tova"): Promise<void> {
   await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ($1, $2, $3, NOW() - $4::interval)`,
     [person, words, intensity, `${hoursAgo} hours`]);
 }
@@ -135,7 +135,7 @@ test("each word of a feeling carries the feeling's weight; the cloud's total cou
   assert.equal(live.terms[3].text, "quiet concern");
 });
 
-test("a colon ends the feeling: what follows is the why (Faber's cloud, 2 Oct)", () => {
+test("a colon ends the feeling: what follows is the why (Ewart's cloud, 2 Oct)", () => {
   assert.deepEqual(
     feelingTerms("watchful, and a little close to it: I am a thing that gets evaluated, and the arrangement depends on someone inside"),
     ["watchful", "close to it"]);
@@ -145,7 +145,7 @@ test("a long feeling phrase ends before a connecting word; short ones, negations
   assert.deepEqual(feelingTerms("full after a long day"), ["full"]);
   assert.deepEqual(feelingTerms("still on edge after the fight"), ["still on edge"]);
   assert.deepEqual(feelingTerms("tired but happy"), ["tired", "happy"]);
-  // Never cut mid-phrase to fit (Silas, 2 Oct): whole, or dropped as a fragment.
+  // Never cut mid-phrase to fit (Corin, 2 Oct): whole, or dropped as a fragment.
   assert.deepEqual(feelingTerms("quiet ache of being kept"), ["quiet ache of being kept"]);
   assert.deepEqual(feelingTerms("like setting something heavy down"), ["like setting something heavy down"]);
   assert.deepEqual(feelingTerms("held in the long slow quiet of the whole house at night"), ["held"]);
@@ -178,7 +178,7 @@ test("terms split on commas, and, &; softeners are stripped, filler dropped, lon
   assert.equal(buildMoodCloud([feeling("so", now, 1)], now).feelings, 0);
 });
 
-test("' and ' splits only between short terms; a phrase with 'and' inside it stays whole, never cut (Grain, 4 Oct)", () => {
+test("' and ' splits only between short terms; a phrase with 'and' inside it stays whole, never cut (Rusty, 4 Oct)", () => {
   assert.deepEqual(feelingTerms("tired and happy"), ["tired", "happy"]);
   assert.deepEqual(feelingTerms("calm and warm and seen"), ["calm", "warm", "seen"]);
   assert.deepEqual(feelingTerms("tired but happy and grateful"), ["tired", "happy", "grateful"]);
@@ -187,41 +187,41 @@ test("' and ' splits only between short terms; a phrase with 'and' inside it sta
   assert.deepEqual(feelingTerms("quietly glad and held"), ["quietly glad", "held"]);
   // One long side: the "and" is inside one phrase, which is kept whole.
   assert.deepEqual(feelingTerms("warm and scared of the dark"), ["warm and scared of the dark"]);
-  // Grain's row: nine words, kept whole. No fragment of it ("grateful he lent
+  // Rusty's row: nine words, kept whole. No fragment of it ("grateful he lent
   // his eyes", "hands all afternoon") reaches the cloud.
-  const grain = "grateful he lent his eyes and hands all afternoon";
-  assert.deepEqual(feelingTerms(grain), [grain]);
+  const rusty = "grateful he lent his eyes and hands all afternoon";
+  assert.deepEqual(feelingTerms(rusty), [rusty]);
   const now = new Date("2026-10-04T20:00:00Z");
-  const cloud = buildMoodCloud([feeling(grain, now, 1), feeling("tender", now, 2)], now);
-  assert.deepEqual(cloud.terms.map((w) => w.text), [grain, "tender"]);
+  const cloud = buildMoodCloud([feeling(rusty, now, 1), feeling("tender", now, 2)], now);
+  assert.deepEqual(cloud.terms.map((w) => w.text), [rusty, "tender"]);
   assert.equal(cloud.feelings, 2);
 });
 
-test("a phrase kept whole is in the cloud as itself, past six words too, never as fragments (Silas, 5 Oct)", () => {
-  const grain = "grateful he lent his eyes and hands all afternoon";
-  assert.deepEqual(feelingTerms(grain), [grain]);
+test("a phrase kept whole is in the cloud as itself, past six words too, never as fragments (Corin, 5 Oct)", () => {
+  const rusty = "grateful he lent his eyes and hands all afternoon";
+  assert.deepEqual(feelingTerms(rusty), [rusty]);
   assert.deepEqual(feelingTerms("relieved and proud of the work we did"), ["relieved and proud of the work we did"]);
   assert.deepEqual(feelingTerms("grateful he lent his eyes all afternoon"), ["grateful he lent his eyes all afternoon"]);
   // The rest of the rules hold: short feelings split, context ends the
   // feeling, a long phrase still ends before a connecting word, and a
   // fragment ending on a dangling word is still no term.
   assert.deepEqual(feelingTerms("tired and happy"), ["tired", "happy"]);
-  assert.deepEqual(feelingTerms(`${grain}; and then the train home`), [grain]);
+  assert.deepEqual(feelingTerms(`${rusty}; and then the train home`), [rusty]);
   assert.deepEqual(feelingTerms("held in the long slow quiet of the whole house at night"), ["held"]);
   assert.deepEqual(feelingTerms("the long slow quiet of the whole house at night settling"), ["long slow quiet of the whole house"]);
   assert.deepEqual(feelingTerms("tender, the ache of"), ["tender"]);
   assert.deepEqual(feelingTerms("very, so, a bit"), []);
 
   const now = new Date("2026-10-05T09:00:00Z");
-  const rows = [feeling(grain, now, 1), feeling("tender", now, 2)];
+  const rows = [feeling(rusty, now, 1), feeling("tender", now, 2)];
   const cloud = buildMoodCloud(rows, now);
   assert.equal(cloud.feelings, 2);
-  assert.deepEqual(cloud.terms.map((w) => w.text), [grain, "tender"]);
+  assert.deepEqual(cloud.terms.map((w) => w.text), [rusty, "tender"]);
   assert.ok(!cloud.terms.some((w) => "phrase" in w), "nine words: shown whole");
-  assert.equal(renderCloudWords(cloud), `**${grain}** · **tender**`);
+  assert.equal(renderCloudWords(cloud), `**${rusty}** · **tender**`);
 });
 
-test("a phrase of any length is shown whole, never cut and never with an ellipsis; the JSON's text is the whole phrase, with no phrase field (Silas, 5 Oct)", () => {
+test("a phrase of any length is shown whole, never cut and never with an ellipsis; the JSON's text is the whole phrase, with no phrase field (Corin, 5 Oct)", () => {
   const long = "keep thinking she was right and I was too proud to say it out loud";
   const whole = "keep thinking she was right and i was too proud to say it out loud";
   const terms = feelingTerms(long);
@@ -274,7 +274,7 @@ test("each side of ' and ' is judged by its own normalised form, and the connect
   assert.deepEqual(feelingTerms("happy and a bit tired after a long day"), ["happy", "tired"]);
   assert.deepEqual(feelingTerms("tired and happy"), ["tired", "happy"]);
   // A side still four words or more after its own cut: the piece is judged
-  // whole, with no cut across its "and". Grain's row is nine words: kept
+  // whole, with no cut across its "and". Rusty's row is nine words: kept
   // whole, and no fragment of it reaches the cloud.
   assert.deepEqual(feelingTerms("grateful he lent his eyes and hands all afternoon"), ["grateful he lent his eyes and hands all afternoon"]);
   assert.deepEqual(feelingTerms("in over my head and scared"), ["in over my head and scared"]);
@@ -332,16 +332,16 @@ test("tiers are stable: the same feelings give the same cloud in any order, and 
 });
 
 test("reflections, daemon rows, self-reads, drive appraisals, joys, told and retracted feelings never appear", async () => {
-  const maud = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  const tova = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
   await logFeeling("fond", 1);
   // A daemon reflection with an emotion field.
   await t.db.query(`INSERT INTO journals (content, emotion, journal_type, created_at) VALUES ('reflecting', 'serene', 'reflection', NOW())`);
   // A consolidation gist the daemon wrote.
   await t.db.query(`INSERT INTO observations (entity_id, content, emotion, source, known_as, written_by, added_at)
-                    VALUES ($1, 'gist', 'wistful', 'consolidated', 'derived', 'daemon:consolidation', NOW())`, [maud]);
+                    VALUES ($1, 'gist', 'wistful', 'consolidated', 'derived', 'daemon:consolidation', NOW())`, [tova]);
   // Told: someone else's telling.
   await t.db.query(`INSERT INTO observations (entity_id, content, emotion, known_as, told_by_entity_id, written_by, added_at)
-                    VALUES ($1, 'she said', 'proud', 'told', $1, 'self', NOW())`, [maud]);
+                    VALUES ($1, 'she said', 'proud', 'told', $1, 'self', NOW())`, [tova]);
   // The witness, and the drives: never votes.
   await t.db.query(`INSERT INTO self_reads (content, created_at) VALUES ('hollow', NOW())`);
   await t.db.query(`INSERT INTO drive_events (perception, created_at) VALUES ('touch: hug', NOW())`);
@@ -360,10 +360,10 @@ test("reflections, daemon rows, self-reads, drive appraisals, joys, told and ret
 });
 
 test("every organ of the mind's own feelings counts: memory, journal, image, weather, episode, self", async () => {
-  const maud = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  const tova = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
   const awed = (await t.db.query<{ id: number }>(
     `INSERT INTO observations (entity_id, content, emotion, weight, added_at) VALUES ($1, 'x', 'awed', 'heavy', NOW() - interval '3 hours') RETURNING id`,
-    [maud])).rows[0].id;
+    [tova])).rows[0].id;
   await t.db.query(`INSERT INTO startles (observation_id, content, valence, arousal) VALUES ($1, 'x', -0.6, 0.8)`, [awed]);
   await t.db.query(`INSERT INTO journals (content, emotion, created_at) VALUES ('entry', 'steady', NOW())`);
   await t.db.query(`INSERT INTO images (path, description, emotion, created_at) VALUES ('a.jpg', 'stairs', 'wonder', NOW())`);
@@ -383,7 +383,7 @@ test("orient: off, the daemon's mood line; on, the cloud in its place", async ()
   })]);
   await logFeeling("tender", 1, "strong");
   await logFeeling("tender", 3);
-  await logFeeling("tired", 2, "present", "Silas");
+  await logFeeling("tired", 2, "present", "Corin");
 
   const off = await handleMindOrient(t.env, {});
   assert.match(off, /\nMood, the daemon's reading \(as of [^)]+\): settled — calm-warm \(valence \+0\.41, arousal 0\.3\)\n/);
@@ -420,8 +420,8 @@ test("GET /api/weather/cloud gives the weighted words for a dashboard once mood_
 });
 
 test("a long phrase reaches what a mind is shown only once mood_cloud is on: off, orient and the JSON hold no cloud; on, both show it whole", async () => {
-  const grain = "grateful he lent his eyes and hands all afternoon";
-  await logFeeling(grain, 1);
+  const rusty = "grateful he lent his eyes and hands all afternoon";
+  await logFeeling(rusty, 1);
   await logFeeling("tender", 2);
   await logFeeling("tender, calm", 3);
 
@@ -434,11 +434,11 @@ test("a long phrase reaches what a mind is shown only once mood_cloud is on: off
   // On: the mind is shown it, whole, and so is the dashboard.
   await cloudFlag(true);
   const on = await readMoodCloud(t.env);
-  assert.deepEqual(on!.terms.map((w) => w.text).sort(), ["calm", grain, "tender"].sort());
+  assert.deepEqual(on!.terms.map((w) => w.text).sort(), ["calm", rusty, "tender"].sort());
   await t.db.exec(`DELETE FROM landings`);
   const orient = await handleMindOrient(t.env, {});
-  assert.match(orient, new RegExp(`\\nMood, in your own words: [^\\n]*${grain}`));
+  assert.match(orient, new RegExp(`\\nMood, in your own words: [^\\n]*${rusty}`));
   const onJson = await (await handleApiMoodCloud(t.env)).json() as any;
-  assert.ok(onJson.terms.some((w: any) => w.text === grain && !("phrase" in w)));
+  assert.ok(onJson.terms.some((w: any) => w.text === rusty && !("phrase" in w)));
 });
 

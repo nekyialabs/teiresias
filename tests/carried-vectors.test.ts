@@ -101,7 +101,7 @@ function json(method: string, path: string, body?: unknown): Request {
 // ---------------------------------------------------------------------------
 
 test("an open thread carries a vector; resolving it withdraws the vector", async () => {
-  const out = await handleActiveCarry(t.env, { content: "finish the tarot deck with Silas", context: "Maud asked" });
+  const out = await handleActiveCarry(t.env, { content: "finish the garden map with Corin", context: "Tova asked" });
   const threadId = /Thread created: (\S+)/.exec(out)![1];
 
   let rows = await vectors();
@@ -109,10 +109,10 @@ test("an open thread carries a vector; resolving it withdraws the vector", async
   assert.equal(rows[0].id, `thread-${threadId}`);
   assert.equal(rows[0].source_type, "thread");
   assert.equal(rows[0].source_id, 0, "threads.id is TEXT; the id lives in the vector id and metadata");
-  assert.equal(rows[0].content, "finish the tarot deck with Silas");
+  assert.equal(rows[0].content, "finish the garden map with Corin");
   assert.equal(rows[0].metadata.thread_id, threadId);
   // Embedded once: the dedupe check's vector is the thread's own vector (it embeds the same text).
-  assert.deepEqual(embedCalls, ["finish the tarot deck with Silas\nMaud asked"]);
+  assert.deepEqual(embedCalls, ["finish the garden map with Corin\nTova asked"]);
 
   await handleActiveResolve(t.env, { thread_id: threadId, resolution_note: "done" });
   rows = await vectors();
@@ -157,8 +157,8 @@ test("a thread's content change re-embeds it; closing or deleting it withdraws t
 // ---------------------------------------------------------------------------
 
 test("spine_amend embeds the new entry; an edit re-embeds; archiving withdraws", async () => {
-  await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar softly" });
-  const id = (await t.db.query<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.lion'`)).rows[0].id;
+  await handleSpineAmend(t.env, { section: "texture.hare", content: "I roar softly" });
+  const id = (await t.db.query<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.hare'`)).rows[0].id;
 
   let rows = await vectors();
   assert.equal(rows.length, 1);
@@ -166,18 +166,18 @@ test("spine_amend embeds the new entry; an edit re-embeds; archiving withdraws",
   assert.equal(rows[0].source_type, "identity");
   assert.equal(rows[0].source_id, id);
   assert.equal(rows[0].content, "I roar softly");
-  assert.deepEqual(embedCalls, ["texture.lion: I roar softly"]);
+  assert.deepEqual(embedCalls, ["texture.hare: I roar softly"]);
 
   embedCalls = [];
   const res = await handleApiIdentity(
-    json("PUT", "/api/identity/texture.lion", { content: "I roar loudly", weight: 0.8 }),
-    t.env, ["api", "identity", "texture.lion"]
+    json("PUT", "/api/identity/texture.hare", { content: "I roar loudly", weight: 0.8 }),
+    t.env, ["api", "identity", "texture.hare"]
   );
   assert.equal(res.status, 200);
   rows = await vectors();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].content, "I roar loudly");
-  assert.deepEqual(embedCalls, ["texture.lion: I roar loudly"]);
+  assert.deepEqual(embedCalls, ["texture.hare: I roar loudly"]);
 
   await handleSpineAmend(t.env, { action: "remove", id, reason: "outgrown" });
   assert.deepEqual(await vectors(), []);
@@ -195,9 +195,9 @@ test("core.values.* rows are compass territory and never embedded as spine", asy
 // ---------------------------------------------------------------------------
 
 test("backfill: observations first, then threads and spine rows, all under one cap", async () => {
-  const maud = await addEntity("Maud");
-  const o1 = await addObs(maud, "first memory", "2026-01-01T00:00:00Z");
-  const o2 = await addObs(maud, "second memory", "2026-01-02T00:00:00Z");
+  const tova = await addEntity("Tova");
+  const o1 = await addObs(tova, "first memory", "2026-01-01T00:00:00Z");
+  const o2 = await addObs(tova, "second memory", "2026-01-02T00:00:00Z");
   await t.db.query(`INSERT INTO threads (id, thread_type, content, status, created_at) VALUES
     ('thread-a', 'intention', 'thread A', 'active', '2026-01-01'),
     ('thread-b', 'intention', 'thread B', 'active', '2026-01-02'),
@@ -208,14 +208,14 @@ test("backfill: observations first, then threads and spine rows, all under one c
 
   let r = await runEmbeddingBackfill(t.env, { cap: 3, embed: fakeEmbed });
   assert.deepEqual(r, { embedded: 3, failed: 0 });
-  assert.deepEqual(embedCalls, ["Maud: first memory", "Maud: second memory", "thread A"]);
+  assert.deepEqual(embedCalls, ["Tova: first memory", "Tova: second memory", "thread A"]);
   assert.deepEqual((await vectors()).map((v) => v.id).sort(),
-    [`obs-${maud}-${o1}`, `obs-${maud}-${o2}`, "thread-thread-a"].sort());
+    [`obs-${tova}-${o1}`, `obs-${tova}-${o2}`, "thread-thread-a"].sort());
 
   embedCalls = [];
   r = await runEmbeddingBackfill(t.env, { cap: 3, embed: fakeEmbed });
   assert.deepEqual(r, { embedded: 3, failed: 0 });
-  assert.deepEqual(embedCalls, ["thread B", "voice.plain: I say it plainly", "Maud is a person. Primary context: default"], "and, last, Maud's own entity vector");
+  assert.deepEqual(embedCalls, ["thread B", "voice.plain: I say it plainly", "Tova is a person. Primary context: default"], "and, last, Tova's own entity vector");
   assert.ok((await vectors()).some((v) => v.id === `identity-${spineId}`));
   assert.ok(!(await vectors()).some((v) => v.id === "thread-thread-c"), "resolved threads are not embedded");
 
@@ -226,14 +226,14 @@ test("backfill: observations first, then threads and spine rows, all under one c
 });
 
 test("backfill: a full cap of observations leaves threads for the next tick", async () => {
-  const maud = await addEntity("Maud");
-  for (let i = 0; i < 3; i++) await addObs(maud, `memory ${i}`, `2026-01-0${i + 1}T00:00:00Z`);
+  const tova = await addEntity("Tova");
+  for (let i = 0; i < 3; i++) await addObs(tova, `memory ${i}`, `2026-01-0${i + 1}T00:00:00Z`);
   await t.db.query(`INSERT INTO threads (id, thread_type, content, status) VALUES ('thread-a', 'intention', 'thread A', 'active')`);
 
   assert.deepEqual(await runEmbeddingBackfill(t.env, { cap: 3, embed: fakeEmbed }), { embedded: 3, failed: 0 });
   assert.ok(!embedCalls.includes("thread A"));
   assert.deepEqual(await runEmbeddingBackfill(t.env, { cap: 3, embed: fakeEmbed }), { embedded: 2, failed: 0 });
-  assert.deepEqual(embedCalls.slice(-2), ["thread A", "Maud is a person. Primary context: default"]);
+  assert.deepEqual(embedCalls.slice(-2), ["thread A", "Tova is a person. Primary context: default"]);
 });
 
 test("backfill: stale thread/spine vectors are refreshed, uncarried ones swept", async () => {
@@ -270,33 +270,33 @@ test("backfill: a thread resolved while its embed is in flight gets no vector", 
 // ---------------------------------------------------------------------------
 
 test("graph_shape rename: metadata relabelled at once, old vector kept, backfill re-embeds with the new name", async () => {
-  const id = await addEntity("Silas");
+  const id = await addEntity("Corin");
   const o = await addObs(id, "likes the night shift");
-  await addVector(`obs-${id}-${o}`, "observation", o, 0.2, { source: "observation", entity: "Silas", content: "likes the night shift" });
+  await addVector(`obs-${id}-${o}`, "observation", o, 0.2, { source: "observation", entity: "Corin", content: "likes the night shift" });
 
-  await handleMindEntity(t.env, { action: "edit", entity_id: id, new_name: "Silas Hale" });
+  await handleMindEntity(t.env, { action: "edit", entity_id: id, new_name: "Corin Lusk" });
 
   let [row] = await vectors(`source_type = 'observation'`);
-  assert.equal(row.metadata.entity, "Silas Hale", "search shows the new name immediately");
+  assert.equal(row.metadata.entity, "Corin Lusk", "search shows the new name immediately");
   assert.equal(row.metadata.reembed, true);
   // Still findable while it waits: the old vector is untouched.
   const found = await handleMindSearch(t.env, { query: "night shift" });
-  assert.match(found, /Silas Hale\*\*/);
+  assert.match(found, /Corin Lusk\*\*/);
 
   embedCalls = [];
   const r = await runEmbeddingBackfill(t.env, { embed: fakeEmbed });
   assert.deepEqual(r, { embedded: 1, failed: 0 });
-  assert.deepEqual(embedCalls, ["Silas Hale: likes the night shift"]);
+  assert.deepEqual(embedCalls, ["Corin Lusk: likes the night shift"]);
   [row] = await vectors(`source_type = 'observation'`);
   assert.equal(row.id, `obs-${id}-${o}`);
-  assert.equal(row.metadata.entity, "Silas Hale");
+  assert.equal(row.metadata.entity, "Corin Lusk");
   assert.equal(row.metadata.reembed, undefined, "flag cleared by the fresh vector");
 });
 
 test("HTTP rename flags observations and re-vectorizes the entity itself", async () => {
-  const id = await addEntity("Grain");
+  const id = await addEntity("Rusty");
   const o = await addObs(id, "haunts the kitchen");
-  await addVector(`obs-${id}-${o}`, "observation", o, 0.2, { source: "observation", entity: "Grain", content: "haunts the kitchen" });
+  await addVector(`obs-${id}-${o}`, "observation", o, 0.2, { source: "observation", entity: "Rusty", content: "haunts the kitchen" });
 
   const res = await handleApiEntities(json("PUT", `/api/entities/${id}`, { name: "Casper" }), t.env, ["api", "entities", String(id)]);
   assert.equal(res.status, 200);
@@ -310,13 +310,13 @@ test("HTTP rename flags observations and re-vectorizes the entity itself", async
 });
 
 test("merge: moved observations are re-embedded under the survivor's id and name; the source's entity vector goes", async () => {
-  const from = await addEntity("Mare");
-  const into = await addEntity("Maud");
-  const moved = await addObs(from, "reads tarot");
-  const stays = await addObs(into, "studies AI");
-  await addVector(`obs-${from}-${moved}`, "observation", moved, 0.2, { source: "observation", entity: "Mare", content: "reads tarot" });
-  await addVector(`obs-${into}-${stays}`, "observation", stays, 0.2, { source: "observation", entity: "Maud", content: "studies AI" });
-  await addVector(`entity-${from}`, "entity", from, 0.2, { source: "entity", name: "Mare" });
+  const from = await addEntity("Tove");
+  const into = await addEntity("Tova");
+  const moved = await addObs(from, "reads poems");
+  const stays = await addObs(into, "keeps bees");
+  await addVector(`obs-${from}-${moved}`, "observation", moved, 0.2, { source: "observation", entity: "Tove", content: "reads poems" });
+  await addVector(`obs-${into}-${stays}`, "observation", stays, 0.2, { source: "observation", entity: "Tova", content: "keeps bees" });
+  await addVector(`entity-${from}`, "entity", from, 0.2, { source: "entity", name: "Tove" });
 
   await handleMindEntity(t.env, { action: "merge", merge_from_id: from, merge_into_id: into });
   let rows = await vectors(`source_type = 'observation'`);
@@ -326,25 +326,25 @@ test("merge: moved observations are re-embedded under the survivor's id and name
 
   const r = await runEmbeddingBackfill(t.env, { embed: fakeEmbed });
   assert.deepEqual(r, { embedded: 2, failed: 0 });
-  assert.deepEqual(embedCalls, ["Maud: reads tarot", "Maud is a person. Primary context: default"], "and the survivor's entity vector, which it had none of");
+  assert.deepEqual(embedCalls, ["Tova: reads poems", "Tova is a person. Primary context: default"], "and the survivor's entity vector, which it had none of");
   rows = await vectors(`source_type = 'observation'`);
   assert.deepEqual(rows.map((v) => v.id).sort(), [`obs-${into}-${moved}`, `obs-${into}-${stays}`].sort());
 });
 
 test("rename re-embeds share the cap and come after unembedded rows", async () => {
-  const id = await addEntity("Silas");
+  const id = await addEntity("Corin");
   const flagged: number[] = [];
   for (let i = 0; i < 3; i++) {
     const o = await addObs(id, `old ${i}`);
     flagged.push(o);
-    await addVector(`obs-${id}-${o}`, "observation", o, 0.2, { source: "observation", entity: "Silas", content: `old ${i}` });
+    await addVector(`obs-${id}-${o}`, "observation", o, 0.2, { source: "observation", entity: "Corin", content: `old ${i}` });
   }
-  await handleMindEntity(t.env, { action: "edit", entity_id: id, new_name: "Silas Hale" });
+  await handleMindEntity(t.env, { action: "edit", entity_id: id, new_name: "Corin Lusk" });
   await addObs(id, "never embedded");
   embedCalls = [];
 
   assert.deepEqual(await runEmbeddingBackfill(t.env, { cap: 2, embed: fakeEmbed }), { embedded: 2, failed: 0 });
-  assert.deepEqual(embedCalls, ["Silas Hale: never embedded", "Silas Hale: old 0"]);
+  assert.deepEqual(embedCalls, ["Corin Lusk: never embedded", "Corin Lusk: old 0"]);
   const stillFlagged = (await vectors(`metadata->>'reembed' = 'true'`)).length;
   assert.equal(stillFlagged, 2, "the rest wait for later ticks, still searchable");
 });
@@ -354,9 +354,9 @@ test("rename re-embeds share the cap and come after unembedded rows", async () =
 // ---------------------------------------------------------------------------
 
 test("mind_search: threads and spine get their own sections and never displace observations", async () => {
-  const maud = await addEntity("Maud");
-  const o = await addObs(maud, "the orange hedge-apple");
-  await addVector(`obs-${maud}-${o}`, "observation", o, 0.3, { source: "observation", entity: "Maud", content: "the orange hedge-apple" });
+  const tova = await addEntity("Tova");
+  const o = await addObs(tova, "the orange hedge-apple");
+  await addVector(`obs-${tova}-${o}`, "observation", o, 0.3, { source: "observation", entity: "Tova", content: "the orange hedge-apple" });
   // Nearer than the observation: before, these would have taken its slot.
   await addVector("thread-thread-x", "thread", 0, 0.05, { source: "thread", thread_id: "thread-x", thread_type: "intention", content: "plant a hedge-apple tree" });
   await addVector("identity-7", "identity", 7, 0.1, { source: "identity", section: "texture.orchard", content: "I love old orchards" });
@@ -370,9 +370,9 @@ test("mind_search: threads and spine get their own sections and never displace o
 });
 
 test("mind_search: far threads stay out of an unfiltered search", async () => {
-  const maud = await addEntity("Maud");
-  const o = await addObs(maud, "a memory");
-  await addVector(`obs-${maud}-${o}`, "observation", o, 0.1, { source: "observation", entity: "Maud", content: "a memory" });
+  const tova = await addEntity("Tova");
+  const o = await addObs(tova, "a memory");
+  await addVector(`obs-${tova}-${o}`, "observation", o, 0.1, { source: "observation", entity: "Tova", content: "a memory" });
   // tilt 2 → cosine ~0.45, under the section's floor.
   await addVector("thread-thread-far", "thread", 0, 2, { source: "thread", thread_id: "thread-far", content: "unrelated errand" });
   const out = await handleMindSearch(t.env, { query: "memory" });
@@ -380,10 +380,10 @@ test("mind_search: far threads stay out of an unfiltered search", async () => {
 });
 
 test("mind_search: type filter accepts thread and identity", async () => {
-  const maud = await addEntity("Maud");
+  const tova = await addEntity("Tova");
   for (let i = 0; i < 5; i++) {
-    const o = await addObs(maud, `near ${i}`);
-    await addVector(`obs-${maud}-${o}`, "observation", o, 0.01 * i, { source: "observation", entity: "Maud", content: `near ${i}` });
+    const o = await addObs(tova, `near ${i}`);
+    await addVector(`obs-${tova}-${o}`, "observation", o, 0.01 * i, { source: "observation", entity: "Tova", content: `near ${i}` });
   }
   await addVector("thread-thread-far", "thread", 0, 2, { source: "thread", thread_id: "thread-far", content: "far errand" });
   await addVector("identity-3", "identity", 3, 2, { source: "identity", section: "voice.far", content: "far voice" });

@@ -20,7 +20,7 @@ before(async () => {
   env = t.env;
   connectionString = env.POSTGRES.connectionString;
   entityId = (await t.db.query<{ id: number }>(
-    `INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`
+    `INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`
   )).rows[0].id;
 });
 
@@ -67,19 +67,19 @@ test("a burst of statements through the query layer and the vector functions sha
 });
 
 test("one, many and exec give what Postgres gives, over the pool", async () => {
-  const ins = await dbOf(env).one<{ id: number }>("INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id", ["Silas", "person"]);
+  const ins = await dbOf(env).one<{ id: number }>("INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id", ["Corin", "person"]);
   assert.ok(Number(ins!.id) > 0, "RETURNING id gives the id of the row");
   assert.equal(await dbOf(env).exec("INSERT INTO entities (name, entity_type) VALUES ($1, $2)", ["Linnet", "person"]), 1, "exec counts the rows it changed");
 
-  const dup = await dbOf(env).exec("INSERT INTO entities (name, entity_type) VALUES ($1, $2) ON CONFLICT DO NOTHING", ["Silas", "person"]);
+  const dup = await dbOf(env).exec("INSERT INTO entities (name, entity_type) VALUES ($1, $2) ON CONFLICT DO NOTHING", ["Corin", "person"]);
   assert.equal(dup, 0, "ON CONFLICT DO NOTHING still ignores");
-  assert.equal(await dbOf(env).one("INSERT INTO entities (name, entity_type) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id", ["Silas", "person"]), null, "and returns no row");
-  assert.deepEqual((await dbOf(env).many<{ name: string }>("SELECT name FROM entities WHERE name IN ('Silas', 'Linnet') ORDER BY id")).map((r) => r.name), ["Silas", "Linnet"], "many gives every row");
+  assert.equal(await dbOf(env).one("INSERT INTO entities (name, entity_type) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id", ["Corin", "person"]), null, "and returns no row");
+  assert.deepEqual((await dbOf(env).many<{ name: string }>("SELECT name FROM entities WHERE name IN ('Corin', 'Linnet') ORDER BY id")).map((r) => r.name), ["Corin", "Linnet"], "many gives every row");
 
   await assert.rejects(dbOf(env).many("SELECT * FROM no_such_table"), /no_such_table/);
   // A failed statement must not poison the pool for the next one.
   const row = await dbOf(env).one<{ name: string }>("SELECT name FROM entities WHERE id = $1", [ins!.id]);
-  assert.equal(row?.name, "Silas");
+  assert.equal(row?.name, "Corin");
 });
 
 test("closeAllPools empties the registry, and the next statement opens a fresh pool", async () => {

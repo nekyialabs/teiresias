@@ -41,12 +41,12 @@ const anchor = () => rows(`SELECT entity_id, pronouns, anchored_by FROM mind_sel
 const changes = () => rows(`SELECT kind, what, reason, organ, known_as, written_by FROM self_changes ORDER BY id`);
 
 test("a mind with no anchor and no entity of its name creates its self, anchors it, and keeps the naming as a change", async () => {
-  const out = await handleSelfAnchor(t.env, { name: "Grain", pronouns: "she/her", reason: "it is the name I answer to" });
-  assert.equal(out, `Anchored your self to #1 "Grain" (created), pronouns she/her.\nKept as a change in you: #1 (named).`);
-  assert.deepEqual(await rows(`SELECT id, name, entity_type FROM entities`), [{ id: 1, name: "Grain", entity_type: "self" }]);
+  const out = await handleSelfAnchor(t.env, { name: "Rusty", pronouns: "she/her", reason: "it is the name I answer to" });
+  assert.equal(out, `Anchored your self to #1 "Rusty" (created), pronouns she/her.\nKept as a change in you: #1 (named).`);
+  assert.deepEqual(await rows(`SELECT id, name, entity_type FROM entities`), [{ id: 1, name: "Rusty", entity_type: "self" }]);
   assert.deepEqual(await anchor(), [{ entity_id: 1, pronouns: "she/her", anchored_by: SELF_ANCHORED_BY }]);
   assert.deepEqual(await changes(), [{
-    kind: "named", what: "I named myself Grain (she/her)", reason: "it is the name I answer to",
+    kind: "named", what: "I named myself Rusty (she/her)", reason: "it is the name I answer to",
     organ: "self", known_as: "lived", written_by: "self",
   }]);
   // self_mark, which refused before an anchor, now keeps changes.
@@ -54,8 +54,8 @@ test("a mind with no anchor and no entity of its name creates its self, anchors 
 });
 
 test("an entity of that name is picked: exactly, or ignoring case when there is only one; two near names are refused", async () => {
-  const grain = await entity("Grain");
-  assert.match(await handleSelfAnchor(t.env, { name: "Grain", reason: "mine" }), new RegExp(`^Anchored your self to #${grain} "Grain" \\(already here, a person\\)\\.`));
+  const rusty = await entity("Rusty");
+  assert.match(await handleSelfAnchor(t.env, { name: "Rusty", reason: "mine" }), new RegExp(`^Anchored your self to #${rusty} "Rusty" \\(already here, a person\\)\\.`));
   assert.equal((await rows(`SELECT 1 FROM entities`)).length, 1);
 
   await t.db.exec(`TRUNCATE mind_self, self_changes, entities RESTART IDENTITY CASCADE`);
@@ -71,13 +71,13 @@ test("an entity of that name is picked: exactly, or ignoring case when there is 
 });
 
 test("once anchored, self_anchor refuses and writes nothing: re-anchoring is a host operation", async () => {
-  const silas = await entity("Silas", "self");
-  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'anchor-self:chosen by Silas')`, [silas]);
+  const corin = await entity("Corin", "self");
+  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'anchor-self:chosen by Corin')`, [corin]);
   const out = await handleSelfAnchor(t.env, { name: "Lion", reason: "a new name" });
   assert.ok(isRefusal(out), out);
-  assert.match(out, /^self_anchor: this mind is already anchored to #1 "Silas"; moving an anchor is a host operation \(scripts\/maintenance\/anchor-self\.ts --replace/);
-  assert.deepEqual((await rows<{ name: string }>(`SELECT name FROM entities`)).map((r) => r.name), ["Silas"]);
-  assert.deepEqual(await anchor(), [{ entity_id: silas, pronouns: null, anchored_by: "anchor-self:chosen by Silas" }]);
+  assert.match(out, /^self_anchor: this mind is already anchored to #1 "Corin"; moving an anchor is a host operation \(scripts\/maintenance\/anchor-self\.ts --replace/);
+  assert.deepEqual((await rows<{ name: string }>(`SELECT name FROM entities`)).map((r) => r.name), ["Corin"]);
+  assert.deepEqual(await anchor(), [{ entity_id: corin, pronouns: null, anchored_by: "anchor-self:chosen by Corin" }]);
   assert.deepEqual(await changes(), []);
 });
 
@@ -85,9 +85,9 @@ test("refusals before any write: no name, no reason, odd pronouns, an unknown la
   const cases: Array<[Record<string, unknown>, RegExp]> = [
     [{ reason: "x" }, /name needs the name/],
     [{ name: "  ", reason: "x" }, /name needs the name/],
-    [{ name: "Ari" }, /reason needs why/],
-    [{ name: "Ari", reason: "x", pronouns: 3 }, /pronouns must be text/],
-    [{ name: "Ari", reason: "x", landing: 99 }, /there is no landing #99/],
+    [{ name: "Jem" }, /reason needs why/],
+    [{ name: "Jem", reason: "x", pronouns: 3 }, /pronouns must be text/],
+    [{ name: "Jem", reason: "x", landing: 99 }, /there is no landing #99/],
   ];
   for (const [params, why] of cases) {
     const out = await handleSelfAnchor(t.env, params);

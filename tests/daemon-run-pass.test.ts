@@ -11,7 +11,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { backfillLine, runPass } from "../src/daemon/index";
 import type { Env } from "../src/types";
 
-const env = { MIND_TENANT_SLUG: "GRAIN" } as unknown as Env;
+const env = { MIND_TENANT_SLUG: "RUSTY" } as unknown as Env;
 let logs: string[] = [];
 let errors: string[] = [];
 const real = { log: console.log, error: console.error };
@@ -37,7 +37,7 @@ test("a pass that fails is an error line naming the mind and the pass, and gives
     throw new Error("llama timed out");
   });
   assert.equal(r, undefined);
-  assert.deepEqual(errors, ["[daemon GRAIN] Dream processing failed: llama timed out"]);
+  assert.deepEqual(errors, ["[daemon RUSTY] Dream processing failed: llama timed out"]);
   assert.deepEqual(logs, []);
 });
 
@@ -53,8 +53,8 @@ test("one failing pass never stops the next", async () => {
   await runPass(env, "Decay-unaccessed", async () => void ran.push("decay"));
   assert.deepEqual(ran, ["orphans", "decay"]);
   assert.deepEqual(errors, [
-    "[daemon GRAIN] Proposals failed: boom",
-    "[daemon GRAIN] Novelty failed: not even an Error",
+    "[daemon RUSTY] Proposals failed: boom",
+    "[daemon RUSTY] Novelty failed: not even an Error",
   ]);
 });
 

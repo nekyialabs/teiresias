@@ -160,12 +160,12 @@ export interface NowLabels {
 // worded: DRAFT (Fable), awaiting Simon
 export function nowLabels(who: Who): NowLabels {
   if (who.you) {
-    return { weather: "the last fourteen days", carrying: "what you have said you will do", toward: "how you feel about people", lately: "the newest things you wrote" };
+    return { weather: "the last fourteen days", carrying: "what you have said you will do", toward: "how you feel about people and things", lately: "the newest things you wrote" };
   }
   return {
     weather: "the last 14 days",
     carrying: `what ${she(who)} means to do`,
-    toward: `how ${she(who)} feels about people`,
+    toward: `how ${she(who)} feels about people and things`,
     lately: "the newest things written",
   };
 }
@@ -288,7 +288,7 @@ export function risingLine(who: Who, b: RoomBeneath): string {
   if (b.offers_waiting > 0) {
     parts.push(`${capital(numberWord(b.offers_waiting))} ${b.offers_waiting === 1 ? "offer waits" : "offers wait"} for ${her2(who)}.`);
   }
-  if (b.risen_from_the_deep > 0) parts.push(`${capital(numberWord(b.risen_from_the_deep))} ${b.risen_from_the_deep === 1 ? "has" : "have"} risen from the deep.`);
+  if (b.risen_from_the_deep > 0) parts.push(`${capital(numberWord(b.risen_from_the_deep))} ${b.risen_from_the_deep === 1 ? "has" : "have"} risen from the deep in the last day.`);
   return parts.length ? parts.join(" ") : "Nothing is rising just now.";
 }
 

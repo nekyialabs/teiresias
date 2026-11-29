@@ -39,7 +39,7 @@
 import type { Env } from "../types";
 import { withTx, type Tx } from "../memory/tx";
 import { markEntityObservationsForReembed } from "./observation-vector";
-import { deleteRecorded, recordScrubbed, scrubFragments } from "../memory/removals";
+import { MERGED_ENTITIES, MERGED_RELATIONS, deleteRecorded, recordScrubbed, scrubFragments } from "../memory/removals";
 import { purgeLandingsCiting } from "../memory/landing-log";
 import { dropLinksOf } from "../memory/links";
 import { mergeAboutRows } from "../memory/memory-entities";
@@ -538,7 +538,7 @@ export async function mergeEntities(env: Env, fromId: number, intoId: number, ac
     // a merge drops only what the merge would make.
     const relationsBetween = await deleteRecorded(tx,
       `DELETE FROM relations WHERE (from_entity = $1 AND to_entity = $2) OR (from_entity = $3 AND to_entity = $4)`,
-      [fromName, intoName, intoName, fromName], { table: "relations", rowId: null, actor });
+      [fromName, intoName, intoName, fromName], { table: MERGED_RELATIONS, rowId: null, actor });
 
     // Relations are keyed by entity name (the 0028 trigger follows with the id)
     const movedFrom = (await tx.many(`UPDATE relations SET from_entity = $1 WHERE from_entity = $2 RETURNING id`, [intoName, fromName]));
@@ -557,7 +557,7 @@ export async function mergeEntities(env: Env, fromId: number, intoId: number, ac
       `DELETE FROM relations r WHERE (r.from_entity = $1 OR r.to_entity = $2)
          AND EXISTS (SELECT 1 FROM relations o WHERE ${sameRelation("o", "r")} AND o.id < r.id)
          AND EXISTS (SELECT 1 FROM relations m WHERE m.id = ANY($3::int[]) AND ${sameRelation("m", "r")})`,
-      [intoName, intoName, moved], { table: "relations", rowId: null, actor });
+      [intoName, intoName, moved], { table: MERGED_RELATIONS, rowId: null, actor });
 
     // Proposals key entities by id with no FK — carry them to the survivor.
     await repointEntityProposals(tx, fromId, intoId);
@@ -569,7 +569,7 @@ export async function mergeEntities(env: Env, fromId: number, intoId: number, ac
 
     // Delete the source entity — LAST, recorded (review item 14): its rows
     // live on in the survivor; the entity row itself is gone.
-    await deleteRecorded(tx, `DELETE FROM entities WHERE id = $1`, [fromId], { table: "entities", rowId: fromId, actor });
+    await deleteRecorded(tx, `DELETE FROM entities WHERE id = $1`, [fromId], { table: MERGED_ENTITIES, rowId: fromId, actor });
     return { moved: Number(obsResult || 0), relationsBetween, relationsDuplicate };
   });
 

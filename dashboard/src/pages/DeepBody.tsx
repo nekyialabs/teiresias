@@ -80,7 +80,7 @@ export function DeepBody({ deep, who, timezone, title, up, down, settings }: Pro
           {letGo.items.length > 0 && (
             <ul className="nd-list nd-loose">
               {letGo.items.map((m) => (
-                <li key={m.id} className="nd-item">
+                <li key={`letgo-${m.id}`} className="nd-item">
                   <span className="nd-say nd-md">{m.text ?? (who.you ? "A memory you let go." : "A memory she let go.")}</span>
                   {m.reason && <p className="nd-quote">“{m.reason}”</p>}
                   <span className="nd-small nd-faint">{m.note}</span>
@@ -88,6 +88,7 @@ export function DeepBody({ deep, who, timezone, title, up, down, settings }: Pro
               ))}
             </ul>
           )}
+          {letGo.more && <p className="nd-fine">{letGo.more}</p>}
         </div>
       </section>
 

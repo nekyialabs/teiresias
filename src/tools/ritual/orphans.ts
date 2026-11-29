@@ -46,13 +46,8 @@ export async function handleMindOrphans(env: Env, params: Record<string, unknown
 
       if (!orphan) return TEND_ORPHAN_NOT_LISTED(observationId);
 
-      // Update rescue tracking — orphan-queue bookkeeping, not the rescue act
-      // itself; stays here regardless of which engine does the actual rescue.
-      await dbOf(env).exec(`
-        UPDATE orphan_observations
-        SET rescue_attempts = rescue_attempts + 1, last_rescue_attempt = NOW()
-        WHERE observation_id = $1
-      `, [observationId]);
+      // No rescue counter (round 2, fix 20; writes #10): the queue row is deleted just below, so a count on it was only ever
+      // seen when a rescue failed half way, and then it said a rescue had happened. The columns stay, unread.
 
       // The rescue act itself (collision-audit.md C-1): shared engine, same
       // one mind_archive{rescue} and the HTTP endpoint call. This replaces

@@ -25,11 +25,13 @@
  *     memories under Simon's heading, "The daemon's reading — cited, not
  *     mine", each with what it cites, or "sources not recorded".
  *   - how_known filters on how a memory is known (a row with none is
- *     'unknown'); date_from / date_to filter on happened_at, in house
+ *     'unknown'); date_from / date_to filter on happened_at, in the mind's
  *     days. Where nothing says when it happened, recorded time is only an
  *     upper bound: such a row can meet date_to, never date_from. Both apply to
- *     every memory kind and to happenings. keyword, source, entity and
- *     weight stay observation filters.
+ *     every memory kind and to happenings, on the nearest rows the search
+ *     found, so a reply with none says "none of the nearest N". keyword is
+ *     the search's own filter, on every kind, before its cut (round 2, fix 18).
+ *     source, entity and weight stay observation filters.
  *
  * Grown organs (phase 3 step 11, 0034): entries of a grown organ that feeds
  * search are matched by text and listed after the results when the query has
@@ -83,7 +85,7 @@ import { modelTag } from "../../memory/written-model";
 import {
   ARCHIVED_RANKED_DOWN_TAG, WORD_MATCH_LABEL, MERGED_NAME_READ, SEARCH_ORGAN_TOLD, SEARCH_ORGAN_OPEN,
   SEARCH_ORGAN_CLOSED, SEARCH_ORGAN_NAME, SEARCH_ORGANS_HEADING, SEARCH_HOW_KNOWN_ONE_OF, SEARCH_TITLE,
-  SEARCH_NO_RESULTS, SEARCH_ONLY_RETIRED, SEARCH_FILTERS_MATCHED_NONE, SEARCH_TEXT_MATCH_TITLE, SEARCH_TEXT_MATCH_ROW, SEARCH_ENTITIES_HEADING, SEARCH_ENTITY_ROW,
+  SEARCH_NO_RESULTS, SEARCH_ONLY_RETIRED, SEARCH_FILTERS_MATCHED_NONE, SEARCH_FILTERS_NONE_NEAREST, SEARCH_TEXT_MATCH_TITLE, SEARCH_TEXT_MATCH_ROW, SEARCH_ENTITIES_HEADING, SEARCH_ENTITY_ROW,
   SEARCH_HAPPENING_TAGS, SEARCH_EVENT_REF, SEARCH_FILTER_DATES_NOTE, SEARCH_FILTERS_LINE, SEARCH_JOURNAL_NESTED,
   SEARCH_JOURNAL_ROW, SEARCH_MEMORY_NESTED, SEARCH_TAG_ARCHIVED, SEARCH_TAG_SUPERSEDED, SEARCH_MEMORY_ROW,
   SEARCH_HAPPENINGS_HEADING, SEARCH_MEMORIES_HEADING,
@@ -420,7 +422,8 @@ export async function searchMemories(
   opts: { entitySaid?: string; rendered?: string[]; top?: string[]; retiredProbe?: { count: number } } = {},
 ): Promise<string> {
   const query = params.query as string;
-  const n_results = Math.min(Number(params.n_results) || 10, MAX_N_RESULTS);
+  // At least one (round 2, fix 18; reads L2): -3 reached SQL as LIMIT -3, a raw database error.
+  const n_results = Math.min(Math.max(1, Math.floor(Number(params.n_results)) || 10), MAX_N_RESULTS);
 
   const filterKeyword = params.keyword as string | undefined;
   const filterSource = params.source as string | undefined;
@@ -447,7 +450,10 @@ export async function searchMemories(
   // the cut, five retired rows in a top five answered "nothing current matches" with current ones just behind).
   // The filters that need more than a column (keyword, dates, how_known) and a type still run below, on a wider list.
   const includeExpiredAsked = !!params.include_expired;
-  const narrowedAfter = filterType || filterKeyword || filterDateFrom || filterDateTo || filterHowKnown;
+  // keyword is in the search's own filter now (round 2, fix 18; reads M1, M2), on every kind; the dates and how_known
+  // still need a row's marks, so they run below, and a reply that finds nothing says "of the nearest N", not "none".
+  const cutAfter = filterDateFrom || filterDateTo || filterHowKnown;
+  const narrowedAfter = filterType || cutAfter;
   const searchLimit = narrowedAfter ? n_results * 10 : n_results;
   const searchFilter = {
     ...(filterType ? { sourceTypes: [filterType] } : { excludeSourceTypes: CARRIED_SOURCE_TYPES }),
@@ -455,6 +461,7 @@ export async function searchMemories(
     ...(filterEntity ? { observationEntity: filterEntity } : {}),
     ...(filterSource ? { observationSource: filterSource } : {}),
     ...(filterWeight ? { observationWeight: filterWeight } : {}),
+    ...(filterKeyword ? { keyword: filterKeyword } : {}),
   };
   // The daemon's reading (dreams, gists, reflections) has a search of its own, at most what its section shows, so it
   // never takes a memory's place (round 2, reads H3: five dreams a little nearer left no Memories section at all).
@@ -675,9 +682,10 @@ export async function searchMemories(
     let retired = false;
     if (match.kind === "observation" && f.obs) {
       const d = f.obs;
-      if (filterKeyword && !d.content.toLowerCase().includes(filterKeyword.toLowerCase())) return false;
       if (filterSource && d.source !== filterSource) return false;
       if (filterEntity && d.entity_name.toLowerCase() !== filterEntity.toLowerCase()) return false;
+      // The search applied keyword already; a memory pulled in by a name it did not find is held to it here.
+      if (filterKeyword && !d.content.toLowerCase().includes(filterKeyword.toLowerCase())) return false;
       if (filterWeight && d.weight !== filterWeight) return false;
       retired = !includeExpired && !!((d.valid_until && new Date(d.valid_until) < new Date()) || d.superseded_by);
     }
@@ -905,7 +913,9 @@ export async function searchMemories(
     output += "\n";
   }
 
-  if (flat.length || (!groups.size && !derivedShown.length)) {
+  // Only when a memory kind was asked for (round 2, fix 18; reads L3): type=thread or type=entity printed an empty
+  // "Memories:" heading above or below its own section, and asked a second, wasted search for older lines.
+  if (memoryKindsAsked && (flat.length || (!groups.size && !derivedShown.length))) {
     // Nothing current matches: are there older lines that would? The search left them out before its cut, so it asks
     // once more as include_expired would (only now, when the answer is otherwise empty).
     let olderLines = retiredLeftOut;
@@ -919,7 +929,7 @@ export async function searchMemories(
       output += `${SEARCH_ONLY_RETIRED(olderLines)}\n\n`;
     } else if (!flat.length && hasFilters && memoryKindsAsked) {
       // Filters that left nothing: said, not a heading with an empty list under it.
-      output += `${filterDesc}${SEARCH_FILTERS_MATCHED_NONE}\n\n`;
+      output += `${filterDesc}${cutAfter ? SEARCH_FILTERS_NONE_NEAREST(searchLimit) : SEARCH_FILTERS_MATCHED_NONE}\n\n`;
       filterDesc = "";
     } else {
       output += SEARCH_MEMORIES_HEADING(filterDesc);
@@ -1076,7 +1086,6 @@ export const MIND_SEARCH_TOOL: MCPToolDefinition = {
     type: "object",
     properties: {
       query: { type: "string" },
-      context: { type: "string" },
       n_results: { type: "number" },
       keyword: { type: "string", description: MIND_SEARCH_PARAMS.keyword },
       source: { type: "string", description: MIND_SEARCH_PARAMS.source },

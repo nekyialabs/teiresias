@@ -167,13 +167,13 @@ test("deep: a pass that failed is told first, in its own name when there is no s
     at: "2026-11-16T23:30:00.000Z", night: true, passes: 3, passes_ok: 2, passes_failed: 1, ms: 5, notes: null,
     detail: [
       { pass: "Consolidation", status: "ok", ms: 1, n: 1, ref: null, note: "1 group gathered" },
-      { pass: "Meaning projection", status: "fail", ms: 1, n: null, ref: null, note: "failed; the cause is in the server log" },
+      { pass: "Weathervane", status: "fail", ms: 1, n: null, ref: null, note: "failed; the cause is in the server log" },
       { pass: "Cite guard: Reflection (journals)", status: "ok", ms: 1, n: 2, ref: null, note: "the cite guard refused Reflection (journals)" },
     ],
   };
   const n = nightOf(data({ lab: lab({ last_tick: tick }) }), "UTC");
   assert.equal(n.said, "The night's work last ran on 16 Nov at 23:30; 2 of 3 passes went well and 1 did not.");
-  assert.deepEqual(n.passes.map((p) => [p.doing, p.failed]), [["Meaning projection.", true], ["Gathered what belonged together.", false]]);
+  assert.deepEqual(n.passes.map((p) => [p.doing, p.failed]), [["Weathervane.", true], ["Gathered what belonged together.", false]]);
 });
 
 test("deep: no tick yet, nothing to do, and a next that is already due", () => {

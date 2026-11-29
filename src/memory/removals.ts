@@ -194,8 +194,18 @@ export async function readDeletedBy(db: Db, table: string, ids: number[]): Promi
  * which counts what was removed and not what went with it. A link is not a
  * memory, and the daemon's shadow rows go with a memory too, which a count
  * the mind reads must never show.
+ *
+ * Round 2, fix 20 (writes #5): a deleted gist's consolidation_groups row went
+ * with it, and so do a merge's rows: the entity row merged away and the
+ * relation copies it tidied are kept under their own names (MERGED_ENTITIES,
+ * MERGED_RELATIONS), since two names becoming one removes nothing the mind wrote.
  */
-const WENT_WITH = ["memory_links", "entity_aliases", "memory_entities", "lessons_evidence", "predictions_evidence"];
+export const MERGED_ENTITIES = "merged_entities";
+export const MERGED_RELATIONS = "merged_relations";
+const WENT_WITH = [
+  "memory_links", "entity_aliases", "memory_entities", "lessons_evidence", "predictions_evidence",
+  "consolidation_groups", MERGED_ENTITIES, MERGED_RELATIONS,
+];
 
 /** Removals since `since`, by actor, most first. Retention, and what went with what was removed, are left out. */
 export async function readRemovedSince(env: Env, since: Date): Promise<Array<{ actor: string; count: number }>> {

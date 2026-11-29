@@ -203,7 +203,8 @@ export async function runRedolence(
           AND ${observationCurrent("o")}
           -- Nor a memory she let go: let go never rises (the house's answer 2, 29 Nov 2026)
           AND ${observationNotLetGo("o")}
-      `, [obsId]).catch(() => null);
+      `, [obsId]);
+      // A failed read is thrown (round 2, fix 20; daemon L3): the pass is recorded failed, not skipped as if nothing rose.
       if (!row) continue;
 
       // Emotional gate: charged/heavy memories rise easier.

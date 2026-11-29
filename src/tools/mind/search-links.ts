@@ -125,8 +125,8 @@ export interface RankCandidate {
 
 /**
  * The pure part: each candidate's term, from the links among the candidates and the about rows to the named things.
- * `strong` is the SEARCH_LINK_RANK.strongPool best candidates by `base`. A candidate gets perLink for each unit of strength of a link
- * to another strong candidate (either direction), and perAbout for each unit of weight of an about row to a named thing, the sum
+ * `strong` is the SEARCH_LINK_RANK.strongPool best candidates by `base`. A candidate gets perLink for each unit of strength of its
+ * strongest link to each other strong candidate (either direction; one neighbour counts once), and perAbout for each unit of weight of an about row to a named thing, the sum
  * never more than the cap. A candidate with neither is not in the map.
  */
 export function linkTerms(
@@ -139,14 +139,22 @@ export function linkTerms(
   const have = new Set(candidates.map((c) => keyOf(c.end)));
   const sum = new Map<string, number>();
   const add = (k: string, v: number) => sum.set(k, (sum.get(k) ?? 0) + v);
+  // Each end rises for the link to the other, when the other is one of the strongest results: once per neighbour, by the
+  // strongest link between them. Two links between the same two results (continues and resonates) lifted it twice (round 2,
+  // fix 20; links #8), where the about rows below already count the stronger row once.
+  const strongest = new Map<string, number>();
+  const meet = (k: string, other: string, strength: number) => {
+    const pair = `${k}>${other}`;
+    strongest.set(pair, Math.max(strongest.get(pair) ?? 0, strength));
+  };
   for (const l of edges) {
     const a = keyOf(l.from);
     const b = keyOf(l.to);
     if (a === b) continue;
-    // Each end rises for the link to the other, when the other is one of the strongest results.
-    if (have.has(a) && strong.has(b)) add(a, SEARCH_LINK_RANK.perLink * l.strength);
-    if (have.has(b) && strong.has(a)) add(b, SEARCH_LINK_RANK.perLink * l.strength);
+    if (have.has(a) && strong.has(b)) meet(a, b, l.strength);
+    if (have.has(b) && strong.has(a)) meet(b, a, l.strength);
   }
+  for (const [pair, strength] of strongest) add(pair.slice(0, pair.indexOf(">")), SEARCH_LINK_RANK.perLink * strength);
   // A memory kept as about the same thing twice (two names of it) counts the stronger row once.
   const best = new Map<string, number>();
   for (const r of abouts) {

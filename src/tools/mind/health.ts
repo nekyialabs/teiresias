@@ -31,7 +31,7 @@ import {
   ORGANS_HEALTH_HEADING, ORGAN_HEALTH_LINE, CO_SURFACING_UNCOUNTED, NOT_YET_EMBEDDED, FAILED_CITE_REFUSED,
   HEALTH_SUBCONSCIOUS_NEVER, HEALTH_MOOD_NONE, HEALTH_VERY_STALE, HEALTH_EMBEDDING_REFUSED, HEALTH_EMBEDDER_RETIRING, HEALTH_FAILED_PASSES,
   HEALTH_PARITY_NOT_RUN, CUE_HEALTH_UNREADABLE, HEALTH_PARITY_LAST, HEALTH_UNRESOLVED_LINKS, MIND_HEALTH_DESCRIPTION,
-  HEALTH_LINKED, HEALTH_SUPERSEDED, HEALTH_AUTO_SUPERSEDE, HEALTH_DORMANCY_UNREAD, HEALTH_OVERALL, HEALTH_FAULT, HEALTH_COMPASS_NOT_MEASURED,
+  HEALTH_LINKED, HEALTH_SUPERSEDED, HEALTH_AUTO_SUPERSEDE, HEALTH_DORMANCY_UNREAD, HEALTH_OVERALL, HEALTH_FAULT, HEALTH_COMPASS_NOT_MEASURED, HEALTH_COMPASS_NEVER,
   HEALTH_LIVED_DAYS_UNREAD,
 } from "../../voice/health";
 import { localDay, mindTimeZone } from "../../shared/time";
@@ -172,7 +172,7 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
     | { cooling?: number; stale?: number; graveyard?: number }
     | undefined;
   const compassExerciseSnapshot = livingSurface?.compass_exercise as
-    | { fresh?: number; stale?: number; unexercised?: number; unexercised_ids?: number[] }
+    | { fresh?: number; stale?: number; unexercised?: number; never?: number; unexercised_ids?: number[] }
     | undefined;
   const bondWarmthSnapshot = livingSurface?.bond_warmth as
     | Array<{ state: string; name: string }>
@@ -415,7 +415,7 @@ Overall: ${HEALTH_OVERALL(faults)}
   Entries:       ${show("compassCount", compassEntries)}
   By kind:       ${show("compassByKind", compassKindBreakdown)}
   Edges:         ${show("compassEdges", compassEdgeCount)} (provenance)
-  Exercise:      ${compassExerciseSnapshot ? `${compassExerciseSnapshot.fresh ?? 0} fresh (<30d) / ${compassExerciseSnapshot.stale ?? 0} stale (30-90d) / ${compassExerciseSnapshot.unexercised ?? 0} unexercised (90d+)` : HEALTH_COMPASS_NOT_MEASURED}
+  Exercise:      ${compassExerciseSnapshot ? `${compassExerciseSnapshot.fresh ?? 0} fresh (<30d) / ${compassExerciseSnapshot.stale ?? 0} stale (30-90d) / ${compassExerciseSnapshot.unexercised ?? 0} unexercised (90d+)${compassExerciseSnapshot.never ? HEALTH_COMPASS_NEVER(compassExerciseSnapshot.never) : ""}` : HEALTH_COMPASS_NOT_MEASURED}
 
 \u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
 \u{1F91D} BONDS                    ${icon(bondWarmthSnapshot ? 100 : 40)}

@@ -337,10 +337,6 @@
      "type": "string",
      "maxLength": 50000
     },
-    "context": {
-     "type": "string",
-     "maxLength": 50000
-    },
     "n_results": {
      "type": "number"
     },
@@ -1741,6 +1737,8 @@
     },
     "weight": {
      "type": "number",
+     "minimum": 0,
+     "maximum": 1,
      "description": "0.0 to 1.0 (default 0.7); add only"
     },
     "connections": {
@@ -1995,6 +1993,8 @@
     },
     "weight": {
      "type": "number",
+     "minimum": 0,
+     "maximum": 1,
      "description": "To name a new row: 0.0 to 1.0 (default 0.7)"
     },
     "allow_repeat": {
@@ -2016,6 +2016,8 @@
     },
     "new_weight": {
      "type": "number",
+     "minimum": 0,
+     "maximum": 1,
      "description": "0.0 to 1.0"
     },
     "new_content": {

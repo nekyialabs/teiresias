@@ -194,7 +194,16 @@ export const TABLES: TableDef[] = [
   {
     table: "deep_moves", group: "records", label: "deep moves", from: "deep_moves t", defaultSort: "id", tie: "t.id",
     cols: [n("id", "t.id"), t("at", "t.at"), n("observation_id", "t.observation_id"), s("move", "t.move"), s("by", "t.by"), s("rule", "t.rule"), s("reason", "t.reason")],
-    states: { to_deep: "t.move = 'to_deep'", rescued: "t.move = 'rescued'", kept: "t.move = 'kept'", unkept: "t.move = 'unkept'" },
+    states: {
+      to_deep: "t.move = 'to_deep'", rescued: "t.move = 'rescued'", kept: "t.move = 'kept'", unkept: "t.move = 'unkept'",
+      // What is let go now: each memory once, by the move that let it go, when that is its newest move into or out of the deep
+      // and it is still there (memory/unlinked.ts observationNotLetGo says the same). A memory let go, rescued and let go again
+      // is one row; one let go and then rescued, or faded since by the house's rule, is none (round 2, fix 19).
+      let_go: `t.move = 'to_deep' AND t.rule = 'let_go'
+        AND EXISTS (SELECT 1 FROM observations lo WHERE lo.id = t.observation_id AND lo.archived_at IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM deep_moves ln WHERE ln.observation_id = t.observation_id AND ln.move IN ('to_deep', 'rescued')
+                          AND (ln.at > t.at OR (ln.at = t.at AND ln.id > t.id)))`,
+    },
   },
 ];
 

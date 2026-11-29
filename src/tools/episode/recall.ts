@@ -306,7 +306,8 @@ interface Strand {
  * the same with it or without.
  */
 async function threadBack(env: Env, query: string, params: Record<string, unknown>, rendered?: string[]): Promise<string> {
-  const nResults = Math.min(Number(params.n_results) || 50, MAX_N_RESULTS);
+  // At least one (round 2, fix 18; reads L2), as mind_search.
+  const nResults = Math.min(Math.max(1, Math.floor(Number(params.n_results)) || 50), MAX_N_RESULTS);
   const start = typeof params.start_date === "string" && params.start_date ? params.start_date : null;
   const end = typeof params.end_date === "string" && params.end_date ? params.end_date : null;
   // With the embedder down, matched by their words, and the first line says so.

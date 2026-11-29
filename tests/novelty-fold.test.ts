@@ -24,6 +24,7 @@ import {
   NOVELTY_AGE_DECAY_CAP,
   ACCESS_DECAY_PENALTY,
   ACCESS_DECAY_AGE_DAYS,
+  ACCESS_DECAY_FLOORS,
 } from "../src/shared/constants";
 import type { Env } from "../src/types";
 import { startTestDb, type TestDb } from "./helpers/test-db";
@@ -98,7 +99,7 @@ async function oldDecay(env: Env, clock?: ActiveClock): Promise<void> {
     await dbOf(env).exec(`
       UPDATE observations
       SET novelty_score = GREATEST(
-        CASE weight WHEN 'heavy' THEN 0.2 WHEN 'medium' THEN 0.1 ELSE 0.05 END,
+        CASE weight WHEN 'heavy' THEN ${ACCESS_DECAY_FLOORS.heavy} WHEN 'medium' THEN ${ACCESS_DECAY_FLOORS.medium} ELSE ${ACCESS_DECAY_FLOORS.light} END,
         novelty_score - ${ACCESS_DECAY_PENALTY}
       )
       WHERE archived_at IS NULL

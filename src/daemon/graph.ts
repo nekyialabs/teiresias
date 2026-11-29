@@ -52,6 +52,19 @@ export function analyzeRelationGraph(
       connectivity[to] = { outgoing: 0, incoming: 0, total: 0, relationTypes: new Set() };
     }
 
+    relationTypeCounts[relType] = (relationTypeCounts[relType] || 0) + 1;
+    if (!adjacency[from]) adjacency[from] = new Set();
+    if (!adjacency[to]) adjacency[to] = new Set();
+
+    // A relation from a thing to itself (an accepted resonance within one thing) is one connection, and no edge between two
+    // members: it was counted twice, and a two-member cluster with one had density 2 (round 2, fix 20; links #9).
+    if (from === to) {
+      connectivity[from].outgoing++;
+      connectivity[from].total++;
+      connectivity[from].relationTypes.add(relType);
+      continue;
+    }
+
     connectivity[from].outgoing++;
     connectivity[from].total++;
     connectivity[from].relationTypes.add(relType);
@@ -59,10 +72,6 @@ export function analyzeRelationGraph(
     connectivity[to].total++;
     connectivity[to].relationTypes.add(relType);
 
-    relationTypeCounts[relType] = (relationTypeCounts[relType] || 0) + 1;
-
-    if (!adjacency[from]) adjacency[from] = new Set();
-    if (!adjacency[to]) adjacency[to] = new Set();
     adjacency[from].add(to);
     adjacency[to].add(from);
   }
@@ -85,6 +94,7 @@ export function analyzeRelationGraph(
 
   const visited = new Set<string>();
   const relationClusters: GraphAnalysis["relationClusters"] = [];
+  const found: Array<{ size: number; cluster: GraphAnalysis["relationClusters"][number] }> = [];
 
   for (const entity of Object.keys(adjacency)) {
     if (visited.has(entity)) continue;
@@ -122,15 +132,16 @@ export function analyzeRelationGraph(
         }
       }
 
-      relationClusters.push({
-        entities: component.slice(0, 8),
-        density,
-        bridgeRelations: Array.from(bridgeRelations).slice(0, 5),
+      found.push({
+        size: component.length,
+        cluster: { entities: component.slice(0, 8), density, bridgeRelations: Array.from(bridgeRelations).slice(0, 5) },
       });
     }
   }
 
-  relationClusters.sort((a, b) => b.entities.length - a.entities.length);
+  // Biggest first by the whole component, not by its list already cut to 8 (round 2, fix 20; daemon L4).
+  found.sort((a, b) => b.size - a.size);
+  relationClusters.push(...found.map((f) => f.cluster));
 
   return {
     connectivity,

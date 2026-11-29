@@ -53,7 +53,8 @@ test("a relation between the two goes, either way round, and is recorded; nothin
   assert.equal(r.status, "merged");
   assert.ok(r.status === "merged" && r.relationsBetween === 2 && r.relationsDuplicate === 0);
   assert.deepEqual(await relations(), ["vault-search -part_of-> Mind"]);
-  const removed = (await t.db.query<{ n: number }>(`SELECT COALESCE(SUM(n_rows), 0)::int AS n FROM removals WHERE table_name = 'relations'`)).rows[0].n;
+  // Kept as the merge's own rows (round 2, fix 20): they went with the merge, and "since you landed" does not count them.
+  const removed = (await t.db.query<{ n: number }>(`SELECT COALESCE(SUM(n_rows), 0)::int AS n FROM removals WHERE table_name = 'merged_relations'`)).rows[0].n;
   assert.equal(removed, 2);
 });
 

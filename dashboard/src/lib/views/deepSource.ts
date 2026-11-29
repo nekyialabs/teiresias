@@ -29,7 +29,8 @@ export async function loadDeep(s: MindSource, signal: AbortSignal): Promise<Deep
   const [lab, archived, moves] = await Promise.all([
     read(s, "lab", undefined, signal).then(normalizeLab),
     page(s, { table: "observations", state: "archived", sort: "archived", dir: "desc", size: 100 }, signal),
-    page(s, { table: "deep_moves", state: "to_deep", size: 100 }, signal),
+    // What is let go now, each memory once (the server's let_go state); newest first.
+    page(s, { table: "deep_moves", state: "let_go", sort: "at", dir: "desc", size: 100 }, signal),
   ]);
   const at = Date.parse(lab.generated_at);
   return { lab, archived, moves, nowMs: Number.isFinite(at) && at > 0 ? at : Date.now() };

@@ -2,8 +2,8 @@
  * Orphan observation tracking. Two passes:
  *
  *   1. Cleanup — remove stale orphan records when underlying observations
- *      become light/archived/metabolized, or were read in the last 30 days
- *      (they shouldn't be orphans anymore).
+ *      become light/archived/metabolized, were read in the last 30 days, or
+ *      have surfaced since (they shouldn't be orphans anymore).
  *
  *   2. Identify — observations never surfaced, 30+ days old, medium/heavy only,
  *      not archived. Inserted into orphan_observations for later surfacing.
@@ -31,6 +31,9 @@ export async function cleanupStaleOrphans(env: Env): Promise<void> {
       WHERE o.weight = 'light' OR o.archived_at IS NOT NULL OR o.charge = 'metabolized'
          OR o.last_accessed_at >= NOW() - INTERVAL '${ORPHAN_READ_DAYS} days'
          OR e.closed_at IS NOT NULL
+         -- Surfaced since it was queued: an orphan is never surfaced, so it leaves the queue (round 2, fix 20; daemon L5).
+         -- The inverse of identifyOrphans' own test.
+         OR (o.last_surfaced_at IS NOT NULL AND o.surface_count > 0)
     )
   `);
 }

@@ -8,7 +8,7 @@
  * Every sentence new here is marked for review, as the repo does (see lib/mindPage.ts).
  */
 
-import { numberWord, plural, possessiveOf } from "../format";
+import { numberWord, possessiveOf } from "../format";
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -61,7 +61,8 @@ const offersWait = (n: number): string => `${numberWord(n)} ${n === 1 ? "offer w
 export function risingHead(you: boolean, name: string, pronouns: string | null | undefined, counts: RisingCounts, numbers: RisingNumbers | null): RisingHead {
   const her = possessiveOf(pronouns);
   const lede = [
-    `${countPhrase(counts.stars, "star", "stars")} and ${plural(counts.memories, "memory", "memories")}.`,
+    // One way of saying both counts: "No stars and no memories.", not "No stars and 0 memories." (round 2, fix 19).
+    `${countPhrase(counts.stars, "star", "stars")} and ${numberWord(counts.memories)} ${counts.memories === 1 ? "memory" : "memories"}.`,
     counts.alone > 0 ? `${countPhrase(counts.alone, "stands", "stand")} alone at the edge.` : "",
   ].filter(Boolean).join(" ");
   const offers = numbers?.offers ?? 0;
@@ -161,7 +162,7 @@ export function surfacingSection(you: boolean, numbers: RisingNumbers | null): R
   return {
     label: "Surfacing",
     note: "came up on their own",
-    body: `${capital(numberWord(n))} ${n === 1 ? "memory has" : "memories have"} risen from the deep${you ? " into your sky" : ""} lately.`,
+    body: `${capital(numberWord(n))} ${n === 1 ? "memory has" : "memories have"} risen from the deep${you ? " into your sky" : ""} in the last day.`,
   };
 }
 

@@ -1655,6 +1655,8 @@
             "type": "string"
           },
           "weight": {
+            "maximum": 1,
+            "minimum": 0,
             "type": "number"
           }
         },
@@ -1680,6 +1682,8 @@
             "type": "string"
           },
           "new_weight": {
+            "maximum": 1,
+            "minimum": 0,
             "type": "number"
           }
         },
@@ -2902,10 +2906,6 @@
     "mind_search": {
       "schema": {
         "properties": {
-          "context": {
-            "maxLength": 50000,
-            "type": "string"
-          },
           "date_from": {
             "maxLength": 50000,
             "type": "string"
@@ -3697,6 +3697,8 @@
             "type": "string"
           },
           "weight": {
+            "maximum": 1,
+            "minimum": 0,
             "type": "number"
           }
         },

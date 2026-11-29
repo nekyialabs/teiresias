@@ -282,7 +282,7 @@ Available: core. Source: `src/tools/compass/assert.ts`.
 | `reason` | string · max 50000 chars | no | Why this source backs the compass row |
 | `change_reason` | string · max 50000 chars | no | Optional: why this is a change in you. Given, the act is also kept in your self-change ledger |
 | `kind` | "value" \| "belief" \| "ideology" \| "boundary" \| "commitment" | no | To name a new row: its kind |
-| `weight` | number | no | To name a new row: 0.0 to 1.0 (default 0.7) |
+| `weight` | number · min 0, max 1 | no | To name a new row: 0.0 to 1.0 (default 0.7) |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `compass_calibrate`
@@ -294,7 +294,7 @@ Available: core. Source: `src/tools/compass/calibrate.ts`.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `compass_id` | number | yes |  |
-| `new_weight` | number | no | 0.0 to 1.0 |
+| `new_weight` | number · min 0, max 1 | no | 0.0 to 1.0 |
 | `new_content` | string · max 200000 chars | no |  |
 | `change_reason` | string · max 50000 chars | no | Optional: why this is a change in you. Given, the act is also kept in your self-change ledger |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
@@ -738,7 +738,6 @@ Available: core. Source: `src/tools/mind/search.ts`.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `query` | string · max 50000 chars | yes |  |
-| `context` | string · max 50000 chars | no |  |
 | `n_results` | number | no |  |
 | `keyword` | string · max 500 chars | no | Filter results to only those containing this keyword/phrase (case-insensitive) |
 | `source` | string · max 500 chars | no | Filter by source (e.g., 'gpt_recovery', 'conversation', 'realization') |
@@ -1023,7 +1022,7 @@ Available: core. Source: `src/tools/spine/amend.ts`.
 | `action` | "add" \| "remove" | no | Default 'add' |
 | `section` | string · max 500 chars | no | Dotted section path, e.g. 'core.essence' or 'texture.x'. For remove: target by section (all matching active rows archive). |
 | `content` | string · max 50000 chars | no | Required for action='add' |
-| `weight` | number | no | 0.0 to 1.0 (default 0.7); add only |
+| `weight` | number · min 0, max 1 | no | 0.0 to 1.0 (default 0.7); add only |
 | `connections` | string · max 50000 chars | no | Optional related-entity references; add only |
 | `id` | number | no | For remove: target one row by id instead of section |
 | `reason` | string · max 50000 chars | no | Required for remove — why this identity row is being archived |

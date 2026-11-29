@@ -22,8 +22,12 @@ export interface InstrumentLine {
 
 export interface WeatherDay {
   day: string;
+  /** The feeling word felt most that day; null under three feeling words. */
   word: string | null;
+  /** Every feeling word felt that day. */
   readings: number;
+  /** How many of them were the day's word; 0 with no word, or from an older server. */
+  word_count: number;
   valence: number | null;
 }
 
@@ -69,7 +73,7 @@ function instrumentOf(v: unknown): InstrumentLine | null {
 function dayOf(v: unknown): WeatherDay | null {
   const d = record(v);
   const day = text(d.day);
-  return day ? { day, word: textOrNull(d.word), readings: count(d.readings), valence: countOrNull(d.valence) } : null;
+  return day ? { day, word: textOrNull(d.word), readings: count(d.readings), word_count: count(d.word_count), valence: countOrNull(d.valence) } : null;
 }
 
 export function normalizeCounts(v: unknown): LabCounts {
@@ -143,9 +147,11 @@ export function dayStrength(day: WeatherDay): number | null {
   return Math.round((0.35 + 0.65 * ((v + 1) / 2)) * 100) / 100;
 }
 
-/** A weather day for a tooltip and a screen reader: "easy, unhurried" or "no reading". */
+// worded: DRAFT (Fable), awaiting Simon
+/** A weather day for a tooltip and a screen reader: "easy (4 of 9 feeling words)" or "no reading". */
 export function dayTitle(day: WeatherDay): string {
-  return `${day.day}: ${day.word ?? "no reading"}${day.word && day.readings > 0 ? ` (${day.readings} reading${day.readings === 1 ? "" : "s"})` : ""}`;
+  const counted = day.word && day.word_count > 0 ? ` (${day.word_count} of ${day.readings} feeling word${day.readings === 1 ? "" : "s"})` : "";
+  return `${day.day}: ${day.word ?? "no reading"}${counted}`;
 }
 
 /** The table a count links to in the Database tab. */

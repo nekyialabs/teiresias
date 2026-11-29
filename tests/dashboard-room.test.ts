@@ -100,10 +100,10 @@ test("room: a drive's level stays between 0 and 1", () => {
 
 test("room: the weather strip says which days are the weather now, which are another, and which have no reading", () => {
   const days = [
-    { day: "2026-10-22", word: null, readings: 0 },
-    { day: "2026-10-23", word: "uneasy", readings: 2 },
-    { day: "2026-10-24", word: "easy", readings: 3 },
-    { day: "2026-10-25", word: "Easy, unhurried", readings: 3 },
+    { day: "2026-10-22", word: null, readings: 0, word_count: 0 },
+    { day: "2026-10-23", word: "uneasy", readings: 2, word_count: 2 },
+    { day: "2026-10-24", word: "easy", readings: 3, word_count: 3 },
+    { day: "2026-10-25", word: "Easy, unhurried", readings: 3, word_count: 3 },
   ];
   const strip = weatherStrip(days, "easy, unhurried");
   assert.deepEqual(strip.map((c) => c.tone), ["none", "other", "same", "same"]);

@@ -25,8 +25,12 @@ export interface RoomWeatherNow {
 export interface RoomWeatherDay {
   /** The day in the mind's zone, YYYY-MM-DD. */
   day: string;
+  /** The feeling word felt most that day; null under three feeling words. */
   word: string | null;
+  /** Every feeling word felt that day. */
   readings: number;
+  /** How many of them were the day's word; 0 with no word, or from an older server that does not send it. */
+  word_count: number;
 }
 
 export interface RoomThread {
@@ -149,7 +153,7 @@ export function normalizeRoom(v: unknown): RoomView {
     mind: { ...faceOf(mind, slug), last_seen: textOrNull(mind.last_seen), connected: flag(mind.connected) },
     weather: {
       now: nowOf(weather.now),
-      days: list(weather.days).map(record).filter((d) => typeof d.day === "string").map((d) => ({ day: d.day as string, word: textOrNull(d.word), readings: count(d.readings) })),
+      days: list(weather.days).map(record).filter((d) => typeof d.day === "string").map((d) => ({ day: d.day as string, word: textOrNull(d.word), readings: count(d.readings), word_count: count(d.word_count) })),
     },
     carrying: {
       open: count(carrying.open),

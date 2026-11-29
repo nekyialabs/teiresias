@@ -76,20 +76,33 @@ export function nowSentenceText(s: NowSentence): string {
 
 export interface WeatherBar {
   day: string;
-  /** 8 to 100: a percent of the tallest day's readings (a day with none is a sliver). */
+  /** 8 to 100: a percent of the tallest day's feeling words (a day with no word is a sliver). */
   height: number;
   tone: "today" | "past" | "none";
   label: string;
   /** Under the bar: the weekday's first letter, or "now" for today (short enough for a phone's narrow bar). */
   tick: string;
-  /** The readout when the bar is chosen: "Tue 17 Nov · worried · read 4 times". */
+  /** The readout when the bar is chosen: "Tue 17 Nov · worried · 4 of 9 feeling words". */
   detail: string;
 }
 
+// worded: DRAFT (Fable), awaiting Simon
 /** What the bars mean, said once beside them. */
-export const WEATHER_KEY = "Each bar is a day; its height is how often the mood was read that day. Choose one to see its word.";
+export const WEATHER_KEY = "Each bar is a day; its height is how many feeling words were felt that day. Choose one to see its word.";
 
-/** One bar for each of the days the server sent (oldest first); the last is today and is the brightest. Taller means more readings that day. */
+// worded: DRAFT (Fable), awaiting Simon
+/**
+ * How many of the day's feeling words the word was (round 2, dashboard #13: it used to give the day's every reading
+ * beside the winning word). From an older server, which sends no word count, nothing is said rather than a wrong count.
+ */
+function dayCount(d: RoomWeatherDay): string | null {
+  const words = (n: number) => `${n} feeling ${n === 1 ? "word" : "words"}`;
+  if (d.word === null) return d.readings > 0 ? `${words(d.readings)}, too few to read` : null;
+  if (d.word_count <= 0) return null;
+  return `${d.word_count} of ${words(d.readings)}`;
+}
+
+/** One bar for each of the days the server sent (oldest first); the last is today and is the brightest. Taller means more feeling words that day. */
 export function weatherBars(days: RoomWeatherDay[]): WeatherBar[] {
   const most = Math.max(0, ...days.map((d) => d.readings));
   return days.map((d, i) => {
@@ -102,7 +115,7 @@ export function weatherBars(days: RoomWeatherDay[]): WeatherBar[] {
       tone: today ? "today" : none ? "none" : "past",
       label: `${today ? "today, " : ""}${dayLabel(d.day)}: ${d.word ?? "no reading"}`,
       tick: today ? "now" : dayLabel(d.day).slice(0, 1),
-      detail: [today ? `Today, ${dayLabel(d.day)}` : dayLabel(d.day), d.word ?? "no reading", d.readings > 0 ? `read ${d.readings === 1 ? "once" : `${d.readings} times`}` : null]
+      detail: [today ? `Today, ${dayLabel(d.day)}` : dayLabel(d.day), d.word ?? "no reading", dayCount(d)]
         .filter((x): x is string => x !== null).join(" · "),
     };
   });
@@ -113,7 +126,7 @@ export function weatherBars(days: RoomWeatherDay[]): WeatherBar[] {
 export function weatherDescription(days: RoomWeatherDay[]): string {
   if (days.length === 0) return "No weather has been read in the last days.";
   const each = weatherBars(days).map((b) => b.label).join("; ");
-  return `Weather over the last ${days.length === 1 ? "day" : `${numberWord(days.length)} days`}, oldest first. ${each}. Taller bars are days with more readings; today is the brightest.`;
+  return `Weather over the last ${days.length === 1 ? "day" : `${numberWord(days.length)} days`}, oldest first. ${each}. Taller bars are days with more feeling words; today is the brightest.`;
 }
 
 // worded: DRAFT (Fable), awaiting Simon

@@ -58,7 +58,8 @@ class MoodTally {
   readonly emotionCounts: Record<string, number> = {};
   totalEmotionSignals = 0;
 
-  constructor(private readonly sixHoursAgo: Date) {}
+  /** recentSince: a row recorded after it votes twice; null, every row votes once (a day's weather). */
+  constructor(private readonly recentSince: Date | null) {}
 
   // Emotion fields are often multi-emotion strings ("moved, warm, witnessed").
   // Counting them as opaque keys made compound emotions fragment their own
@@ -71,7 +72,7 @@ class MoodTally {
   // votes as written, as it always has.
   add(raw: unknown, at: unknown, stored = false): void {
     if (!raw || typeof raw !== "string") return;
-    const recencyWeight = new Date(at as string) > this.sixHoursAgo ? 2 : 1;
+    const recencyWeight = this.recentSince && new Date(at as string) > this.recentSince ? 2 : 1;
     for (const t of emotionKeys(raw, stored ? tallyKey : writtenKey)) {
       this.emotionCounts[t] = (this.emotionCounts[t] || 0) + recencyWeight;
       this.totalEmotionSignals += recencyWeight;
@@ -98,6 +99,39 @@ class MoodTally {
   }
 }
 
+/** One feeling row as mood reads it: its words, when it counts from, and its organ. */
+export interface FeelingRow {
+  organ: unknown;
+  words: unknown;
+  at: unknown;
+}
+
+/**
+ * The tally over feeling rows, in the order given (the order breaks a tie for
+ * dominant). A weather feeling votes as written, every other organ's words
+ * through tallyKey. recentSince: rows after it count twice; null, all once.
+ */
+export function tallyFeelings(rows: Iterable<FeelingRow>, recentSince: Date | null): MoodResult {
+  const tally = new MoodTally(recentSince);
+  for (const r of rows) tally.add(r.words, r.at, r.organ !== "weather");
+  return tally.result();
+}
+
+/**
+ * The mind's own feelings only, when mood_own_feelings is on (audit 27 Nov 2026; one helper, round 2 daemon M5): a
+ * feeling it was told, read or inferred is someone else's, as the mood cloud reads it (daemon/mood-cloud.ts). lived
+ * and unknown (older rows, no writer on record) are its own. An SQL condition to AND onto affect rows (alias: the
+ * table's alias, e.g. "a"); "TRUE" when the switch is off, so every feeling counts as before.
+ */
+export async function ownFeelingsSql(env: Env, alias = ""): Promise<string> {
+  const col = alias ? `${alias}.known_as` : "known_as";
+  return (await readMindSwitch(env, "mood_own_feelings")) ? `${col} IN ('lived', 'unknown')` : "TRUE";
+}
+
+/** The SQL to keep the organs mood reads and order them as it does: memory, journal, weather. */
+export const MOOD_ORGANS_SQL = "organ IN ('memory', 'journal', 'weather')";
+export const MOOD_ORGAN_ORDER_SQL = "CASE organ WHEN 'memory' THEN 0 WHEN 'journal' THEN 1 ELSE 2 END";
+
 /**
  * The mood the mind is shown, from the affect stream. The organs are memory
  * (observations.emotion), journal and weather (relational_state), each
@@ -112,11 +146,10 @@ export async function computeMoodFromAffect(
   cutoffStr: string,
   now: Date,
 ): Promise<MoodResult> {
-  const tally = new MoodTally(new Date(now.getTime() - 6 * 60 * 60 * 1000));
   const at = "recorded_at";
   // mood_own_feelings (audit 27 Nov 2026): only what the mind lived votes, as in the mood cloud (daemon/mood-cloud.ts).
   // A feeling it was told, read or inferred is someone else's. On unless stored false; off, every feeling votes as before.
-  const ownOnly = (await readMindSwitch(env, "mood_own_feelings")) ? "AND known_as IN ('lived', 'unknown')" : "";
+  const own = await ownFeelingsSql(env);
   // Organs in a fixed order, newest first in each.
   const result = await dbOf(env).many(`
     SELECT organ, words, at FROM (
@@ -125,15 +158,12 @@ export async function computeMoodFromAffect(
       FROM affect
       WHERE counts_for_mood AND retracted_at IS NULL
         AND written_by NOT LIKE 'http:%'
-        ${ownOnly}
-        AND organ IN ('memory', 'journal', 'weather')
+        AND ${own}
+        AND ${MOOD_ORGANS_SQL}
         AND ${at} > $1
     ) s
     WHERE organ = 'memory' OR rn <= 10
-    ORDER BY CASE organ WHEN 'memory' THEN 0 WHEN 'journal' THEN 1 ELSE 2 END, at DESC, id DESC
+    ORDER BY ${MOOD_ORGAN_ORDER_SQL}, at DESC, id DESC
   `, [cutoffStr]);
-  for (const r of result as Array<Record<string, unknown>>) {
-    tally.add(r.words, r.at, r.organ !== "weather");
-  }
-  return tally.result();
+  return tallyFeelings(result as unknown as FeelingRow[], new Date(now.getTime() - 6 * 60 * 60 * 1000));
 }

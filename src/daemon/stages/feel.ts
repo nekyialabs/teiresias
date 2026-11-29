@@ -20,19 +20,21 @@ import { dbOf } from "../../db";
 
 /**
  * Mood log, weather front, dormancy: the first passes of a tick, in this order
- * (the weather reads the row the mood log has just written; the forgetting
- * stage reads the clock).
+ * (the forgetting stage reads the clock).
  */
 export async function feel(ctx: TickContext): Promise<void> {
   const { env, now, pass } = ctx;
-  const { mood, coreAffect } = ctx.basis;
+  const { mood, coreAffect, mindLexicon } = ctx.basis;
 
-  // Mood history — one row per tick, so weather has a real trend line.
-  // No mood read, no row: a reading is never invented for the trend.
+  // Mood history — one row per tick, the reading at that tick.
+  // No mood read, no row: a reading is never invented for the trend. Under
+  // three feelings the reading names no mood (round 2, dashboard #2): its
+  // dominant is NULL, never "insufficient data", and signals still says how
+  // many feelings it was read from.
   if (mood) await pass("mood_log insert", () => dbOf(env).exec(`
       INSERT INTO mood_log (dominant, valence, arousal, signals, coverage)
       VALUES ($1, $2, $3, $4, $5)
-    `, [mood.dominantEmotion,
+    `, [mood.confidence === "insufficient" ? null : mood.dominantEmotion,
       coreAffect?.valence ?? null,
       coreAffect?.arousal ?? null,
       mood.totalEmotionSignals,
@@ -40,8 +42,9 @@ export async function feel(ctx: TickContext): Promise<void> {
 
   // Weather front — the homeostat (daemon/weather-front.ts): consecutive
   // calendar days, in the mind's zone, of skewed valence become a named front
-  // orient can surface: interoception, not diagnosis.
-  ctx.found.weatherFront = (await pass("Weather front", () => readWeatherFront(env, now))) ?? null;
+  // orient can surface: interoception, not diagnosis. Each day is read from
+  // the feelings felt on it (daemon/day-weather.ts).
+  ctx.found.weatherFront = (await pass("Weather front", () => readWeatherFront(env, now, mindLexicon))) ?? null;
 
   // Dormancy (review item 9, mind_settings.dormancy, on): with no tool use
   // for 7 days the forgetting passes below count active days, leaving the

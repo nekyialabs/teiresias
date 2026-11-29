@@ -49,7 +49,8 @@ test("a failed mood read: the tick completes, it is recorded as a failed pass, t
 
   const failing = {
     ...a.env,
-    DB_OVERRIDE: failWhen(dbOf(a.env), /^(?=[^]*FROM affect\b)(?=[^]*organ IN \('memory', 'journal', 'weather'\))/,
+    // Mood's own read (by recorded time); the day's weather reads the same stream by felt day, and is another pass.
+    DB_OVERRIDE: failWhen(dbOf(a.env), /^(?=[^]*FROM affect\b)(?=[^]*organ IN \('memory', 'journal', 'weather'\))(?=[^]*\brecorded_at AS at\b)/,
       () => Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" }), { later: true }),
   } as unknown as Env;
   const [ra, rb] = await Promise.allSettled([processSubconscious(failing), processSubconscious(b.env)]);

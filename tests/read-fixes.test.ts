@@ -167,21 +167,15 @@ async function felt(words: string, at: string, toward: number | null = null): Pr
      VALUES ($1, 'present', $2, 'weather', $3, 'lived', 'self')`, [words, toward, at]);
 }
 
-async function moodAt(at: string, dominant: string): Promise<void> {
-  await t.db.query(`INSERT INTO mood_log (logged_at, dominant, valence, arousal, signals) VALUES ($1, $2, 0.4, 0.3, 5)`, [at, dominant]);
-}
-
 async function seedWeather(): Promise<void> {
   const tova = Number((await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id);
+  // The curve is each day's own feelings (round 2, phase 4), so each day with a word has three feeling words.
   // British Summer Time: written at 22:07 on 4 Oct (21:07 UTC), and just after midnight on 5 Oct (23:30 UTC on the 4th).
-  await felt("grateful she named the stall", "2026-10-04T22:07:00+01:00", tova);
-  await felt("glad of the morning", "2026-10-05T00:30:00+01:00", tova);
-  await moodAt("2026-10-04T22:07:00+01:00", "grateful");
-  await moodAt("2026-10-05T00:30:00+01:00", "glad");
-  // Greenwich Mean Time: late on 15 Jan, and just after midnight on 16 Jan.
-  await felt("cold and fond", "2026-01-15T23:30:00+00:00", tova);
+  await felt("grateful, named the stall, warm", "2026-10-04T22:07:00+01:00", tova);
+  await felt("glad, of the morning, light", "2026-10-05T00:30:00+01:00", tova);
+  // Greenwich Mean Time: late on 15 Jan, and just after midnight on 16 Jan (two words: too few for a word that day).
+  await felt("fond, cold, quiet", "2026-01-15T23:30:00+00:00", tova);
   await felt("the frost, quietly", "2026-01-16T00:30:00+00:00");
-  await moodAt("2026-01-15T23:30:00+00:00", "fond");
 }
 
 /** The lines under a heading of the trend, up to the next blank line. */
@@ -197,19 +191,19 @@ function section(trend: string, heading: string): string[] {
 function assertDaysAsFelt(trend: string): void {
   // Each feeling under the day it was felt in London, summer and winter alike.
   assert.deepEqual(section(trend, "**Toward people** (by the day it was felt):"), [
-    "2026-10-05: glad of the morning (present), toward Tova — 1x",
-    "2026-10-04: grateful she named the stall (present), toward Tova — 1x",
-    "2026-01-15: cold and fond (present), toward Tova — 1x",
+    "2026-10-05: glad, of the morning, light (present), toward Tova — 1x",
+    "2026-10-04: grateful, named the stall, warm (present), toward Tova — 1x",
+    "2026-01-15: fond, cold, quiet (present), toward Tova — 1x",
   ]);
   assert.deepEqual(section(trend, "**Toward no one in particular:**"), [
     "2026-01-16: the frost, quietly (present) — 1x",
   ]);
-  // The mood curve, by the same days.
-  const curve = section(trend, "**Mood curve** (the daemon's reading):");
+  // The mood curve, by the same days: each day read from the feelings felt on it.
+  const curve = section(trend, "**Mood curve** (each day read from the feelings felt that day):");
   assert.deepEqual(curve.map((l) => [l.slice(0, 12), l.slice(l.indexOf(" — "))]), [
-    ["2026-10-05: ", " — dominant: glad [1 ticks]"],
-    ["2026-10-04: ", " — dominant: grateful [1 ticks]"],
-    ["2026-01-15: ", " — dominant: fond [1 ticks]"],
+    ["2026-10-05: ", " — dominant: glad [3 feeling words]"],
+    ["2026-10-04: ", " — dominant: grateful [3 feeling words]"],
+    ["2026-01-15: ", " — dominant: fond [3 feeling words]"],
   ]);
 }
 

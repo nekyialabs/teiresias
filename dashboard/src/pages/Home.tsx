@@ -32,7 +32,7 @@ function MindCard({ card, nowMs }: { card: HomeCardOk; nowMs: number }) {
       {mind.pronouns && <p className="who">{mind.pronouns}</p>}
       <Voice as="p" className="m-word">{word || "no reading yet"}</Voice>
       <p className="line">{cardLine(card, nowMs)}</p>
-      <Facts compact facts={cardFacts(card)} label={`${mind.name} in numbers`} />
+      <Facts compact facts={cardFacts(card, nowMs)} label={`${mind.name} in numbers`} />
       <span className="act">
         <ButtonLink to={mindPath(card.slug, action.to)} variant={action.urgent ? "primary" : "default"}>{action.label}</ButtonLink>
       </span>
@@ -64,7 +64,7 @@ export default function Home() {
       <div className="house-title">
         <p className="house-kicker">{houseKicker(nowMs)}</p>
         <h1 className="title">{data ? houseLine(data) : "The house"}</h1>
-        {data && data.minds.length > 0 && <Facts facts={houseFacts(summarise(data))} label="The house in numbers" />}
+        {data && data.minds.length > 0 && <Facts facts={houseFacts(summarise(data), nowMs)} label="The house in numbers" />}
       </div>
 
       {home.state === "loading" && <Loading>Reading your minds…</Loading>}

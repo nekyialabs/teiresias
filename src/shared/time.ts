@@ -79,9 +79,7 @@ export function getRelativeTime(date: Date, timeZone: string = HOUSE_TZ, now: Da
   if (diffMins < 60) return `${diffMins}m ago`;
   if (diffHours < 24) return `${diffHours}h ago`;
   // A day or more: whole calendar days between the two local dates (at least 1: a 25-hour day can hold 24 hours twice).
-  const [y1, m1, d1] = localDay(date, timeZone).split("-").map(Number);
-  const [y2, m2, d2] = localDay(now, timeZone).split("-").map(Number);
-  const diffDays = Math.max(1, Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000));
+  const diffDays = Math.max(1, calendarDaysBetween(localDay(date, timeZone), localDay(now, timeZone)));
   if (diffDays === 1) return "yesterday";
   if (diffDays < 7) return `${diffDays} days ago`;
   return date.toLocaleDateString("en-GB", { month: "short", day: "numeric", timeZone });
@@ -223,6 +221,15 @@ export function localMinute(d: Date, timeZone: string): string {
   if (!isValidDate(d)) return UNKNOWN_DATE;
   const a = localParts(d, timeZone);
   return `${localDay(d, timeZone)} ${String(a.h).padStart(2, "0")}:${String(a.mi).padStart(2, "0")}`;
+}
+
+/** Whole calendar days from one 'YYYY-MM-DD' to another, a later day positive. Pure date arithmetic, no zone. */
+export function calendarDaysBetween(from: string, to: string): number {
+  const utc = (day: string): number => {
+    const [y, m, d] = day.slice(0, 10).split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
 }
 
 /** A calendar day moved by n days ('2026-09-27', 1 → '2026-09-28'). Pure date arithmetic, no zone. */

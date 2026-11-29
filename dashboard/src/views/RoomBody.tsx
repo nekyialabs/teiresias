@@ -110,7 +110,7 @@ function Carrying({ room, links }: { room: RoomView; links?: RoomLinks }) {
         <ul className="plain">
           {c.threads.map((t) => {
             const chip = threadChip(t);
-            const meta = threadMeta(t);
+            const meta = threadMeta(t, room.mind.timezone);
             return (
               <li key={t.id} className="thread">
                 <Chip tone={chip.tone}>{chip.text}</Chip>

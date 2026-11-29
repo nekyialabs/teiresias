@@ -31,8 +31,8 @@ export function DeepBody({ deep, who, timezone, title, up, down, settings }: Pro
   if (!deep.data) return <ErrorNote error={deep.error} title={who.you ? "Your deep could not be read." : `${who.name}'s deep could not be read.`} onRetry={deep.reload} />;
 
   const d = deep.data;
-  const fading = fadingOf(d);
-  const letGo = letGoOf(who, d);
+  const fading = fadingOf(d, 3, timezone);
+  const letGo = letGoOf(who, d, 3, timezone);
   const dreams = dreamsOf(who, d.lab.counts.dreams);
   const night = nightOf(d, timezone);
 

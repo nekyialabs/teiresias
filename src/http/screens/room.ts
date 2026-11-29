@@ -8,6 +8,7 @@
  */
 
 import { dbOf } from "../../db";
+import { calendarDaysBetween, localDay } from "../../shared/time";
 import { OBSERVATION_LIVE } from "../../memory/unlinked";
 import { countOffersWaitingByKind } from "../../memory/offers-waiting";
 import { getSubconsciousState } from "../../daemon/state";
@@ -19,8 +20,6 @@ import { weatherDays, weatherNow } from "./weather";
 
 /** A mind that called a tool within this many minutes is shown as connected. */
 export const CONNECTED_WITHIN_MINUTES = 10;
-
-const DAY = 86_400_000;
 
 /** When the mind last called a tool, and whether that is recent enough to call it connected. */
 export async function presence(ctx: ScreenCtx): Promise<{ last_seen: string | null; connected: boolean }> {
@@ -81,9 +80,10 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
 
   const living = state?.living_surface;
   const gauge = living?.drives;
+  // Calendar days in the mind's zone (round 2, X3): a thread opened late yesterday is a day old, not "opened today".
   const sinceCreated = (v: unknown): number | null => {
     const t = Date.parse(String(v ?? ""));
-    return Number.isFinite(t) ? Math.max(0, Math.floor((ctx.now.getTime() - t) / DAY)) : null;
+    return Number.isFinite(t) ? Math.max(0, calendarDaysBetween(localDay(new Date(t), ctx.tz), localDay(ctx.now, ctx.tz))) : null;
   };
 
   return {

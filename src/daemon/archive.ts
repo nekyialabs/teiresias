@@ -68,10 +68,14 @@ export const DEEP_PASS_BY = "daemon:archive";
  * preview. Every number written into the text comes from a policy, whose
  * numbers are whole and bounded (parseForgettingPolicy).
  *
- * Touched means surfaced OR read (Simon, 2 Oct): last_accessed_at, which
- * search, recall, read and timeline set, counts the same as
- * last_surfaced_at. 610 of his memories were read in the month before this
- * pass archived them. A pending rescue (rescued_at set, not yet surfaced)
+ * Touched means surfaced OR read (Simon, 2 Oct): last_accessed_at counts the
+ * same as last_surfaced_at. 610 of his memories were read in the month before
+ * this pass archived them. Since 25 Oct being shown in search is not being
+ * used (Simon): only the mind's own reading sets last_accessed_at, which is
+ * sitting with a memory (mind_sit) and opening it by its id (episode_recall,
+ * scope observation). A search list, a recall by theme, person or place,
+ * Closest and Connected set nothing (cross-system audit, 29 Nov: this comment
+ * still said search and recall did). A pending rescue (rescued_at set, not yet surfaced)
  * is held here for RESCUE_HOLD_DAYS: without it, a rescued memory was
  * archived again the next night; with no end, one that never surfaced would
  * be held from the deep for good (review of 84c77c4, finding 3).

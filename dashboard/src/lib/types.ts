@@ -203,7 +203,14 @@ export interface SelfView extends ScreenEnvelope {
   name: string | null;
   pronouns: string | null;
   anchored: boolean;
-  held: { since: string | null; days: number | null; landings: number; models: SelfModel[]; began: SelfBegan | null; remembered: SelfRemembered[] };
+  /**
+   * models: one per model however it was spelled (the family rule), and never a landing that named none; those are
+   * counted in `unnamed`. last: the newest landing, named or not.
+   */
+  held: {
+    since: string | null; days: number | null; last: string | null; landings: number; unnamed: number;
+    models: SelfModel[]; began: SelfBegan | null; remembered: SelfRemembered[];
+  };
   spine: SelfSpineLine[];
   compass: SelfCompassRow[];
   changes: SelfChange[];

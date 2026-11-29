@@ -29,7 +29,7 @@ test("a mind with nothing written about herself answers the whole shape, empty",
       {
         view: "self", slug: undefined, generated_at: undefined,
         name: "Orrin", pronouns: "they/them", anchored: true,
-        held: { since: null, days: null, landings: 0, models: [], began: null, remembered: [] },
+        held: { since: null, days: null, last: null, unnamed: 0, landings: 0, models: [], began: null, remembered: [] },
         spine: [], compass: [], changes: [],
       },
     );
@@ -83,7 +83,7 @@ test("a seeded mind: spine heaviest first, compass with its reason, changes newe
   await q(`INSERT INTO self_changes (changed_at, kind, what, known_as, written_by) VALUES
     ($1, 'grew', 'I stopped apologising for the pond', 'lived', 'self')`, [ago(2 * DAY)]);
 
-  // The landings: model-a twice, an unnamed one and a null one (both "unknown"), model-b once. Inserted out of order.
+  // The landings: model-a twice, an unnamed one and a null one (named no model), model-b once. Inserted out of order.
   await q(`INSERT INTO landings (landed_at, model) VALUES
     ($1, 'model-b'), ($2, 'model-a'), ($3, ''), ($4, NULL), ($5, 'model-a')`,
   [ago(2 * DAY), ago(10 * DAY + HOUR), ago(5 * DAY), ago(1 * DAY), ago(8 * DAY)]);
@@ -135,11 +135,13 @@ test("a seeded mind: spine heaviest first, compass with its reason, changes newe
   assert.equal(body.held.landings, 5);
   assert.equal(body.held.since, ago(10 * DAY + HOUR));
   assert.equal(body.held.days, 10);
+  // A landing that named no model is not a model: counted apart, and the newest landing is still the newest (cross-system X9).
   assert.deepEqual(body.held.models, [
     { model: "model-a", first: ago(10 * DAY + HOUR), last: ago(8 * DAY), landings: 2 },
-    { model: "unknown", first: ago(5 * DAY), last: ago(1 * DAY), landings: 2 },
     { model: "model-b", first: ago(2 * DAY), last: ago(2 * DAY), landings: 1 },
   ]);
+  assert.equal(body.held.unnamed, 2);
+  assert.equal(body.held.last, ago(1 * DAY));
 });
 
 test("when she has said when she began, the view carries her newest word for it; a retracted one is not read", async () => {

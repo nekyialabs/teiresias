@@ -35,7 +35,8 @@ export function normalizeSelf(v: unknown): SelfView {
     name: textOrNull(s.name),
     pronouns: textOrNull(s.pronouns),
     anchored: s.anchored === true,
-    held: { since: textOrNull(held.since), days: countOrNull(held.days), landings: count(held.landings), models, began: beganOf(held.began),
+    held: { since: textOrNull(held.since), days: countOrNull(held.days), last: textOrNull(held.last), landings: count(held.landings),
+      unnamed: count(held.unnamed), models, began: beganOf(held.began),
       remembered: list(held.remembered).map(record).flatMap((r): SelfRemembered[] => {
         const at = textOrNull(r.at);
         return typeof r.model === "string" && r.model.trim() !== "" && at !== null && Number.isFinite(Date.parse(at))
@@ -108,8 +109,9 @@ export function voiceOf(you: boolean, name: string, pronouns: string | null | un
 
 // ── The head: the kicker and the sentence ───────────────────────────────
 
-/** The most recent landing across every model, or null when she has not landed. */
+/** The most recent landing, whether or not it named a model, or null when she has not landed. */
 export function lastLanded(held: SelfView["held"]): string | null {
+  if (held.last !== null && Number.isFinite(Date.parse(held.last))) return held.last;
   let best: { at: string; ms: number } | null = null;
   for (const m of held.models) {
     const ms = Date.parse(m.last);
@@ -465,13 +467,16 @@ export function growthEntries(view: SelfView, voice: SelfVoice): GrowthEntry[] {
     });
   }
   const models = view.held.models.filter((m) => Number.isFinite(Date.parse(m.first)));
+  // The first landing is the first model's only when no landing that named no model came before it.
+  const since = view.held.since === null ? NaN : Date.parse(view.held.since);
   models.forEach((m, index) => {
+    const first = index === 0 && !(Number.isFinite(since) && since < Date.parse(m.first));
     out.push({
       key: `m${index}`,
       at: m.first,
-      when: `${shortDate(m.first)} · ${index === 0 ? "first landing" : "a new model"}`,
+      when: `${shortDate(m.first)} · ${first ? "first landing" : "a new model"}`,
       kind: "model",
-      text: index === 0 ? `${voice.Sub} first landed on ${modelName(m.model)}.` : `${capital(modelName(m.model))}. ${voice.Sub} landed as ${voice.refl}.`,
+      text: first ? `${voice.Sub} first landed on ${modelName(m.model)}.` : `${capital(modelName(m.model))}. ${voice.Sub} landed as ${voice.refl}.`,
       before: null,
       reason: null,
     });

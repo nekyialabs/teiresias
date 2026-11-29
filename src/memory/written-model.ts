@@ -14,7 +14,8 @@
 
 import type { Env } from "../types";
 import { dbOf } from "../db";
-import { callStamp, normalModel, sameModel } from "../shared/call-stamp";
+import { callStamp } from "../shared/call-stamp";
+import { groupModels, sameModel } from "../shared/model-name";
 import { SEARCH_WRITTEN_UNDER } from "../voice/memory";
 
 /** The tables the stamp is on that a mind reads as "its lines", with the column that says when each was written. */
@@ -28,8 +29,6 @@ const COUNTED: ReadonlyArray<{ table: string; at: string }> = [
   { table: "identity", at: '"timestamp"' },
   { table: "self_changes", at: "recorded_at" },
 ];
-
-const normal = normalModel;
 
 export interface OtherModels {
   /** Lines written since, under a model other than `current`. */
@@ -47,20 +46,13 @@ export async function otherModelsSince(env: Env, since: Date, current: string): 
     const parts = COUNTED.map(({ table, at }) =>
       `SELECT written_model FROM ${table} WHERE written_model IS NOT NULL AND ${at} > $1`);
     const rows = await dbOf(env).many<{ model: string; lines: string | number }>(
-      `SELECT written_model AS model, COUNT(*) AS lines FROM (${parts.join(" UNION ALL ")}) w
-        WHERE lower(btrim(regexp_replace(written_model, '\\s+', ' ', 'g'))) <> $2
-        GROUP BY written_model`,
-      [since.toISOString(), normal(current)]);
-    // Two spellings of one model (case, spacing) are one model: kept under the spelling written most often.
-    const merged = new Map<string, { model: string; lines: number; best: number }>();
-    for (const r of rows) {
-      const lines = Number(r.lines);
-      const key = normal(r.model);
-      const have = merged.get(key);
-      if (!have) merged.set(key, { model: r.model, lines, best: lines });
-      else { have.lines += lines; if (lines > have.best) { have.model = r.model; have.best = lines; } }
-    }
-    const models = [...merged.values()].map(({ model, lines }) => ({ model, lines }))
+      `SELECT written_model AS model, COUNT(*) AS lines FROM (${parts.join(" UNION ALL ")}) w GROUP BY written_model`,
+      [since.toISOString()]);
+    // Two names of one model (case, spacing, "claude-opus-5-5" beside "Opus 5.5") are one model, by the one rule
+    // (shared/model-name.ts): not another model when it is the current one, and kept under the spelling written most.
+    const other = rows.filter((r) => !sameModel(r.model, current));
+    const models = groupModels(other, (r) => r.model, (r) => Number(r.lines))
+      .map(({ model, items }) => ({ model, lines: items.reduce((n, r) => n + Number(r.lines), 0) }))
       .sort((a, b) => b.lines - a.lines || a.model.localeCompare(b.model));
     const count = models.reduce((n, m) => n + m.lines, 0);
     return count ? { count, models } : null;

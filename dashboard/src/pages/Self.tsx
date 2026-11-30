@@ -38,7 +38,7 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
           <p className="sf-note">To change one, tell your person; they can switch it in your settings. You will be told when anything changes.</p>
         </div>
         <div>
-          {/* worded: DRAFT (Fable), awaiting Simon. The list is the apps that have called, by the name each gave, not every connector that can (round 2, fix 19). */}
+          {/* worded: Simon, 30 Nov 2026 (from Fable's draft). The list is the apps that have called, by the name each gave, not every connector that can (round 2, fix 19). */}
           <h3>Apps that have called</h3>
           <ul>
             {data.who_can_reach.length === 0 && <li>No program has called in the last 90 days.</li>}

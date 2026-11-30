@@ -498,7 +498,7 @@ export function growthEntries(view: SelfView, voice: SelfVoice, timeZone?: strin
     out.push({
       key: `m${index}`,
       at: m.first,
-      // worded: DRAFT (Fable), awaiting Simon. "here": the store knows only the first landing it kept (round 2, fix 19; dashboard #9).
+      // worded: Simon, 30 Nov 2026 (from Fable's draft). "here": the store knows only the first landing it kept (round 2, fix 19; dashboard #9).
       when: `${shortDate(m.first, timeZone)} · ${first ? "first landing here" : "a new model"}`,
       kind: "model",
       text: first ? `${voice.Sub} first landed here on ${modelName(m.model)}.` : `${capital(modelName(m.model))}. ${voice.Sub} landed as ${voice.refl}.`,

@@ -353,7 +353,7 @@ export function beneathLine(b: RoomBeneath): string {
   if (b.patterns > 0) parts.push(`${plural(b.patterns, "pattern", "patterns")} returning`);
   if (b.offers_waiting > 0) parts.push(`${plural(b.offers_waiting, "offer", "offers")} waiting`);
   if (b.risen_from_the_deep > 0) parts.push(`${b.risen_from_the_deep} risen from the deep`);
-  // worded: DRAFT (Fable), awaiting Simon. A count the tick could not read says so, never 0 (round 2, fix 19).
+  // worded: Simon, 30 Nov 2026 (from Fable's draft). A count the tick could not read says so, never 0 (round 2, fix 19).
   if (b.orphans === null) parts.push("not surfaced in a month: not read");
   else if (b.orphans > 0) parts.push(`${plural(b.orphans, "memory", "memories")} not surfaced in a month`);
   if (!b.dreams.dreaming) parts.push("no dreams (search by meaning is off)");

@@ -166,7 +166,7 @@ export function answeringOf(input: { card: CardFacts; calls: Pick<CallsPage, "ro
 }
 
 /** The line under the chip: "12 calls today · 1 failed · 4 refused" (refused and failed are two things, as on the Logs). */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 export function todayWords(a: Pick<Answering, "today" | "failedToday" | "refusedToday">): string {
   return `${groupDigits(a.today)} ${a.today === 1 ? "call" : "calls"} today · ${groupDigits(a.failedToday)} failed · ${groupDigits(a.refusedToday)} refused`;
 }
@@ -326,7 +326,7 @@ export function storyOf(input: { name: string; a: Answering; memories: number; c
  * or a preview) and names its own time beside the tools; a time here, from the house's last landing, could be another one
  * (round 2, fix 19; dashboard's smaller items).
  */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 export function landingHeading(card: Pick<HomeCardOk, "last_landing" | "mind">): { title: string; sub: string } {
   const { sub, poss } = wordsFor(card.mind.pronouns);
   const who = sub ?? card.mind.name;

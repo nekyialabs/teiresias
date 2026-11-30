@@ -479,7 +479,7 @@ export function selectionInfo(sky: SkyView, lookup: SkyLookup, sel: SkySelection
       facts: `${plural(e.memories, "memory", "memories")} · ${plural(lines, "line", "lines")}${e.tier && e.tier !== "active" ? ` · ${e.tier}` : ""}${e.closed ? " · closed" : ""}`,
       text: isAlone
         ? `No memory on this, and nothing links it to anything else in ${ownerSky}.`
-        // worded: DRAFT (Fable), awaiting Simon. Distinct things, not relations: two lines to one thing are one thing (round 2, fix 19).
+        // worded: Simon, 30 Nov 2026 (from Fable's draft). Distinct things, not relations: two lines to one thing are one thing (round 2, fix 19).
         : othersOf === 0
           ? `Not linked to any other thing in ${ownerSky}.`
           : `Linked to ${groupDigits(othersOf)} other ${othersOf === 1 ? "thing" : "things"} in ${ownerSky}.`,

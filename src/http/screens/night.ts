@@ -57,7 +57,7 @@ const COUNTED: Record<string, [one: string, many: string]> = {
   [PASS.nightLinks]: ["pair weighed", "pairs weighed"],
   [PASS.linkFade]: ["link lowered in rank", "links lowered in rank"],
   [PASS.lessons]: ["lesson drafted", "lessons drafted"],
-  // worded: DRAFT (Fable), awaiting Simon (round 2, fix 19; dashboard #12: these four were "ran; nothing to count")
+  // worded: Simon, 30 Nov 2026 (from Fable's draft) (round 2, fix 19; dashboard #12: these four were "ran; nothing to count")
   [PASS.meaning]: ["memory placed in the picture", "memories placed in the picture"],
   [PASS.cueHubs]: ["memory weighed for commonness", "memories weighed for commonness"],
   [PASS.cuePassages]: ["long memory cut into passages", "long memories cut into passages"],

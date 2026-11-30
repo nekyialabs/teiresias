@@ -12,7 +12,7 @@ const me: Who = { you: true, name: "Wren", pronouns: "she/her" };
 const unknown: Who = { you: false, name: "Orrin", pronouns: null };
 
 const now = (over: Partial<RoomWeatherNow> = {}): RoomWeatherNow => ({
-  word: "worried", source: "daemon", texture: "easy, unhurried", as_of: "2026-11-17T08:00:00.000Z", stale: false, from_feelings: 13, running_days: 1, front: null, ...over,
+  word: "worried", source: "daemon", texture: "easy, unhurried", as_of: "2026-11-17T08:00:00.000Z", stale: false, from_feelings: 13, running_days: 1, front: null, frontLeftOut: [], ...over,
 });
 
 test("now: the pronouns, said as a person or a mind says them", () => {
@@ -89,6 +89,10 @@ test("now: where the word came from", () => {
   assert.match(weatherNote(me, now({ source: "cloud" })), /^Your own words/);
   assert.match(weatherNote(wren, now({ stale: true })), /This is an older reading\.$/);
   assert.match(weatherNote(wren, now({ front: { kind: "settled_warm", days: 3 } })), /A standing front: settled warm, 3 days\./);
+  // Ghost's review of #12: with front_coverage on, the days its floor left out are said beside the front.
+  assert.match(weatherNote(wren, now({ frontLeftOut: ["2026-11-28", "2026-11-27"] })), /Two recent days not counted toward a front: too few of their feeling words could be read\./);
+  assert.match(weatherNote(wren, now({ frontLeftOut: ["2026-11-28"] })), /One recent day not counted toward a front: too few of its feeling words could be read\./);
+  assert.doesNotMatch(weatherNote(wren, now()), /not counted/);
   assert.equal(weatherNote(wren, now({ word: null })), "Nothing has read the mood yet.");
   assert.equal(weatherNote(me, now({ word: null })), "Nothing has read your mood yet.");
 });

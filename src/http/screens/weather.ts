@@ -42,6 +42,8 @@ export interface WeatherNow {
   cloud: Array<{ word: string; weight: number; relative: number }> | null;
   /** A standing weather front, if the last tick found one. */
   front: { kind: string; days: number; avg_valence: number } | null;
+  /** Days (YYYY-MM-DD, newest first) the front_coverage floor left out of the front; none with the switch off. */
+  front_left_out: string[];
 }
 
 export interface WeatherDay {
@@ -115,5 +117,7 @@ export async function weatherNow(ctx: ScreenCtx, days?: WeatherDay[]): Promise<W
     running_days: fromCloud ? 0 : runningDays(dayList, mood?.dominant ?? null),
     cloud,
     front: front ? { kind: front.kind, days: num(front.days), avg_valence: num(front.avg_valence) } : null,
+    // The days the front_coverage floor left out of the front, newest first; none with the switch off (Ghost, #12).
+    front_left_out: (state?.living_surface?.weather_front_left_out ?? []).filter((d: unknown): d is string => typeof d === "string"),
   };
 }

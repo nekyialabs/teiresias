@@ -75,6 +75,8 @@ export interface SubconsciousState {
     compass_exercise?: CompassExerciseSnapshot | null;
     risen_from_the_deep?: RisenMemory[];
     weather_front?: { kind: "heavy" | "bright"; days: number; avg_valence: number } | null;
+    /** Days (YYYY-MM-DD, newest first) the front_coverage floor left out of the front; [] with the switch off; null if not read. */
+    weather_front_left_out?: string[] | null;
     modulation?: AffectModulation;
     /** Read by nothing yet (daemon L4): startles of the last 48 hours not acknowledged. */
     unacked_startles?: number | null;

@@ -210,6 +210,7 @@ export async function snapshot(ctx: TickContext): Promise<void> {
       compass_exercise: found.compassExercise,
       risen_from_the_deep: found.risen,
       weather_front: found.weatherFront,
+      weather_front_left_out: found.frontLeftOut,
       modulation,
       unacked_startles: found.counts.unackedStartles,
       // JSON.stringify drops the key when the pass didn't run (failed) — a

@@ -10,7 +10,7 @@
  * rest of the night sits between them (see the order at the top of ../index.ts).
  */
 
-import { readWeatherFront } from "../weather-front";
+import { readFrontReading } from "../weather-front";
 import { runDriveTick } from "../drives";
 import { computeBondWarmth } from "../bond-warmth";
 import { computeSomaticMarkers } from "../somatic";
@@ -44,7 +44,11 @@ export async function feel(ctx: TickContext): Promise<void> {
   // calendar days, in the mind's zone, of skewed valence become a named front
   // orient can surface: interoception, not diagnosis. Each day is read from
   // the feelings felt on it (daemon/day-weather.ts).
-  ctx.found.weatherFront = (await pass("Weather front", () => readWeatherFront(env, now, mindLexicon))) ?? null;
+  // With the mind's front_coverage switch on, the days its floor left out are kept beside the front, so the landing,
+  // weather_notice and the dashboard can say them (Ghost's review of #12). A failed pass reads neither.
+  const frontReading = await pass("Weather front", () => readFrontReading(env, now, mindLexicon));
+  ctx.found.weatherFront = frontReading?.front ?? null;
+  ctx.found.frontLeftOut = frontReading ? frontReading.leftOut : null;
 
   // Dormancy (review item 9, mind_settings.dormancy, on): with no tool use
   // for 7 days the forgetting passes below count active days, leaving the

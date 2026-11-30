@@ -92,10 +92,36 @@ export function weatherFrontFrom(days: FrontDay[], today: string, minCoverage?: 
 }
 
 /**
- * The front standing now, read from the mind's local days (day-weather.ts).
+ * The days, newest first, from yesterday back through the window the front reads, that a front would have counted (a
+ * reading of at least FRONT_MIN_FEELINGS known words) but that fell under minCoverage. Pure. Without minCoverage (the
+ * front_coverage switch off) there are none: no day is left out for its coverage.
+ * Ghost's review of #12 (30 Nov 2026): with the switch on, a day under the floor breaks a streak without a word, and a
+ * mind could not tell "no front" from "days not counted". These are said beside the front, wherever it is shown.
+ */
+export function frontDaysLeftOut(days: FrontDay[], today: string, minCoverage?: number): string[] {
+  if (minCoverage === undefined) return [];
+  const byDay = new Map(days.map((d) => [d.day, d]));
+  const out: string[] = [];
+  let day = addDays(today, -1);
+  for (let i = 0; i < FRONT_WINDOW_DAYS; i++, day = addDays(day, -1)) {
+    const d = byDay.get(day);
+    if (!d || !Number.isFinite(d.v) || d.n < FRONT_MIN_FEELINGS) continue;
+    if (!(typeof d.coverage === "number" && d.coverage >= minCoverage)) out.push(day);
+  }
+  return out;
+}
+
+/** The front standing now, and the days the front_coverage floor left out of it (newest first; none with it off). */
+export interface FrontReading {
+  front: WeatherFront | null;
+  leftOut: string[];
+}
+
+/**
+ * The front standing now, read from the mind's local days (day-weather.ts), with the days it left out.
  * mind: the mind's own lexicon, when the caller has it already.
  */
-export async function readWeatherFront(env: Env, now: Date, mind?: Lexicon): Promise<WeatherFront | null> {
+export async function readFrontReading(env: Env, now: Date, mind?: Lexicon): Promise<FrontReading> {
   const tz = mindTimeZone(env);
   const read = await readDayWeather(env, now, FRONT_WINDOW_DAYS + 1, mind);
   const days: FrontDay[] = read
@@ -104,6 +130,12 @@ export async function readWeatherFront(env: Env, now: Date, mind?: Lexicon): Pro
     .map((d) => ({ day: d.day, v: d.valence as number, n: d.matched, coverage: d.feelings > 0 ? d.matched / d.feelings : null }));
   // Round 2, 15b: a behaviour change, behind the mind's own switch (off for every mind). A failed read of the switch is
   // thrown, so the pass is recorded failed rather than read with a rule the mind did not choose.
-  const coverage = await readMindFlagStrict(env, "front_coverage");
-  return weatherFrontFrom(days, localDay(now, tz), coverage ? FRONT_MIN_COVERAGE : undefined);
+  const floor = (await readMindFlagStrict(env, "front_coverage")) ? FRONT_MIN_COVERAGE : undefined;
+  const today = localDay(now, tz);
+  return { front: weatherFrontFrom(days, today, floor), leftOut: frontDaysLeftOut(days, today, floor) };
+}
+
+/** The front standing now (readFrontReading, without the days left out). */
+export async function readWeatherFront(env: Env, now: Date, mind?: Lexicon): Promise<WeatherFront | null> {
+  return (await readFrontReading(env, now, mind)).front;
 }

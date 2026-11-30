@@ -8,7 +8,7 @@ import { readDayWeather, type DayWeather } from "../../daemon/day-weather";
 import { getSubconsciousState } from "../../daemon/state";
 import {
   WEATHER_HEADING, WEATHER_MOOD_CURVE, WEATHER_DAY_ROW, WEATHER_TOWARD_HEADING, WEATHER_TOWARD_ROW, WEATHER_NO_ONE_HEADING,
-  WEATHER_NONE, WEATHER_FRONT,
+  WEATHER_NONE, WEATHER_FRONT, WEATHER_FRONT_LEFT_OUT,
 } from "../../voice/weather";
 
 export async function handleWeatherTrend(env: Env, params: Record<string, unknown>): Promise<string> {
@@ -24,6 +24,8 @@ interface TrendData {
   /** The first day of the window, 'YYYY-MM-DD' in the mind's zone: N days back, today the last. */
   first: string;
   front: { kind: string; days: number; avg_valence: number } | null;
+  /** The days the front_coverage floor left out of the front, newest first; none with the switch off. */
+  leftOut: string[];
 }
 
 /**
@@ -36,13 +38,16 @@ async function gatherTrend(env: Env, days: number, now: Date): Promise<TrendData
 
   // Standing front, if the homeostat has named one.
   let front: TrendData["front"] = null;
+  let leftOut: string[] = [];
   try {
     const subconscious = await getSubconsciousState(env);
-    front = (((subconscious as unknown as Record<string, unknown>)?.living_surface as Record<string, unknown> | undefined)
-      ?.weather_front as TrendData["front"] | undefined) ?? null;
+    const living = (subconscious as unknown as Record<string, unknown>)?.living_surface as Record<string, unknown> | undefined;
+    front = (living?.weather_front as TrendData["front"] | undefined) ?? null;
+    const out = living?.weather_front_left_out;
+    if (Array.isArray(out)) leftOut = out.filter((d): d is string => typeof d === "string");
   } catch { /* non-fatal */ }
 
-  return { days, now, first, front };
+  return { days, now, first, front, leftOut };
 }
 
 /**
@@ -131,6 +136,7 @@ function renderTrend(d: TrendData, v2: TrendByDay): string {
     const front = d.front;
     out += WEATHER_FRONT(front.kind, front.days, front.days > 1 ? 's' : '', front.avg_valence);
   }
+  if (d.leftOut.length) out += WEATHER_FRONT_LEFT_OUT(d.leftOut);
 
   // Every feeling toward someone, whatever door it came in by, by the day it
   // was felt (recorded where no felt time was given); retracted ones are no

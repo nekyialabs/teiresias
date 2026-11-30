@@ -9,7 +9,7 @@
 
 import { numberWord, plural, possessiveOf } from "../format";
 import {
-  calendarDate, dayLabel, frontSentence, latelyMeta, latelyTime, sourceSentence,
+  calendarDate, dayLabel, frontLeftOutSentence, frontSentence, latelyMeta, latelyTime, sourceSentence,
   type RoomBeneath, type RoomFeeling, type RoomLately, type RoomThread, type RoomView, type RoomWeatherDay, type RoomWeatherNow,
 } from "./room";
 
@@ -143,6 +143,8 @@ export function weatherNote(who: Who, now: RoomWeatherNow): string {
   }
   const front = frontSentence(now);
   if (front) parts.push(front);
+  const leftOut = frontLeftOutSentence(now);
+  if (leftOut) parts.push(leftOut);
   if (now.texture) parts.push(`The texture of it: ${now.texture}.`);
   if (now.stale) parts.push("This is an older reading.");
   return parts.join(" ");

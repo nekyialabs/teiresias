@@ -125,6 +125,10 @@ test("room: the sentences under the weather word", () => {
   assert.equal(sourceSentence({ ...now, word: null }, "Wren"), null);
   assert.equal(frontSentence(now), "A standing front: settled warm, 3 days.");
   assert.equal(frontSentence({ ...now, front: null }), null);
+  assert.deepEqual(now.frontLeftOut, [], "a server that sends no days left out: none");
+  const sent = serverRoom();
+  ((sent.weather as Record<string, Record<string, unknown>>).now).front_left_out = ["2026-10-25", 7, "2026-10-24"];
+  assert.deepEqual(normalizeRoom(sent).weather.now.frontLeftOut, ["2026-10-25", "2026-10-24"], "the days, and nothing that is not one");
   assert.equal(weatherFoot(now, "Europe/London"), "from 11 feelings · read 15:30");
   assert.equal(weatherFoot({ ...now, stale: true }, "Europe/London"), "from 11 feelings · read 15:30 · an older reading");
   assert.equal(weatherFoot({ ...now, word: null }, "Europe/London"), "no reading yet");

@@ -88,11 +88,11 @@ export const DREAM_ARCHIVE_MOVED = (observationId: number): string =>
 
 export const DREAM_DISCARD_NEEDS = "dream_discard needs `observation_id`. Orphan archive and proposal rejection both moved to ritual_tend.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** dream_surface resonant: how near a pick by nearness is (a cosine as a percent, never above 100). Round 2, fix 18. */
 export const DREAM_SURFACE_NEAR = (pct: number): string => `${pct}% near`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** dream_surface resonant: why a pick not chosen by nearness came up. */
 export const DREAM_SURFACE_POOL_WORD = (pool: string): string =>
   pool === "novelty" ? "not seen in a while" : pool === "dormant" ? "long quiet" : pool;

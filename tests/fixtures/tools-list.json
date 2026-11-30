@@ -366,12 +366,12 @@
     },
     "date_from": {
      "type": "string",
-     "description": "From YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
+     "description": "From YYYY-MM-DD, by when it happened, in your own days. A memory that gives no date is taken to have happened by the day it was recorded, so it can match date_to and never date_from",
      "maxLength": 50000
     },
     "date_to": {
      "type": "string",
-     "description": "To YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
+     "description": "To YYYY-MM-DD, by when it happened, in your own days. A memory that gives no date is taken to have happened by the day it was recorded, so it can match date_to and never date_from",
      "maxLength": 50000
     },
     "type": {
@@ -1867,7 +1867,7 @@
     },
     "retract": {
      "type": "number",
-     "description": "Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and say in what what was wrong. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth)"
+     "description": "Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and put what was wrong in `what`. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth)"
     },
     "allow_repeat": {
      "type": "boolean",

@@ -90,7 +90,7 @@ export interface RisingSection {
  * What an offer of each kind is, one and many, by proposal_type. Two kinds that read the same share a group (a co-surfacing pair
  * across two things is a relation, within one a resonance). A kind not here is "something else".
  */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 const OFFER_KINDS: ReadonlyArray<{ kinds: readonly string[]; one: string; many: string }> = [
   { kinds: ["link"], one: "pair of memories that may belong together", many: "pairs of memories that may belong together" },
   { kinds: ["relation", "resonance"], one: "pair of memories that keep coming up together", many: "pairs of memories that keep coming up together" },
@@ -105,7 +105,7 @@ const OFFER_KINDS: ReadonlyArray<{ kinds: readonly string[]; one: string; many: 
   { kinds: ["lexicon_addition"], one: "feeling word to learn", many: "feeling words to learn" },
   { kinds: ["organ_growth"], one: "organ to grow", many: "organs to grow" },
 ];
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 const OTHER_KIND = { one: "something else", many: "other things" };
 
 /** "a fact", "an organ", "three facts". */

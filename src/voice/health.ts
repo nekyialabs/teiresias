@@ -201,7 +201,7 @@ export const HEALTH_DORMANCY_UNREAD = "Dormancy:       could not be read just no
 
 export const HEALTH_DORMANCY_NEVER = `Dormancy:       no tool use on record, so never counted dormant`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** lived_days on: the forgetting clocks count only the days the mind used a tool (round 2, fix 17; daemon L2). */
 export const HEALTH_LIVED_DAYS = (lived: number, first: string | null, last: string | null, pausedDays: number): string =>
   first && last
@@ -209,7 +209,7 @@ export const HEALTH_LIVED_DAYS = (lived: number, first: string | null, last: str
       + `clocks paused ${pausedDays} ${pausedDays === 1 ? "day" : "days"} in all (mind_settings.lived_days)`
     : "Lived days:     on; no tool use on record yet, so the clocks count every day (mind_settings.lived_days)";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** The lived-day clock could not be read just now: not off. */
 export const HEALTH_LIVED_DAYS_UNREAD = "Lived days:     could not be read just now (not off: the read failed)";
 
@@ -228,7 +228,7 @@ export const HEALTH_FAULT = {
   daemonStale: (age: string) => `the night last ran ${age}`,
   failedPasses: "a night pass failed",
   dormancyUnread: "dormancy could not be read",
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: Simon, 30 Nov 2026 (from Fable's draft)
   livedUnread: "the lived-day clock could not be read",
   embedderRefused: "the embedder setting names no provider",
   embedderRetiring: "the embedder is retired or retiring",
@@ -241,6 +241,6 @@ export const HEALTH_FAULT = {
 // worded: DRAFT (Fable), awaiting Simon
 /** Compass exercise before the night has counted it once (no snapshot): not measured, rather than every row "unexercised". */
 export const HEALTH_COMPASS_NOT_MEASURED = "not measured yet (the night counts it)";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** Compass rows with no assertion stamp (older rows): never asserted, not "90d+" (round 2, fix 20; daemon L1). */
 export const HEALTH_COMPASS_NEVER = (n: number): string => ` / ${n} never asserted`;

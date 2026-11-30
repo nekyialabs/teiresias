@@ -743,8 +743,8 @@ Available: core. Source: `src/tools/mind/search.ts`.
 | `source` | string · max 500 chars | no | Filter by source (e.g., 'gpt_recovery', 'conversation', 'realization') |
 | `entity` | string · max 500 chars | no | Filter by entity name (e.g., a person or project you've written about) |
 | `weight` | "light" \| "medium" \| "heavy" | no | Filter by emotional weight |
-| `date_from` | string · max 50000 chars | no | From YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from |
-| `date_to` | string · max 50000 chars | no | To YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from |
+| `date_from` | string · max 50000 chars | no | From YYYY-MM-DD, by when it happened, in your own days. A memory that gives no date is taken to have happened by the day it was recorded, so it can match date_to and never date_from |
+| `date_to` | string · max 50000 chars | no | To YYYY-MM-DD, by when it happened, in your own days. A memory that gives no date is taken to have happened by the day it was recorded, so it can match date_to and never date_from |
 | `type` | "observation" \| "entity" \| "journal" \| "thread" \| "identity" | no | Filter by memory type (thread = open threads, identity = spine rows) |
 | `include_expired` | boolean | no | Include superseded/expired observations (default: false) |
 | `how_known` | "lived" \| "told" \| "read" \| "inferred" \| "derived" \| "unknown" | no | Only memories known this way (a memory with no mark is 'unknown') |
@@ -983,7 +983,7 @@ Available: core. Source: `src/tools/self/mark.ts`.
 | `told_by` | string · max 500 chars | no | Who told you, when how_known is told; what you read, when how_known is read |
 | `landing` | number | no | Optional: the landing (ritual_orient) this belongs to |
 | `model` | string · max 50000 chars | no | With kind moved (needed) or began: the model, as you name it, e.g. Opus 5.5 |
-| `retract` | number | no | Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and say in what what was wrong. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth) |
+| `retract` | number | no | Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and put what was wrong in `what`. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth) |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `self_anchor`

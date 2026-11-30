@@ -148,7 +148,7 @@ export function dayStrength(day: WeatherDay): number | null {
   return Math.round((0.35 + 0.65 * ((v + 1) / 2)) * 100) / 100;
 }
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** A weather day for a tooltip and a screen reader: "easy (4 of 9 feeling words)" or "no reading". */
 export function dayTitle(day: WeatherDay): string {
   const counted = day.word && day.word_count > 0 ? ` (${day.word_count} of ${day.readings} feeling word${day.readings === 1 ? "" : "s"})` : "";
@@ -208,7 +208,7 @@ export function countCards(c: LabCounts): CountCard[] {
  * to come ("next due 2 Dec"). An overdue one is never said as "next due". The dates are calendar
  * days, shown as given.
  */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 export function predictionDates(p: LabCounts["predictions"]): string[] {
   const out: string[] = [];
   if (p.overdue > 0) out.push(`${groupDigits(p.overdue)} overdue${p.overdue_since ? ` since ${shortDate(`${p.overdue_since}T00:00:00Z`)}` : ""}`);

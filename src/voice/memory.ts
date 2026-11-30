@@ -140,9 +140,9 @@ export const MIND_SEARCH_PARAMS = {
   source: "Filter by source (e.g., 'gpt_recovery', 'conversation', 'realization')",
   entity: "Filter by entity name (e.g., a person or project you've written about)",
   weight: "Filter by emotional weight",
-  // worded: DRAFT (Fable), awaiting Simon (round 2, fix 17: "your own days", where it said "house days")
-  date_from: "From YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
-  date_to: "To YYYY-MM-DD, by when it happened, in your own days; a memory that does not say happened by at least its recorded day, so it can meet date_to, never date_from",
+  // worded: Simon, 30 Nov 2026 (from Fable's draft) (round 2, fix 17: "your own days", where it said "house days")
+  date_from: "From YYYY-MM-DD, by when it happened, in your own days. A memory that gives no date is taken to have happened by the day it was recorded, so it can match date_to and never date_from",
+  date_to: "To YYYY-MM-DD, by when it happened, in your own days. A memory that gives no date is taken to have happened by the day it was recorded, so it can match date_to and never date_from",
   type: "Filter by memory type (thread = open threads, identity = spine rows)",
   include_expired: "Include superseded/expired observations (default: false)",
   how_known: "Only memories known this way (a memory with no mark is 'unknown')",
@@ -487,7 +487,7 @@ export const SEARCH_ONLY_RETIRED = (n: number): string =>
 /** A search with filters whose list came back empty: said, rather than a heading with nothing under it. */
 export const SEARCH_FILTERS_MATCHED_NONE = "No memory matches these filters.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /**
  * The dates and how_known are read from the nearest rows the search found, not from every memory (round 2, fix 18;
  * reads M2), so "no memory" would be more than it knows.
@@ -601,10 +601,10 @@ export const SIT_NEEDS_TARGET = "Must provide observation_id, text_match, or que
 
 export const SIT_NOT_FOUND = `Observation not found`;
 
-// worded: DRAFT (Fable), awaiting Simon (round 2 reads H1: sit finds by text as mind_edit does)
+// worded: Simon, 30 Nov 2026 (from Fable's draft) (round 2 reads H1: sit finds by text as mind_edit does)
 export const SIT_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
-  `mind_sit: text_match "${textMatch}" is part of ${total} observations still true and the whole of none or several, and it sits only with one it matches exactly. ` +
-  `Sit with the one you mean by observation_id:\n${list}${more}\nNothing was written.`;
+  `mind_sit: text_match "${textMatch}" is found inside ${total} observations that are still true, and is the whole text of none of them or of more than one. ` +
+  `mind_sit only sits with a single observation the text matches exactly, so choose the one you mean by observation_id:\n${list}${more}\nNothing was written.`;
 
 export const SIT_FOUND_VIA = (query: string): string =>
   ` *(found via "${query}")*`;

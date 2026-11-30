@@ -359,7 +359,7 @@ for (const [when, hour] of [["night", 2], ["day", 14]] as const) {
       assert.equal((surface.risen_from_the_deep as unknown[]).length, 0);
       assert.deepEqual(Object.keys(surface), [
         "pending_proposals", "orphan_count", "novelty_distribution", "strongest_co_surface", "bond_warmth", "identity_hunt_proposed", "stale_threads",
-        "compass_exercise", "risen_from_the_deep", "weather_front", "modulation", "unacked_startles", "drives",
+        "compass_exercise", "risen_from_the_deep", "weather_front", "weather_front_left_out", "modulation", "unacked_startles", "drives",
         ...(night ? ["retention"] : []), "failed_passes",
       ]);
     });

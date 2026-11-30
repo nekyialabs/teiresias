@@ -20,6 +20,8 @@ export interface RoomWeatherNow {
   from_feelings: number | null;
   running_days: number;
   front: { kind: string; days: number } | null;
+  /** Days (YYYY-MM-DD, newest first) the front_coverage floor left out of the front; none with the switch off. */
+  frontLeftOut: string[];
 }
 
 export interface RoomWeatherDay {
@@ -124,6 +126,7 @@ function nowOf(v: unknown): RoomWeatherNow {
     from_feelings: countOrNull(w.from_feelings),
     running_days: count(w.running_days),
     front: textOrNull(front.kind) ? { kind: front.kind as string, days: count(front.days) } : null,
+    frontLeftOut: list(w.front_left_out).filter((d): d is string => typeof d === "string"),
   };
 }
 
@@ -282,6 +285,17 @@ export function sourceSentence(now: RoomWeatherNow, name: string, you = false): 
 export function frontSentence(now: RoomWeatherNow): string | null {
   if (!now.front) return null;
   return `A standing front: ${now.front.kind.replace(/_/g, " ")}, ${plural(now.front.days, "day", "days")}.`;
+}
+
+// worded: DRAFT (Fable), awaiting Simon
+/**
+ * With the front_coverage switch on, the recent days its floor left out of the front, so "no front" is not read as
+ * "no weather" (Ghost's review of #12). Null when none were left out.
+ */
+export function frontLeftOutSentence(now: RoomWeatherNow): string | null {
+  const n = now.frontLeftOut.length;
+  if (!n) return null;
+  return `${n === 1 ? "One recent day" : `${numberWord(n)[0].toUpperCase()}${numberWord(n).slice(1)} recent days`} not counted toward a front: too few of ${n === 1 ? "its" : "their"} feeling words could be read.`;
 }
 
 /** The mono line at the foot of the weather card: "from 11 feelings · read 15:30 · an older reading". */

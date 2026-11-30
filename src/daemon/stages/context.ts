@@ -77,6 +77,8 @@ export interface TickFound {
   clock: TickClock | null;
   /** feel: the weather front standing now. */
   weatherFront: WeatherFront | null;
+  /** feel: the days the front_coverage floor left out of the front, newest first; [] with the switch off; null if not read. */
+  frontLeftOut: string[] | null;
   /** propose: what the proposals pass made and expired, and the strongest co-surfacing pairs. */
   proposalsCreated: number;
   proposalsExpired: number;
@@ -171,6 +173,7 @@ export async function openTick(env: Env, now: Date): Promise<TickContext> {
     found: {
       clock: null,
       weatherFront: null,
+      frontLeftOut: null,
       proposalsCreated: 0,
       proposalsExpired: 0,
       strongestCoSurface: [],

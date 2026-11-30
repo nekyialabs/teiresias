@@ -38,7 +38,7 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 | 2 | `openTick` | Mood read | every tick |  |  | pass | The mood the mind is shown, from the affect stream. |
 | 3 | `openTick` | Relations read | every tick |  |  | read (in the log only if it fails) | Pull the full relation graph for centrality + cluster analysis. |
 | 4 | `feel` | mood_log insert | every tick |  | `mood` | pass | Mood history — one row per tick, the reading at that tick. |
-| 5 | `feel` | Weather front | every tick |  |  | pass | The front standing now, read from the mind's local days (day-weather.ts). |
+| 5 | `feel` | Weather front | every tick |  |  | pass | The front standing now, read from the mind's local days (day-weather.ts), with the days it left out. |
 | 6 | `feel` | Dormancy | every tick |  |  | pass | Dormancy as of `now`, from tool_hours (the hours of tool_log, kept when it is trimmed). |
 | 7 | `feel` | Lived days | every tick |  | `` | read (in the log only if it fails) | The same flag, for a caller that must not mistake a failed read for off: the failure is thrown. |
 | 8 | `feel` | Lived days | every tick |  | `` and `not ()` and `` | pass | The lived-day clock as of `now`, or null when the mind has not switched lived_days on (the caller then keeps the clock it had). |

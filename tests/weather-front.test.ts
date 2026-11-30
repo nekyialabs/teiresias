@@ -3,12 +3,15 @@ import { after, before, beforeEach, test } from "node:test";
 
 import {
   FRONT_BRIGHT_MIN_DAYS, FRONT_BRIGHT_VALENCE, FRONT_HEAVY_MIN_DAYS, FRONT_HEAVY_VALENCE, FRONT_MIN_COVERAGE, FRONT_MIN_FEELINGS,
-  readWeatherFront, weatherFrontFrom, type FrontDay,
+  frontDaysLeftOut, readFrontReading, readWeatherFront, weatherFrontFrom, type FrontDay,
 } from "../src/daemon/weather-front";
 import { handleWeatherTrend } from "../src/tools/weather/trend";
 import { LEXICON_COVERAGE_FLOOR } from "../src/daemon/affect";
 import { addDays, localDay } from "../src/shared/time";
 import { startTestDb, type TestDb } from "./helpers/test-db";
+import { handleMindOrient } from "../src/tools/ritual/orient";
+import { ORIENT_FRONT_LEFT_OUT } from "../src/voice/orient";
+import { WEATHER_FRONT_LEFT_OUT } from "../src/voice/weather";
 
 // Item 13 (25 Oct 2026): the weather front is a streak of real calendar days
 // in the mind's zone, a missing day breaks it, and the front and
@@ -180,4 +183,55 @@ test("15b: the floor is compared with the exact share, not the share rounded for
   } finally {
     await t.db.query(`DELETE FROM mind_settings WHERE key = 'front_coverage'`);
   }
+});
+
+// ---- Ghost's review of #12 (30 Nov 2026): the days the floor left out are said -----------------------------------
+// With front_coverage on, a day under the floor breaks a streak quietly, and "no front" could not be told from "days
+// not counted". The days it left out are kept beside the front, and the landing, weather_notice and the dashboard say them.
+
+test("left out: with the floor, the recent days with a reading under it, newest first; without it, none", () => {
+  const days = [
+    covered(0, -0.6, 0.1),       // today: never read for a front
+    covered(-1, -0.3, 0.9),      // counted
+    covered(-2, -0.5, 0.2),      // left out
+    { ...covered(-3, -0.5, 0.1), n: 2 },   // too few known words for a front anyway: not left out by the floor
+    covered(-4, 0.5, null),      // coverage not read: left out
+    covered(-11, -0.5, 0.1),     // beyond the ten days a front reads
+  ];
+  assert.deepEqual(frontDaysLeftOut(days, TODAY), [], "off: no day is left out for its coverage");
+  assert.deepEqual(frontDaysLeftOut(days, TODAY, FRONT_MIN_COVERAGE), [addDays(TODAY, -2), addDays(TODAY, -4)]);
+  assert.deepEqual(frontDaysLeftOut([covered(-1, -0.3, 0.3)], TODAY, FRONT_MIN_COVERAGE), [], "3 in 10 is counted, not left out");
+});
+
+test("left out: read through the database beside the front, only with the switch on", async () => {
+  (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE = ZONE;
+  const now = new Date();
+  const today = localDay(now, ZONE);
+  await heavyDay(addDays(today, -1));
+  await heavyDay(addDays(today, -2));
+  await feel(addDays(today, -2), "15:00", "glimmerfrost", 10);     // 3 of 13 known
+  try {
+    assert.deepEqual(await readFrontReading(t.env, now), { front: { kind: "heavy", days: 2, avg_valence: -0.6 }, leftOut: [] });
+    await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('front_coverage', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+    assert.deepEqual(await readFrontReading(t.env, now), { front: null, leftOut: [addDays(today, -2)] });
+  } finally {
+    await t.db.query(`DELETE FROM mind_settings WHERE key = 'front_coverage'`);
+  }
+});
+
+test("left out: the landing and weather_notice say the days; with none, they say nothing new", async () => {
+  delete (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE;
+  const state = (leftOut: string[]) => JSON.stringify({
+    mood: { dominant: "settled", valence: 0.4, arousal: 0.3, texture: "calm-warm", confidence: "high" },
+    living_surface: { weather_front: null, weather_front_left_out: leftOut },
+  });
+  await t.db.query(`INSERT INTO subconscious (state_type, data, updated_at) VALUES ('daemon', $1, NOW())`, [state(["2026-11-28", "2026-11-27"])]);
+  assert.ok((await handleMindOrient(t.env)).includes(ORIENT_FRONT_LEFT_OUT(2)));
+  assert.equal(ORIENT_FRONT_LEFT_OUT(2), "Weather front: 2 recent days not counted, too few of their feeling words could be read (weather_word teaches one).\n");
+  assert.ok((await handleWeatherTrend(t.env, { days: 7 })).includes(WEATHER_FRONT_LEFT_OUT(["2026-11-28", "2026-11-27"])));
+  assert.match(WEATHER_FRONT_LEFT_OUT(["2026-11-28"]), /\*\*Not counted toward a front:\*\* 2026-11-28 \(too few of its feeling words/);
+
+  await t.db.query(`UPDATE subconscious SET data = $1`, [state([])]);
+  assert.ok(!(await handleMindOrient(t.env)).includes("not counted"));
+  assert.ok(!(await handleWeatherTrend(t.env, { days: 7 })).includes("Not counted toward a front"));
 });

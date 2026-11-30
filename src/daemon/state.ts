@@ -41,7 +41,11 @@ export interface SubconsciousState {
   hot_entities?: HotEntity[];
   recurring_patterns?: RecurringPattern[];
   mood?: {
-    dominant: string;
+    /**
+     * Null when the reading names no mood (under three signals, confidence "insufficient"; issue #16). A snapshot
+     * written before then holds "insufficient data" here until the next tick: read it through moodWord (daemon/mood.ts).
+     */
+    dominant: string | null;
     confidence: string;
     /** Legacy field from pre-limbic blobs; the daemon no longer writes it. */
     undercurrent?: string;

@@ -29,6 +29,7 @@ import { ageingKey, logOffers, quietFoundLine, readAgeingLens, settlePool, shape
 import { SURFACE_KEPT_HOME } from "../../voice/common";
 import { DREAM_SURFACE_NEAR, DREAM_SURFACE_POOL_WORD } from "../../voice/dreams";
 import { dbOf, marks } from "../../db";
+import { moodWord } from "../../daemon/mood";
 
 // ============ LIVING SURFACE: Mind Reorganization Through Use ============
 // The act of surfacing changes what surfaces next
@@ -100,9 +101,10 @@ export async function handleMindSurface(env: Env, params: Record<string, unknown
   // and for a mind not armed.
   const lens = query ? null : await readAgeingLens(env);
 
-  // Get subconscious state for current mood
+  // Get subconscious state for current mood. A reading that names no mood (under three feelings) gives none, so
+  // the surface falls back to the queue rather than search for "insufficient data" (issue #16).
   const subconscious = await getSubconsciousState(env);
-  const mood = subconscious?.mood?.dominant;
+  const mood = moodWord(subconscious?.mood) ?? undefined;
   const hotEntities = subconscious?.hot_entities || [];
 
   // Build resonance query

@@ -187,6 +187,10 @@ export const ORIENT_MOOD_LINE = (label: string, when: string, dominant: string, 
 export const ORIENT_MOOD_LINE_BARE = (label: string, when: string, dominant: string): string =>
   `\n${label}${when}: ${dominant}\n`;
 
+// worded: DRAFT (Fable), awaiting Simon (issue #16: a reading under three feelings names no mood)
+export const ORIENT_MOOD_TOO_FEW = (label: string, when: string): string =>
+  `\n${label}${when}: none named, too few feelings in the last two days to name one\n`;
+
 export const ORIENT_MOOD_STALE = `The daemon hasn't ticked since then; this is the last reading before the gap, not now.\n`;
 
 export const ORIENT_FRONT_HEAVY = (days: number, avgValence: number): string =>

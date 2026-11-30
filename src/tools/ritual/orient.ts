@@ -88,6 +88,7 @@ import { callStamp } from "../../shared/call-stamp";
 import { readExternal } from "../../shared/leaves";
 import { countWaitingMemories } from "../../shared/unembedded";
 import { readMoodCloud, renderMoodCloud, type MoodCloud } from "../../daemon/mood-cloud";
+import { moodWord } from "../../daemon/mood";
 import { readGrowths, type Growth } from "../../memory/organs";
 import { readAwayLine } from "../../daemon/dormancy";
 import { markRisenShown, type UnshownRiser } from "../../daemon/risen";
@@ -112,7 +113,7 @@ import {
   ORIENT_NOT_DRAWN, ORIENT_GROWTH_ENTRIES, ORIENT_GROWTH_RETIRED, ORIENT_GROWTH_LINE, ORIENT_SELF_READ,
   ORIENT_CONDITIONS, ORIENT_NOTES_HEADING, ORIENT_NOTE, ORIENT_CARRYING_HEADING, ORIENT_REFLECTION_LINE,
   ORIENT_FEELING_HEADING, ORIENT_TOWARD_OWNED, ORIENT_LOGGED, ORIENT_TOWARD_LOGGED, ORIENT_NO_RELATIONAL,
-  ORIENT_MOOD_AS_OF, ORIENT_MOOD_LABEL, ORIENT_MOOD_LINE, ORIENT_MOOD_LINE_BARE, ORIENT_MOOD_STALE,
+  ORIENT_MOOD_AS_OF, ORIENT_MOOD_LABEL, ORIENT_MOOD_LINE, ORIENT_MOOD_LINE_BARE, ORIENT_MOOD_TOO_FEW, ORIENT_MOOD_STALE,
   ORIENT_FRONT_HEAVY, ORIENT_FRONT_BRIGHT, ORIENT_FRONT_LEFT_OUT, ORIENT_MOOD_UNAVAILABLE_LINE, ORIENT_DRIVES_NOTE, ORIENT_DRIVES_HEADING,
   ORIENT_WANT_NEWEST, ORIENT_OPEN_WANTS, ORIENT_HOUSE_DARK_PULSE, ORIENT_HOUSE_DARK_BASELINE, ORIENT_HOUSE_FADING,
   ORIENT_SAFEWORD_HEAD, ORIENT_SAFEWORD_ROW, ORIENT_SAFEWORD_TAIL, ORIENT_STARTLE_HEADING, ORIENT_STARTLE_ROW,
@@ -859,19 +860,24 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
   if (showCloud) {
     output += `\n${renderMoodCloud(d.cloud!)}`;
   }
-  if (subconscious?.mood?.dominant) {
+  // A reading under three feelings names no mood (issue #16): it is said as too few, never as the mood "insufficient
+  // data", and the self-read, the front and the days left out still follow it, as they follow a named one.
+  if (subconscious?.mood) {
     const m = subconscious.mood as any;
+    const word = moodWord(subconscious.mood);
     if (!showCloud) {
       const asOf = asDate(subconscious.as_of);
       const staleHours = asOf ? (Date.now() - asOf.getTime()) / 3_600_000 : null;
       const when = asOf ? ORIENT_MOOD_AS_OF(getRelativeTime(asOf, tz)) : "";
       // Mood is the daemon's reading of the mind, and says so.
       const label = ORIENT_MOOD_LABEL;
-      if (typeof m.valence === 'number' && typeof m.arousal === 'number') {
+      if (!word) {
+        output += ORIENT_MOOD_TOO_FEW(label, when);
+      } else if (typeof m.valence === 'number' && typeof m.arousal === 'number') {
         const vSign = m.valence >= 0 ? '+' : '';
-        output += ORIENT_MOOD_LINE(label, when, m.dominant, m.texture ?? '', vSign, m.valence, m.arousal);
+        output += ORIENT_MOOD_LINE(label, when, word, m.texture ?? '', vSign, m.valence, m.arousal);
       } else {
-        output += ORIENT_MOOD_LINE_BARE(label, when, m.dominant);
+        output += ORIENT_MOOD_LINE_BARE(label, when, word);
       }
       if (staleHours !== null && staleHours > MOOD_STALE_HOURS) {
         output += ORIENT_MOOD_STALE;
@@ -896,7 +902,7 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
     key: "mood", name: "Mood",
     from: showCloud ? "The mood cloud: your own feeling words, read at this landing." : "The daemon's reading of the mood at its last tick, with the weather front if there is one.",
   });
-  if (!showCloud && !subconscious?.mood?.dominant) trace.absent("Mood", "The daemon has not left a mood reading yet.");
+  if (!showCloud && !subconscious?.mood) trace.absent("Mood", "The daemon has not left a mood reading yet.");
 
   // Drives — the wanting layer (DRIVE-LAYER-SPEC §1.5, 2026-07-03). Reads
   // the gauge the daemon's drive tick left in living_surface.drives:

@@ -1307,7 +1307,8 @@ test("(22, dream seeds) the dream's seeds are the mind's emotions, then the unre
   // No emotion in the memories: the daemon's mood stands in; none of that, the memories' own words.
   const bare = { ...material, emotional: [{ content: "the rain", emotion: null }], unresolved: [], journal: "", residue: [] };
   assert.deepEqual(dreamSeeds(bare), { emotionSeed: "tender", seeds: ["tender"] });
-  assert.deepEqual(dreamSeeds({ ...bare, dominantMood: "insufficient data" }), { emotionSeed: "the rain", seeds: ["the rain"] });
+  // A reading that named no mood (dreamMoodOf gives '', issue #16): the memories' own words.
+  assert.deepEqual(dreamSeeds({ ...bare, dominantMood: "" }), { emotionSeed: "the rain", seeds: ["the rain"] });
 });
 
 // ---------------------------------------------------------------------------

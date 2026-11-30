@@ -287,7 +287,7 @@ export function frontSentence(now: RoomWeatherNow): string | null {
   return `A standing front: ${now.front.kind.replace(/_/g, " ")}, ${plural(now.front.days, "day", "days")}.`;
 }
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /**
  * With the front_coverage switch on, the recent days its floor left out of the front, so "no front" is not read as
  * "no weather" (Ghost's review of #12). Null when none were left out.

@@ -131,7 +131,7 @@ export const WEATHER_UNKNOWN_ACTION = (action: string): string =>
 export const WEATHER_FRONT = (kind: unknown, days: number, v: string, avgValence: unknown): string =>
   `\n**Front:** ${kind === 'heavy' ? 'heavy' : 'bright spell'} for ${days} day${v} (avg valence ${avgValence})\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** front_coverage on: the days its floor left out of the front, newest first (Ghost's review of #12). */
 export const WEATHER_FRONT_LEFT_OUT = (days: string[]): string =>
   `\n**Not counted toward a front:** ${days.join(', ')} (too few of ${days.length > 1 ? 'their' : 'its'} feeling words could be read; weather_word teaches one)\n`;

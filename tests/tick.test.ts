@@ -398,10 +398,10 @@ test("dreamSeeds: the emotional seed, the unresolved, the last journal, then the
   }), { emotionSeed: "Warm, tender, moved, witnessed", seeds: ["Warm, tender, moved, witnessed", "u1. u2", "the journal", "r1. r2"] });
   assert.equal(dreamSeeds({ ...base, emotional: [{ content: "x", emotion: "a, b, c, d, e, f, g, h, i, j" }] }).emotionSeed, "a, b, c, d, e, f, g, h");
 
-  // No emotion on record: the mood the daemon read, unless it had too little to read.
+  // No emotion on record: the mood the daemon read, unless it had too little to read (dreamMoodOf gives '' then).
   assert.deepEqual(dreamSeeds({ ...base, dominantMood: "wistful" }), { emotionSeed: "wistful", seeds: ["wistful"] });
   // Then the words of the recent and the unresolved, 80 characters each.
-  assert.deepEqual(dreamSeeds({ ...base, dominantMood: "insufficient data", emotional: [{ content: long }], unresolved: [{ content: "bbb" }] }), {
+  assert.deepEqual(dreamSeeds({ ...base, dominantMood: "", emotional: [{ content: long }], unresolved: [{ content: "bbb" }] }), {
     emotionSeed: `${"w".repeat(80)}. bbb`,
     seeds: [`${"w".repeat(80)}. bbb`, "bbb"],
   });

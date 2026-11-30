@@ -54,8 +54,8 @@ import { getEmbedding, searchVectors } from "../shared/mind-helpers";
 import { thresholdsForResult } from "../shared/thresholds";
 import { CARRIED_SOURCE_TYPES } from "../shared/carried-vectors";
 import { DREAM_UNVECTORIZED } from "../shared/unembedded";
-import { getSubconsciousState } from "./state";
-import { ownFeelingsSql } from "./mood";
+import { getSubconsciousState, type SubconsciousState } from "./state";
+import { moodWord, ownFeelingsSql } from "./mood";
 import { OBSERVATION_LIVE } from "../memory/unlinked";
 import { composeManifestDream, type DreamMaterial } from "./dream-compose";
 import { deleteDream, parseFragmentId, writeDream } from "../memory/dreams";
@@ -228,12 +228,23 @@ export interface DreamSeedMaterial {
   emotional: ReadonlyArray<Record<string, unknown>>;
   /** Memories still charged (active or processing), heaviest first. */
   unresolved: ReadonlyArray<Record<string, unknown>>;
-  /** The last snapshot's mood; 'quiet' when it has none. */
+  /** The last snapshot's mood (dreamMoodOf): 'quiet' when it has none, '' when it named none or could not be read. */
   dominantMood: string;
   /** The content of the sleeper's own last journal, if there is one. */
   journal: unknown;
   /** Archived memories surfaced in the last 24 hours, newest first, at most DAY_RESIDUE_MAX. */
   residue: ReadonlyArray<Record<string, unknown>>;
+}
+
+/**
+ * The mood the dream is seeded from, out of the snapshot the last tick left: its mood word; '' when the tick could
+ * not read the mood or the reading named none (under three feelings, or "insufficient data" in a snapshot from
+ * before issue #16), so the seed is taken from the memories' own words; 'quiet' with no snapshot mood at all.
+ */
+export function dreamMoodOf(subconscious: Pick<SubconsciousState, "mood" | "mood_unavailable"> | null): string {
+  if (subconscious?.mood_unavailable) return '';
+  if (!subconscious?.mood) return 'quiet';
+  return moodWord(subconscious.mood) ?? '';
 }
 
 /**
@@ -265,7 +276,7 @@ export function dreamSeeds(m: DreamSeedMaterial): { emotionSeed: string; seeds: 
   let emotionSeed: string;
   if (emotions.length > 0) {
     emotionSeed = emotions.join(', ');
-  } else if (m.dominantMood && m.dominantMood !== 'insufficient data') {
+  } else if (m.dominantMood) {
     emotionSeed = m.dominantMood;
   } else {
     // Derive emotional texture from recent observations or journal content
@@ -445,7 +456,7 @@ export async function processDream(
   // The mood and the drives: the snapshot the last tick left. A tick that
   // could not read the mood left none: the dream is seeded without one.
   const subconscious = await getSubconsciousState(env);
-  const dominantMood = subconscious?.mood_unavailable ? '' : subconscious?.mood?.dominant || 'quiet';
+  const dominantMood = dreamMoodOf(subconscious);
 
   const lastJournal = await dbOf(env).one(
 // The sleeper's own last journal, not the daemon's reflection on it.

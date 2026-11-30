@@ -19,7 +19,12 @@ import { readMindSwitch } from "../shared/mind-settings";
 import { dbOf } from "../db";
 
 export interface MoodResult {
-  dominantEmotion: string;
+  /**
+   * The feeling word counted most; null under three signals, when the reading names no mood (round 2, phase 4, for
+   * mood_log; issue #16 for the snapshot and its readers). It used to be the words "insufficient data", which readers
+   * then showed, and searched for, as if it were a mood.
+   */
+  dominantEmotion: string | null;
   totalEmotionSignals: number;
   confidence: "high" | "medium" | "low" | "insufficient";
   /** Tokenized emotion counts — the raw signal the limbic layer (affect.ts) reads. */
@@ -54,6 +59,20 @@ export function emotionMatchesMood(emotion: unknown, mood: string | null | undef
   return false;
 }
 
+/** The words a snapshot written before issue #16 holds as its mood under three signals, until the next tick heals it. */
+const OLD_NO_MOOD_WORDS = "insufficient data";
+
+/**
+ * The mood word a snapshot's reading names, or null when it names none: no reading, a reading under three signals
+ * (confidence "insufficient"), or a snapshot from before issue #16 that still holds "insufficient data" there. Every
+ * reader that shows the mood, or searches by it, goes through this, so the words are never taken for a feeling.
+ */
+export function moodWord(mood: { dominant?: string | null; confidence?: string | null } | null | undefined): string | null {
+  const word = mood?.dominant;
+  if (typeof word !== "string" || !word || mood?.confidence === "insufficient" || word === OLD_NO_MOOD_WORDS) return null;
+  return word;
+}
+
 class MoodTally {
   readonly emotionCounts: Record<string, number> = {};
   totalEmotionSignals = 0;
@@ -84,7 +103,7 @@ class MoodTally {
     const dominantEmotion =
       totalEmotionSignals >= 3
         ? Object.entries(emotionCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "neutral"
-        : "insufficient data";
+        : null;
 
     const confidence =
       totalEmotionSignals >= 10

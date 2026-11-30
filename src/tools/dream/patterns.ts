@@ -5,6 +5,7 @@
 
 import type { Env } from "../../types";
 import { getSubconsciousState } from "../../daemon/state";
+import { moodWord } from "../../daemon/mood";
 import { dbOf } from "../../db";
 import { OBSERVATION_LIVE, OBSERVATION_OWN } from "../../memory/unlinked";
 
@@ -72,13 +73,15 @@ export async function handleMindPatterns(env: Env, params: Record<string, unknow
     // ═══════════════════════════════════════════════════════════
     // MOOD - from subconscious
     // ═══════════════════════════════════════════════════════════
+    // A reading that names no mood (under three feelings) has no section, as "neutral" has none (issue #16).
     const mood = subconscious?.mood;
-    if (mood && mood.dominant && mood.dominant !== "neutral") {
+    const word = moodWord(mood);
+    if (mood && word && word !== "neutral") {
       output.push("");
       output.push("-".repeat(60));
       output.push("MOOD");
       output.push("-".repeat(60));
-      output.push(`  Current: ${mood.dominant}`);
+      output.push(`  Current: ${word}`);
       if (mood.undercurrent) {
         output.push(`  Undercurrent: ${mood.undercurrent}`);
       }

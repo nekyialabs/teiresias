@@ -141,6 +141,9 @@ export const HEALTH_SUBCONSCIOUS_NEVER = "never run";
 
 export const HEALTH_MOOD_NONE = "none detected";
 
+// worded: DRAFT (Fable), awaiting Simon (issue #16: a reading under three feelings names no mood)
+export const HEALTH_MOOD_TOO_FEW = "none named: too few feelings in the last two days to name one";
+
 export const HEALTH_VERY_STALE = "VERY STALE";
 
 export const HEALTH_EMBEDDING_REFUSED = (message: string): string =>

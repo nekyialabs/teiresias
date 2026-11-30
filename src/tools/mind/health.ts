@@ -6,6 +6,7 @@
 
 import type { Env, MCPToolDefinition } from "../../types";
 import { CO_SURFACING_TRACE, getSubconsciousState } from "../../daemon/state";
+import { moodWord } from "../../daemon/mood";
 import { errClass } from "../../shared/err-class";
 import { latestParity, parityTotals, type AffectParity, type ParityCount } from "../../daemon/parity";
 import { ledgerAuditHealthLine } from "../../daemon/ledger-audit";
@@ -29,7 +30,7 @@ import { readOrganHealth, type OrganHealth } from "../../memory/organs";
 import { ageText } from "../../voice/common";
 import {
   ORGANS_HEALTH_HEADING, ORGAN_HEALTH_LINE, CO_SURFACING_UNCOUNTED, NOT_YET_EMBEDDED, FAILED_CITE_REFUSED,
-  HEALTH_SUBCONSCIOUS_NEVER, HEALTH_MOOD_NONE, HEALTH_VERY_STALE, HEALTH_EMBEDDING_REFUSED, HEALTH_EMBEDDER_RETIRING, HEALTH_FAILED_PASSES,
+  HEALTH_SUBCONSCIOUS_NEVER, HEALTH_MOOD_NONE, HEALTH_MOOD_TOO_FEW, HEALTH_VERY_STALE, HEALTH_EMBEDDING_REFUSED, HEALTH_EMBEDDER_RETIRING, HEALTH_FAILED_PASSES,
   HEALTH_PARITY_NOT_RUN, CUE_HEALTH_UNREADABLE, HEALTH_PARITY_LAST, HEALTH_UNRESOLVED_LINKS, MIND_HEALTH_DESCRIPTION,
   HEALTH_LINKED, HEALTH_SUPERSEDED, HEALTH_AUTO_SUPERSEDE, HEALTH_DORMANCY_UNREAD, HEALTH_OVERALL, HEALTH_FAULT, HEALTH_COMPASS_NOT_MEASURED, HEALTH_COMPASS_NEVER,
   HEALTH_LIVED_DAYS_UNREAD,
@@ -229,11 +230,16 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
       subconsciousStatus = HEALTH_VERY_STALE;
     }
 
-    if (subconscious.mood?.dominant) {
-      subconsciousMood = subconscious.mood.dominant;
-      if (subconscious.mood.confidence) {
+    // A reading under three feelings names no mood, and says so; it is never shown as the mood "insufficient
+    // data" (issue #16).
+    const word = moodWord(subconscious.mood);
+    if (word) {
+      subconsciousMood = word;
+      if (subconscious.mood?.confidence) {
         subconsciousMood += ` (${subconscious.mood.confidence})`;
       }
+    } else if (subconscious.mood) {
+      subconsciousMood = HEALTH_MOOD_TOO_FEW;
     }
     subconsciousHotCount = subconscious.hot_entities?.length || 0;
   }

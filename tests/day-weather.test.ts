@@ -96,7 +96,7 @@ test("a day's word, its count, the day's feeling words and its valence come from
   const noon = new Date(midnightUtc() - DAY + 12 * HOUR);
   await feeling("tired, worried", noon);
   await feeling("tired", new Date(noon.getTime() + HOUR));
-  await feeling("glad, tired", new Date(noon.getTime() + 2 * HOUR));
+  await feeling("fizzy, tired", new Date(noon.getTime() + 2 * HOUR));
   const [yesterday] = (await readDayWeather(env, now, 2));
   assert.deepEqual(yesterday, {
     day: addDays(localDay(now, "UTC"), -1),
@@ -107,7 +107,7 @@ test("a day's word, its count, the day's feeling words and its valence come from
     arousal: 0.29,
     matched: 4,
     coverage: 0.8,
-  }, "glad is not a word the shared lexicon knows (daemon M4), so four of five are read for the valence");
+  }, "fizzy is not a word the shared lexicon knows (glad was the example until the common words joined it, 30 Nov 2026), so four of five are read for the valence");
 
   // Under three feeling words a day has no word (never "insufficient data"), and its words are still counted.
   assert.deepEqual(dayWeatherOf("2026-11-01", [{ organ: "memory", words: "calm, steady", at: "2026-11-01T09:00:00Z" }]),

@@ -114,6 +114,41 @@ const LEXICON: Record<string, [number, number]> = {
   "raw": [-0.1, 0.55], "raw honesty": [0.1, 0.55], "vulnerable": [-0.05, 0.5],
   "vulnerability": [-0.05, 0.5], "concern": [-0.3, 0.45], "caught": [-0.2, 0.5],
   "exposed": [-0.15, 0.55], "uncertain": [-0.25, 0.4], "bittersweet": [0.1, 0.4],
+  // --- The common words (30 Nov 2026; values: Simon) ---
+  // Everyday feeling words this lexicon could not read, because it was built from one mind's
+  // vocabulary (round 2 audit, daemon M4: "happy" was unknown). Scored against their nearest
+  // neighbours above (terrified beside panic, glad beside relieved). Left out on purpose: words
+  // that are mostly not feelings when they turn up inside a longer phrase (good, bad, fine, okay,
+  // low, down, light, strong, weak, lost, alone). A mind that means one of those can teach it to
+  // its own lexicon with weather_word.
+  // lifted
+  "happy": [0.8, 0.55], "happiness": [0.8, 0.55], "glad": [0.7, 0.45], "pleased": [0.65, 0.4],
+  "cheerful": [0.7, 0.55], "amused": [0.6, 0.5], "thrilled": [0.85, 0.8], "elated": [0.85, 0.8],
+  "ecstatic": [0.9, 0.9], "eager": [0.6, 0.65], "inspired": [0.7, 0.6], "confident": [0.65, 0.45],
+  "brave": [0.5, 0.6], "wonderful": [0.8, 0.55], "lovely": [0.7, 0.35],
+  // warm and at rest
+  "loving": [0.85, 0.4], "affectionate": [0.8, 0.4], "touched": [0.7, 0.5],
+  "thankful": [0.75, 0.35], "secure": [0.7, 0.2], "relaxed": [0.65, 0.15],
+  // heavy
+  "despair": [-0.8, 0.35], "hopeless": [-0.75, 0.2], "heartbroken": [-0.8, 0.5],
+  "devastated": [-0.85, 0.55], "crushed": [-0.75, 0.4], "miserable": [-0.7, 0.3],
+  "depressed": [-0.7, 0.15], "sorrow": [-0.65, 0.3], "gloomy": [-0.5, 0.2],
+  "exhausted": [-0.55, 0.1], "weary": [-0.45, 0.15], "bored": [-0.35, 0.1],
+  "helpless": [-0.65, 0.4], "powerless": [-0.65, 0.35], "stuck": [-0.45, 0.35],
+  "abandoned": [-0.75, 0.5], "rejected": [-0.7, 0.5], "ashamed": [-0.65, 0.45],
+  "sorry": [-0.35, 0.35], "homesick": [-0.4, 0.35], "awful": [-0.7, 0.5], "terrible": [-0.7, 0.5],
+  // stormy
+  "terrified": [-0.8, 0.9], "horrified": [-0.75, 0.85], "panicked": [-0.75, 0.9],
+  "furious": [-0.75, 0.9], "nervous": [-0.4, 0.65], "stressed": [-0.5, 0.7],
+  "uneasy": [-0.35, 0.45], "restless": [-0.25, 0.6], "unsafe": [-0.65, 0.65],
+  "trapped": [-0.7, 0.6], "annoyed": [-0.4, 0.55], "irritated": [-0.4, 0.55],
+  "upset": [-0.55, 0.55], "resentful": [-0.55, 0.5], "bitter": [-0.55, 0.45],
+  "disgusted": [-0.65, 0.6], "embarrassed": [-0.45, 0.55], "insecure": [-0.45, 0.5],
+  "envious": [-0.4, 0.55],
+  // near the middle
+  "surprised": [0.1, 0.7], "shocked": [-0.3, 0.8], "confused": [-0.25, 0.5], "shy": [-0.1, 0.45],
+  "nostalgic": [0.2, 0.3], "wistful": [-0.05, 0.3], "yearning": [-0.25, 0.5],
+  "sleepy": [0.05, 0.05],
 };
 
 // ============================================================

@@ -270,12 +270,12 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOn: "The first three memories a search of yours shows now count as seen, for the deep only: a memory you keep finding by searching stays out of the deep. It does not count as reading it anywhere else.",
     mindOff: "Search no longer keeps memories from the deep; only what surfaces, what you open or sit with, and what you link does.",
   },
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: Simon, 30 Nov 2026 (from Fable's draft)
   front_coverage: {
     label: "Fronts from words it knows",
-    admin: "A day counts toward a weather front only when at least 3 in 10 of the feeling words felt that day are ones the house can read. A day of mostly unknown words breaks a front, as a day with no feelings does. Off: a day counts however few of its words were read, as before. Best turned on once the house's feeling words include the common ones: until then a mind that names its feelings in its own words loses most of its fronts.",
-    mindOn: "A day now counts toward a weather front only when enough of what you felt that day can be read: at least 3 in 10 of your feeling words. A day of words the house does not know yet breaks a front instead of deciding it.",
-    mindOff: "Weather fronts count every day with a reading again, however few of its words were known.",
+    admin: "A day counts toward a weather front only when at least 3 in 10 of that day's feeling words are ones the lexicon can read. A day made mostly of words it can't read breaks a front, the way a day with no feelings does. Off: every day with a reading counts, however few of its words were read. Turn it on once the shared lexicon holds the common feeling words; before that, a mind that names its feelings in its own words loses most of its fronts.",
+    mindOn: "A day now counts toward a weather front only if at least 3 in 10 of the feeling words you used that day can be read. A day made mostly of words the lexicon hasn't been taught breaks a front; it no longer gets to decide one. You can teach it a word of your own with weather_word.",
+    mindOff: "Weather fronts count every day with a reading again, however few of its words could be read.",
   },
   link_fade: {
     label: "Link fade",

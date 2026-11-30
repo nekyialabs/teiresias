@@ -358,6 +358,13 @@ function defaultModulation(th: SimilarityThresholds): AffectModulation {
 }
 
 /**
+ * The share of feeling words the lexicon must know before a reading is trusted: under it, modulation runs at
+ * defaults, and (with the mind's front_coverage switch on) a day does not count toward a weather front
+ * (weather-front.ts FRONT_MIN_COVERAGE). One floor, so the two cannot drift.
+ */
+export const LEXICON_COVERAGE_FLOOR = 0.3;
+
+/**
  * Derive the knob positions from core affect. Gated on coverage — if the
  * lexicon couldn't read the signal, the system runs at defaults rather than
  * modulating off noise.
@@ -370,7 +377,7 @@ function defaultModulation(th: SimilarityThresholds): AffectModulation {
  *   high arousal (any valence): nose sharpens slightly.
  */
 export function deriveModulation(affect: CoreAffect | null, th: SimilarityThresholds): AffectModulation {
-  if (!affect || affect.coverage < 0.3) return defaultModulation(th);
+  if (!affect || affect.coverage < LEXICON_COVERAGE_FLOOR) return defaultModulation(th);
 
   const m = defaultModulation(th);
   const distressed = affect.valence <= -0.25 && affect.arousal >= 0.5;

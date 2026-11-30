@@ -122,6 +122,7 @@ The surface (which tools are listed) is kept for about a minute, so a flip shows
 | `external_reflection` | outward flow (true lets it leave) | off | passes: Reflection | `src/shared/leaves.ts` |
 | `fade_question` | switch (true turns it on) | off |  |  |
 | `forgetting` | stored value | no row means unset: see the reader | tools: `mind_archive`, `graph_shape`, `ritual_tend` | `src/shared/mind-settings.ts` |
+| `front_coverage` | switch (true turns it on) | off |  |  |
 | `ground_holding` | stored value | no row means unset: see the reader |  | `src/tools/ritual/ground.ts` |
 | `identity_diff` | switch (true turns it on) | off | tools: `spine_diff` | `src/mcp/surface.ts`, `src/tools/spine/diff.ts` |
 | `idle_thresholds` | switch (true turns it on) | off |  | `src/daemon/consolidation.ts`, `src/daemon/reflection.ts` |

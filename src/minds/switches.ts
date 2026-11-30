@@ -81,6 +81,7 @@ export const SWITCHES: readonly SwitchDef[] = [
   feature("tool_log_trim"),
   feature("proximity_evidence"),
   feature("search_seen"),
+  feature("front_coverage"),
   { key: "dormancy", kind: "feature", editable: true, defaultOn: true, junkIsOn: true },
   { key: "pride_visible", kind: "visibility", editable: false, defaultOn: true, junkIsOn: false },
 ];

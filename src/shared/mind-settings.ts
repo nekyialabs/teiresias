@@ -80,6 +80,9 @@
  * surfaced, read and linked. Nothing else reads it (never access_count, ranking, novelty or the orphan pass: being
  * shown in search is still not being used, Simon 25 Oct). Off for every mind: nothing is stamped and the deep pass
  * reads what it read before.
+ * front_coverage (round 2, 15b, 29 Nov 2026; daemon/weather-front.ts): a day counts toward a weather front only when at
+ * least FRONT_MIN_COVERAGE (0.3) of its feeling words are ones the lexicon knows; a day under it breaks a streak as a day
+ * with no reading does. Off for every mind: a day's reading counts however few of its words were known, as before.
  * model_stamp (migration 0005; shared/call-stamp.ts): the mind's own writes carry the model it said it was on
  * (written_model) and the MCP session (written_session); ritual_orient says when another model wrote lately and
  * mind_search tags a line written under another model than this session's. Off for every mind: nothing is stamped,
@@ -191,7 +194,7 @@ export type MindFlag = "event_gather" | "mood_cloud"
   | "lessons" | "lesson_proposals" | "thread_areas" | "idle_thresholds" | "link_fade"
   | "meaning_projection"
   | "model_stamp" | "lived_days" | "identity_diff" | "fade_question" | "cue" | "lesson_triggers"
-  | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence" | "search_seen";
+  | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence" | "search_seen" | "front_coverage";
 
 /**
  * Switches that are on unless a mind stores them false. dormancy (review

@@ -1216,6 +1216,9 @@
       "forgetting": {
         "default": "no row means unset: see the reader"
       },
+      "front_coverage": {
+        "default": "off"
+      },
       "ground_holding": {
         "default": "no row means unset: see the reader"
       },

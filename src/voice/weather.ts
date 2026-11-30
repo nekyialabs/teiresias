@@ -68,10 +68,10 @@ export const WEATHER_LOG_NEEDS_PERSON = "weather_log needs `person`.";
 export const WEATHER_HEADING = (days: number): string =>
   `=== WEATHER (last ${days} days) ===\n`;
 
-// worded: DRAFT (Fable), awaiting Simon (round 2, phase 4: the curve is each day's own feelings, not the ticks')
+// worded: Simon, 30 Nov 2026 (from Fable's draft) (round 2, phase 4: the curve is each day's own feelings, not the ticks')
 export const WEATHER_MOOD_CURVE = `\n**Mood curve** (each day read from the feelings felt that day):\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** One day of the curve: "2026-11-28: heavy, low (valence -0.55, arousal 0.3) — dominant: grief [6 feeling words]". */
 export const WEATHER_DAY_ROW = (
   day: string, texture: string | null, valence: number | null, arousal: number | null, word: string | null, feelings: number,

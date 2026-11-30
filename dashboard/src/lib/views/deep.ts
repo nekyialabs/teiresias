@@ -258,7 +258,7 @@ export function nightOf(d: DeepData, tz: string, show = 5): Night {
   let next: string | null = null;
   if (d.lab.next_tick_expected) {
     const when = Date.parse(d.lab.next_tick_expected);
-    // worded: DRAFT (Fable), awaiting Simon. Three days late was "The next is due now." (round 2, fix 19; dashboard #14).
+    // worded: Simon, 30 Nov 2026 (from Fable's draft). Three days late was "The next is due now." (round 2, fix 19; dashboard #14).
     const lastMs = Date.parse(t.at);
     next = !Number.isFinite(when) || when >= d.nowMs
       ? `The next is about ${whenWords(d.lab.next_tick_expected, d.nowMs, tz).replace(/^at /, "")}.`

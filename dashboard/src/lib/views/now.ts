@@ -86,11 +86,11 @@ export interface WeatherBar {
   detail: string;
 }
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** What the bars mean, said once beside them. */
 export const WEATHER_KEY = "Each bar is a day; its height is how many feeling words were felt that day. Choose one to see its word.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /**
  * How many of the day's feeling words the word was (round 2, dashboard #13: it used to give the day's every reading
  * beside the winning word). From an older server, which sends no word count, nothing is said rather than a wrong count.

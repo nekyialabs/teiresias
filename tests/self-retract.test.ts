@@ -56,7 +56,8 @@ test("a wrong beginning taken back: Self counts from the one before, and the led
   assert.ok(taken.retracted);
   assert.equal(taken.retracted.note, row.retraction_note);
   const entry = growthEntries(v, she).find((e) => e.key === `c${wrong}`)!;
-  assert.match(entry.when, /retracted 29 Nov: it was the 15th/);
+  // The day it was taken back is today's (the row's own now()), whatever day the suite runs.
+  assert.match(entry.when, /retracted \d{1,2} [A-Z][a-z]{2}: it was the 15th/);
 
   const spine = await handleSpineRead(t.env, {});
   assert.match(spine, new RegExp(`#${wrong} began: I began, I thought · retracted \\d+ \\w+ \\d{4}: it was the 15th`), spine);

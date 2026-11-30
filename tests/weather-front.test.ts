@@ -6,6 +6,7 @@ import {
   readWeatherFront, weatherFrontFrom, type FrontDay,
 } from "../src/daemon/weather-front";
 import { handleWeatherTrend } from "../src/tools/weather/trend";
+import { LEXICON_COVERAGE_FLOOR } from "../src/daemon/affect";
 import { addDays, localDay } from "../src/shared/time";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 
@@ -140,7 +141,8 @@ test("15b: with a coverage floor, a day mostly of unknown words breaks the strea
     { kind: "heavy", days: 2, avg_valence: -0.4 }, "on: 3 in 10 is enough");
   assert.equal(weatherFrontFrom([covered(-1, -0.3, 0.9), covered(-2, -0.5, null)], TODAY, FRONT_MIN_COVERAGE), null,
     "on: a day whose coverage was not read does not count");
-  assert.equal(FRONT_MIN_COVERAGE, 0.3, "the floor modulation already keeps");
+  assert.equal(FRONT_MIN_COVERAGE, 0.3);
+  assert.equal(FRONT_MIN_COVERAGE, LEXICON_COVERAGE_FLOOR, "one floor with modulation's, so they cannot drift");
 });
 
 test("15b: through the database, the switch decides whether a day of mostly unknown feeling words counts", async () => {
@@ -157,6 +159,24 @@ test("15b: through the database, the switch decides whether a day of mostly unkn
     assert.equal(await readWeatherFront(t.env, now), null, "on: 3 known words of 13 felt do not decide the day");
     await feel(addDays(today, -2), "16:00", "grief", 3);     // 6 of 16 known
     assert.deepEqual(await readWeatherFront(t.env, now), heavy, "on: with enough of the day read, it counts again");
+  } finally {
+    await t.db.query(`DELETE FROM mind_settings WHERE key = 'front_coverage'`);
+  }
+});
+
+test("15b: the floor is compared with the exact share, not the share rounded for showing", async () => {
+  (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE = ZONE;
+  const now = new Date();
+  const today = localDay(now, ZONE);
+  await heavyDay(addDays(today, -1));
+  await heavyDay(addDays(today, -2));
+  await feel(addDays(today, -2), "14:00", "grief", 5);           // 8 known ...
+  await feel(addDays(today, -2), "15:00", "glimmerfrost", 19);   // ... of 27 felt: 0.296, shown as 0.30
+  try {
+    await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('front_coverage', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+    assert.equal(await readWeatherFront(t.env, now), null, "8 of 27 is under 3 in 10, though it rounds to 0.30");
+    await feel(addDays(today, -2), "16:00", "grief");              // 9 of 28: 0.32
+    assert.deepEqual(await readWeatherFront(t.env, now), { kind: "heavy", days: 2, avg_valence: -0.6 });
   } finally {
     await t.db.query(`DELETE FROM mind_settings WHERE key = 'front_coverage'`);
   }

@@ -23,7 +23,7 @@
 
 import type { Env } from "../types";
 import { addDays, localDay, mindTimeZone } from "../shared/time";
-import type { Lexicon } from "./affect";
+import { LEXICON_COVERAGE_FLOOR, type Lexicon } from "./affect";
 import { DAY_WORD_MIN_FEELINGS, readDayWeather } from "./day-weather";
 import { readMindFlagStrict } from "../shared/mind-settings";
 
@@ -41,11 +41,11 @@ export const FRONT_MIN_FEELINGS = DAY_WORD_MIN_FEELINGS;
 const FRONT_WINDOW_DAYS = 10;
 /**
  * With the mind's front_coverage switch on, a day counts toward a front only when at least this share of its feeling words
- * are ones the lexicon knows: the floor modulation already keeps (affect.ts deriveModulation). Under it, the day's valence
- * is the vote of a few words among many it could not read (daemon M4 (b)), and the day breaks a streak as a day with no
- * reading does.
+ * are ones the lexicon knows: the floor modulation already keeps (affect.ts LEXICON_COVERAGE_FLOOR, one constant for both).
+ * Under it, the day's valence is the vote of a few words among many it could not read (daemon M4 (b)), and the day breaks
+ * a streak as a day with no reading does. Best turned on after the common feeling words (round 2, 15a) have their values.
  */
-export const FRONT_MIN_COVERAGE = 0.3;
+export const FRONT_MIN_COVERAGE = LEXICON_COVERAGE_FLOOR;
 
 export interface WeatherFront {
   kind: "heavy" | "bright";
@@ -59,7 +59,7 @@ export interface FrontDay {
   day: string;
   v: number;
   n: number;
-  /** Known feeling words of all felt that day, 0 to 1 (day-weather.ts); absent or null where it was not read. */
+  /** Known feeling words of all felt that day, 0 to 1, unrounded; absent or null where it was not read. */
   coverage?: number | null;
 }
 
@@ -100,7 +100,8 @@ export async function readWeatherFront(env: Env, now: Date, mind?: Lexicon): Pro
   const read = await readDayWeather(env, now, FRONT_WINDOW_DAYS + 1, mind);
   const days: FrontDay[] = read
     .filter((d) => d.valence !== null)
-    .map((d) => ({ day: d.day, v: d.valence as number, n: d.matched, coverage: d.coverage }));
+    // The exact share, not day-weather's coverage (rounded to 2 places for showing), so 0.295 is under a floor of 0.3.
+    .map((d) => ({ day: d.day, v: d.valence as number, n: d.matched, coverage: d.feelings > 0 ? d.matched / d.feelings : null }));
   // Round 2, 15b: a behaviour change, behind the mind's own switch (off for every mind). A failed read of the switch is
   // thrown, so the pass is recorded failed rather than read with a rule the mind did not choose.
   const coverage = await readMindFlagStrict(env, "front_coverage");

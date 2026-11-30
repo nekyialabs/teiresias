@@ -199,7 +199,7 @@ export const ORIENT_FRONT_HEAVY = (days: number, avgValence: number): string =>
 export const ORIENT_FRONT_BRIGHT = (days: number, avgValence: number): string =>
   `Weather front: bright spell, ${days} days running (avg valence +${avgValence}).\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** front_coverage on: the recent days its floor left out of the front, so "no front" is not read as "no weather" (Ghost, #12). */
 export const ORIENT_FRONT_LEFT_OUT = (n: number): string =>
   `Weather front: ${n} recent day${n > 1 ? 's' : ''} not counted, too few of ${n > 1 ? 'their' : 'its'} feeling words could be read (weather_word teaches one).\n`;

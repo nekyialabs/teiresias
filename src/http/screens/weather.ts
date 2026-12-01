@@ -12,6 +12,7 @@
 import { dbOf } from "../../db";
 import { readDayWeather } from "../../daemon/day-weather";
 import { getSubconsciousState } from "../../daemon/state";
+import { moodWord } from "../../daemon/mood";
 import { readMoodCloud } from "../../daemon/mood-cloud";
 import { MOOD_STALE_HOURS } from "../../shared/constants";
 import { iso, num, numOrNull, isOn, readSwitches, type ScreenCtx } from "./common";
@@ -31,8 +32,18 @@ export interface WeatherNow {
   age_minutes: number | null;
   /** The reading is older than the daemon keeps a mood fresh (a gap in ticks). */
   stale: boolean;
-  /** Feelings the latest reading was made from. */
+  /** Feelings the latest reading was made from; null when the last tick could not read the mood (the latest count is an older reading's). */
   from_feelings: number | null;
+  /**
+   * The last tick could not read the mood (the snapshot's mood_unavailable): there is no word, and it is said as a failed
+   * read, as mind_health and the landing say it, never as "no reading yet" (issue #19). False when the word is the cloud's.
+   */
+  unavailable: boolean;
+  /**
+   * The last reading named no mood: under three feelings in the last two days (issue #16). Said as too few, as mind_health
+   * and the landing say it, never as "no reading yet" (issue #19). False when the word is the cloud's.
+   */
+  too_few: boolean;
   /**
    * Days in a row, to today (or yesterday, when today has no word yet), whose word is the word shown; 0 when today's
    * word is another, with no reading, or when the word is the cloud's (a day has one word, the cloud several).
@@ -86,7 +97,8 @@ export async function weatherNow(ctx: ScreenCtx, days?: WeatherDay[]): Promise<W
     dbOf(ctx.env).one<{ signals: number | null }>(`SELECT signals FROM mood_log ORDER BY logged_at DESC, id DESC LIMIT 1`).catch(() => null),
     days ? Promise.resolve(days) : weatherDays(ctx),
   ]);
-  const mood = state?.mood && state.mood.confidence !== "insufficient" ? state.mood : null;
+  // The mood the reading named, if it named one (moodWord: never under three feelings, never "insufficient data").
+  const mood = state?.mood && moodWord(state.mood) ? state.mood : null;
   const asOf = state?.as_of ? new Date(state.as_of) : null;
   const asOfValid = asOf && Number.isFinite(asOf.getTime()) ? asOf : null;
   const ageMinutes = asOfValid ? Math.max(0, Math.round((ctx.now.getTime() - asOfValid.getTime()) / 60_000)) : null;
@@ -113,7 +125,9 @@ export async function weatherNow(ctx: ScreenCtx, days?: WeatherDay[]): Promise<W
     as_of: iso(asOfValid),
     age_minutes: ageMinutes,
     stale: ageMinutes !== null && ageMinutes > MOOD_STALE_HOURS * 60,
-    from_feelings: latest ? numOrNull(latest.signals) : null,
+    from_feelings: state?.mood_unavailable ? null : latest ? numOrNull(latest.signals) : null,
+    unavailable: !fromCloud && Boolean(state?.mood_unavailable),
+    too_few: !fromCloud && !state?.mood_unavailable && Boolean(state?.mood) && !mood,
     running_days: fromCloud ? 0 : runningDays(dayList, mood?.dominant ?? null),
     cloud,
     front: front ? { kind: front.kind, days: num(front.days), avg_valence: num(front.avg_valence) } : null,

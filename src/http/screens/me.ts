@@ -31,6 +31,7 @@ export async function meView(ctx: ScreenCtx): Promise<Record<string, unknown>> {
     mind: face,
     weather: {
       word: weather.word, from_feelings: weather.from_feelings, running_days: weather.running_days, as_of: weather.as_of, stale: weather.stale,
+      unavailable: weather.unavailable, too_few: weather.too_few,
     },
     what_leaves: EXTERNAL_FLOWS.map((f) => ({
       key: f.key, label: f.label, on: isOn(switches, f.key), chosen_at: switches.get(f.key)?.updatedAt ?? null, goes: f.goes, off: f.off,

@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-772 files; 767 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+773 files; 768 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -15,7 +15,7 @@ Folders are listed in path order, so a folder's files come right after the folde
 | `src/` | 456 | 15 |
 | `scripts/` | 91 | 0 |
 | `migrations/` | 60 | 0 |
-| `dashboard/src/` | 165 | 0 |
+| `dashboard/src/` | 166 | 0 |
 
 ## The tree
 
@@ -24,7 +24,7 @@ The folders, with the number of files directly in each:
 ```
 dashboard/src/  (2)
   kit/  (12)
-  lib/  (14)
+  lib/  (15)
     setup/  (14)
     views/  (29)
   pages/  (25)
@@ -130,6 +130,7 @@ src/  (6)
 | `hues.ts` | A mind's colour: from its hue name (one of the eight the house offers, src/minds/names.ts, or one its short name always gives when none was chosen) to its light (a pale tint with a halo of its own)… |
 | `jump.ts` | The jump box (Ctrl-K or ⌘K anywhere in the house): every place a person can go, by name, and how a few typed letters pick among them. |
 | `mindPage.ts` | The words at the head of a page of a mind (a stub's title and its doctrine line), and the whispers the depth gauge shows under each level. |
+| `noWord.ts` | Why a mind has no weather word, said the way mind_health and the landing say it (issues #16 and #19). |
 | `normalize.ts` | Readers that tolerate what the server may leave out. |
 | `roster.ts` | The one line the house says when some minds could not be read. |
 | `routes.ts` | The route map as data: every address, its view, how deep it is and who may be there, read by App.tsx and the gate. |

@@ -7,6 +7,7 @@
 import { ErrorNote, Loading } from "../kit";
 import { getOwnSelf } from "../lib/api";
 import { ago, clockTime, plural, shortDate } from "../lib/format";
+import { selfWeatherLead } from "../lib/noWord";
 import { whenLabel } from "../lib/views/units";
 import { ownPath } from "../lib/routes";
 import type { MeResponse } from "../lib/types";
@@ -67,8 +68,8 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
           </ul>
           {nights.next_tick_expected && <p className="sf-note">Next at about {clockTime(nights.next_tick_expected, tz)}</p>}
           <p className="sf-note">
-            {weather.word ? `The house reads your weather as ${weather.word}` : "The house has no reading of your weather yet"}
-            {weather.from_feelings !== null ? `, from ${plural(weather.from_feelings, "of your feelings", "of your feelings")}` : ""}
+            {selfWeatherLead(weather)}
+            {weather.word && weather.from_feelings !== null ? `, from ${plural(weather.from_feelings, "of your feelings", "of your feelings")}` : ""}
             {weather.stale ? " (an older reading)" : ""}.
           </p>
         </div>

@@ -13,6 +13,8 @@ import { setEmbedderForTests } from "../src/shared/mind-helpers";
 import type { Env } from "../src/types";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 import { MOOD_UNAVAILABLE } from "../src/voice/orient";
+import { HEALTH_MOOD_UNAVAILABLE } from "../src/voice/health";
+import { handleMindHealth } from "../src/tools/mind/health";
 import { dbOf } from "../src/db";
 import { failWhen } from "./helpers/spy-db";
 
@@ -68,6 +70,8 @@ test("a failed mood read: the tick completes, it is recorded as a failed pass, t
   const orient = await handleMindOrient(a.env);
   assert.ok(orient.includes(MOOD_UNAVAILABLE), orient);
   assert.doesNotMatch(orient, /Mood, the daemon's reading \(as of/, "no older mood is shown as current");
+  // mind_health says it too, never "none detected" (issue #19).
+  assert.ok((await handleMindHealth(a.env)).includes(`Current Mood:   ${HEALTH_MOOD_UNAVAILABLE}\n`));
 
   const other = await nightLog(b);
   assert.ok(other.some((r) => r.pass === "mood_log insert"), "the other mind read its mood");

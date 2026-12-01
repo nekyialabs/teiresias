@@ -144,6 +144,9 @@ export const HEALTH_MOOD_NONE = "none detected";
 // worded: DRAFT (Fable), awaiting Simon (issue #16: a reading under three feelings names no mood)
 export const HEALTH_MOOD_TOO_FEW = "none named: too few feelings in the last two days to name one";
 
+// worded: DRAFT (Fable), awaiting Simon (issue #19: a failed read is said, as the landing says it, never "none detected")
+export const HEALTH_MOOD_UNAVAILABLE = "unavailable: the last tick could not read it";
+
 export const HEALTH_VERY_STALE = "VERY STALE";
 
 export const HEALTH_EMBEDDING_REFUSED = (message: string): string =>

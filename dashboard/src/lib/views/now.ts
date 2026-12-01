@@ -8,6 +8,7 @@
  */
 
 import { numberWord, plural, possessiveOf } from "../format";
+import { noWordHeadline, noWordSentence } from "../noWord";
 import {
   calendarDate, dayLabel, frontLeftOutSentence, frontSentence, latelyMeta, latelyTime, sourceSentence,
   type RoomBeneath, type RoomFeeling, type RoomLately, type RoomThread, type RoomView, type RoomWeatherDay, type RoomWeatherNow,
@@ -60,7 +61,8 @@ export interface NowSentence {
 // worded: DRAFT (Fable), awaiting Simon
 /** "Wren is *worried*, a day now." / "You are *worried*, three days now." / "Wren has no weather yet." */
 export function nowSentence(who: Who, now: RoomWeatherNow): NowSentence {
-  if (!now.word) return { lead: who.you ? "You have no weather yet." : `${who.name} has no weather yet.`, word: null, tail: "" };
+  // A failed read is said, never "no weather yet", which reads as nothing felt (issue #19).
+  if (!now.word) return { lead: noWordHeadline(now, who.you, who.name) ?? (who.you ? "You have no weather yet." : `${who.name} has no weather yet.`), word: null, tail: "" };
   const lead = who.you ? "You are " : `${who.name} is `;
   const days = now.running_days;
   const tail = days >= 1 ? `, ${days === 1 ? "a day" : `${numberWord(days)} days`} now.` : ".";
@@ -132,7 +134,7 @@ export function weatherDescription(days: RoomWeatherDay[]): string {
 // worded: DRAFT (Fable), awaiting Simon
 /** The sentences under the bars: where the word came from, a standing front, and its texture. */
 export function weatherNote(who: Who, now: RoomWeatherNow): string {
-  if (!now.word) return who.you ? "Nothing has read your mood yet." : "Nothing has read the mood yet.";
+  if (!now.word) return noWordSentence(now, who.you) ?? (who.you ? "Nothing has read your mood yet." : "Nothing has read the mood yet.");
   const parts: string[] = [];
   if (now.source === "daemon") {
     const feelings = now.from_feelings === null ? "" : ` from ${plural(now.from_feelings, "feeling", "feelings")}`;

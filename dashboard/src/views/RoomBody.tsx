@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { Bento, Card, Chip, EmptyNote, ErrorNote, Label, Loading, Voice } from "../kit";
 import { ago, clockTime, groupDigits, plural } from "../lib/format";
 import { hashOf } from "../lib/hues";
+import { noWordShort } from "../lib/noWord";
 import {
   beneathLine, beneathVoice, carryingTitle, constellation, feelingsNote, frontSentence, hourBars, isRoomEmpty, latelyMeta, latelyTime, ledgerLabel,
   levelPercent, runningSentence, sourceSentence, threadChip, threadMeta, tickLine, topToolsLine, weatherFoot, weatherStrip, type RoomView,
@@ -48,7 +49,7 @@ function Weather({ room, name, say }: { room: RoomView; name: string; say: Speak
       {now.word ? (
         <Voice as="p" className="ink room-word" style={{ margin: "auto 0 0" }}>{now.word}</Voice>
       ) : (
-        <Voice as="p" className="ink-3 room-word" style={{ margin: "auto 0 0", fontSize: 34 }}>no reading yet</Voice>
+        <Voice as="p" className="ink-3 room-word" style={{ margin: "auto 0 0", fontSize: 34 }}>{noWordShort(now)}</Voice>
       )}
       {lines.map((l, i) => <p key={i} className="ink-2" style={{ margin: 0, maxWidth: "48ch" }}>{l}</p>)}
       {strip.length > 0 && (

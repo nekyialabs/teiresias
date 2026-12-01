@@ -6,6 +6,7 @@
 import { ago, clockTime, groupDigits, nameFromSlug, numberWord, plural, runningDays } from "./format";
 import type { HomeCard, HomeCardOk, HomeResponse } from "./types";
 import { whenLabel } from "./views/units";
+import { noWordWhy } from "./noWord";
 
 export function isReadable(card: HomeCard): card is HomeCardOk {
   return card.available === true;
@@ -33,7 +34,11 @@ const isLate = (card: HomeCardOk): boolean => (card.attention ?? []).some((a) =>
 /** The second line under the weather word: "three days running · from 11 feelings". */
 export function weatherNote(card: HomeCardOk): string {
   const w = card.weather;
-  if (!w?.word) return "No reading yet";
+  if (!w?.word) {
+    // A failed read or too few feelings is said, as mind_health says it, not as "no reading yet" (issue #19).
+    const why = w ? noWordWhy(w) : null;
+    return why ? `${why[0].toUpperCase()}${why.slice(1)}` : "No reading yet";
+  }
   const parts: string[] = [];
   const run = runningDays(w.running_days);
   if (run) parts.push(run);

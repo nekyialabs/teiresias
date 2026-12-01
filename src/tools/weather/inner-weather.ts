@@ -18,6 +18,8 @@ import { WEATHER_MOODS, getCurrentWeather, tempSuffix } from "../../shared/weath
 import { getRelativeTime, getTimeOfDayContext, mindTimeZone } from "../../shared/time";
 import { MOOD_STALE_HOURS } from "../../shared/constants";
 import { getSubconsciousState } from "../../daemon/state";
+import { moodWord } from "../../daemon/mood";
+import { HEALTH_MOOD_TOO_FEW, HEALTH_MOOD_UNAVAILABLE } from "../../voice/health";
 import { dbOf } from "../../db";
 import { isPressing, priorityOrderSql } from "../../memory/thread-areas";
 
@@ -82,8 +84,12 @@ export async function innerWeatherResult(env: Env): Promise<Record<string, any>>
   // The inner reading is the daemon's mood; the sky's energy is reported
   // separately as weather_energy. They were once the same field.
   const inner = await getSubconsciousState(env).catch(() => null);
-  const innerMood = inner?.mood?.dominant && inner.mood.confidence !== "insufficient"
-    ? inner.mood.dominant
+  const innerMood = moodWord(inner?.mood);
+  // No mood word: a failed read, or a reading of too few feelings, is said in mind_health's words, never left as a bare
+  // null that reads as nothing felt (issue #19).
+  const noMoodNote = innerMood ? null
+    : inner?.mood_unavailable ? HEALTH_MOOD_UNAVAILABLE
+    : inner?.mood ? HEALTH_MOOD_TOO_FEW
     : null;
   // The response is timestamped now; the mood is not. Say when it's from.
   const moodAt = inner?.as_of ? new Date(inner.as_of) : null;
@@ -104,6 +110,7 @@ export async function innerWeatherResult(env: Env): Promise<Record<string, any>>
       mood_as_of: innerMood && moodAsOf ? moodAsOf.toISOString() : null,
       mood_age: innerMood && moodAsOf ? getRelativeTime(moodAsOf, mindTimeZone(env)) : null,
       ...(innerMood && moodStale ? { mood_note: "last reading before the gap, not now" } : {}),
+      ...(noMoodNote ? { mood_note: noMoodNote } : {}),
     },
     mood_palette: Array.from(palette),
     weather_energy: weatherMood.energy,

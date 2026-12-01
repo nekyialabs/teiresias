@@ -8,6 +8,7 @@
 import { clockTime, dayKey, groupDigits, numberWord, plural, shortDate } from "../format";
 import { count, countOrNull, faceOf, flag, list, record, text, textOrNull } from "../normalize";
 import type { MindFace, ScreenEnvelope } from "../types";
+import { noWordWhy } from "../noWord";
 
 // ── The shape ───────────────────────────────────────────────────────────
 
@@ -22,6 +23,10 @@ export interface RoomWeatherNow {
   front: { kind: string; days: number } | null;
   /** Days (YYYY-MM-DD, newest first) the front_coverage floor left out of the front; none with the switch off. */
   frontLeftOut: string[];
+  /** The last tick could not read the mood (issue #19); absent from an older server. */
+  unavailable?: boolean;
+  /** The last reading named no mood: too few feelings (issues #16, #19); absent from an older server. */
+  too_few?: boolean;
 }
 
 export interface RoomWeatherDay {
@@ -127,6 +132,8 @@ function nowOf(v: unknown): RoomWeatherNow {
     running_days: count(w.running_days),
     front: textOrNull(front.kind) ? { kind: front.kind as string, days: count(front.days) } : null,
     frontLeftOut: list(w.front_left_out).filter((d): d is string => typeof d === "string"),
+    unavailable: flag(w.unavailable),
+    too_few: flag(w.too_few),
   };
 }
 
@@ -300,7 +307,8 @@ export function frontLeftOutSentence(now: RoomWeatherNow): string | null {
 
 /** The mono line at the foot of the weather card: "from 11 feelings · read 15:30 · an older reading". */
 export function weatherFoot(now: RoomWeatherNow, tz: string): string {
-  if (!now.word) return "no reading yet";
+  // No word: a failed read or too few feelings is said, as mind_health says it (issue #19).
+  if (!now.word) return noWordWhy(now) ?? "no reading yet";
   const parts: string[] = [];
   if (now.from_feelings !== null) parts.push(`from ${plural(now.from_feelings, "feeling", "feelings")}`);
   if (now.as_of) parts.push(`read ${clockTime(now.as_of, tz)}`);

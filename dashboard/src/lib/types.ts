@@ -60,6 +60,10 @@ export interface WeatherReading {
   stale: boolean;
   running_days: number;
   from_feelings: number | null;
+  /** The last tick could not read the mood (issue #19); absent from an older server. */
+  unavailable?: boolean;
+  /** The last reading named no mood: too few feelings (issues #16, #19); absent from an older server. */
+  too_few?: boolean;
 }
 
 export type AttentionKind = "tick_failed" | "tick_late" | "tick_never" | "embedder_retiring" | "threads_stale" | "unembedded" | "calls_failed";

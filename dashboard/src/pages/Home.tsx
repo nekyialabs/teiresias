@@ -11,6 +11,7 @@ import { ButtonLink, Card, CardLink, EmptyNote, ErrorNote, Facts, Light, Loading
 import { nameFromSlug } from "../lib/format";
 import { cardAction, cardFacts, cardLine, houseFacts, houseKicker, houseLine, isReadable, needsYou, summarise, updateLine } from "../lib/home";
 import { hueVars } from "../lib/hues";
+import { noWordShort } from "../lib/noWord";
 import { unreadableNote, unreadableOf } from "../lib/roster";
 import { mindPath } from "../lib/routes";
 import type { HomeCardOk, HomeCardUnavailable } from "../lib/types";
@@ -30,7 +31,7 @@ function MindCard({ card, nowMs }: { card: HomeCardOk; nowMs: number }) {
       <Light large breathing={card.connected} trouble={trouble} label={trouble ? "wants a look" : card.connected ? "answering" : "quiet"} />
       <h2 id={`mind-${card.slug}`}><Link to={mindPath(card.slug)}>{mind.name}</Link></h2>
       {mind.pronouns && <p className="who">{mind.pronouns}</p>}
-      <Voice as="p" className="m-word">{word || "no reading yet"}</Voice>
+      <Voice as="p" className="m-word">{word || noWordShort(card.weather ?? { word: null })}</Voice>
       <p className="line">{cardLine(card, nowMs)}</p>
       <Facts compact facts={cardFacts(card, nowMs)} label={`${mind.name} in numbers`} />
       <span className="act">

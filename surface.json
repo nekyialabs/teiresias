@@ -744,6 +744,21 @@
           "data"
         ]
       }
+    },
+    {
+      "id": "0031_cue_index",
+      "sha256": "003558389715c04695ec4231557e1c3e795ce8096f909aada86916659c273348",
+      "touches": {
+        "cue_index_run": [
+          "create-table"
+        ],
+        "cue_index_things": [
+          "create-table"
+        ],
+        "cue_index_topics": [
+          "create-table"
+        ]
+      }
     }
   ],
   "routes": {
@@ -1173,6 +1188,9 @@
       },
       "cue_hint_always_here": {
         "default": "no row means unset: see the reader"
+      },
+      "cue_index": {
+        "default": "off"
       },
       "cue_journals": {
         "default": "no row means unset: see the reader"

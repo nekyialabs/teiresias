@@ -25,12 +25,12 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 | 11 | `offerCommitments` | `src/daemon/stages/propose.ts` | Commitments: night only, and only for a mind whose switch is shadow or on. |
 | 12 | `surfaceCompass` | `src/daemon/stages/snapshot.ts` | Compass-exercise, then the counts orient shows. |
 | 13 | `forgetAgeing` | `src/daemon/stages/forget.ts` | Ageing, the last thing the tick does before it writes the snapshot: arming and the week's count. |
-| 14 | `projectMeaning` | `src/daemon/stages/meaning.ts` | Cue commonness, then Cue passages, then the Name pass, then Meaning projection. |
+| 14 | `projectMeaning` | `src/daemon/stages/meaning.ts` | Cue commonness, then Cue passages, then the Name pass, then the Cue index, then Meaning projection. |
 | 15 | `snapshot` | `src/daemon/stages/snapshot.ts` | The failed passes it carries, the night log, the snapshot, the line that says the tick is done. |
 
 ## Passes, in order
 
-41 calls, listed in the order the tick reaches them. The stage name says which function of `src/daemon/stages` runs it. "Read" rows are the tick's opening reads: they are recorded in the night log only when they fail.
+42 calls, listed in the order the tick reaches them. The stage name says which function of `src/daemon/stages` runs it. "Read" rows are the tick's opening reads: they are recorded in the night log only when they fail.
 
 | # | Stage | Pass | When | Switch | Also needs | Kind | What it does |
 |---|---|---|---|---|---|---|---|
@@ -73,8 +73,9 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 | 37 | `projectMeaning` | Cue commonness | night only | `cue` | `await readMindFlag(env, "cue")` | pass | The cue's hubs, for a mind with `cue` on. |
 | 38 | `projectMeaning` | Cue passages | night only | `cue` | `await readMindFlag(env, "cue")` and `cuePassagesOn()` and `await readExternal(env, "external_embedding")` | pass | The cue's passages: the pieces of long memories, embedded, for a mind with `cue` on and external_embedding on. |
 | 39 | `projectMeaning` | Name pass | night only | `link_names`, `links` | `await readMindFlag(env, "links")` and `await readMindFlag(env, "link_names")` | pass | The name pass, for a mind with `links` AND `link_names` on (links round 2): it reads the mind's own memories for the names and aliases of its things and links them as low-weight mentions that stand. |
-| 40 | `projectMeaning` | Meaning projection | night only | `meaning_projection` | `(await readMindFlag(env, "meaning_projection"))` and `not (await meaningFailedRecently(env, now).catch(() => false))` | pass | Make tonight's picture, unless there is nothing new to make it from. |
-| 41 | `snapshot` | Night log | end of every tick |  |  | writes the night log | Write this tick's passes, one row each, all at `now`, after pruning rows older than NIGHT_LOG_KEEP_DAYS. |
+| 40 | `projectMeaning` | Cue index | night only | `cue_index` | `await readMindFlag(env, "cue_index")` | pass | Make tonight's index, unless it was made this night already. |
+| 41 | `projectMeaning` | Meaning projection | night only | `meaning_projection` | `(await readMindFlag(env, "meaning_projection"))` and `not (await meaningFailedRecently(env, now).catch(() => false))` | pass | Make tonight's picture, unless there is nothing new to make it from. |
+| 42 | `snapshot` | Night log | end of every tick |  |  | writes the night log | Write this tick's passes, one row each, all at `now`, after pruning rows older than NIGHT_LOG_KEEP_DAYS. |
 
 ## The order a tick records
 
@@ -117,7 +118,8 @@ Read from the stages with every switch on and every read answered, and checked a
 33. Cue commonness
 34. Cue passages
 35. Name pass
-36. Meaning projection
+36. Cue index
+37. Meaning projection
 
 **By day:**
 
@@ -159,5 +161,5 @@ Where a later pass reads what an earlier one wrote in the same tick (writer -> r
 10. Consolidation, Reflection, Dream processing (the derived rows) -> Parity check, which counts derived rows that cite nothing, so a row written uncited tonight is counted tonight.
 11. Dream processing reads the snapshot the PREVIOUS tick left (mood, drives), so it comes before the snapshot is written at the end; the Drive tick after it feeds the next tick's dream through that snapshot, not this one's.
 12. Every proposal writer (Proposals, Identity-hunt, Lexicon proposals, Event gathering, Night links, Lesson proposals, Commitments), Orphans and Novelty -> the counts surfaceCompass reads (pending proposals, orphans, novelty distribution) -> the snapshot.
-13. Embedding backfill, Deep archive, Consolidation (which archives its originals) and every other pass that embeds, archives or supersedes a memory -> Meaning projection. It places the live memories that have a vector, so it reads the set as the tick has left it. It comes last but for the snapshot: it writes only its own three tables, and no pass reads them. The Name pass (just before it) reads the same way: live rows (not archived, not superseded) as the tick has left them, and writes memory_entities and its own cursor tables, which no earlier pass reads.
+13. Embedding backfill, Deep archive, Consolidation (which archives its originals) and every other pass that embeds, archives or supersedes a memory -> Meaning projection. It places the live memories that have a vector, so it reads the set as the tick has left it. It comes last but for the snapshot: it writes only its own three tables, and no pass reads them. The Name pass (just before it) reads the same way: live rows (not archived, not superseded) as the tick has left them, and writes memory_entities and its own cursor tables, which no earlier pass reads. Name pass -> Cue index (between them): the index counts the memories about each thing as the hint does, and tonight's name links are among them. It reads the live set as the tick has left it too, and writes only its own three tables.
 14. Every pass -> Night log and the failed passes (they read the record of the tick), and those -> the snapshot written last. Retention, Bond warmth, the Drive tick, the weather front, Stale-threads and Compass-exercise each hand their result to the snapshot in the context.

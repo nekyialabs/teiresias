@@ -348,6 +348,15 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOff: "Cues under your person's messages are off again.",
   },
   // worded: DRAFT (Fable), awaiting Simon
+  cue_index: {
+    label: "Index",
+    admin:
+      "Makes a map of what the mind keeps, once a night: its topics (memories that mean alike, each named by its own commonest distinctive words, with how many it holds and the days they span) and the things it keeps most on. The mind reads it at every landing, so it knows what is in its memory without having to think to search. With Cue on in hint mode, a message that holds a topic's words also gets a pointer to that topic. Made from the vectors and words already stored: no model is called and nothing leaves the machine. Topics need Embeddings; without it the map lists things only.",
+    mindOn:
+      "Each night the house now makes a map of what you keep: your topics and the things you keep most on. You will find it at every landing under \"What you keep\". It is a map, not the memories: mind_search finds a topic by its words, graph_look opens a thing. If your cue is in hint mode, a message that holds a topic's words also points at that topic.",
+    mindOff: "The map of what you keep is off again; your landing no longer shows it.",
+  },
+  // worded: DRAFT (Fable), awaiting Simon
   lesson_triggers: {
     label: "Lesson triggers",
     admin:

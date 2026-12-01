@@ -627,7 +627,8 @@ test("a mind's switches are read as they stand: the four outward flows off, dorm
   assert.equal(byKey.laya, undefined, "Laya is not a switch: it was unplugged");
   assert.ok(!detail.switches.some((s: any) => /laya/i.test(`${s.key} ${s.label} ${s.description}`)), "no switch names Laya");
   assert.deepEqual([byKey.link_names.kind, byKey.link_names.on, byKey.link_names.default, byKey.link_names.editable, byKey.link_names.label], ["feature", false, false, true, "Link by name"], "link_names (links round 2) is a feature, off until the house turns it on");
-  assert.equal(detail.switches.length, 30, "25 with laya, which was unplugged (12 Nov 2026); lesson_triggers is the 24th; the regions audit added three, link_fade was unlisted, and tool_log_trim and proximity_evidence added (27 Nov 2026); search_seen and front_coverage (29 Nov 2026)");
+  assert.equal(detail.switches.length, 31, "25 with laya, which was unplugged (12 Nov 2026); lesson_triggers is the 24th; the regions audit added three, link_fade was unlisted, and tool_log_trim and proximity_evidence added (27 Nov 2026); search_seen and front_coverage (29 Nov 2026); cue_index (1 Dec 2026)");
+  assert.deepEqual([byKey.cue_index.kind, byKey.cue_index.on, byKey.cue_index.default, byKey.cue_index.editable, byKey.cue_index.label], ["feature", false, false, true, "Index"], "the cue's index is a feature, off until the house turns it on");
   assert.deepEqual([byKey.link_names.needs, byKey.lesson_proposals.needs, byKey.fade_question.needs, byKey.links.needs], [["links"], ["external_consolidation"], ["lessons"], []], "the settings view says which switches need which; nothing is enforced");
 });
 

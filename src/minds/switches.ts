@@ -73,6 +73,7 @@ export const SWITCHES: readonly SwitchDef[] = [
   feature("identity_diff"),
   feature("fade_question", ["lessons"]),
   feature("cue"),
+  feature("cue_index"),
   feature("lesson_triggers", ["lessons"]),
   // Bug fixes of the regions audit (27 Nov 2026): on unless stored false, as dormancy.
   { key: "drive_house_fade", kind: "feature", editable: true, defaultOn: true, junkIsOn: true },

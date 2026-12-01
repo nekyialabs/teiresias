@@ -26,10 +26,13 @@ import { dbOf } from "../db";
 import type { Env } from "../types";
 import { loadScanThings } from "../memory/name-links";
 import { buildNameScanner, nameKey, type NameHit, type ScanOptions, type ScanThing } from "../memory/name-scan";
-import { CUE_HINT_HEADER, CUE_HINT_ITEM, CUE_HINT_LINE } from "../voice/cue";
+import { CUE_HINT_HEADER, CUE_HINT_INDEX_HEADER, CUE_HINT_ITEM, CUE_HINT_LINE, CUE_HINT_TOPIC_ITEM } from "../voice/cue";
 import {
-  CUE_HINT_ALWAYS_HERE_MAX, CUE_HINT_MAX, CUE_HINT_NAME_CHARS, CUE_HINT_SHOWN_KEEP_DAYS, CUE_MODE_DEFAULT, CUE_MODES, type CueMode,
+  CUE_HINT_ALWAYS_HERE_MAX, CUE_HINT_MAX, CUE_HINT_NAME_CHARS, CUE_HINT_SHOWN_KEEP_DAYS, CUE_INDEX_HINT_TOPICS, CUE_MODE_DEFAULT, CUE_MODES,
+  type CueMode,
 } from "./cue-defaults";
+import { commonEnglish } from "./common-english";
+import { indexOn, readIndexTopics, topicKey, topicsIn, type IndexTopic } from "./cue-index";
 import { CUE_JOURNAL_LIVE, CUE_OBSERVATION_LIVE } from "./cue-live";
 import { errClass } from "./err-class";
 import { readMindFlag, readMindSettingJson } from "./mind-settings";
@@ -196,16 +199,40 @@ export async function readFacts(env: Env, ids: readonly number[]): Promise<Map<n
 // ---------------------------------------------------------------------------
 
 export interface HintSkip {
+  /** The name as the message has it, or for a topic its label. */
   name: string;
   /** The scanner's reason (short, common, shared, self), or the hint's own: always-here, already-shown, nothing-kept, beyond-max. */
   reason: string;
+  /** Set for a topic of the index (cue_index) that the message pointed at and that was left out. */
+  topic?: true;
+}
+
+/** A topic of the index (cue_index) that a message points at, as the hint shows it. */
+export interface TopicPointer {
+  /** Its key in the seen set (topicKey: by its label). */
+  key: string;
+  /** Its place in the index tonight, 1 the largest. */
+  id: number;
+  label: string;
+  /** How many memories it holds, and how many of them are journals. */
+  kept: number;
+  journals: number;
+  /** The last day one of its memories was touched, or null. */
+  lastTouched: string | null;
+  /** Its words that the message holds. */
+  shared: string[];
 }
 
 export interface HintResult {
   /** The things to point at: at most CUE_HINT_MAX, in the order the message first names them. */
   things: ThingFacts[];
+  /**
+   * Only with the index on (cue_index): the topics the message points at, after the things, at most CUE_INDEX_HINT_TOPICS and never more
+   * than CUE_HINT_MAX pointers in all. Absent with the index off, so the hint is then exactly what it was.
+   */
+  topics?: TopicPointer[];
   skipped: HintSkip[];
-  /** The header and the one line of pointers, or "" when there are none. */
+  /** The header and the one line of pointers (a second for topics), or "" when there are none. */
   text: string;
 }
 
@@ -217,12 +244,29 @@ export interface HintRequest {
   scanOptions?: ScanOptions;
   /** Tests: the always-here list, in place of the mind's stored one. */
   alwaysHere?: AlwaysHere;
+  /** Tests: whether the index is on, in place of the mind's cue_index switch. */
+  index?: boolean;
 }
 
-/** The text a mind reads for these things: the header and one line, or "" for none. */
-export function hintText(things: readonly ThingFacts[]): string {
-  if (!things.length) return "";
-  return CUE_HINT_HEADER + CUE_HINT_LINE(things.map((t) => CUE_HINT_ITEM(t.name, t.type, t.kept, t.lastTouched)));
+/**
+ * The text a mind reads for these things: the header and one line, or "" for none. With topics (the index on, and the message pointing at
+ * one), the header says topics too, and the topics have a line of their own after the things'.
+ */
+export function hintText(things: readonly ThingFacts[], topics: readonly TopicPointer[] = []): string {
+  if (!things.length && !topics.length) return "";
+  const thingLine = things.length ? CUE_HINT_LINE(things.map((t) => CUE_HINT_ITEM(t.name, t.type, t.kept, t.lastTouched))) : "";
+  if (!topics.length) return CUE_HINT_HEADER + thingLine;
+  return CUE_HINT_INDEX_HEADER + thingLine + CUE_HINT_LINE(topics.map((t) => CUE_HINT_TOPIC_ITEM(t.label, t.kept, t.lastTouched)));
+}
+
+/** The index's topics, or none when they cannot be read: a failed read costs the topics, never the names. */
+async function topicsOrNone(env: Env): Promise<IndexTopic[]> {
+  try {
+    return await readIndexTopics(env);
+  } catch (e) {
+    console.error(`[cue] index topics not read (${errClass(e)}); the hint names things only`);
+    return [];
+  }
 }
 
 /**
@@ -251,7 +295,18 @@ export async function hintFor(env: Env, request: HintRequest): Promise<HintResul
     else if (kept.length >= CUE_HINT_MAX) skipped.push({ name: hit.names[0], reason: "beyond-max" });
     else kept.push(f);
   }
-  return { things: kept, skipped, text: hintText(kept) };
+  if (!(request.index ?? (await indexOn(env)))) return { things: kept, skipped, text: hintText(kept) };
+
+  // The index's topics (cue_index): the words of a topic the message holds, after the names, in what room the names left.
+  const room = Math.max(0, Math.min(CUE_INDEX_HINT_TOPICS, CUE_HINT_MAX - kept.length));
+  const topics: TopicPointer[] = [];
+  for (const { topic, shared } of topicsIn(request.message, await topicsOrNone(env), commonEnglish())) {
+    const key = topicKey(topic.label);
+    if (seen.has(key)) skipped.push({ name: topic.label, reason: "already-shown", topic: true });
+    else if (topics.length >= room) skipped.push({ name: topic.label, reason: "beyond-max", topic: true });
+    else topics.push({ key, id: topic.id, label: topic.label, kept: topic.memories, journals: topic.journals, lastTouched: topic.lastDay, shared });
+  }
+  return { things: kept, topics, skipped, text: hintText(kept, topics) };
 }
 
 // ---------------------------------------------------------------------------

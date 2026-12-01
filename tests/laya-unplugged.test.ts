@@ -21,10 +21,10 @@ import { startTestDb } from "./helpers/test-db";
 
 const tableThere = async (db: PGlite): Promise<boolean> => (await db.query<{ r: unknown }>(`SELECT to_regclass('laya_days') AS r`)).rows[0].r !== null;
 
-test("the switch list has no laya, and exactly the 28 other switches", () => {
+test("the switch list has no laya, and exactly the 31 other switches", () => {
   assert.equal(switchDef("laya"), undefined);
   assert.equal(SWITCHES.some((s) => /laya/i.test(s.key)), false);
-  assert.equal(SWITCHES.length, 30, "25 with laya; lesson_triggers made it 24 on 16 Nov 2026; the regions audit 27, link_fade unlisted 26, tool_log_trim 27 and proximity_evidence 28, on 27 Nov; search_seen 29 and front_coverage 30, on 29 Nov");
+  assert.equal(SWITCHES.length, 31, "25 with laya; lesson_triggers made it 24 on 16 Nov 2026; the regions audit 27, link_fade unlisted 26, tool_log_trim 27 and proximity_evidence 28, on 27 Nov; search_seen 29 and front_coverage 30, on 29 Nov; cue_index 31, on 1 Dec");
 });
 
 test("the route table has no Laya route", () => {

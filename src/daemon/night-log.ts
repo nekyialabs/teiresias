@@ -76,6 +76,8 @@ export const PASS = {
   cuePassages: "Cue passages",
   // The name pass (links and link_names switches; daemon/name-pass.ts): the mind's memories read for the names and aliases of its things, linked as low-weight mentions that stand. n is how many links it wrote in this tick, none when there was nothing to do. Counts only here and in the log line: no text, no name.
   names: "Name pass",
+  // The cue's index (cue_index switch; daemon/cue-index.ts): a map of what the mind keeps, its topics and its busiest things, made once a night from the stored vectors, words and counts. n is how many memories its topics were made from, none when it was already made this night. Counted here; the landing shows the map.
+  cueIndex: "Cue index",
 } as const;
 
 /** One pass of one tick, as the tick hands it to the night log. */

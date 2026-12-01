@@ -62,6 +62,8 @@ const COUNTED: Record<string, [one: string, many: string]> = {
   [PASS.cueHubs]: ["memory weighed for commonness", "memories weighed for commonness"],
   [PASS.cuePassages]: ["long memory cut into passages", "long memories cut into passages"],
   [PASS.names]: ["name link written", "name links written"],
+  // worded: DRAFT (Fable), awaiting Simon
+  [PASS.cueIndex]: ["memory mapped into the index", "memories mapped into the index"],
 };
 
 const CITE_GUARD = /^Cite guard: (.+) \(([a-z_][a-z0-9_]*)\)$/;

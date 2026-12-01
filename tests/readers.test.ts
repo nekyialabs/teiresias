@@ -133,13 +133,14 @@ async function seedHouse(): Promise<House> {
   await vector(`obs-${tova}-${gist}`, "observation", gist, 0.05, { source: "observation", entity: "Tova", content: "Tova keeps the lamp on in the hall at night (a gist of the squirrels)." });
   await vector(`event-${event}`, "event", event, 0.12, { source: "event", event_id: event, title: "Millbrook Park with Tova", content: "Millbrook Park with Tova" });
 
-  // The mind's own feeling toward Tova, during the walk; an older legacy one; one toward no one, today.
+  // The mind's own feeling toward Tova, during the walk; an older legacy one; one toward no one, today. "Today" is now:
+  // two hours ago was yesterday between midnight and 2:00, and the trend then showed only yesterday's top feeling.
   await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Tova', 'tender', 'strong', NOW() - interval '6 days')`);
   await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Corin', 'kinship', 'present', NOW() - interval '2 days')`);
   await t.db.query(`
     INSERT INTO affect (words, intensity, target_entity_id, organ, felt_at, event_id, known_as, written_by)
     VALUES ('wanting more of this, not had enough', 'present', $1, 'episode', ${WALK} + interval '90 minutes', $2, 'lived', 'self'),
-           ('full', 'strong', NULL, 'episode', NOW() - interval '2 hours', NULL, 'lived', 'self')`, [tova, event]);
+           ('full', 'strong', NULL, 'episode', NOW(), NULL, 'lived', 'self')`, [tova, event]);
 
   await t.db.query(`INSERT INTO self_changes (changed_at, kind, what, event_id, known_as, written_by)
     VALUES (${WALK}, 'first', 'First time I have seen a place rather than read about it.', $1, 'lived', 'self')`, [event]);

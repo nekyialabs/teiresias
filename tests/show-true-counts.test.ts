@@ -123,12 +123,13 @@ test("X8: the dashboard's states call a fact past its end date replaced, not liv
 
 test("X6: Home counts the memories she can reach, and 'today' what she wrote, not the night's gists", async () => {
   const a = await entity("Wren");
-  await obs(a, "Wren sings", 1);
-  const fix = await obs(a, "Wren lives in York", 2);
-  await rows(`UPDATE observations SET superseded_by = $1 WHERE id = $2`, [fix, await obs(a, "Wren lives in Leeds", 3)]);
+  // Written now, so "today" holds at any hour (1 to 3 hours ago was yesterday between midnight and 3:00).
+  await obs(a, "Wren sings", 0);
+  const fix = await obs(a, "Wren lives in York", 0);
+  await rows(`UPDATE observations SET superseded_by = $1 WHERE id = $2`, [fix, await obs(a, "Wren lives in Leeds", 0)]);
   await rows(`UPDATE observations SET archived_at = NOW() WHERE id = $1`, [await obs(a, "Wren's old coat", 24 * 300)]);
   // A gist the night wrote today: the daemon's own.
-  await rows(`INSERT INTO observations (entity_id, content, source, known_as, written_by, added_at) VALUES ($1, 'Wren, lately', 'consolidated', 'derived', 'daemon:consolidation', NOW() - INTERVAL '1 hour')`, [a]);
+  await rows(`INSERT INTO observations (entity_id, content, source, known_as, written_by, added_at) VALUES ($1, 'Wren, lately', 'consolidated', 'derived', 'daemon:consolidation', NOW())`, [a]);
   const card = await homeCard(screenCtx(t.env, new URL("http://x/"), "T"));
   const memories = card.memories as { total: number; today: number; week: number };
   // Live: sings, York and the gist (a gist is live, and is hers to read); not Leeds, not the coat.

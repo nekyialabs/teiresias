@@ -10,6 +10,7 @@ import { handleEpisodeRecord } from "../src/tools/episode/record";
 import { CARRIED_SOURCE_TYPES } from "../src/shared/carried-vectors";
 import { setEmbedderForTests } from "../src/shared/mind-helpers";
 import { allowExternalFlowsForTests, startTestDb, type TestDb } from "./helpers/test-db";
+import { localDay, mindTimeZone } from "../src/shared/time";
 
 // Phase 3 step 6: episode_record's event form. One call keeps a happening in
 // one piece (the event, who was there, each facet with its own provenance,
@@ -324,7 +325,7 @@ test("with a self anchor the mind is placed in its own happening, and what chang
 
 test("the old forms answer exactly as before; the journal form keeps its emotion now; both may name a landing", async () => {
   const [{ id: landing }] = await rows<{ id: number }>(`INSERT INTO landings DEFAULT VALUES RETURNING id`);
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDay(new Date(), mindTimeZone(t.env)); // the mind's own today, not the UTC one (#24)
   assert.equal(await handleEpisodeRecord(t.env, { entry: "we walked to the park", emotion: "glad", landing }),
     `Journal entry recorded for ${today} (vectorized)`);
   // Since review 2026-09-29 item 12d the observation form names the new row.

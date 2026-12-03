@@ -608,13 +608,15 @@ test("flag on: one question a day, after N2's blocks and before what the mind ca
   assert.ok(!next.includes("One question"));
   assert.equal(await count("landing_questions"), 1);
 
-  // The next day, the restatement (the claim is still waiting, unanswered: it goes after).
-  const tomorrow = await nextLandingQuestion(t.env, { now: landingDay(1) });
+  // The next day, the restatement (the claim is still waiting, unanswered: it goes after). Its days are said from the day it is
+  // asked: on New Year's Day a memory of 31 Dec carries its year (#24).
+  const askedOn = landingDay(1);
+  const tomorrow = await nextLandingQuestion(t.env, { now: askedOn });
   assert.equal(tomorrow!.kind, "restates");
   assert.equal(tomorrow!.text, QUESTION_LINE(
-    ASK_RESTATES(dayOf(aAt, now), quote("Tova planted the rowan, in the rain"), String(a), dayOf(bAt, now), quote("Tova planted the rowan"), String(b), true),
+    ASK_RESTATES(dayOf(aAt, askedOn), quote("Tova planted the rowan, in the rain"), String(a), dayOf(bAt, askedOn), quote("Tova planted the rowan"), String(b), true),
     HOW_TO_ANSWER(tomorrow!.id)));
-  assert.match(tomorrow!.text, /^\*\*One question, if you want it:\*\* On \d+ \w{3} you wrote: "Tova planted the rowan, in the rain" \(#\d+\)\. On \d+ \w{3}: "Tova planted the rowan" \(#\d+\)\. Did something change between them\? landing_answer \{id: 2, choice: answered \| dont_know \| nothing_changed \| not_now, answer\?\}\. Any of these is a full answer\. Whatever you say is kept as looked back on today, not as what you knew then\.$/);
+  assert.match(tomorrow!.text, /^\*\*One question, if you want it:\*\* On \d+ \w{3}(?: \d{4})? you wrote: "Tova planted the rowan, in the rain" \(#\d+\)\. On \d+ \w{3}(?: \d{4})?: "Tova planted the rowan" \(#\d+\)\. Did something change between them\? landing_answer \{id: 2, choice: answered \| dont_know \| nothing_changed \| not_now, answer\?\}\. Any of these is a full answer\. Whatever you say is kept as looked back on today, not as what you knew then\.$/);
 });
 
 test("long memories are quoted to about 300 characters on one line; a question never offers a reason", async () => {
@@ -901,7 +903,7 @@ test("graph_look walk: the links the mind made, the pairs and gists it accepted 
   assert.equal(out, withLinked(engine, lines), "the one link of its own, and nothing only proposed");
   assert.ok(out.startsWith(engine));
   assert.equal(await call("graph_look", { mode: "walk", ...walk }), out);
-  assert.match(lines[0], /^Linked by you: observation #\d+ → observation #\d+ \(continues\), linked \d+ \w{3}$/);
+  assert.match(lines[0], /^Linked by you: observation #\d+ → observation #\d+ \(continues\), linked \d+ \w{3}(?: \d{4})?$/);
 
   // A pair it accepted in tend, a proposal it confirmed, and a gist it
   // accepted in tend, newest first, each said as what it did (answers 35, 36).
@@ -917,9 +919,9 @@ test("graph_look walk: the links the mind made, the pairs and gists it accepted 
     ...lines,
   ];
   assert.equal(await handleGraphWalk(t.env, walk), withLinked(await handleMindGraph(t.env, walk), accepted));
-  assert.match(accepted[0], /^Accepted by you: observation #\d+, a gist of observation #\d+, observation #\d+, observation #\d+, accepted \d+ \w{3}$/);
-  assert.match(accepted[1], /^Confirmed by you: observation #\d+ → observation #\d+ \(resolves\), confirmed \d+ \w{3}$/);
-  assert.match(accepted[2], /^Linked by you in tend: observation #\d+ → observation #\d+ \(resonates\), linked \d+ \w{3}$/);
+  assert.match(accepted[0], /^Accepted by you: observation #\d+, a gist of observation #\d+, observation #\d+, observation #\d+, accepted \d+ \w{3}(?: \d{4})?$/);
+  assert.match(accepted[1], /^Confirmed by you: observation #\d+ → observation #\d+ \(resolves\), confirmed \d+ \w{3}(?: \d{4})?$/);
+  assert.match(accepted[2], /^Linked by you in tend: observation #\d+ → observation #\d+ \(resonates\), linked \d+ \w{3}(?: \d{4})?$/);
   // Nothing of the daemon's is said as made by the mind.
   assert.equal((await handleGraphWalk(t.env, walk)).split("\n").filter((l) => l.startsWith("Linked by you:")).length, 1);
   // A gist of more memories than GIST_MEMBERS_NAMED names the first of them, and how many more.
@@ -1099,7 +1101,7 @@ test("spine_read ends with the spine retractions the ledger kept, and why, only 
   const now = new Date();
   const item = SPINE_LINEAGE_ITEM(dayOf(now, now), "texture.lamb: gone soft", "it was never true");
   const block = `${SPINE_LINEAGE_HEAD(1, 1)}\n${item}\n\n`;
-  assert.match(block, /^\*\*Lineage\*\* \(1\)\n· retracted \d+ \w{3}: "texture\.lamb: gone soft" because it was never true\n\n$/);
+  assert.match(block, /^\*\*Lineage\*\* \(1\)\n· retracted \d+ \w{3}(?: \d{4})?: "texture\.lamb: gone soft" because it was never true\n\n$/);
   const was = await readOff({});
   assert.ok(!was.includes("Lineage"), "the retraction is kept, and not read, without the switch");
   assert.equal(await handleSpineRead(t.env, {}), withBlock(was, block));
@@ -1150,7 +1152,7 @@ test("compass_read with landing_question shows each row's earlier bearings, with
   const row = "· tend what grows, and let go [w0.80 · never asserted]\n";
   assert.ok(out.includes(`${row}${under.join("\n")}\n`), out);
   assert.equal(out.replace(`${under.join("\n")}\n`, ""), plain);
-  assert.match(under[0], /^ {4}was "tend what grows" \[w0\.80\] until \d+ \w{3}, because the garden taught me$/);
+  assert.match(under[0], /^ {4}was "tend what grows" \[w0\.80\] until \d+ \w{3}(?: \d{4})?, because the garden taught me$/);
   // More than three: the newest three, and how many more.
   for (const w of [0.81, 0.82]) await handleCompassCalibrate(t.env, { compass_id: tend, new_weight: w });
   const many = await handleCompassRead(t.env, {});
@@ -1538,7 +1540,7 @@ test("kept_despite (0053) on the read side: graph_look walk and episode_recall s
 
   // No kept_despite: the overturn said as its name, and growth_read the shape it had before 0053.
   const overturned = LINKED_BY_YOU(`observation #${y}`, `observation #${x}`, "overturned", dayOf(new Date(Date.now() - HOUR), now));
-  assert.match(overturned, /^Linked by you: observation #\d+ → observation #\d+ \(overturned\), linked \d+ \w{3}$/);
+  assert.match(overturned, /^Linked by you: observation #\d+ → observation #\d+ \(overturned\), linked \d+ \w{3}(?: \d{4})?$/);
   assert.equal(await handleGraphWalk(t.env, walk), withLinked(await handleMindGraph(t.env, walk), [overturned]));
   assert.deepEqual((await recallOne())[LINKED_KEYS.own], [overturned]);
   const none = '{"continues":0,"resolves":0,"overturned":1,"restates":0,"resonates":0,"changed_mind":0,"rests_on":0}';
@@ -1553,7 +1555,7 @@ test("kept_despite (0053) on the read side: graph_look walk and episode_recall s
   // Kept despite its overturn, with its reason: said in words, newest first, and counted.
   await ownLink("observations", z, "observations", x, "kept_despite", "it held for years");
   const kept = LINKED_BY_YOU(`observation #${z}`, `observation #${x}`, KEPT_DESPITE_SAID, dayOf(now, now));
-  assert.match(kept, /^Linked by you: observation #\d+ → observation #\d+ \(kept despite its overturn\), linked \d+ \w{3}$/);
+  assert.match(kept, /^Linked by you: observation #\d+ → observation #\d+ \(kept despite its overturn\), linked \d+ \w{3}(?: \d{4})?$/);
   assert.equal(await handleGraphWalk(t.env, walk), withLinked(await handleMindGraph(t.env, walk), [kept, overturned]));
   assert.deepEqual((await recallOne())[LINKED_KEYS.own], [kept, overturned]);
   assert.equal(await linksMade(), '{"continues":0,"resolves":0,"overturned":1,"restates":0,"resonates":0,"changed_mind":0,"kept_despite":1,"rests_on":0}');

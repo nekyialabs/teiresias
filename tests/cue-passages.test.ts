@@ -430,7 +430,7 @@ test("the night pass does missing rows first, then stale ones", async () => {
 
 test("an edit is followed: the passages are rebuilt from the new text, and dropped when the row is edited short, archived or superseded", async () => {
   const row = await journal(longText({}, 8));
-  await runCuePassages(env);
+  await runCuePassages(env, new Date("2026-12-01T02:00:00Z"));
   const before = await passagesOf(row.vectorId);
   assert.ok(before.length >= 3);
 
@@ -470,7 +470,7 @@ test("an edit is followed: the passages are rebuilt from the new text, and dropp
 test("a row edited while the embedder works is not written with passages of its old text", async () => {
   const row = await journal(longText({}, 8));
   duringEmbed = async () => { await t.db.query(`UPDATE journals SET content = content || ' Changed while the embedder worked on the old words.' WHERE id = $1`, [row.id]); };
-  const result = await runCuePassages(env);
+  const result = await runCuePassages(env, new Date("2026-12-07T02:00:00Z"));
   assert.equal(result.rows, 0);
   assert.equal(result.skipped, 1);
   assert.equal((await passagesOf(row.vectorId)).length, 0, "nothing of the old text was kept");
@@ -480,7 +480,7 @@ test("a row edited while the embedder works is not written with passages of its 
 
 test("passages are of the row's model only: a passage of another model is rebuilt, and a row whose own vector is of another model waits", async () => {
   const row = await journal(longText({}, 8));
-  await runCuePassages(env);
+  await runCuePassages(env, new Date("2026-12-01T02:00:00Z"));
   const made = (await passagesOf(row.vectorId)).length;
   await t.db.query(`UPDATE embedding_passages SET embedding_model = 'some/older-model' WHERE embedding_id = $1`, [row.vectorId]);
   const rebuilt = await runCuePassages(env, new Date("2026-12-02T02:00:00Z"));
@@ -505,7 +505,7 @@ test("a text the embedder refuses leaves that row for another time and the rest 
   const quiet = console.error;
   console.error = () => {};
   let result: Awaited<ReturnType<typeof runCuePassages>>;
-  try { result = await runCuePassages(env, new Date(), { batch: 10 }); } finally { console.error = quiet; }
+  try { result = await runCuePassages(env, new Date("2026-12-01T02:00:00Z"), { batch: 10 }); } finally { console.error = quiet; }
   assert.equal(result.rows, 1);
   assert.equal(result.checked, 1, "the refused row is marked, not left to be picked at every tick");
   assert.equal((await passagesOf(bad.vectorId)).length, 0, "a row is written whole or not at all");
@@ -601,6 +601,18 @@ test("the embedding budget ending is its own stop, not 'embedder down'", async (
   const r = await runCuePassages(env, new Date("2026-12-27T02:00:00Z"));
   assert.equal(r.stoppedBy, "budget");
   assert.equal(r.tonight, 0, "the count was not spent");
+});
+
+test("a test here that names a night names every night it runs, so the real calendar never decides its outcome", () => {
+  // The pass keeps "nothing waiting this night" (passage_run.idle_night). Tests that ran once on the real clock and then on a named
+  // night failed on the one day the real night was the named one (#24). So a test either names all its nights or none.
+  const source = readFileSync(path.join("tests", "cue-passages.test.ts"), "utf8");
+  const named = /runCuePassages\(\w+, (?:new Date\("|night)/;
+  const realClock = /runCuePassages\(\w+(?:\)|, new Date\(\))/;
+  const mixed = source.split(/\ntest\(/).slice(1)
+    .filter((block) => named.test(block) && realClock.test(block))
+    .map((block) => block.slice(0, block.indexOf("\n")));
+  assert.deepEqual(mixed, []);
 });
 
 test("two cues with the same message at once both answer; the one that finds the vector already taken reads its rows as before", async () => {
@@ -761,7 +773,7 @@ test("the hub weighing and the lowers-only rule apply to the passage's score as 
 
 test("passages that no longer describe the row are ignored at once: an edit, and a model other than the row's or the message's", async () => {
   const row = await fairJournal();
-  await runCuePassages(env);
+  await runCuePassages(env, new Date("2026-12-08T02:00:00Z"));
   assert.equal((await dry()).candidates.find((c) => c.id === row.vectorId)!.decided_by, "passage");
 
   // Another model's passages: ignored.

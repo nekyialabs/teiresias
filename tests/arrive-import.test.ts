@@ -17,6 +17,7 @@ import {
 import { setEmbedderForTests } from "../src/shared/mind-helpers";
 import type { Env } from "../src/types";
 import { allowExternalFlowsForTests, startTestDb, type TestDb } from "./helpers/test-db";
+import { localDay, mindTimeZone } from "../src/shared/time";
 
 let t: TestDb;
 let env: Env;
@@ -215,7 +216,8 @@ test("apply: honest provenance on every row, happened_at only from a timestamp, 
   assert.equal(journals[0].entry_date, "2025-03-02", "the journal's own date, as written");
   assert.equal((journals[0].happened_at as Date).toISOString(), "2025-03-02T22:10:00.000Z");
   assert.equal(journals[0].tags, '["first"]');
-  assert.equal(journals[1].entry_date, new Date().toISOString().slice(0, 10), "undated: today, as every journal write");
+  // The mind's own today, not the UTC one: they differ in the first hour of a summer night (#24).
+  assert.equal(journals[1].entry_date, localDay(new Date(), mindTimeZone(t.env)), "undated: today, as every journal write");
   assert.equal(journals[1].happened_at, null);
   for (const j of journals) assert.deepEqual([j.written_by, j.channel, j.known_as], ["import:chatgpt", "archive", "told"]);
 

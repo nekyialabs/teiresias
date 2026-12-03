@@ -13,6 +13,7 @@ import { setEmbedderForTests } from "../src/shared/mind-helpers";
 import { allowExternalFlowsForTests, startTestDb, type TestDb } from "./helpers/test-db";
 import { dbOf } from "../src/db";
 import { failWhen } from "./helpers/spy-db";
+import { localDay, mindTimeZone } from "../src/shared/time";
 
 // Phase 3 step 4, first half: the write layer (src/memory) and the MCP write
 // paths moved onto it. What the mind sees must not change; what is stored
@@ -194,7 +195,8 @@ test("mind_write journal and relation: provenance written, legacy shape kept", a
   const j = await handleMindWrite(t.env, { type: "journal", entry: "a quiet evening", emotion: "calm" });
   assert.match(j, /^Journal entry recorded for \d{4}-\d{2}-\d{2} \(vectorized\)$/);
   const [journal] = await rows<Record<string, unknown>>(
-    `SELECT content, tags, emotion, journal_type, entry_date = to_char(NOW(), 'YYYY-MM-DD') AS today, ${PROVENANCE} FROM journals`
+    // The mind's own today, not the database's UTC one: they differ in the first hour of a summer night (#24).
+    `SELECT content, tags, emotion, journal_type, entry_date = $1 AS today, ${PROVENANCE} FROM journals`, [localDay(new Date(), mindTimeZone(t.env))],
   );
   assert.deepEqual(journal, {
     content: "a quiet evening", tags: "[]", emotion: "calm", journal_type: "entry", today: true,

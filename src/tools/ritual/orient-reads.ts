@@ -59,10 +59,10 @@ import { readLabel } from "../../voice/common";
 import { type FeelingMark, modelFamily } from "../../memory/feeling-marks";
 import { OBSERVATION_CURRENT, OBSERVATION_LIVE, observationNotLetGo } from "../../memory/unlinked";
 import { dbOf, marks } from "../../db";
-import { indexOn, indexText, readCueIndex, type IndexShown, type IndexThing } from "../../shared/cue-index";
-import { readAlwaysHere } from "../../shared/cue-hint";
+import { indexOn, indexText, readCueIndex, topicHoldsName, type IndexShown, type IndexThing, type IndexTopic } from "../../shared/cue-index";
+import { alwaysHereWords, isAlwaysHere, readAlwaysHere } from "../../shared/cue-hint";
+import { loadScanThings } from "../../memory/name-links";
 import { errClass } from "../../shared/err-class";
-import { nameKey } from "../../memory/name-scan";
 
 /** Each "since you last landed" group shows at most this many, with a count. */
 export const SINCE_CAP = 5;
@@ -1188,29 +1188,26 @@ export function happeningLine(h: Happened, now = new Date()): string {
 /**
  * The cue's index for the landing (docs/cue.md, "The index"): null when the mind has `cue_index` off or the night has not made one yet,
  * else the block as indexText makes it. The things on the mind's always-here list (the name hint's, cue-hint.ts) are left out of it, by
- * their names, their aliases or their ids. A list that cannot be read is not an empty list: the block then shows no things at all, so a
+ * their names, their aliases or their ids, with the hint's own test (isAlwaysHere); so is a topic whose label or trip words hold one of
+ * those names (alwaysHereWords). A list that cannot be read is not an empty list: the block then shows no things and no topics, so a
  * failed read never lists the person the mind asked not to be pointed at.
  */
 export async function readLandingIndex(env: Env): Promise<IndexShown | null> {
   if (!(await indexOn(env))) return null;
   const index = await readCueIndex(env);
   if (!index) return null;
-  let isAlwaysHere: (thing: IndexThing) => boolean;
+  let hideThing: (thing: IndexThing) => boolean;
+  let hideTopic: (topic: IndexTopic) => boolean;
   try {
-    const always = await readAlwaysHere(env);
-    const ids = index.things.map((t) => t.id);
-    const aliases = new Map<number, string[]>();
-    if (always.names.size && ids.length) {
-      for (const a of await dbOf(env).many<{ entity_id: number; name: string }>(
-        `SELECT entity_id, name FROM entity_aliases WHERE entity_id = ANY($1::int[])`, [ids])) {
-        const id = Number(a.entity_id);
-        aliases.set(id, [...(aliases.get(id) ?? []), String(a.name)]);
-      }
-    }
-    isAlwaysHere = (t) => always.ids.has(t.id) || [t.name, ...(aliases.get(t.id) ?? [])].some((n) => always.names.has(nameKey(n)));
+    const [always, { things }] = await Promise.all([readAlwaysHere(env), loadScanThings(dbOf(env))]);
+    const byId = new Map(things.map((t) => [t.id, t]));
+    hideThing = (t) => isAlwaysHere(always, t.id, [t.name, byId.get(t.id)?.name, ...(byId.get(t.id)?.aliases ?? [])]);
+    const hidden = alwaysHereWords(always, things);
+    hideTopic = (t) => topicHoldsName(t, hidden);
   } catch (e) {
-    console.error(`orient index: the always-here list was not read (${errClass(e)}); no things are shown`);
-    isAlwaysHere = () => true;
+    console.error(`orient index: the always-here list was not read (${errClass(e)}); no things and no topics are shown`);
+    hideThing = () => true;
+    hideTopic = () => true;
   }
-  return indexText(index, isAlwaysHere);
+  return indexText(index, hideThing, hideTopic);
 }

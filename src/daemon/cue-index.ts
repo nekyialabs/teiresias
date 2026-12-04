@@ -11,17 +11,23 @@
  *            CUE_INDEX_MEMORIES_PER_TOPIC memories (CUE_INDEX_TOPICS_MIN to CUE_INDEX_TOPICS_MAX), the same arithmetic as the Meaning
  *            picture's themes (meaning-math.ts), seeded, so the same memories give the same topics. Each is labelled from its own
  *            words (meaning-labels.ts, as the themes are), and keeps its trip words (tripWords): the words a message must hold
- *            CUE_INDEX_TRIP_MIN of to point at it. A topic smaller than CUE_INDEX_MIN_TOPIC, or with no distinctive word, is left out.
+ *            CUE_INDEX_TRIP_MIN of to point at it. Neither is ever a thing's name (nameWordsOf: a thing is the name hint's to point
+ *            at, and a name on the always-here list must never be pointed at), so a topic is labelled by what its memories say, not
+ *            whom they are about. A topic smaller than CUE_INDEX_MIN_TOPIC, or with no distinctive word, is left out, and two topics
+ *            with the same label are one (mergeSameLabel): the reader could not tell them apart.
  *   things   the busiest things the mind keeps, by how many of its live memories are on them or about them, counted exactly as the name
  *            hint counts them (cue-hint.ts readFacts), the first CUE_INDEX_THINGS_KEPT. The mind's own self is not among them.
  *
- * Once a local night (keyed as a dream is: from 22:00 it is the next date), for a mind whose `cue_index` switch is on (the stage asks).
- * Everything is made again and replaces what was there, in one transaction. No model is called, nothing is embedded and nothing leaves
- * the machine: it reads stored vectors, words and counts. A memory with no vector, or one of another model than most, is not in a topic
- * (it is counted in `live`), and a mind with fewer than CUE_INDEX_MIN_MEMORIES embedded memories gets things and no topics.
+ * Once a local night (keyed as a dream is: from 22:00 it is the next date), for a mind whose `cue_index` switch is on (the stage asks;
+ * with the switch off it empties the index, and after a failure it waits for the next night: cueIndexFailedTonight). Everything is made
+ * again and replaces what was there, in one transaction, with a new version for the hint's copy of the topics. No model is called,
+ * nothing is embedded and nothing leaves the machine: it reads stored vectors, words and counts. A memory with no vector, or one of
+ * another model than most, is not in a topic (it is counted in `live`), and a mind with fewer than CUE_INDEX_MIN_MEMORIES embedded
+ * memories gets things and no topics.
  *
  * Bounded: at most CUE_INDEX_CAP memories (the newest) are read for the topics, about 61 MB of vectors at the cap; the loops hand the
- * event loop back as they go (breathe). At 4,000 memories the arithmetic takes a few seconds.
+ * event loop back as they go (breathe). At 4,000 memories the arithmetic takes a few seconds. Every whole-table read runs on a long scan's
+ * own session (withLongScan), the things' counts too, so the pool's statement limit cannot stop it after the arithmetic is done.
  */
 
 import type { Env } from "../types";
@@ -32,6 +38,10 @@ import { withLongScan } from "../shared/long-scan";
 import { EMBEDDING_DIMENSIONS } from "../shared/embedding-models";
 import { CUE_JOURNAL_LIVE, CUE_OBSERVATION_LIVE } from "../shared/cue-live";
 import { readFacts } from "../shared/cue-hint";
+import { isNameWord, nameWordsOf, newIndexVersion } from "../shared/cue-index";
+import { commonEnglish } from "../shared/common-english";
+import { NO_LABEL, sameStem } from "../shared/word-forms";
+import { PASS } from "./night-log";
 import {
   CUE_INDEX_CAP, CUE_INDEX_COMPONENTS, CUE_INDEX_MEMORIES_PER_TOPIC, CUE_INDEX_MIN_MEMORIES, CUE_INDEX_MIN_TOPIC, CUE_INDEX_THINGS_KEPT,
   CUE_INDEX_TOPICS_MAX, CUE_INDEX_TOPICS_MIN, CUE_INDEX_TRIP_CHARS, CUE_INDEX_TRIP_PURITY, CUE_INDEX_TRIP_RATE, CUE_INDEX_TRIP_WORDS,
@@ -46,8 +56,6 @@ const PCA_SEED = 23;
 const TOPIC_SEED = 29;
 /** Memories read in one statement. */
 const PAGE = 500;
-/** What labelThemes says of a topic with no distinctive word: such a topic is not listed. */
-const NO_LABEL = "mixed memories";
 
 export interface CueIndexResult {
   /** True when the index was made and stored; false when it was already made this night. */
@@ -70,8 +78,9 @@ interface Listed {
   id: number;
   vid: string;
   model: string | null;
-  first: Date;
-  last: Date;
+  /** Null when the row has no date: such a memory gives its topic no day, and is the first left out over the cap. */
+  first: Date | null;
+  last: Date | null;
 }
 
 /** How many topics for n memories: about one for every CUE_INDEX_MEMORIES_PER_TOPIC, within the bounds, and never more than a fifth of them. */
@@ -81,14 +90,68 @@ export function topicCount(n: number): number {
   return Math.max(1, Math.min(Math.max(CUE_INDEX_TOPICS_MIN, Math.min(k, CUE_INDEX_TOPICS_MAX)), Math.floor(n / 5)));
 }
 
-/** "w:" terms are words (termsOf); "e:" terms are a thing's name, which the name scanner already finds and are never trip words. */
+/** "w:" terms are words (termsOf). The index reads no "e:" term (a thing's name): it never asks termsOf for one. */
 const WORD_TERM = "w:";
 
-/** True when one word is the other with a plural ending: kettle and kettles, box and boxes (as meaning-labels.ts reads it). */
-function sameStem(a: string, b: string): boolean {
-  if (a === b) return true;
-  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-  return long === `${short}s` || long === `${short}es`;
+/**
+ * A memory's terms as the index reads them: its words (termsOf, with no thing's name), less every word that stands for a live thing's
+ * name or alias (nameWordsOf). So no label and no trip word is ever a name.
+ */
+export function indexTermsOf(content: string, nameWords: ReadonlySet<string>): string[] {
+  return termsOf(null, content).filter((t) => !t.startsWith(WORD_TERM) || !isNameWord(t.slice(WORD_TERM.length), nameWords));
+}
+
+/** A topic before it is stored. */
+export interface MadeTopic {
+  label: string;
+  words: string[];
+  memories: number;
+  journals: number;
+  first: Date | null;
+  last: Date | null;
+}
+
+/**
+ * Topics with the same label made one: their memories and journals added, their days spanned, their trip words the larger topic's first,
+ * then the other's not already said (sameStem), at most CUE_INDEX_TRIP_WORDS. A label is then a topic's own, and so is its key in the
+ * hint's seen set (topicKey). Order as given, each merged topic where the first of its label was. Pure.
+ */
+export function mergeSameLabel(topics: readonly MadeTopic[]): MadeTopic[] {
+  const byLabel = new Map<string, MadeTopic[]>();
+  for (const t of topics) byLabel.set(t.label, [...(byLabel.get(t.label) ?? []), t]);
+  const out: MadeTopic[] = [];
+  for (const group of byLabel.values()) {
+    const ordered = [...group].sort((a, b) => b.memories - a.memories);
+    const words: string[] = [];
+    for (const t of ordered) for (const w of t.words) if (words.length < CUE_INDEX_TRIP_WORDS && !words.some((x) => sameStem(x, w))) words.push(w);
+    const days = (pick: (t: MadeTopic) => Date | null, later: boolean): Date | null =>
+      ordered.map(pick).filter((d): d is Date => d !== null).reduce<Date | null>((a, d) => (!a || (later ? d > a : d < a) ? d : a), null);
+    out.push({
+      label: ordered[0].label, words, memories: ordered.reduce((n, t) => n + t.memories, 0), journals: ordered.reduce((n, t) => n + t.journals, 0),
+      first: days((t) => t.first, false), last: days((t) => t.last, true),
+    });
+  }
+  return out;
+}
+
+/** How long after a failed pass the stage looks for it: longer than any night, so tonight's failure is always found. */
+const FAILED_LOOK_BACK_HOURS = 36;
+
+/**
+ * Did the index's pass fail this local night? Read from the night log, which records every failed pass. The stage then waits for the
+ * next night, as the Meaning projection waits after a failure (meaningFailedRecently): a failure that would repeat costs one attempt a
+ * night, not the whole read and arithmetic every 30 minutes.
+ */
+export async function cueIndexFailedTonight(env: Env, now: Date): Promise<boolean> {
+  const zone = mindTimeZone(env);
+  const since = new Date(now.getTime() - FAILED_LOOK_BACK_HOURS * 3_600_000).toISOString();
+  const rows = await dbOf(env).many<{ tick_at: Date | string }>(
+    `SELECT tick_at FROM night_log WHERE pass = $1 AND NOT ok AND tick_at > $2`, [PASS.cueIndex, since]);
+  const night = nightDateFor(now, zone);
+  return rows.some((r) => {
+    const at = new Date(r.tick_at);
+    return !Number.isNaN(at.getTime()) && nightDateFor(at, zone) === night;
+  });
 }
 
 /**
@@ -128,6 +191,13 @@ export function tripWords(termsByMemory: readonly string[][], assign: ArrayLike<
     out.push(words);
   }
   return out;
+}
+
+/** A date from the database, or null for none (never 1970). */
+function dateOrNull(v: Date | string | null | undefined): Date | null {
+  if (v === null || v === undefined) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /** The newest vector of a memory, by the join meaning.ts uses: `kind` is the embeddings' source_type, `m` the memory's alias. */
@@ -178,7 +248,7 @@ export async function runCueIndex(
       SELECT (SELECT count(*) FROM observations WHERE ${CUE_OBSERVATION_LIVE})::int + (SELECT count(*) FROM journals WHERE ${CUE_JOURNAL_LIVE})::int AS n`);
     return {
       listed: rows.map((r): Listed => ({
-        kind: r.kind, id: Number(r.id), vid: String(r.vid), model: r.model ?? null, first: new Date(r.first ?? 0), last: new Date(r.last ?? r.first ?? 0),
+        kind: r.kind, id: Number(r.id), vid: String(r.vid), model: r.model ?? null, first: dateOrNull(r.first), last: dateOrNull(r.last ?? r.first),
       })),
       live: Number(count?.n ?? 0),
     };
@@ -188,10 +258,15 @@ export async function runCueIndex(
   const byModel = new Map<string, number>();
   for (const m of listed) if (m.model) byModel.set(m.model, (byModel.get(m.model) ?? 0) + 1);
   const model = [...byModel].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? null;
+  // Newest first, a memory with no date after every dated one.
   const inModel = listed.filter((m) => m.model === model)
-    .sort((a, b) => b.last.getTime() - a.last.getTime() || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0) || b.id - a.id);
+    .sort((a, b) => (b.last?.getTime() ?? -Infinity) - (a.last?.getTime() ?? -Infinity) || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0) || b.id - a.id);
   const chosen = inModel.slice(0, cap);
   const overCap = inModel.length - chosen.length;
+
+  // The live things, the self too: their names and aliases are never a topic's word, and all but the self are counted below.
+  const { things: scanThings } = await withLongScan(env, (scan) => loadScanThings(dbOf(scan)));
+  const nameWords = nameWordsOf(scanThings.flatMap((t) => [t.name, ...(t.aliases ?? [])]), commonEnglish(), false);
 
   // Their vectors and words, a page at a time. A memory archived or deleted since it was listed is simply not here.
   const d = EMBEDDING_DIMENSIONS;
@@ -205,8 +280,7 @@ export async function runCueIndex(
         const page = chosen.slice(from, from + PAGE);
         const [vecs, obs, jours] = await Promise.all([
           q.many<{ id: string; v: string }>(`SELECT id, embedding::text AS v FROM embeddings WHERE id = ANY($1::text[])`, [page.map((m) => m.vid)]),
-          q.many<{ id: number; entity: string | null; content: string }>(
-            `SELECT o.id, en.name AS entity, o.content FROM observations o LEFT JOIN entities en ON en.id = o.entity_id WHERE o.id = ANY($1::int[])`,
+          q.many<{ id: number; content: string }>(`SELECT id, content FROM observations WHERE id = ANY($1::int[])`,
             [page.filter((m) => m.kind === "observation").map((m) => m.id)]),
           q.many<{ id: number; content: string }>(`SELECT id, content FROM journals WHERE id = ANY($1::int[])`,
             [page.filter((m) => m.kind === "journal").map((m) => m.id)]),
@@ -216,11 +290,10 @@ export async function runCueIndex(
         const jourOf = new Map(jours.map((r) => [Number(r.id), r]));
         for (const m of page) {
           const text = vecOf.get(m.vid);
-          const ob = m.kind === "observation" ? obsOf.get(m.id) : undefined;
-          const row = ob ?? (m.kind === "journal" ? jourOf.get(m.id) : undefined);
+          const row = m.kind === "observation" ? obsOf.get(m.id) : jourOf.get(m.id);
           if (!text || !row || !readVector(text, d, vectors, kept.length)) continue;
           kept.push(m);
-          terms.push(termsOf(ob?.entity ?? null, String(row.content ?? "")));
+          terms.push(indexTermsOf(String(row.content ?? ""), nameWords));
         }
         await breathe();
       }
@@ -230,8 +303,7 @@ export async function runCueIndex(
   // The topics: components, then k-means from two seeds, keeping the tighter.
   const n = kept.length;
   const k = topicCount(n);
-  type Topic = { label: string; words: string[]; memories: number; journals: number; first: Date | null; last: Date | null };
-  const topics: Topic[] = [];
+  let topics: MadeTopic[] = [];
   if (k > 0) {
     const rows = vectors.subarray(0, n * d);
     normaliseRows(rows, n, d);
@@ -244,23 +316,22 @@ export async function runCueIndex(
     const assign = best!.assign;
     const labels = labelThemes(terms, assign, best!.k);
     const words = tripWords(terms, assign, best!.k);
-    const gathered: Topic[] = Array.from({ length: best!.k }, (_, c) => ({ label: labels[c], words: words[c], memories: 0, journals: 0, first: null, last: null }));
+    const gathered: MadeTopic[] = Array.from({ length: best!.k }, (_, c) => ({ label: labels[c], words: words[c], memories: 0, journals: 0, first: null, last: null }));
     for (let i = 0; i < n; i++) {
       const t = gathered[assign[i]];
       const m = kept[i];
       t.memories++;
       if (m.kind === "journal") t.journals++;
-      if (!t.first || m.first < t.first) t.first = m.first;
-      if (!t.last || m.last > t.last) t.last = m.last;
+      if (m.first && (!t.first || m.first < t.first)) t.first = m.first;
+      if (m.last && (!t.last || m.last > t.last)) t.last = m.last;
     }
-    for (const t of gathered) if (t.memories >= CUE_INDEX_MIN_TOPIC && t.label !== NO_LABEL) topics.push(t);
+    topics = mergeSameLabel(gathered.filter((t) => t.memories >= CUE_INDEX_MIN_TOPIC && t.label !== NO_LABEL));
     topics.sort((a, b) => b.memories - a.memories || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
   }
 
-  // The busiest things, counted as the name hint counts them. The self is never among them.
-  const { things: scanThings } = await loadScanThings(db);
+  // The busiest things, counted as the name hint counts them, on the long scan's session (a whole-mind count). The self is never among them.
   const candidates = scanThings.filter((t) => !t.self).map((t) => t.id);
-  const facts = await readFacts(env, candidates);
+  const facts = await withLongScan(env, (scan) => readFacts(scan, candidates));
   const busiest = [...facts.values()].filter((f) => f.kept > 0)
     .sort((a, b) => b.kept - a.kept || (b.lastTouched ?? "").localeCompare(a.lastTouched ?? "") || a.id - b.id)
     .slice(0, CUE_INDEX_THINGS_KEPT);
@@ -289,12 +360,12 @@ export async function runCueIndex(
       );
     }
     await tx.exec(
-      `INSERT INTO cue_index_run (id, night, model, memories, live, over_cap, topics, things, duration_ms, computed_at)
-       VALUES (1, $1::date, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO cue_index_run (id, night, model, memories, live, over_cap, topics, things, duration_ms, version, computed_at)
+       VALUES (1, $1::date, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (id) DO UPDATE SET night = EXCLUDED.night, model = EXCLUDED.model, memories = EXCLUDED.memories, live = EXCLUDED.live,
          over_cap = EXCLUDED.over_cap, topics = EXCLUDED.topics, things = EXCLUDED.things, duration_ms = EXCLUDED.duration_ms,
-         computed_at = EXCLUDED.computed_at`,
-      [night, model, n, live, overCap, topics.length, busiest.length, ms, at],
+         version = EXCLUDED.version, computed_at = EXCLUDED.computed_at`,
+      [night, model, n, live, overCap, topics.length, busiest.length, ms, newIndexVersion(), at],
     );
   });
   return { ran: true, memories: n, live, overCap, topics: topics.length, things: busiest.length, model, ms };

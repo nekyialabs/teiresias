@@ -7,7 +7,7 @@ import test, { after, before, beforeEach } from "node:test";
 
 import { dbOf } from "../src/db";
 import { appHandlers, fetchWith } from "../src/index";
-import { runCueIndex, topicCount, tripWords } from "../src/daemon/cue-index";
+import { indexTermsOf, mergeSameLabel, runCueIndex, topicCount, tripWords, type MadeTopic } from "../src/daemon/cue-index";
 import { termsOf } from "../src/daemon/meaning-labels";
 import { cueFor, forgetCueCounts } from "../src/shared/cue";
 import { cueTalliesSettled } from "../src/shared/cue-days";
@@ -15,7 +15,12 @@ import {
   CUE_INDEX_LANDING_CHARS, CUE_INDEX_MIN_MEMORIES, CUE_INDEX_THINGS_SHOWN, CUE_INDEX_TOPICS_MAX, CUE_INDEX_TRIP_WORDS,
 } from "../src/shared/cue-defaults";
 import { hintFor, hintLogsSettled, hintText } from "../src/shared/cue-hint";
-import { indexText, messageForms, readCueIndex, topicKey, topicsIn, type CueIndex, type IndexTopic } from "../src/shared/cue-index";
+import {
+  clearCueIndex, dropTopicsTouching, indexText, isNameWord, messageForms, nameWordsOf, readCueIndex, topicHoldsName, topicKey, topicsIn,
+  type CueIndex, type IndexTopic,
+} from "../src/shared/cue-index";
+import { commonEnglish } from "../src/shared/common-english";
+import { handleMindDelete } from "../src/tools/mind/delete";
 import { forgetAllSeen } from "../src/shared/cue-seen";
 import { WORKERS_EMBEDDING_MODEL } from "../src/shared/embedding-models";
 import { previewOrient } from "../src/tools/ritual/orient";
@@ -94,15 +99,16 @@ async function embed(kind: "observation" | "journal", rowId: number, vid: string
  * Per topic: `obs` observations filed on its thing and `jour` journals, each naming two of its words and some filler, on days from
  * 2026-03-0X to 2026-11-1X. Plus, if asked, the rows that must never count: an archived observation, a reflection, a derived row.
  */
-async function seedMind(options: { obs?: number; jour?: number; strays?: boolean; self?: boolean } = {}): Promise<void> {
-  const { obs = 12, jour = 6, strays = true, self = true } = options;
+async function seedMind(options: { obs?: number; jour?: number; strays?: boolean; self?: boolean; names?: boolean } = {}): Promise<void> {
+  const { obs = 12, jour = 6, strays = true, self = true, names = false } = options;
   for (const def of Object.values(TOPICS)) id[def.thing] = await thing(def.thing, def.type);
   id.Self = await thing("Ilvane", "self");
   if (self) await dbOf(env).exec(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id.Self]);
   for (const [topic, def] of Object.entries(TOPICS)) {
     for (let i = 0; i < obs + jour; i++) {
       const w = def.words;
-      const text = `I worked the ${w[i % w.length]} and the ${w[(i + 1) % w.length]} ${FILLER[i % FILLER.length]}, as before (${i}).`;
+      const text = `I worked the ${w[i % w.length]} and the ${w[(i + 1) % w.length]} ${FILLER[i % FILLER.length]}, as before (${i}).` +
+        (names ? ` ${i % 2 ? def.thing : def.thing.toLowerCase()} was there.` : "");
       const month = 3 + (i % 9);
       const at = `2026-${String(month).padStart(2, "0")}-1${i % 9}T10:00:00Z`;
       if (i < obs) {
@@ -201,6 +207,44 @@ test("indexText: things then topics, the always-here left out, the smallest topi
   assert.equal(indexText({ ...big, topics: [], things: [] }).text, "");
 });
 
+test("nameWordsOf: a one-word name is its word, a longer name its uncommon words; the night leaves a common one-word name to the topics", () => {
+  const common = commonEnglish();
+  const night = nameWordsOf(["Orrin", "Hollowfield House", "Rose", "Mary-Ann's"], common, false);
+  assert.ok(night.has("orrin") && night.has("hollowfield") && night.has("mary-ann"));
+  assert.ok(!night.has("house"), "a common word of a longer name is not a name word");
+  assert.ok(!night.has("rose"), "a common one-word name: the scanner does not find it either, so the night leaves the word to the topics");
+  assert.ok(nameWordsOf(["Rose"], common, true).has("rose"), "on the always-here list it counts, whatever it is");
+  assert.ok(isNameWord("Orrins", night) && isNameWord("orrin's", night) && !isNameWord("harbour", night));
+  assert.equal(topicHoldsName({ label: "kiln, orrin, glaze", words: [] }, night), true, "in the label");
+  assert.equal(topicHoldsName({ label: "kiln, glaze", words: ["hollowfield"] }, night), true, "in the trip words");
+  assert.equal(topicHoldsName({ label: "kiln, glaze", words: ["crackle"] }, night), false);
+});
+
+test("indexTermsOf: a memory's words and never a name: no thing's term, and no word that is a thing's name", () => {
+  const names = nameWordsOf(["Brackwater"], commonEnglish(), false);
+  const terms = indexTermsOf("Brackwater's kiln, and brackwater again with the glaze", names);
+  assert.ok(terms.includes("w:kiln") && terms.includes("w:glaze"));
+  assert.ok(!terms.some((x) => x.startsWith("e:")), "no thing's term");
+  assert.ok(!terms.includes("w:brackwater"), "a name written in the text is not a word of the topic");
+});
+
+test("mergeSameLabel: two topics with one label are one, their counts added, their days spanned (a missing day never 1970), their words once", () => {
+  const made = (label: string, words: string[], memories: number, first: string | null, last: string | null): MadeTopic => ({
+    label, words, memories, journals: 1, first: first ? new Date(first) : null, last: last ? new Date(last) : null,
+  });
+  const merged = mergeSameLabel([
+    made("kiln, glaze", ["kiln", "glaze"], 10, "2026-03-01T00:00:00Z", "2026-05-01T00:00:00Z"),
+    made("dinghy, mooring", ["dinghy"], 8, null, null),
+    made("kiln, glaze", ["kilns", "crackle"], 20, null, "2026-09-01T00:00:00Z"),
+  ]);
+  assert.equal(merged.length, 2);
+  assert.deepEqual([merged[0].label, merged[0].memories, merged[0].journals], ["kiln, glaze", 30, 2]);
+  assert.deepEqual(merged[0].words, ["kilns", "crackle", "glaze"], "the larger's first, a plural of a word taken not taken again");
+  assert.equal(merged[0].first!.toISOString(), "2026-03-01T00:00:00.000Z", "the day one of them has, not 1970");
+  assert.equal(merged[0].last!.toISOString(), "2026-09-01T00:00:00.000Z");
+  assert.deepEqual([merged[1].first, merged[1].last], [null, null], "no day at all stays none");
+});
+
 // ---------------------------------------------------------------------------
 // The night pass
 // ---------------------------------------------------------------------------
@@ -229,6 +273,19 @@ test("the night makes topics from live observations and journals, labelled by th
   }
   assert.deepEqual(index.things.map((x) => x.name).sort(), ["Brackwater", "Quarrow", "Tollin"], "the self is never among them");
   assert.ok(index.things.every((x) => x.kept === 12));
+});
+
+test("a thing's name written in the memories is never a topic's label or trip word (Ghost's review of #22, items 1 and 2)", async () => {
+  await seedMind({ strays: false, names: true });
+  await runCueIndex(env, NIGHT);
+  const index = (await readCueIndex(env))!;
+  assert.equal(index.topics.length, 3);
+  for (const topic of index.topics) {
+    for (const name of ["brackwater", "tollin", "quarrow"]) {
+      assert.ok(!topic.label.toLowerCase().includes(name), `label ${topic.label}`);
+      assert.ok(!topic.words.includes(name), `trip words ${topic.words}`);
+    }
+  }
 });
 
 test("once a night: a second run the same night is skipped, force makes it again, the next night makes it again", async () => {
@@ -399,4 +456,110 @@ test("a live cue line for a topic carries its label and words through the route"
   assert.equal(body.reason, "cued");
   assert.equal(body.lines[0].kind, "topic");
   assert.equal(body.lines[0].topic!.kept, 18);
+});
+
+// ---------------------------------------------------------------------------
+// Ghost's review of #22: the always-here list, deletes, the switch off, one key a label, the hint's copy of the topics
+// ---------------------------------------------------------------------------
+
+/** A topic written straight into the index, as a night might have left it before a name was added: label, trip words, place. */
+async function storeTopic(place: number, label: string, words: string[], memories = 30): Promise<void> {
+  await t.db.query(
+    `INSERT INTO cue_index_topics (id, label, words, memories, journals, first_day, last_day, computed_at)
+     VALUES ($1, $2, $3::text[], $4, 0, '2026-03-01', '2026-11-01', NOW())`,
+    [place, label, words, memories]);
+}
+async function bumpVersion(): Promise<void> {
+  await t.db.exec(`UPDATE cue_index_run SET version = md5(random()::text)`);
+}
+
+test("a topic that holds an always-here name is shown nowhere: not at landing, not in the hint (item 1)", async () => {
+  await seedMind({ strays: false });
+  await runCueIndex(env, NIGHT);
+  await setting("cue_index", true);
+  const alex = await thing("Alex", "person");
+  await dbOf(env).exec(`INSERT INTO entity_aliases (entity_id, name, made_by) VALUES ($1, 'Lexie', 'test')`, [alex]);
+  await storeTopic(9, "lexie, mortar, trowel", ["mortar", "trowel"]);
+  await bumpVersion();
+  const message = "the mortar and the trowel by the wall";
+
+  assert.match((await previewOrient(env)).text, /lexie, mortar, trowel/, "not on the list: shown");
+  assert.equal((await hintFor(env, { message })).topics!.length, 1);
+
+  // On the list by its id: the topic holds its alias, so it is shown nowhere, and the hint says why.
+  await setting("cue_hint_always_here", [alex]);
+  assert.doesNotMatch((await previewOrient(env)).text, /lexie/);
+  const hint = await hintFor(env, { message });
+  assert.deepEqual(hint.topics, []);
+  assert.deepEqual(hint.skipped.filter((x) => x.topic), [{ name: "lexie, mortar, trowel", reason: "always-here", topic: true }]);
+
+  // By its name: the same.
+  await setting("cue_hint_always_here", ["alex"]);
+  assert.deepEqual((await hintFor(env, { message })).topics, []);
+  // A name on the list with no thing at all: its word still hides the topic.
+  await storeTopic(10, "wren, ladder, gutter", ["ladder", "gutter"]);
+  await bumpVersion();
+  await setting("cue_hint_always_here", ["Wren"]);
+  assert.deepEqual((await hintFor(env, { message: "the ladder and the gutter" })).topics, []);
+  assert.doesNotMatch((await previewOrient(env)).text, /wren, ladder/);
+});
+
+test("a hard delete drops at once every topic whose words it held, and the hint stops pointing at it (item 5)", async () => {
+  await seedMind({ strays: false });
+  await runCueIndex(env, NIGHT);
+  await setting("cue_index", true);
+  const message = "the glaze went cloudy in the kiln again";
+  const before = await hintFor(env, { message });
+  assert.equal(before.topics!.length, 1, "the hint has read the topics (and keeps a copy)");
+  const kilnTopic = before.topics![0].label;
+  const version = (await t.db.query<{ version: string }>(`SELECT version FROM cue_index_run`)).rows[0].version;
+
+  // A journal about something else entirely: nothing goes.
+  const other = (await dbOf(env).one<{ id: number }>(`INSERT INTO journals (content) VALUES ('nothing to do with any of it') RETURNING id`))!.id;
+  await handleMindDelete(env, { journal_id: other });
+  assert.equal((await readCueIndex(env))!.topics.length, 3);
+
+  // A journal that holds the kiln topic's words: that topic goes, the others stay, and the version moves so no copy of it is read.
+  const kiln = (await dbOf(env).one<{ id: number }>(`SELECT id FROM journals WHERE content LIKE '%kiln%' ORDER BY id LIMIT 1`))!.id;
+  await handleMindDelete(env, { journal_id: kiln });
+  const after = (await readCueIndex(env))!;
+  assert.deepEqual(after.topics.map((x) => x.label).includes(kilnTopic), false);
+  assert.equal(after.topics.length, 2);
+  assert.notEqual((await t.db.query<{ version: string }>(`SELECT version FROM cue_index_run`)).rows[0].version, version);
+  assert.deepEqual((await hintFor(env, { message })).topics, [], "the hint's copy is not read again");
+
+  // A thing deleted: its row of the busiest things goes with it, and a topic that held its name.
+  await storeTopic(9, "quarrow, ladder, gutter", ["ladder", "gutter"]);
+  await handleMindDelete(env, { entity_name: "Quarrow", confirm: true });
+  const gone = (await readCueIndex(env))!;
+  assert.ok(!gone.things.some((x) => x.name === "Quarrow"));
+  assert.ok(!gone.topics.some((x) => x.label.startsWith("quarrow")));
+});
+
+test("dropTopicsTouching and clearCueIndex: words a deleted text holds, with plurals; and the index emptied, the night's row too", async () => {
+  await storeTopic(1, "kiln, glaze", ["kiln", "glaze"]);
+  await storeTopic(2, "dinghy, mooring", ["dinghy", "mooring"]);
+  await t.db.exec(`INSERT INTO cue_index_run (id, night, version, topics) VALUES (1, '2026-12-01', 'v1', 2)`);
+  assert.equal(await dropTopicsTouching(dbOf(env), ["two kilns fired"]), 1, "a plural in the text meets the topic's word");
+  assert.deepEqual((await t.db.query<{ id: number; topics: number }>(`SELECT topics FROM cue_index_run`)).rows[0], { topics: 1 });
+  assert.equal(await dropTopicsTouching(dbOf(env), ["nothing here"]), 0);
+  assert.equal(await clearCueIndex(dbOf(env)), true);
+  assert.equal(await readCueIndex(env), null);
+  assert.equal(await clearCueIndex(dbOf(env)), false, "nothing left: nothing written");
+});
+
+test("two topics with one label are one line in the hint, and the hint reads its copy of the topics until the version moves (items 6, 8)", async () => {
+  await seedMind({ strays: false });
+  await setting("cue_index", true);
+  await t.db.exec(`INSERT INTO cue_index_run (id, night, version, topics) VALUES (1, '2026-12-01', 'v-one', 2)`);
+  await storeTopic(1, "mortar, trowel", ["mortar", "trowel"]);
+  await storeTopic(2, "mortar, trowel", ["mortar", "trowel", "wall"]);
+  const first = await hintFor(env, { message: "the mortar and the trowel by the wall" });
+  assert.equal(first.topics!.length, 1, "one key, one line");
+
+  // Changed underneath without a new version: the hint still reads its copy (the night and every delete move the version).
+  await t.db.exec(`UPDATE cue_index_topics SET label = 'brick, trowel'`);
+  assert.equal((await hintFor(env, { message: "the mortar and the trowel" })).topics![0].label, "mortar, trowel");
+  await t.db.exec(`UPDATE cue_index_run SET version = 'v-two'`);
+  assert.equal((await hintFor(env, { message: "the mortar and the trowel" })).topics![0].label, "brick, trowel");
 });

@@ -16,6 +16,8 @@
  * a classification, and the dashboard shows it faint.
  */
 
+import { NO_LABEL, plainWord, sameStem, WORD_TOKEN } from "../shared/word-forms";
+
 /** The shortest word a label may use. */
 const MIN_WORD = 3;
 /** The longest word that is a term: a longer token is a path, a hash or a run of text with no spaces, not a word. */
@@ -44,8 +46,8 @@ whoever whole whom whose why will with within without won't would wouldn't yes y
 yours yourself yourselves
 `.split(/\s+/).filter(Boolean));
 
-/** A word token: letters and digits, with inner apostrophes and hyphens kept. */
-const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu;
+/** Words are taken as the cue's index takes them (shared/word-forms.ts). */
+const WORD = WORD_TOKEN;
 
 const W = "w:";
 const E = "e:";
@@ -56,8 +58,7 @@ export function termsOf(entity: string | null | undefined, content: string): str
   const name = (entity ?? "").trim();
   if (name) seen.add(E + name);
   for (const raw of content.toLowerCase().matchAll(WORD)) {
-    let word = raw[0].replace(/’/g, "'").replace(/^['-]+|['-]+$/g, "");
-    word = word.replace(/'s$/, "");
+    const word = plainWord(raw[0]);
     if (word.length < MIN_WORD || word.length > MAX_WORD || STOP.has(word) || /^\p{N}+$/u.test(word)) continue;
     seen.add(W + word);
   }
@@ -72,16 +73,10 @@ function wordsOfTerm(term: string): string[] {
   return shown(term).toLowerCase().match(WORD) ?? [];
 }
 
-/** True when one word is the other with a plural ending: kettle and kettles, box and boxes. */
-function sameStem(a: string, b: string): boolean {
-  if (a === b) return true;
-  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-  return long === `${short}s` || long === `${short}es`;
-}
 
 /**
  * One label for each of `k` themes. `termsByMemory[i]` is memory i's terms (termsOf), `assign[i]` its theme.
- * A theme that has no distinctive term gets "mixed memories".
+ * A theme that has no distinctive term gets NO_LABEL ("mixed memories").
  */
 export function labelThemes(termsByMemory: string[][], assign: ArrayLike<number>, k: number): string[] {
   const sizes = new Array<number>(k).fill(0);
@@ -130,7 +125,7 @@ export function labelThemes(termsByMemory: string[][], assign: ArrayLike<number>
     }
     // Nothing short enough but something distinctive (an entity with a very long name): its start, cut and marked.
     if (!chosen.length && scored.length) chosen.push(`${display(scored[0].term).slice(0, MAX_LABEL_CHARS - 1).trimEnd()}…`);
-    labels.push(chosen.length ? chosen.join(", ") : "mixed memories");
+    labels.push(chosen.length ? chosen.join(", ") : NO_LABEL);
   }
   return labels;
 }

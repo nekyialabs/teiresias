@@ -747,7 +747,7 @@
     },
     {
       "id": "0031_cue_index",
-      "sha256": "003558389715c04695ec4231557e1c3e795ce8096f909aada86916659c273348",
+      "sha256": "f968ed1a811365011cbe3a38c0be3155aad33383d496afa3f5f86dbe72ef1be0",
       "touches": {
         "cue_index_run": [
           "create-table"

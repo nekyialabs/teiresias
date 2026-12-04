@@ -343,6 +343,33 @@ test("the cue's index runs once a night, after the name pass, for a mind with cu
   (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE = zoneAt(14);
   assert.equal(await ran(), false, "by day, never");
   (t.env as unknown as { MIND_TIMEZONE?: string }).MIND_TIMEZONE = zoneAt(2);
+
+  // A pass that failed tonight is not tried again tonight: not the whole read and arithmetic every tick (Ghost's review of #22, item 3).
+  // tick() empties the night log first, so these ticks keep it and read only their own rows.
+  const ranKeepingLog = async (): Promise<boolean> => {
+    const before = Number((await t.db.query<{ n: number }>(`SELECT COALESCE(max(id), 0)::int AS n FROM night_log`)).rows[0].n);
+    const quiet = console.log;
+    console.log = () => {};
+    try {
+      assert.deepEqual(await processSubconscious(t.env), { ran: true });
+    } finally {
+      console.log = quiet;
+    }
+    return (await t.db.query<{ pass: string }>(`SELECT pass FROM night_log WHERE id > $1`, [before])).rows.some((r) => r.pass === "Cue index");
+  };
+  await t.db.exec(`DELETE FROM cue_index_run; DELETE FROM night_log`);
+  await t.db.exec(`INSERT INTO night_log (tick_at, night, pass, ok) VALUES (NOW(), true, 'Cue index', false)`);
+  assert.equal(await ranKeepingLog(), false, "failed tonight: waits for the next night");
+  assert.equal(await made(), 0);
+  await t.db.exec(`UPDATE night_log SET tick_at = NOW() - interval '2 days' WHERE pass = 'Cue index' AND NOT ok`);
+  assert.equal(await ranKeepingLog(), true, "a failure of an earlier night does not hold it back");
+  assert.equal(await made(), 1);
+
+  // Switched off, the map made while it was on is emptied at the next night tick (item 5): its labels are memories' words.
+  await setting("cue_index", false);
+  assert.equal(await ran(), false);
+  assert.equal(await made(), 0, "the night's row is gone, so switching it on again makes it afresh");
+  assert.equal(Number((await t.db.query<{ n: number }>(`SELECT count(*)::int AS n FROM cue_index_things`)).rows[0].n), 0);
 });
 
 test("by the house default the cue's passages do not run: no pass, no embed call, no passages written", async () => {

@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-777 files; 772 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+778 files; 773 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -12,7 +12,7 @@ Folders are listed in path order, so a folder's files come right after the folde
 
 | Folder | Files | Without a doc comment |
 |---|---|---|
-| `src/` | 458 | 15 |
+| `src/` | 459 | 15 |
 | `scripts/` | 91 | 0 |
 | `migrations/` | 62 | 0 |
 | `dashboard/src/` | 166 | 0 |
@@ -67,7 +67,7 @@ src/  (6)
   memory/  (60)
   minds/  (10)
   service/  (4)
-  shared/  (53)
+  shared/  (54)
     data/  (1)
   tools/
     active/  (10)
@@ -951,6 +951,7 @@ src/  (6)
 | `unembedded.ts` | Rows that should have a vector and have none (bugs.md 14). |
 | `weather-api.ts` | Weather lookup + mood mappings. |
 | `with-timeout.ts` | A deadline for a call that may hang. |
+| `word-forms.ts` | Words as the Meaning picture's labels and the cue's index take them, in one place so the two can never drift apart: the Meaning picture's themes (daemon/meaning-labels.ts), the index's topics and… |
 | `word-query.ts` | Turning a question into a word query for the word lane of search (vectors.ts, vectorLexical). |
 
 ### `src/shared/data/`

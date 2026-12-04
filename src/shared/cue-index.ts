@@ -12,12 +12,17 @@
  *                  topic's words, one of them not a common English word, points at that topic. Code alone decides it: no embedder,
  *                  no search, no score.
  *
- * Nothing here writes. The map is made from the mind's own memories and nothing else; no message is kept.
+ *   nameWordsOf    the words that stand for things' names: a topic's label and trip words never hold one at night, and a topic that
+ *                  holds a name on the always-here list (added since) is shown nowhere.
+ *
+ * The map is made from the mind's own memories and nothing else; no message is kept. The only writes here take it away: clearCueIndex (the
+ * switch is off) and dropTopicsTouching (a hard delete, in its own transaction, so a deleted memory's words leave the map with it).
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
-import { dbOf } from "../db";
+import { dbOf, type Q } from "../db";
+import { nameKey } from "../memory/name-scan";
 import type { Env } from "../types";
 import { isCommonWord } from "./common-english";
 import {
@@ -25,6 +30,7 @@ import {
 } from "./cue-defaults";
 import { readMindFlag } from "./mind-settings";
 import { localDay, mindTimeZone } from "./time";
+import { plainWord, stemForms, WORD_TOKEN } from "./word-forms";
 import {
   INDEX_HEADING, INDEX_INTRO, INDEX_OPENS, INDEX_THING, INDEX_THINGS_LINE, INDEX_TOPIC, INDEX_TOPICS_HEADING, INDEX_TOPICS_LEFT_OUT,
 } from "../voice/cue";
@@ -72,7 +78,7 @@ export async function indexOn(env: Env): Promise<boolean> {
   return readMindFlag(env, "cue_index");
 }
 
-/** The stored topics, largest first. Read by the hint at every message, so it is one small statement. */
+/** The stored topics, largest first. */
 export async function readIndexTopics(env: Env): Promise<IndexTopic[]> {
   const rows = await dbOf(env).many<{
     id: number; label: string; words: string[] | null; memories: number; journals: number; first_day: string | null; last_day: string | null;
@@ -83,6 +89,26 @@ export async function readIndexTopics(env: Env): Promise<IndexTopic[]> {
     firstDay: r.first_day ?? null, lastDay: r.last_day ?? null,
   }));
 }
+
+/**
+ * The topics as the hint reads them at every message: from memory while the stored index is the one they were read from. `version` is
+ * cue_index_run.version, which every write of the topics changes (the night's pass, a delete that drops one, clearing), and is unique to
+ * that write, so two minds never share an entry. At most TOPIC_CACHE_KEPT entries are kept, the oldest dropped first.
+ */
+const topicCache = new Map<string, IndexTopic[]>();
+const TOPIC_CACHE_KEPT = 64;
+
+export async function readIndexTopicsAt(env: Env, version: string): Promise<IndexTopic[]> {
+  const kept = topicCache.get(version);
+  if (kept) return kept;
+  const topics = await readIndexTopics(env);
+  topicCache.set(version, topics);
+  while (topicCache.size > TOPIC_CACHE_KEPT) topicCache.delete(topicCache.keys().next().value as string);
+  return topics;
+}
+
+/** A new version for cue_index_run, for every write of the topics. */
+export const newIndexVersion = (): string => randomUUID();
 
 /** The stored index, or null when the night has never made one. Things that were archived since are left out; names are as they are now. */
 export async function readCueIndex(env: Env): Promise<CueIndex | null> {
@@ -125,45 +151,42 @@ export interface IndexShown {
 
 /**
  * The landing's block: a heading, a line on what it is, the busiest things (not on the always-here list, at most
- * CUE_INDEX_THINGS_SHOWN), the topics largest first, and how to open one. Kept to about CUE_INDEX_LANDING_CHARS: the smallest topics
- * are left out first, and the block says how many. "" when there is nothing in it.
+ * CUE_INDEX_THINGS_SHOWN), the topics largest first (not one that holds an always-here name: `hideTopic`), and how to open one. Kept to
+ * about CUE_INDEX_LANDING_CHARS: the smallest topics are left out first, and the block says how many. "" when there is nothing in it.
  */
-export function indexText(index: CueIndex, isAlwaysHere: (thing: IndexThing) => boolean = () => false): IndexShown {
+export function indexText(
+  index: CueIndex,
+  isAlwaysHere: (thing: IndexThing) => boolean = () => false,
+  hideTopic: (topic: IndexTopic) => boolean = () => false,
+): IndexShown {
   const things = index.things.filter((t) => t.kept > 0 && !isAlwaysHere(t)).slice(0, CUE_INDEX_THINGS_SHOWN);
-  if (!things.length && !index.topics.length) return { things: [], topics: [], topicsLeftOut: 0, text: "" };
+  const topics = index.topics.filter((t) => !hideTopic(t));
+  if (!things.length && !topics.length) return { things: [], topics: [], topicsLeftOut: 0, text: "" };
   let head = INDEX_HEADING + INDEX_INTRO(index.live, index.madeOn);
   if (things.length) head += INDEX_THINGS_LINE(things.map((t) => INDEX_THING(t.name, t.type, t.kept, t.lastDay)));
-  const lines = index.topics.map((t) => INDEX_TOPIC(t.label, t.memories, t.journals, t.firstDay, t.lastDay));
+  const lines = topics.map((t) => INDEX_TOPIC(t.label, t.memories, t.journals, t.firstDay, t.lastDay));
   // The topics are largest first; the smallest go first when there is no room for them all.
   let shown = lines.length;
   const body = (n: number): string =>
     (n ? INDEX_TOPICS_HEADING + lines.slice(0, n).join("") : "") + (n < lines.length ? INDEX_TOPICS_LEFT_OUT(lines.length - n) : "") + INDEX_OPENS;
   while (shown > 0 && (head + body(shown)).length > CUE_INDEX_LANDING_CHARS) shown--;
-  return { things, topics: index.topics.slice(0, shown), topicsLeftOut: lines.length - shown, text: head + body(shown) };
+  return { things, topics: topics.slice(0, shown), topicsLeftOut: lines.length - shown, text: head + body(shown) };
 }
 
 // ---------------------------------------------------------------------------
 // The topics' tripwires
 // ---------------------------------------------------------------------------
 
-/** A word token: letters and digits, with inner apostrophes and hyphens kept (as the topics' words were taken, daemon/meaning-labels.ts). */
-const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu;
-
 /**
- * Every form a message's words take for matching a topic's word: each word as the topics' words were taken (lower case, a curly
- * apostrophe made plain, a possessive and the apostrophes and hyphens at either end dropped), and each with and without a plural
- * ending, so "kilns" meets "kiln" and "box" meets "boxes".
+ * Every form a message's words take for matching a topic's word: each word as the topics' words were taken (shared/word-forms.ts: lower
+ * case, a curly apostrophe made plain, a possessive and the apostrophes and hyphens at either end dropped), and each with and without a
+ * plural ending, so "kilns" meets "kiln" and "box" meets "boxes".
  */
 export function messageForms(message: string): Set<string> {
   const forms = new Set<string>();
-  for (const raw of message.toLowerCase().matchAll(WORD)) {
-    const word = raw[0].replace(/’/g, "'").replace(/^['-]+|['-]+$/g, "").replace(/'s$/, "");
-    if (!word) continue;
-    forms.add(word);
-    forms.add(`${word}s`);
-    forms.add(`${word}es`);
-    if (word.length > 3 && word.endsWith("s")) forms.add(word.slice(0, -1));
-    if (word.length > 4 && word.endsWith("es")) forms.add(word.slice(0, -2));
+  for (const raw of message.matchAll(WORD_TOKEN)) {
+    const word = plainWord(raw[0]);
+    if (word) for (const f of stemForms(word)) forms.add(f);
   }
   return forms;
 }
@@ -193,4 +216,74 @@ export function topicsIn(
     out.push({ topic, shared });
   }
   return out.sort((a, b) => b.shared.length - a.shared.length || b.topic.memories - a.topic.memories || a.topic.id - b.topic.id);
+}
+
+// ---------------------------------------------------------------------------
+// Names: never a topic's word
+// ---------------------------------------------------------------------------
+
+/**
+ * The words that stand for these names, as a topic's word is compared with them: a one-word name is its word (any case, a possessive
+ * dropped, as plainWord takes it); a name of several words stands for each of its words that is not common English ("Hollowfield House"
+ * for "hollowfield", not "house"). `keepCommon` false also leaves out a one-word name that is a common English word (the night's rule:
+ * the name scanner does not find such a name either, so the word is left to the topics); true keeps it (the always-here rule: a name on
+ * that list is never shown, whatever it is).
+ */
+export function nameWordsOf(names: Iterable<string>, common: ReadonlySet<string>, keepCommon: boolean): Set<string> {
+  const out = new Set<string>();
+  for (const name of names) {
+    const words = [...nameKey(name).matchAll(WORD_TOKEN)].map((m) => plainWord(m[0])).filter(Boolean);
+    if (words.length === 1) {
+      if (keepCommon || !isCommonWord(words[0], common)) out.add(words[0]);
+    } else {
+      for (const w of words) if (!isCommonWord(w, common)) out.add(w);
+    }
+  }
+  return out;
+}
+
+/** Whether a word is one of these name words, with or without a plural ending ("orrins" is "Orrin"). */
+export function isNameWord(word: string, nameWords: ReadonlySet<string>): boolean {
+  return nameWords.size > 0 && stemForms(plainWord(word)).some((f) => nameWords.has(f));
+}
+
+/** Whether a topic's label or trip words hold one of these name words. */
+export function topicHoldsName(topic: Pick<IndexTopic, "label" | "words">, nameWords: ReadonlySet<string>): boolean {
+  if (!nameWords.size) return false;
+  const words = [...topic.label.matchAll(WORD_TOKEN)].map((m) => m[0]).concat(topic.words);
+  return words.some((w) => isNameWord(w, nameWords));
+}
+
+// ---------------------------------------------------------------------------
+// Taking it away
+// ---------------------------------------------------------------------------
+
+/** Empty the index, the night's row too, so nothing of it is read and the next night with the switch on makes it again. Resolves to whether there was anything. */
+export async function clearCueIndex(db: Q): Promise<boolean> {
+  const had = await db.one<{ n: number }>(`SELECT ((SELECT count(*) FROM cue_index_run) + (SELECT count(*) FROM cue_index_topics) + (SELECT count(*) FROM cue_index_things))::int AS n`);
+  if (!Number(had?.n)) return false;
+  await db.exec(`DELETE FROM cue_index_topics`);
+  await db.exec(`DELETE FROM cue_index_things`);
+  await db.exec(`DELETE FROM cue_index_run`);
+  return true;
+}
+
+/**
+ * Drop every topic whose label or trip words a deleted memory holds (its text, or a deleted thing's name), inside the transaction that
+ * deletes it, so a hard delete takes its words out of the map at once and not at the next night. A word another memory also holds goes
+ * with the topic all the same: the topic comes back, made again, the next night. Resolves to how many topics went.
+ */
+export async function dropTopicsTouching(tx: Q, texts: readonly string[]): Promise<number> {
+  if (!texts.length) return 0;
+  const topics = await tx.many<{ id: number; label: string; words: string[] | null }>(`SELECT id, label, words FROM cue_index_topics`);
+  if (!topics.length) return 0;
+  const forms = new Set<string>();
+  for (const text of texts) for (const f of messageForms(text)) forms.add(f);
+  const gone = topics
+    .filter((t) => [...String(t.label).matchAll(WORD_TOKEN)].map((m) => plainWord(m[0])).concat((t.words ?? []).map(String)).some((w) => forms.has(w)))
+    .map((t) => Number(t.id));
+  if (!gone.length) return 0;
+  await tx.exec(`DELETE FROM cue_index_topics WHERE id = ANY($1::int[])`, [gone]);
+  await tx.exec(`UPDATE cue_index_run SET version = $1, topics = (SELECT count(*)::int FROM cue_index_topics)`, [newIndexVersion()]);
+  return gone.length;
 }

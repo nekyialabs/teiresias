@@ -19,11 +19,14 @@
  * made once a night from the stored vectors, words and counts. No model, nothing sent anywhere.
  */
 
+import { dbOf } from "../../db";
 import { cuePassagesOn } from "../../shared/cue-defaults";
+import { clearCueIndex } from "../../shared/cue-index";
+import { errClass } from "../../shared/err-class";
 import { readExternal } from "../../shared/leaves";
 import { readMindFlag } from "../../shared/mind-settings";
 import { runCueHubs } from "../cue-hubs";
-import { runCueIndex } from "../cue-index";
+import { cueIndexFailedTonight, runCueIndex } from "../cue-index";
 import { runNamePass } from "../name-pass";
 import { runCuePassages } from "../cue-passages";
 import { meaningFailedRecently, MEANING_RETRY_AFTER_FAILURE_HOURS, runMeaningProjection } from "../meaning";
@@ -67,10 +70,16 @@ export async function projectMeaning(ctx: TickContext): Promise<void> {
 
   // The cue's index, for a mind with `cue_index` on: a map of what the mind keeps (its topics and its busiest things), made once a local
   // night from the stored vectors, words and counts, after the name pass so the things' counts include tonight's name links. No model and
-  // nothing sent anywhere. n is how many memories its topics were made from, or nothing when it was already made this night.
+  // nothing sent anywhere. n is how many memories its topics were made from, or nothing when it was already made this night. A pass that
+  // failed tonight waits for the next night. With the switch off, a map made while it was on is emptied: its labels are memories' words.
   if (await readMindFlag(env, "cue_index")) {
-    const index = await pass(PASS.cueIndex, () => runCueIndex(env, now), (r) => ({ n: r.ran ? r.memories : null }));
-    if (index?.ran) say(`Cue index: ${index.topics} topic${index.topics === 1 ? "" : "s"} from ${index.memories} of ${index.live} memories, ${index.things} things (${index.ms} ms)`);
+    if (await cueIndexFailedTonight(env, now).catch(() => false)) say("Cue index: not tried again tonight after a failure");
+    else {
+      const index = await pass(PASS.cueIndex, () => runCueIndex(env, now), (r) => ({ n: r.ran ? r.memories : null }));
+      if (index?.ran) say(`Cue index: ${index.topics} topic${index.topics === 1 ? "" : "s"} from ${index.memories} of ${index.live} memories, ${index.things} things (${index.ms} ms)`);
+    }
+  } else if (await clearCueIndex(dbOf(env)).catch((e: unknown) => { console.error(`[cue index] not emptied (${errClass(e)})`); return false; })) {
+    say("Cue index: emptied, the switch is off");
   }
 
   if (!(await readMindFlag(env, "meaning_projection"))) return;

@@ -11,11 +11,13 @@
 --   cue_index_things   the busiest things the mind keeps, by how many of its live memories are on them or about them, with the
 --                      last day one of those was touched. A thing that is deleted takes its row with it.
 --   cue_index_run      one row: the night it was last made, the embedding model it read, how many memories the topics were made
---                      from, how many live memories there were in all, how many were over the cap, and how long it took.
+--                      from, how many live memories there were in all, how many were over the cap, how long it took, and its
+--                      version (new at every write of the topics, so the hint knows when its copy of them is stale).
 --
 -- Everything here is made from the mind's own memories and from nothing else: no message, query, session or cue is read or kept.
--- A word in a label or in `words` is held by at least two memories. It is all made again from the memories each night, so a
--- memory deleted today leaves the index at the next night's pass.
+-- A word in a label or in `words` is held by at least two memories, and is never a thing's name. It is all made again from the
+-- memories each night; a hard delete drops at once every topic whose words the deleted memory held, and turning the switch off
+-- empties all three tables at the next tick.
 
 CREATE TABLE cue_index_topics (
   id          integer PRIMARY KEY CHECK (id > 0),
@@ -46,5 +48,6 @@ CREATE TABLE cue_index_run (
   topics      integer NOT NULL DEFAULT 0 CHECK (topics >= 0),
   things      integer NOT NULL DEFAULT 0 CHECK (things >= 0),
   duration_ms integer NOT NULL DEFAULT 0 CHECK (duration_ms >= 0),
+  version     text NOT NULL,
   computed_at timestamp with time zone
 );

@@ -108,7 +108,7 @@ The surface (which tools are listed) is kept for about a minute, so a flip shows
 | `commitment_proposals` | mode: off \| shadow \| on | off | passes: Commitments | `src/daemon/commitments.ts` |
 | `cue` | switch (true turns it on) | off | passes: Cue commonness, Cue passages | `src/daemon/stages/meaning.ts`, `src/shared/cue.ts`, `src/tools/mind/health.ts` |
 | `cue_hint_always_here` | stored value | no row means unset: see the reader |  | `src/shared/cue-hint.ts` |
-| `cue_index` | switch (true turns it on) | off | passes: Cue index | `src/daemon/stages/meaning.ts`, `src/shared/cue-index.ts` |
+| `cue_index` | switch (true turns it on) | off | passes: Cue index | `src/daemon/stages/meaning.ts`, `src/shared/cue-hint.ts`, `src/shared/cue-index.ts` |
 | `cue_journals` | stored value | no row means unset: see the reader |  | `src/shared/cue-cast.ts` |
 | `cue_mode` | stored value | no row means unset: see the reader |  | `src/shared/cue-hint.ts` |
 | `derived_must_cite` | stored value | starts as `{"dream": false, "reflection": false, "consolidation": false}` (the baseline seeds a row) |  | `migrations/postgres/0001_baseline.sql` |

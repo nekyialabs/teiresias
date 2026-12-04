@@ -22,6 +22,9 @@
  *   - entity_name merged away (0050) and no live entity's deletes nothing:
  *     a delete acts only on the entity it names, never the one the name
  *     went into, and the not-found says where it went (memory/aliases.ts).
+ *   - An observation, an entity or a journal deleted takes every topic of
+ *     the cue's index whose label or trip words it holds, in the same
+ *     transaction (shared/cue-index.ts dropTopicsTouching).
  */
 
 import type { Env, MCPToolDefinition } from "../../types";
@@ -30,6 +33,7 @@ import { threadVectorId } from "../../shared/carried-vectors";
 import { deleteRecorded, scrubFragments } from "../../memory/removals";
 import { dropLinksOf } from "../../memory/links";
 import { purgeLandingsCiting } from "../../memory/landing-log";
+import { dropTopicsTouching } from "../../shared/cue-index";
 import { withTx } from "../../memory/tx";
 import { mergedInto } from "../../memory/aliases";
 import { SELF_ANCHOR_REFUSAL } from "../../voice/common";
@@ -128,6 +132,7 @@ export async function handleMindDelete(env: Env, params: Record<string, unknown>
       await scrubFragments(tx, [{ table: "journals", id: journalId }]);
       await dropLinksOf(tx, "journals", [journalId], ACTOR);
       await purgeLandingsCiting(tx, [{ table: "journals", id: journalId }]);
+      await dropTopicsTouching(tx, [String(journal.content ?? "")]);
       await deleteRecorded(tx, `DELETE FROM journals WHERE id = $1`, [journalId], { table: "journals", rowId: journalId, actor: ACTOR });
       return String(journal.content);
     });

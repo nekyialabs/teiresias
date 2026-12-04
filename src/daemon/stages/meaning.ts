@@ -15,19 +15,25 @@
  * (CUE_PASSAGES_ON = false, cue-defaults.ts): the pass does not run and the embedder is not called.
  * Then, for a mind with `links` and `link_names` both on, the name pass (../name-pass.ts): the mind's own memories read for the names and
  * aliases of its things, linked as low-weight mentions that stand. Bounded and resumable like the hubs; no model, nothing sent anywhere.
+ * Then, for a mind with `cue_index` on, the cue's index (../cue-index.ts): a map of what the mind keeps, its topics and its busiest things,
+ * made once a night from the stored vectors, words and counts. No model, nothing sent anywhere.
  */
 
+import { dbOf } from "../../db";
 import { cuePassagesOn } from "../../shared/cue-defaults";
+import { clearCueIndex } from "../../shared/cue-index";
+import { errClass } from "../../shared/err-class";
 import { readExternal } from "../../shared/leaves";
 import { readMindFlag } from "../../shared/mind-settings";
 import { runCueHubs } from "../cue-hubs";
+import { cueIndexFailedTonight, runCueIndex } from "../cue-index";
 import { runNamePass } from "../name-pass";
 import { runCuePassages } from "../cue-passages";
 import { meaningFailedRecently, MEANING_RETRY_AFTER_FAILURE_HOURS, runMeaningProjection } from "../meaning";
 import { PASS } from "../night-log";
 import type { TickContext } from "./context";
 
-/** Cue commonness, then Cue passages, then the Name pass, then Meaning projection. Night only, each behind the mind's own switch. */
+/** Cue commonness, then Cue passages, then the Name pass, then the Cue index, then Meaning projection. Night only, each behind the mind's own switch. */
 export async function projectMeaning(ctx: TickContext): Promise<void> {
   const { env, now, isNight, pass, say } = ctx;
   if (!isNight) return;
@@ -60,6 +66,20 @@ export async function projectMeaning(ctx: TickContext): Promise<void> {
       say(`Name pass: ${names.written} links in ${names.rows} rows (${names.forwardRows} new, ${names.lapRows} rescan; ${names.tonight} rows tonight, ${names.ms} ms, ${names.stoppedBy}` +
         `${names.lapActive ? `, rescan lap in progress${names.lapPending ? ", one more waits" : ""}` : ""})`);
     }
+  }
+
+  // The cue's index, for a mind with `cue_index` on: a map of what the mind keeps (its topics and its busiest things), made once a local
+  // night from the stored vectors, words and counts, after the name pass so the things' counts include tonight's name links. No model and
+  // nothing sent anywhere. n is how many memories its topics were made from, or nothing when it was already made this night. A pass that
+  // failed tonight waits for the next night. With the switch off, a map made while it was on is emptied: its labels are memories' words.
+  if (await readMindFlag(env, "cue_index")) {
+    if (await cueIndexFailedTonight(env, now).catch(() => false)) say("Cue index: not tried again tonight after a failure");
+    else {
+      const index = await pass(PASS.cueIndex, () => runCueIndex(env, now), (r) => ({ n: r.ran ? r.memories : null }));
+      if (index?.ran) say(`Cue index: ${index.topics} topic${index.topics === 1 ? "" : "s"} from ${index.memories} of ${index.live} memories, ${index.things} things (${index.ms} ms)`);
+    }
+  } else if (await clearCueIndex(dbOf(env)).catch((e: unknown) => { console.error(`[cue index] not emptied (${errClass(e)})`); return false; })) {
+    say("Cue index: emptied, the switch is off");
   }
 
   if (!(await readMindFlag(env, "meaning_projection"))) return;

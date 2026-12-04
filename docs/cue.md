@@ -235,6 +235,68 @@ Feedback for hints comes from counting how many were shown and how many were the
 
 `skipped` says why a name found in the message is not in `things`: the scanner's reasons (`short`, `common`, `shared`, `self`) or the hint's own (`always-here`, `nothing-kept`, `beyond-max`; `already-shown` only live). A dry run **reads no session** (so the seen set is not applied), marks nothing seen, writes no shown log, counts nothing in `cue_days` and writes nothing at all: a test snapshots every table around it. `"mode": "memory"` is the dry run as it was. `mode` with `lanes` or `pool` is a 400 (the hint has neither); a live cue ignores `mode`, and the mind's stored `cue_mode` is the only thing that chooses.
 
+## The index
+
+**What it is:** a small map of what a mind keeps, made at night, so the mind knows what is in its memory without having to think to search. It has two parts: the mind's **topics** (memories that mean alike, each named by its own words, with how many it holds and the days they span) and its **busiest things** (the things it keeps most on). The mind reads it at every landing, under "What you keep". With the cue in hint mode, a message that holds a topic's words also gets a pointer to that topic, beside the pointers to the things it names.
+
+**Why:** a mind of thousands of memories cannot hold them in view, and it often does not remember what its memory holds in the middle of a conversation. The name hint (above) only speaks when a message names one of the mind's things, and most messages do not: in a replay of 50 real messages on 15 November, 34 named no thing at all. Journals are mostly about topics, not things, and a hint that works from names cannot see them. The index is a fixed-size layer over the whole memory: about the same size at 4,000 memories as at 40,000.
+
+**The switch.** `cue_index`, per mind, off by default (Settings, Features: "Index"). Off, the night does not make it, the landing has no such block, and the hint is exactly what it was, word for word. A map made while it was on is emptied, all three tables, at the next night tick with it off: its labels are memories' words, and they do not stay behind a switch that is off. It does not need the `cue` switch: the landing's block works in any harness that lands. The topics' tripwires need the cue on and in hint mode, as the name hint does.
+
+### How the night makes it
+
+The `Cue index` pass (`src/daemon/cue-index.ts`, in the `projectMeaning` stage after the name pass and before the Meaning projection), once a local night (keyed as a dream is: from 22:00 it is the next date), for a mind whose `cue_index` switch is on. Everything is made again and replaces what was there, in one transaction (migration 0031), with a new `version`. A pass that fails is not tried again that night (the night log says it failed; `cueIndexFailedTonight`), so a failure that would repeat costs one attempt a night, not the whole read every 30 minutes. Every whole-mind read (the listing, the vectors, the things and their counts) runs on a long scan's own session, so the pool's 30-second statement limit cannot stop it after the arithmetic is done.
+
+- **Topics.** The mind's own live observations and journals (live as the cue means it, `src/shared/cue-live.ts`: not superseded, archived or expired, not a reflection, not the daemon's own) that have a vector of the model most of them are in, at most the newest `CUE_INDEX_CAP` (20,000). Their stored vectors are unit-lengthed and reduced to `CUE_INDEX_COMPONENTS` (16) principal components, then gathered by k-means, from two seeds, keeping the tighter: the same arithmetic as the Meaning picture's themes (`src/daemon/meaning-math.ts`), with about one topic for every `CUE_INDEX_MEMORIES_PER_TOPIC` (100) memories, from 3 to 40, never more than a fifth of them. Under `CUE_INDEX_MIN_MEMORIES` (20) there are no topics. A topic is labelled as a theme is (`src/daemon/meaning-labels.ts`: its words, scored by how many of its memories hold them and how much of their use is in this topic), from its words only: **never a thing's name**. The name of the thing an observation is filed on is not read, and a word that stands for a live thing's name or alias is left out (`nameWordsOf`: a one-word name that is not a common English word, or an uncommon word of a longer name, with or without a plural ending), so a topic is labelled by what its memories say, not whom they are about. Names are the name hint's to point at, and a name on the always-here list must never be pointed at. A topic of fewer than `CUE_INDEX_MIN_TOPIC` (4) memories, or with no distinctive word ("mixed memories"), is left out, and two topics with the same label are made one (their counts added, their days spanned): the reader could not tell them apart, and the hint keys a topic by its label.
+- **Trip words.** Each topic keeps up to `CUE_INDEX_TRIP_WORDS` (8) of its own words: at least `CUE_INDEX_TRIP_CHARS` (4) letters, not a number, held by at least two of its memories and by at least `CUE_INDEX_TRIP_RATE` (10%) of them, with at least `CUE_INDEX_TRIP_PURITY` (half) of the word's use across the topics in this one. A thing's name is never a trip word, even written in lower case in a memory's text (the same rule as the labels): the name scanner already finds names, and a name with one common word must not trip a topic.
+- **Things.** The mind's live things (not the self), each with how many of its live memories are on it or about it and the last day one of them was touched, counted exactly as the name hint counts them (`readFacts` in `src/shared/cue-hint.ts`), busiest first; the first `CUE_INDEX_THINGS_KEPT` (50) are kept.
+- **No model, nothing sent.** It reads stored vectors, words and counts. A mind with Embeddings off has no vectors: its index lists things and no topics.
+- **What it costs.** At 4,000 memories, reading the vectors (about 12 MB) and the arithmetic take a few seconds, once a night. The loops hand the event loop back as they go. A memory with no date gives its topic no day (never 1970), and is the first left out over the cap.
+
+### At landing: "What you keep"
+
+`ritual_orient` shows the block near its end, before "Land here first", when the switch is on and the night has made an index:
+
+```
+**What you keep:**
+A map of your memory, made at night on 2026-11-30: 4,112 live memories. It says what is there; it is not the memories themselves.
+Things you keep most on: Orrin (place) 41, last 2026-11-12; Bramble (project) 7, last 2026-10-30; …
+Topics, largest first:
+· kiln, glaze, crackle: 46 memories (12 journals), 2026-03-02 to 2026-11-12
+· …
+(8 smaller topics left out for room.)
+graph_look opens a thing; mind_search finds a topic by its words.
+```
+
+At most `CUE_INDEX_THINGS_SHOWN` (15) things, never one on the mind's always-here list (`cue_hint_always_here`, by name, alias or id, with the hint's own test, `isAlwaysHere`), and the topics largest first, never one whose label or trip words hold a name on that list or an alias of a thing on it (`alwaysHereWords`: the night leaves names out, so this catches a name added since). A list that cannot be read shows no things and no topics at all. The block is kept to about `CUE_INDEX_LANDING_CHARS` (3,200 characters): the smallest topics are left out first, and the block says how many. A mind that lands again after a compaction (the hook's `--compact` line asks it to) reads it again.
+
+### In the hint: topics as tripwires
+
+With the switch on and the cue in hint mode, after the things a message names, the hint looks at the topics. A message points at a topic when it holds at least `CUE_INDEX_TRIP_MIN` (2) of its trip words (a plural meets its singular: "kilns" meets "kiln"), at least one of them not a common English word (`CUE_INDEX_TRIP_NEEDS_UNCOMMON`, the cue's list). Most shared words first, then the larger topic. At most `CUE_INDEX_HINT_TOPICS` (2) topics, and never more than three pointers in all: the things the message names come first, and the topics fill the room they leave. A topic that holds an always-here name is never pointed at (`skipped`, `"always-here"`, as at landing). A topic is pointed at once a session, as a thing is (the seen set holds `topic-<hash of its label>`, since the topics' places are made again each night; a label is one topic's, the night sees to it, and the hint shows one line a key all the same). Code decides it all: no embedder, no search, no score.
+
+**What it costs a message.** The hint reads the always-here list, the `cue_index` switch and the index's `version` in one statement, so the switch adds no statement to a message when it is off. The topics are read once for each `version` and kept in the server's memory (at most 64 versions, the oldest dropped first): every write of the topics (the night's pass, a delete that drops one, emptying) makes a new version, so a stale copy is never read.
+
+```
+Things and topics you keep that the message touches (cue hint), not something the person wrote. graph_look opens a thing; mind_search finds a topic by its words:
+· Orrin (place), 41 kept, last touched 2026-11-12
+· topic "kiln, glaze, crackle", 46 kept, last touched 2026-11-12
+```
+
+With no topic pointed at, the header and the line are the name hint's, unchanged. The route's line for a topic has `kind: "topic"`, `row` its place in tonight's index and `topic: { label, kept, words }` (the words the message holds). The dry run (`"mode": "hint"`) adds `topics` (each with its `label`, `kept`, `journals`, `last_touched` and `words`) only when the index is on, and a topic that was pointed at and left out is in `skipped` with `"topic": true` (`beyond-max`, or `already-shown` live). The shown log keeps things only; a topic is remembered in the session and logged nowhere.
+
+### What is stored
+
+Migration 0031: `cue_index_topics` (its place, label, trip words, how many memories and journals, the first and last day), `cue_index_things` (the thing, its place, how much is kept, the last day touched; a deleted thing takes its row with it) and the one row of `cue_index_run` (the night, the model, the counts, how long it took, and its `version`). All of it is made from the mind's own memories and nothing else: **nothing about any message**. Every word in a label or a topic's trip words is held by at least two memories, and none is a thing's name.
+
+**A delete is a delete.** A hard delete (`mind_delete` of an observation, a thing or a journal, and the HTTP doors that go through the same code) drops, in its own transaction, every topic whose label or trip words the deleted text holds (or the deleted thing's name), and moves the version so the hint's copy is not read again (`dropTopicsTouching`). A word another memory also holds goes with the topic all the same; the topic comes back, made again, the next night. An archived memory is not deleted: it leaves the topics at the next night's pass, as it leaves every live count.
+
+### Limits and things to decide
+
+- **Topics are as good as the vectors.** A topic gathers what the embedder puts close. Its label is its commonest distinctive words, not a summary: a vague label ("felt, quiet, morning") is possible on a real mind and should be looked at on one before the switch is turned on for a mind that matters.
+- **Trip words are words.** A topic is pointed at by the words its memories use, not by what the message means: a message that says the same thing in other words does not trip it. That is the trade the name hint makes too: always the same, no model, nothing sent.
+- **"Opened" is not recorded,** for topics as for things, so how often a pointer is followed is not known yet.
+- **The numbers are first guesses** (one topic for about every hundred memories, two trip words, eight a topic), to be tuned on a real mind's landing and hint.
+
 ## The numbers, and where they came from
 
 They live in one file, `src/shared/cue-defaults.ts`, and nothing else in the code names one.

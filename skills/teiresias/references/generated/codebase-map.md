@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-773 files; 768 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+778 files; 773 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -12,9 +12,9 @@ Folders are listed in path order, so a folder's files come right after the folde
 
 | Folder | Files | Without a doc comment |
 |---|---|---|
-| `src/` | 456 | 15 |
+| `src/` | 459 | 15 |
 | `scripts/` | 91 | 0 |
-| `migrations/` | 60 | 0 |
+| `migrations/` | 62 | 0 |
 | `dashboard/src/` | 166 | 0 |
 
 ## The tree
@@ -39,8 +39,8 @@ dashboard/src/  (2)
   styles/  (2)
   views/  (7)
 migrations/  (1)
-  postgres/  (30)
-    down/  (29)
+  postgres/  (31)
+    down/  (30)
 scripts/  (6)
   demo/  (5)
   install/  (2)
@@ -54,7 +54,7 @@ scripts/  (6)
   skill/  (9)
 src/  (6)
   cli/  (13)
-  daemon/  (57)
+  daemon/  (58)
     stages/  (8)
   db/  (2)
   house/  (5)
@@ -67,7 +67,7 @@ src/  (6)
   memory/  (60)
   minds/  (10)
   service/  (4)
-  shared/  (52)
+  shared/  (54)
     data/  (1)
   tools/
     active/  (10)
@@ -379,6 +379,7 @@ src/  (6)
 | `0028_self_change_dates.sql` | A self change dated to a day, a month or a year keeps the date the mind gave (cross-system audit, 29 Nov 2026: the date rule). |
 | `0029_seen_in_search.sql` | Search's top three count as seen, for the deep pass only (the house's answer to question 1 of the cross-system audit, 29 Nov 2026; behind the mind's own search_seen switch, off for every mind). |
 | `0030_mood_log_no_word.sql` | A reading of too few feelings names no mood (round 2, phase 4; dashboard #2, 29 Nov 2026). |
+| `0031_cue_index.sql` | The cue's index (docs/cue.md, "The index"): a small map of what a mind keeps, so a mind knows what is in its memory without having to think to search. |
 
 ### `migrations/postgres/down/`
 
@@ -413,6 +414,7 @@ src/  (6)
 | `0028.down.sql` | Takes back 0028_self_change_dates.sql. |
 | `0029.down.sql` | Takes back 0029_seen_in_search.sql: the stamp goes. |
 | `0030.down.sql` | Takes back 0030_mood_log_no_word.sql: a reading of fewer than three feelings is named "insufficient data" again, as the old tick wrote it (it wrote that word exactly when signals was under three). |
+| `0031.down.sql` | Takes back 0031_cue_index.sql: the cue's index and its night's record. |
 
 ### `scripts/`
 
@@ -603,6 +605,7 @@ src/  (6)
 | `consolidation.ts` | LLM-driven consolidation. |
 | `cue-cursor.ts` | The redolence cursor (item 17, 25 Oct 2026; Simon: "a cue walks once"). |
 | `cue-hubs.ts` | Commonness for the cue: how generic each memory is (docs/cue.md, "Commonness"; migration 0009). |
+| `cue-index.ts` | The cue's index, made at night (docs/cue.md, "The index"; migration 0031): a small map of what a mind keeps, so the mind can know what is in its memory without having to think to search for it. |
 | `cue-passages.ts` | Passages for the cue: the pieces of long memories (docs/cue.md, "Passages"; migration 0010; the cutting is shared/passages.ts). |
 | `day-weather.ts` | A day's weather (round 2, phase 4; daemon M1 and cross-system X7, 29 Nov 2026): read from the feelings felt on that local day, in the mind's zone. |
 | `dormancy.ts` | Dormant minds (review 2026-09-29 item 9; Mary chose 7 days). |
@@ -909,6 +912,7 @@ src/  (6)
 | `cue-defaults.ts` | The house's numbers for the cue, in one place. |
 | `cue-gate.ts` | The cue gate: whether a memory is likely useful enough to put under a user's message. |
 | `cue-hint.ts` | The cue's name hint (docs/cue.md, "The name hint"). |
+| `cue-index.ts` | The cue's index (docs/cue.md, "The index"): what is read of it, and the two places it is used. |
 | `cue-live.ts` | What makes an observation or a journal the mind's own live memory for the cue: one place, read by the cue's `liveRows` (cue.ts) and by the structure lane (cue-structure.ts), so the two can never… |
 | `cue-seen.ts` | Which memories the cue has already shown in a session, so the same one is never cued twice. |
 | `cue-structure.ts` | The structure lane of the cue, for the dry run only (docs/cue.md, "The structure lane (dry run only)"). |
@@ -947,6 +951,7 @@ src/  (6)
 | `unembedded.ts` | Rows that should have a vector and have none (bugs.md 14). |
 | `weather-api.ts` | Weather lookup + mood mappings. |
 | `with-timeout.ts` | A deadline for a call that may hang. |
+| `word-forms.ts` | Words as the Meaning picture's labels and the cue's index take them, in one place so the two can never drift apart: the Meaning picture's themes (daemon/meaning-labels.ts), the index's topics and… |
 | `word-query.ts` | Turning a question into a word query for the word lane of search (vectors.ts, vectorLexical). |
 
 ### `src/shared/data/`

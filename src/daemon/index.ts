@@ -35,8 +35,8 @@
  *   offerCommitments   Commitments
  *   surfaceCompass     Compass-exercise · (the counts orient shows)
  *   forgetAgeing       (arming) · Ageing
- *   projectMeaning     Cue commonness · Cue passages · Name pass · Meaning projection (night only, each a mind's own
- *                      switch; the name pass needs links and link_names)
+ *   projectMeaning     Cue commonness · Cue passages · Name pass · Cue index · Meaning projection (night only, each a
+ *                      mind's own switch; the name pass needs links and link_names)
  *   snapshot           (failed passes) · Night log · the snapshot written
  *
  * Where a later pass reads what an earlier one wrote in the same tick (writer
@@ -94,6 +94,8 @@
  *     comes last but for the snapshot: it writes only its own three tables, and no pass reads them.
  *     The Name pass (just before it) reads the same way: live rows (not archived, not superseded) as the tick has left them,
  *     and writes memory_entities and its own cursor tables, which no earlier pass reads.
+ *     Name pass -> Cue index (between them): the index counts the memories about each thing as the hint does, and tonight's
+ *     name links are among them. It reads the live set as the tick has left it too, and writes only its own three tables.
  * 14. Every pass -> Night log and the failed passes (they read the record of
  *     the tick), and those -> the snapshot written last. Retention, Bond
  *     warmth, the Drive tick, the weather front, Stale-threads and

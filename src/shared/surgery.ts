@@ -41,6 +41,7 @@ import { withTx, type Tx } from "../memory/tx";
 import { markEntityObservationsForReembed } from "./observation-vector";
 import { MERGED_ENTITIES, MERGED_RELATIONS, deleteRecorded, recordScrubbed, scrubFragments } from "../memory/removals";
 import { purgeLandingsCiting } from "../memory/landing-log";
+import { dropTopicsTouching } from "./cue-index";
 import { dropLinksOf } from "../memory/links";
 import { mergeAboutRows } from "../memory/memory-entities";
 import { FRAGMENT_REMOVED } from "../voice/dreams";
@@ -118,6 +119,8 @@ export async function deleteObservationIn(tx: Tx, observationId: number, actor: 
 
   // A landing that showed it is a copy of it: it goes too (memory/landing-log.ts).
   await purgeLandingsCiting(tx, [{ table: "observations", id: observationId }]);
+  // A topic of the cue's index whose label or trip words it holds goes too, until the night makes the map again (cue-index.ts).
+  await dropTopicsTouching(tx, [String(obs.content ?? "")]);
 
   // The observation row itself, LAST, with its removals row.
   await deleteRecorded(tx, `DELETE FROM observations WHERE id = $1`, [observationId],
@@ -316,8 +319,8 @@ export async function deleteEntity(env: Env, params: DeleteEntityParams): Promis
     // the late-edit re-embed (memory/observations.ts) locks an observation and then upserts
     // its embeddings row, so deleting the embeddings first would be the reverse order and a
     // deadlock. An edit holding a row finishes before this delete goes on.
-    const obsIds = ((await tx.many(`SELECT id FROM observations WHERE entity_id = $1 ORDER BY id FOR UPDATE`, [id])))
-      .map((r) => Number((r as { id: unknown }).id));
+    const obsRows = (await tx.many(`SELECT id, content FROM observations WHERE entity_id = $1 ORDER BY id FOR UPDATE`, [id])) as Array<{ id: unknown; content: unknown }>;
+    const obsIds = obsRows.map((r) => Number(r.id));
 
     // Clean up all embeddings for this entity's observations + the entity itself
     // (the piece HTTP's DELETE /api/entities/:id skipped — D-3).
@@ -341,6 +344,9 @@ export async function deleteEntity(env: Env, params: DeleteEntityParams): Promis
 
     // The landings that showed any of its memories are copies of them: they go too (memory/landing-log.ts).
     await purgeLandingsCiting(tx, obsIds.map((o) => ({ table: "observations" as const, id: o })));
+    // So does every topic of the cue's index whose words its memories or its name hold (cue-index.ts); its row of the busiest things
+    // goes with the thing (ON DELETE CASCADE).
+    await dropTopicsTouching(tx, [name, ...obsRows.map((r) => String(r.content ?? ""))]);
 
     // The links of its observations go with them, recorded (answer 11).
     await dropLinksOf(tx, "observations", obsIds, params.actor);

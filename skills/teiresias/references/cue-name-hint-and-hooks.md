@@ -1,4 +1,4 @@
-# The cue, the name hint and the hooks
+# The cue, the name hint, the index and the hooks
 
 This page is for the code that puts a little of your own memory, or a pointer to it, under your person's message, and the two small Claude Code hook scripts that carry it: `src/shared/cue*.ts`, `src/shared/passage*.ts`, `src/daemon/cue-*.ts`, `src/http/handlers/cue.ts`, `src/http/handlers/lesson-triggers.ts`, `src/memory/lesson-triggers.ts` and `skills/teiresias/hooks/`. The full account is `docs/cue.md`; this page is the map and the rules that keep the cue quiet.
 
@@ -6,6 +6,7 @@ This page is for the code that puts a little of your own memory, or a pointer to
 
 - **The cue** (switch `cue`, off for every mind): a line or two of the mind's own memory under the person's message, only when one truly fits. Recall is otherwise pull-only: a mind finds a memory only if it thinks to search.
 - **The name hint** (`cue_mode` = `"hint"`, set by hand in `mind_settings`, default `"memory"`): a smaller promise. The message names a thing the mind keeps; here is the pointer (name, kind, how much is kept, when last touched), at most three, with no memory text, no ranking and **no embedder**: finding a name needs no meaning, so code decides alone (`src/shared/cue-hint.ts`, using the night's name scanner `src/memory/name-scan.ts`). The `cue` switch must still be on. `cue_hint_always_here` lists names that never hint (the person the mind lives with, the house).
+- **The index** (switch `cue_index`, off for every mind): a map of what the mind keeps, made at night from stored vectors, words and counts (`src/daemon/cue-index.ts`, read by `src/shared/cue-index.ts`): its topics (memories that mean alike, each labelled by its own words, with a count and the days they span) and its busiest things. The landing shows it ("What you keep", kept to about 3,200 characters however big the mind), and with the cue in hint mode a message that holds two of a topic's trip words (one not common English) gets a pointer to that topic after the things it names. No model, nothing sent, nothing about any message stored. With it off the landing and the hint are word for word what they were.
 - **Lesson triggers** (switch `lesson_triggers`, needs `lessons`): a lesson that holds a tool call it fits. A `PreToolUse` hook matches the call against the mind's triggers with plain regular expressions, in code, no model, and when one fits it holds the call and gives the model the lesson's words. `remind` holds the call once (the same call run again goes through); `stop` holds it every time. Nothing is ever changed or run by the hook.
 
 ## The path of a cue (`src/shared/cue.ts`)

@@ -272,7 +272,8 @@ test("mind_search: the entity and type filters narrow what is shown, and the fil
 test("bond_enter: the feeling from the stream, happenings together, relations by id", async () => {
   const h = await seedHouse();
   const sit = await handleBondEnter(t.env, { name: "Tova" });
-  assert.match(sit, /\*\*Feeling toward:\*\* wanting more of this, not had enough \(present\)\. Mine, \d+ \w+ \d\d:\d\d, during #1\n/);
+  // A moment of last year carries its year (#24: in early January).
+  assert.match(sit, /\*\*Feeling toward:\*\* wanting more of this, not had enough \(present\)\. Mine, \d+ \w+(?: \d{4})? \d\d:\d\d, during #1\n/);
   assert.match(sit, /\*\*Happenings together \(1\):\*\*\n· .*Millbrook Park · with Tova: "Millbrook Park with Tova" \[#1\]\n/);
   assert.match(sit, /Called the pavilion stairs very theatrical\. \[told by Tova · heard/);
   // The gist is the daemon's reading of her: not a recent moment.

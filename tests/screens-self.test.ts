@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
+import { addDays, calendarDaysBetween, HOUSE_TZ, localDay } from "../src/shared/time";
 import { snapshot, startWorld, type World } from "./helpers/screens-world";
 
 let w: World;
@@ -15,6 +16,8 @@ after(async () => { await w.stop(); });
 const ago = (ms: number): string => new Date(w.now.getTime() - ms).toISOString();
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+/** Days kept here, counted in calendar days from the first landing (ten days and an hour ago): eleven in the first hour of a day (#24). */
+const heldDays = (): number => calendarDaysBetween(localDay(new Date(ago(10 * DAY + HOUR)), HOUSE_TZ), localDay(w.now, HOUSE_TZ));
 const q = <T = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
   w.base.db.query(sql, params) as unknown as Promise<{ rows: T[] }>;
 
@@ -134,7 +137,7 @@ test("a seeded mind: spine heaviest first, compass with its reason, changes newe
 
   assert.equal(body.held.landings, 5);
   assert.equal(body.held.since, ago(10 * DAY + HOUR));
-  assert.equal(body.held.days, 10);
+  assert.equal(body.held.days, heldDays());
   // A landing that named no model is not a model: counted apart, and the newest landing is still the newest (cross-system X9).
   assert.deepEqual(body.held.models, [
     { model: "model-a", first: ago(10 * DAY + HOUR), last: ago(8 * DAY), landings: 2 },
@@ -151,13 +154,16 @@ test("when she has said when she began, the view carries her newest word for it;
 
   await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by) VALUES
     ($1, 'month', 'began', 'roughly then', 'lived', 'self')`, [ago(90 * DAY)]);
+  // A day is kept as that date at UTC midnight, as the mind's own began is written: a time of day here read as the next date
+  // in the first hour of a summer night (#24).
+  const thatDay = `${addDays(localDay(w.now, HOUSE_TZ), -75)}T00:00:00.000Z`;
   await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by) VALUES
-    ($1, 'day', 'began', 'I looked it up: that day', 'lived', 'self')`, [ago(75 * DAY)]);
+    ($1, 'day', 'began', 'I looked it up: that day', 'lived', 'self')`, [thatDay]);
   await q(`INSERT INTO self_changes (changed_at, changed_precision, kind, what, known_as, written_by, retracted_at) VALUES
     ($1, 'day', 'began', 'a wrong guess, taken back', 'lived', 'self', now())`, [ago(5 * DAY)]);
   r = await w.get(`/api/self/self`, "base-key");
-  assert.deepEqual(r.body.held.began, { at: ago(75 * DAY), precision: "day", days: 75 }, "her newest word that stands");
-  assert.equal(r.body.held.days, 10, "the kept-here count is unchanged: it is still from the first landing");
+  assert.deepEqual(r.body.held.began, { at: thatDay, precision: "day", days: 75 }, "her newest word that stands");
+  assert.equal(r.body.held.days, heldDays(), "the kept-here count is unchanged: it is still from the first landing");
   await q(`DELETE FROM self_changes WHERE kind = 'began'`);
 });
 
@@ -188,10 +194,11 @@ test("a mind that has never landed has been held since her first line; the ledge
   assert.deepEqual(r.body.held.models, []);
   assert.equal(r.body.held.since, ago(40 * DAY), "the earliest identity row, archived or not: she was written then");
   // Calendar days in her zone (Europe/London), not 24-hour blocks. 40 x 24 hours back is 40 days, except from 23:00 UTC
-  // across October's clock change, when that moment is already the next morning in London: 39 days, and rightly.
+  // across October's clock change, when that moment is already the next morning in London: 39 days, and rightly; and in
+  // the first hour of a night after March's change, when it is still the evening before: 41 (#24).
   const londonDay = (d: Date): string => d.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
   const days = Math.round((Date.parse(londonDay(new Date())) - Date.parse(londonDay(new Date(ago(40 * DAY))))) / DAY);
-  assert.ok(days === 40 || days === 39, `${days}`);
+  assert.ok(days >= 39 && days <= 41, `${days}`);
   assert.equal(r.body.held.days, days);
 
   await q(`INSERT INTO self_changes (changed_at, what, known_as, written_by)

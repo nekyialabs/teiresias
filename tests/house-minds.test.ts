@@ -34,6 +34,7 @@ import { parseEnvText } from "../src/install/envfile";
 import { tapConnections } from "./helpers/spy-db";
 import { dbOf } from "../src/db";
 import { startTestDb, type TestDb } from "./helpers/test-db";
+import { addDays, HOUSE_TZ, localDay } from "../src/shared/time";
 
 const FAST = { N: 1024, r: 8, p: 1, keylen: 64 };
 const PASSWORD = "correct horse battery staple";
@@ -642,10 +643,13 @@ test("a mind's detail carries the cue's last 30 days of counts, and nothing else
   await makeMind();
   const first = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
   assert.deepEqual(first.cueDays, [], "no day yet: an empty list, not missing");
-  const day = (back: number): string => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
+  // The cue counts by the mind's own day (Europe/London), not the database's UTC current_date: in the first hour of a
+  // summer night they differ, and the 29th day back fell out of the 30 (#24).
+  const day = (back: number): string => addDays(localDay(new Date(), HOUSE_TZ), -back);
   try {
     await t.db.query(
-      `INSERT INTO cue_days (day, cued, silent_short, silent_nothing, silent_timeout, silent_error) VALUES (current_date, 3, 5, 2, 1, 0), (current_date - 29, 1, 0, 0, 0, 0), (current_date - 31, 9, 9, 9, 9, 9)`,
+      `INSERT INTO cue_days (day, cued, silent_short, silent_nothing, silent_timeout, silent_error) VALUES ($1::date, 3, 5, 2, 1, 0), ($2::date, 1, 0, 0, 0, 0), ($3::date, 9, 9, 9, 9, 9)`,
+      [day(0), day(29), day(31)],
     );
     const detail = (await admin("GET", "/api/admin/minds/JEM")).body.mind;
     assert.equal(detail.cueDays.length, 2, "the 32nd day back is not in the last 30");

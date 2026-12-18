@@ -47,7 +47,7 @@
 
 import { dbOf, type Conn, type Db } from "../db";
 import type { Env } from "../types";
-import { CUE_LINE, CUE_HEADER, CUE_CUT, CUE_HINT_ITEM } from "../voice/cue";
+import { CUE_LINE, CUE_HEADER, CUE_CUT, CUE_HINT_ITEM, CUE_HINT_TOPIC_ITEM } from "../voice/cue";
 import { mindSlugOf } from "../minds/names";
 import {
   cueBarsForModel, CUE_BUDGET_MS, CUE_DRY_BUDGET_MS, CUE_DRY_TEXT_CHARS, CUE_FLOOR, CUE_GATE_HOUSE, CUE_HUB_LAMBDA, CUE_LINE_CHARS, CUE_MAX_RARE_LOOKUPS,
@@ -81,8 +81,11 @@ export interface CueRequest {
 export interface CueLine {
   /** The vector id, e.g. obs-3-45 or journal-12. For a hint, `thing-<id>`: the key the seen set holds. */
   vectorId: string;
-  /** "hint" is a name hint's pointer to a thing (cue-hint.ts), not a memory: it carries no memory text. */
-  kind: "observation" | "journal" | "hint";
+  /**
+   * "hint" is a name hint's pointer to a thing (cue-hint.ts), not a memory: it carries no memory text. "topic" is a pointer to a topic of
+   * the index (cue_index; cue-index.ts), only with the index on: its label and how much it holds, no memory text either.
+   */
+  kind: "observation" | "journal" | "hint" | "topic";
   /** The row's id in its table: what mind_search and episode_recall open it by. For a hint, the thing's id (entities.id). */
   id: number;
   /** The day it is from (the mind's local day), or null. For a hint, the day the thing was last touched. */
@@ -93,6 +96,8 @@ export interface CueLine {
   cosine: number | null;
   /** A hint only: the thing's name, its kind and how much is kept on it. */
   thing?: { name: string; type: string; kept: number };
+  /** A topic only: its label, how many memories it holds, and its words that the message holds. For a topic, `id` is its place in the index tonight. */
+  topic?: { label: string; kept: number; words: string[] };
 }
 
 export type CueOutcome = CueReason | "off" | "timeout" | "error";
@@ -491,16 +496,24 @@ async function hintWithin(env: Env, request: CueRequest, run: CueRun, options: C
   const session = !dry && typeof request.session === "string" ? request.session.trim() : "";
   const mind = mindSlugOf(env);
   const result = await hintFor(env, { message, ...(session ? { seen: seenIn(mind, session, now) } : {}) });
-  const lines: CueLine[] = result.things.map((t) => ({
+  const lines: CueLine[] = result.things.map((t): CueLine => ({
     vectorId: hintKey(t.id), kind: "hint", id: t.id, day: t.lastTouched, cosine: null, thing: { name: t.name, type: t.type, kept: t.kept },
     text: CUE_HINT_ITEM(t.name, t.type, t.kept, t.lastTouched),
   }));
+  // The index's topics (cue_index on), after the things: pointers too, remembered in the session by their labels' keys.
+  for (const t of result.topics ?? []) {
+    lines.push({
+      vectorId: t.key, kind: "topic", id: t.id, day: t.lastTouched, cosine: null, topic: { label: t.label, kept: t.kept, words: t.shared },
+      text: CUE_HINT_TOPIC_ITEM(t.label, t.kept, t.lastTouched),
+    });
+  }
   const reason: CueOutcome = lines.length ? "cued" : "nothing-passed";
   if (dry) return { lines, reason, text: result.text, hint: result };
   if (!lines.length) return empty("nothing-passed");
   if (run.abandoned) return empty("timeout");
   if (session) markSeen(mind, session, lines.map((l) => l.vectorId), now);
-  run.hinted = { thingIds: lines.map((l) => l.id), session };
+  // The shown log holds things only (its rows name an entities row); a topic is remembered in the session and logged nowhere.
+  run.hinted = { thingIds: lines.filter((l) => l.kind === "hint").map((l) => l.id), session };
   return { lines, reason, text: result.text };
 }
 

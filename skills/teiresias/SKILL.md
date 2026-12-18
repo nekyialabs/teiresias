@@ -143,7 +143,7 @@ Each starts with what the area is for and where it lives. Read the one for the a
 | Looking for an update, taking one, the put-back, backups and restore (`src/updates`, `src/install/backup.ts`) | `references/updates-and-backups.md` |
 | The query layer, the pools, adding a migration, the down files, the baseline (`src/db.ts`, `src/db`, `migrations`) | `references/database-and-migrations.md` |
 | How search ranks, embedding, thresholds, the backfill, moving a mind to another embedder | `references/search-and-embeddings.md` |
-| The cue, the name hint, lesson triggers and the Claude Code hooks | `references/cue-name-hint-and-hooks.md` |
+| The cue, the name hint, the index (a map of what you keep, at landing), lesson triggers and the Claude Code hooks | `references/cue-name-hint-and-hooks.md` |
 | Running the tests, real Postgres, `windowsHide`, golden and fixture tests | `references/tests.md` |
 | Something is wrong: the house will not start, a doctor row, a connector, word-only search, no night, an update, a restore, a hook | `references/troubleshooting.md` |
 | What leaves the machine, where secrets live, the doors, what the dashboard may do, backups, the update signature, the hooks | `references/security-and-privacy.md` |

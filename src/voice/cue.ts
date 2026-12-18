@@ -39,6 +39,56 @@ export const CUE_HINT_ITEM = (name: string, type: string, kept: number, lastDay:
 // worded: DRAFT (Fable), awaiting Simon
 export const CUE_HINT_LINE = (items: readonly string[]): string => `· ${items.join("; ")}\n`;
 
+/**
+ * The name hint with the index on (the `cue_index` switch; docs/cue.md, "The index"), when a message also points at a topic: the header
+ * says topics too and how to open each. A hint with things alone keeps the header above, word for word.
+ */
+// worded: DRAFT (Fable), awaiting Simon
+export const CUE_HINT_INDEX_HEADER = "Things and topics you keep that the message touches (cue hint), not something the person wrote. graph_look opens a thing; mind_search finds a topic by its words:\n";
+
+/** One topic as a pointer: its label, how many memories it holds, and the last day one of them was touched. On its own line, after the things. */
+// worded: DRAFT (Fable), awaiting Simon
+export const CUE_HINT_TOPIC_ITEM = (label: string, kept: number, lastDay: string | null): string =>
+  `topic "${label}", ${kept} kept${lastDay ? `, last touched ${lastDay}` : ""}`;
+
+/**
+ * The index at landing (ritual_orient, "What you keep"; the `cue_index` switch): a map of what the mind keeps, made at night from its own
+ * memories. The busiest things, then the topics largest first, then how to open one. Nothing in it is a memory's text: labels are a
+ * topic's own commonest distinctive words.
+ */
+// worded: DRAFT (Fable), awaiting Simon
+export const INDEX_HEADING = "\n**What you keep:**\n";
+
+/** How many live memories the map covers, and the day (the mind's own) the night made it on (left out when unknown). */
+// worded: DRAFT (Fable), awaiting Simon
+export const INDEX_INTRO = (live: number, madeOn: string | null): string =>
+  `A map of your memory${madeOn ? `, made at night on ${madeOn}` : ""}: ${live.toLocaleString("en-GB")} live memories. It says what is there; it is not the memories themselves.\n`;
+
+/** The busiest things on one line. */
+// worded: DRAFT (Fable), awaiting Simon
+export const INDEX_THINGS_LINE = (items: readonly string[]): string => `Things you keep most on: ${items.join("; ")}.\n`;
+
+/** One thing: its name, its kind, how many memories are on it or about it, and the last day one was touched. */
+// worded: DRAFT (Fable), awaiting Simon
+export const INDEX_THING = (name: string, type: string, kept: number, lastDay: string | null): string =>
+  `${name} (${type}) ${kept}${lastDay ? `, last ${lastDay}` : ""}`;
+
+// worded: DRAFT (Fable), awaiting Simon
+export const INDEX_TOPICS_HEADING = "Topics, largest first:\n";
+
+/** One topic: its label, how many memories (and how many of them journals), and the days they span. */
+// worded: DRAFT (Fable), awaiting Simon
+export const INDEX_TOPIC = (label: string, memories: number, journals: number, firstDay: string | null, lastDay: string | null): string =>
+  `· ${label}: ${memories} memor${memories === 1 ? "y" : "ies"}${journals ? ` (${journals} journal${journals === 1 ? "" : "s"})` : ""}` +
+  `${firstDay && lastDay ? (firstDay === lastDay ? `, ${firstDay}` : `, ${firstDay} to ${lastDay}`) : ""}\n`;
+
+/** The smallest topics left out to keep the block short. */
+// worded: DRAFT (Fable), awaiting Simon
+export const INDEX_TOPICS_LEFT_OUT = (n: number): string => `(${n} smaller topic${n === 1 ? "" : "s"} left out for room.)\n`;
+
+// worded: DRAFT (Fable), awaiting Simon
+export const INDEX_OPENS = "graph_look opens a thing; mind_search finds a topic by its words.\n";
+
 /** A dry run's "mode" that is not one of the words. */
 // worded: DRAFT (Fable), awaiting Simon
 export const CUE_MODE_BAD = "\"mode\" is \"memory\" or \"hint\".";

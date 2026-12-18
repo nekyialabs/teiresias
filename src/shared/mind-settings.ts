@@ -121,6 +121,10 @@
  * things the message names, and no memory line). It is read only while the cue switch is on.
  * cue_hint_always_here (the same): a JSON array of names and thing ids that the name hint never points at, such as the person the mind
  * lives with. A name is the thing's own name or any alias. No row is no list.
+ * cue_index (src/daemon/cue-index.ts, src/shared/cue-index.ts, docs/cue.md "The index"): on, the night makes a map of what the mind
+ * keeps (its topics and its busiest things) from the stored vectors, words and counts, no model and nothing sent; ritual_orient shows it
+ * ("What you keep"), and with the cue in hint mode a message that holds a topic's words points at that topic too. Off for every mind
+ * until it is switched on; off, no pass runs, the landing has no such block and the hint is as it was.
  * lesson_triggers (src/memory/lesson-triggers.ts, docs/cue.md "Lesson triggers"): on, and with lessons on too, a mind can give a lesson a
  * trigger (lesson_keep's `trigger`), and a Claude Code PreToolUse hook (skills/teiresias/hooks/lesson-triggers.mjs) holds a tool call that
  * fits one with the lesson's words, matched by patterns and no model. Off for every mind until it is switched on; off, lesson_keep lists what it
@@ -193,7 +197,7 @@ export type MindFlag = "event_gather" | "mood_cloud"
   | "links" | "link_names" | "reasons_kept" | "landing_question"
   | "lessons" | "lesson_proposals" | "thread_areas" | "idle_thresholds" | "link_fade"
   | "meaning_projection"
-  | "model_stamp" | "lived_days" | "identity_diff" | "fade_question" | "cue" | "lesson_triggers"
+  | "model_stamp" | "lived_days" | "identity_diff" | "fade_question" | "cue" | "cue_index" | "lesson_triggers"
   | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence" | "search_seen" | "front_coverage";
 
 /**

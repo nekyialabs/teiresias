@@ -104,7 +104,7 @@ import {
 } from "../../memory/ageing";
 import {
   carryEpisodeLine, carryText, landingHeader, olderBondsLine, previousLanding, readBonds, readDreamProvenance,
-  readFeelingMarks, readLastEpisode, readRisingCandidates, CarriedEpisode, readRisingMarks, readSinceLanding,
+  readFeelingMarks, readLandingIndex, readLastEpisode, readRisingCandidates, CarriedEpisode, readRisingMarks, readSinceLanding,
   renderSinceLanding, risingSourcesFor, risingWhen, splitBonds, Bond, PreviousLanding, RisingItem, RisingMark,
   SinceLanding, ThisLanding,
 } from "./orient-reads";
@@ -123,6 +123,7 @@ import {
   RITUAL_ORIENT_DESCRIPTION, RITUAL_ORIENT_PARAMS, ORIENT_BENEATH_FROM, ORIENT_BENEATH_FROM_LINKS, ORIENT_ON_NO_THING, ORIENT_UNWOVEN,
 } from "../../voice/orient";
 import { GISTS_WAITING } from "../../voice/tend";
+import type { IndexShown } from "../../shared/cue-index";
 import { readLabel } from "../../voice/common";
 import { updateLandingBlock, updatedLandingBlock } from "../../voice/updates";
 import { envMindSlug } from "../../house/house";
@@ -238,6 +239,8 @@ interface OrientReads {
   lastEpisode: CarriedEpisode | null;
   /** What rises: the landing's own pick (a gist's sources rising in its place). */
   rising: RisingItem[];
+  /** The cue's index, "What you keep" (cue_index on, and made at least one night); null otherwise. */
+  index: IndexShown | null;
 }
 
 async function gatherOrient(env: Env, params: Record<string, unknown>, weatherOf: (env: Env) => ReturnType<typeof getCurrentWeather> = getCurrentWeather): Promise<OrientData> {
@@ -573,20 +576,25 @@ async function readLastDream(env: Env, tz: string): Promise<[Row, ReturnedTo | n
 /** What the text is drawn from, beyond OrientData: since the last landing, the bonds, the marks. */
 async function gatherOrientReads(env: Env, d: OrientData): Promise<OrientReads> {
   const rising = d.rising;
-  const [read, [bonds, feelingMarks], risingMarks, dreamProvenance, lastEpisode] = await Promise.all([
+  const [read, [bonds, feelingMarks], risingMarks, dreamProvenance, lastEpisode, index] = await Promise.all([
     readSinceLanding(env, d.landing.previous as PreviousLanding | null, d.landing.at),
     readBonds(env).then(async (bonds) =>
       [bonds, await readFeelingMarks(env, bonds.map((s) => Number(s.id)).filter(Number.isFinite))] as const),
     readRisingMarks(env, rising.map((r) => r.id)),
     d.lastDream ? readDreamProvenance(env) : Promise.resolve(""),
     readLastEpisode(env),
+    // The cue's index (cue_index): never costs the landing.
+    readLandingIndex(env).catch((e) => {
+      console.error(`orient index not read: ${e instanceof Error ? e.message : e}`);
+      return null;
+    }),
   ]);
   // Ageing (n6), for an armed mind: a riser it overturned is still shown,
   // after the others. Without a lens the list is as it was.
   const since = d.lens && read.risen
     ? { ...read, risen: { ...read.risen, rows: quietLast(read.risen.rows, riserKey, d.lens) } }
     : read;
-  return { since, bonds, feelingMarks, risingMarks, dreamProvenance, rising, lastEpisode };
+  return { since, bonds, feelingMarks, risingMarks, dreamProvenance, rising, lastEpisode, index };
 }
 
 /** A riser as ageing names it. */
@@ -1122,6 +1130,17 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
     left_out: "Rising shows at most 2 memories a landing, drawn from a larger pool of candidates; the rest stay where they are.",
   });
   if (!surfacedOrphans.length) trace.absent("Rising", "Nothing rose at this landing: no older memory was due to rise, or the ones drawn were passed over as too painful to hand over unasked.");
+
+  // The cue's index (cue_index on): a map of what the mind keeps, made at night. Nothing at all with the switch off.
+  if (v2.index?.text) {
+    output += v2.index.text;
+    trace.close(output, {
+      key: "index", name: "What you keep",
+      from: "The cue's index, made at night from your own memories: the things you keep most on, and your topics by what they mean, each named by its own words.",
+      shown: v2.index.topics.length, available: v2.index.topics.length + v2.index.topicsLeftOut,
+      left_out: v2.index.topicsLeftOut ? `${v2.index.topicsLeftOut} smaller topics are left out to keep the block short.` : null,
+    });
+  }
   output += ORIENT_LAND_HERE;
   trace.close(output, { key: "closing", name: "Closing line", from: "The line that ends every landing." });
 

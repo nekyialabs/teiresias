@@ -8,7 +8,7 @@ test("switch prerequisites: the pairs, and every one names a real switch", () =>
   const needs = Object.fromEntries(SWITCHES.filter((s) => s.needs?.length).map((s) => [s.key, s.needs]));
   assert.deepEqual(needs, {
     link_names: ["links"],
-    lesson_proposals: ["external_consolidation"],
+    lesson_proposals: ["external_consolidation", "lessons"],
     fade_question: ["lessons"],
     lesson_triggers: ["lessons"],
     lesson_strength_rank: ["lessons"],

@@ -15,7 +15,7 @@ import { nightLinksShadowLine } from "../../daemon/night-links";
 import { linkFadeLine } from "../../memory/link-fade";
 import { cueHealthLine } from "../../shared/cue-days";
 import { retirementDay, retirementOf } from "../../shared/embedding-providers";
-import { InvalidEmbeddingProvider, readTellsOfForgetting, readEmbeddingProviderName, readMindFlag } from "../../shared/mind-settings";
+import { InvalidEmbeddingProvider, readLessonProposalsOn, readTellsOfForgetting, readEmbeddingProviderName, readMindFlag } from "../../shared/mind-settings";
 import { FAILED_PASSES_WINDOW_HOURS, WAITING_KINDS, EMBEDDING_BACKFILL_CAP } from "../../shared/constants";
 import { dormancyLine, livedDaysLine, readDormancy } from "../../daemon/dormancy";
 import { readLivedClock } from "../../daemon/lived-days";
@@ -333,8 +333,8 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
     if (e instanceof InvalidEmbeddingProvider) invalidProvider = HEALTH_EMBEDDING_REFUSED(e.message);
     return "unreadable" as const;
   });
-  // lesson_proposals on adds one sentence to the Consolidation line (sleep wave): those memories go to the night's model. Off, every line is what it was.
-  const lessonProposals = await readMindFlag(env, "lesson_proposals");
+  // lesson_proposals on (with lessons) adds one sentence to the Consolidation line (sleep wave): those memories go to the night's model. Off, every line is what it was.
+  const lessonProposals = await readLessonProposalsOn(env);
   const leaves = await readLeaves(env);
   // An embedder its service retires (RETIRING_EMBEDDING_PROVIDERS), for a mind that sends its words out: say so, and how to move.
   const retiring = leaves.external_embedding ? retirementOf(embeddingProvider) : null;

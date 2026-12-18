@@ -56,7 +56,7 @@ export const SWITCHES: readonly SwitchDef[] = [
   feature("links"),
   feature("link_names", ["links"]),
   feature("lessons"),
-  feature("lesson_proposals", ["external_consolidation"]),
+  feature("lesson_proposals", ["external_consolidation", "lessons"]),
   feature("thread_areas"),
   feature("idle_thresholds"),
   // link_fade is not listed (audit 27 Nov 2026, finding 6): it can only lower a daemon-made link that no mind confirmed,

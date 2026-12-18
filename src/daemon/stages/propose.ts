@@ -99,8 +99,8 @@ export async function offer(ctx: TickContext): Promise<void> {
   //   runs whatever external_embedding says.
   //   Link fade (link_fade): daemon-made links no mind confirmed lose rank in
   //   Connected after 60 days unfollowed; never hidden, never below a floor.
-  //   Lesson proposals (lesson_proposals, and external_consolidation, since
-  //   the memories go to the same night model as a gist): a lesson drafted
+  //   Lesson proposals (lesson_proposals with lessons, and external_consolidation,
+  //   since the memories go to the same night model as a gist): a lesson drafted
   //   from memories that linked as mistakes or corrections, offered in tend.
   if (isNight) {
     const nightLinksMode = await readNightLinksMode(env, { fresh: true });
@@ -114,7 +114,7 @@ export async function offer(ctx: TickContext): Promise<void> {
       const faded = await pass(PASS.linkFade, () => runLinkFade(env, now), (r) => ({ n: r.lowered }));
       if (faded && faded.lowered > 0) say(`Link fade: ${faded.lowered} daemon-made links lowered`);
     }
-    if (leavesOf(ctx).external_consolidation && (await readMindFlag(env, "lesson_proposals"))) {
+    if (leavesOf(ctx).external_consolidation && (await readMindFlag(env, "lesson_proposals")) && (await readMindFlag(env, "lessons"))) {
       const lessons = await pass(PASS.lessons, () => lessonGlue.runLessonProposals(env, now), (r) => ({ n: r.proposed }));
       if (lessons && lessons.proposed > 0) say(`Lesson proposals: +${lessons.proposed} for ritual_tend`);
     }

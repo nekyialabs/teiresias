@@ -162,7 +162,7 @@ function goesFor(f: ExternalFlow, provider: ReportedEmbeddingProvider | undefine
  * mind_health's "What leaves this box" lines (no header). opts.embeddingProvider:
  * this mind's provider (or "unreadable"), which the Embeddings, Reflection and
  * Consolidation lines name; absent reads as Workers, the default.
- * opts.lessonProposals: this mind has lesson_proposals on; while true (and the
+ * opts.lessonProposals: this mind has lesson_proposals and lessons on; while true (and the
  * Consolidation flow is on) the Consolidation line gains LEAVES_LESSON_PROPOSALS.
  * Absent or false: every line is what it was.
  * opts.weatherPlace: the place the house set for the weather (null or absent when it set none). A weather line is listed

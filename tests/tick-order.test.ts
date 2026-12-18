@@ -192,6 +192,7 @@ async function everythingOn(): Promise<void> {
   await setting("night_links", "shadow");
   await setting("link_fade", true);
   await setting("lesson_proposals", true);
+  await setting("lessons", true);
   await setting("commitment_proposals", "shadow");
   await setting("ageing", true);
   await setting("meaning_projection", true);

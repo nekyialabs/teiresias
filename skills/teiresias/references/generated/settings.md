@@ -148,6 +148,8 @@ The surface (which tools are listed) is kept for about a minute, so a flip shows
 | `search_seen` | switch (true turns it on) | off |  | `src/tools/mind/search.ts` |
 | `thread_areas` | switch (true turns it on) | off | tools: `active_amend`, `active_merge`, `active_area`, `active_carry` | `src/mcp/surface.ts`, `src/memory/thread-areas.ts`, `src/memory/thread-dedupe.ts`, `src/memory/threads.ts` |
 | `tool_log_trim` | switch (true turns it on) | off |  | `src/daemon/retention.ts` |
+| `tool_shape` | switch (true turns it on) | off | tools: `land`, `remember`, `search`, `edit`, `carry`, `safeword`, `tend`, `spine`, `drive`, `delete`, `health`, `shape` | `src/mcp/surface.ts` |
+| `tool_shape_only` | switch (true turns it on) | off |  | `src/mcp/surface.ts` |
 
 ### The outward flows
 

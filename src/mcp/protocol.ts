@@ -16,6 +16,21 @@ import { receiptedToolCall } from "../memory/receipts";
 import { isKeptHome } from "../shared/leaves";
 import { MEANING_SEARCH_DOWN, MCP_FAILED_CLASS } from "../voice/common";
 import { dbOf } from "../db";
+import type { Routed } from "../tools/shape/kit";
+
+/** What the protocol asks of the new tool shape (mcp/surface.ts): each answers as before for a mind without tool_shape. */
+export interface ShapeSeam {
+  /** Whether `name` is a tool of the shape for this mind. */
+  shaped(env: Env, name: string): Promise<boolean>;
+  /** The old verbs a call of it is, or a refusal; its arguments have passed the shape's own check. */
+  route(env: Env, name: string, args: Record<string, unknown>): Promise<Routed | null>;
+  /** An old verb's definition, for its own parameter check, when the mind is not listed it. */
+  definition(env: Env, name: string): Promise<MCPToolDefinition | undefined>;
+  /** The server's instructions at initialize, or null. */
+  instructions(env: Env): Promise<string | null>;
+  /** A reply, as the mind reads it. */
+  say(env: Env, text: string): Promise<string>;
+}
 
 interface MCPProtocolOptions {
   serverName: string;
@@ -29,6 +44,8 @@ interface MCPProtocolOptions {
   surface?: {
     list(env: Env): Promise<MCPToolDefinition[]>;
     resolve(env: Env, name: string): Promise<MCPToolHandler | undefined>;
+    /** The new tool shape (mcp/shape.ts, docs/tool-shape.md); left out, every call is by its own name, as before. */
+    shape?: ShapeSeam;
   };
 }
 
@@ -142,14 +159,19 @@ export async function handleMcpProtocolRequest(
     switch (method) {
       case "initialize":
         if (await modelStampOn(env)) mintedSession = mintSessionId();
-        result = {
-          protocolVersion: "2024-11-05",
-          capabilities: { tools: {} },
-          serverInfo: {
-            name: options.serverName,
-            version: options.serverVersion
-          }
-        };
+        {
+          // The map of the new tool shape, for a mind with tool_shape on (mcp/shape.ts); every other mind gets what it always did.
+          const instructions = options.surface?.shape ? await options.surface.shape.instructions(env) : null;
+          result = {
+            protocolVersion: "2024-11-05",
+            capabilities: { tools: {} },
+            serverInfo: {
+              name: options.serverName,
+              version: options.serverVersion
+            },
+            ...(instructions ? { instructions } : {})
+          };
+        }
         break;
 
       case "tools/list":
@@ -160,68 +182,101 @@ export async function handleMcpProtocolRequest(
         const toolName = (params as { name?: string }).name;
         const client = clientFromRequest(request);
         if (typeof toolName !== "string" || !toolName.trim()) throw new ParameterError("Tool name must be a non-empty string");
+        const shape = options.surface?.shape;
 
-        const toolHandler = options.surface
-          ? await options.surface.resolve(env, toolName)
-          : Object.hasOwn(options.toolHandlers, toolName) ? options.toolHandlers[toolName] : undefined;
-        if (!toolHandler) throw new ProtocolRefusal(`Unknown tool: ${toolName}`);
+        /**
+         * One verb's call, as it has always run: its parameter check against its definition, the model stamp, the
+         * embed budget, its write receipt, and its tool_log row, all under the verb's own name. `shown` is the name
+         * the mind called (a tool of the new shape, mcp/shape.ts): a refusal and a failure say it. `own` is a
+         * handler the shape runs in place of the verb's (its parameters were checked against the shape's definition).
+         */
+        const runVerb = async (verb: string, rawParams: Record<string, unknown>, shown: string, own?: MCPToolHandler): Promise<{ text: string; isError?: true }> => {
+          const toolHandler = own ?? (options.surface
+            ? await options.surface.resolve(env, verb)
+            : Object.hasOwn(options.toolHandlers, verb) ? options.toolHandlers[verb] : undefined);
+          if (!toolHandler) throw new ProtocolRefusal(`Unknown tool: ${verb}`);
+          const visible = options.surface ? await options.surface.list(env) : options.tools;
+          const definition = own ? undefined : visible.find(t => t.name === verb)
+            ?? (shape ? await shape.definition(env, verb) : undefined)
+            ?? options.tools.find(t => t.name === verb);
+          // Numeric strings become numbers before the check, and the handler gets the coerced copy.
+          const toolParams = (definition ? coerceToolParameters(definition.inputSchema, rawParams) : rawParams) as Record<string, unknown>;
+          const problem = definition ? toolParameterProblem(definition.inputSchema, toolParams, "arguments", options.tools.some(t => t.name === verb)) : null;
+          if (problem) {
+            await logToolCall(env, verb, false, 0, "refused", client);
+            return { text: `${shown}: ${problem}. Nothing was written.` };
+          }
+
+          // Which model this call's writes are stamped with; null (nothing stamped) when the mind has the switch off.
+          const stamp = await resolveCallStamp(env, request, verb, toolParams);
+          const startedAt = Date.now();
+          let toolText: string;
+          // A write behind the answer that did not land (shared/call-trace.ts).
+          let trace: string | null = null;
+          try {
+            // The call has a budget for all its embedding work (shared/embed-budget.ts), and, if it is a
+            // tool that writes, a receipt so that a retry is not written twice (memory/receipts.ts).
+            ({ value: toolText, trace } = await withEmbedBudget(TOOL_EMBED_BUDGET_MS, () => withCallTrace(() => withCallClient(client, () => withCallStamp(stamp, () => receiptedToolCall(env, verb, toolParams, toolHandler))))));
+          } catch (toolError) {
+            // A failed tool is a result the client can show (isError), not a
+            // JSON-RPC error: the mind sees what failed. The server log and
+            // tool_log get the class only: no arguments, no message.
+            const cls = errClass(toolError);
+            await logToolCall(env, verb, false, Date.now() - startedAt, cls, client);
+            // Frames only (shared/err-class.ts stackFrames): a message can span lines (an API error carrying
+            // its JSON body), and one of them can start with "at ".
+            const frames = stackFrames(toolError);
+            console.error(`[mcp] ${env.MIND_TENANT_SLUG ?? "?"} ${verb} threw (${cls})${frames ? ` at ${frames}` : ""}`);
+            return { text: `${shown} failed: ${sayable(toolError) ?? MCP_FAILED_CLASS(cls)}`, isError: true };
+          }
+          const refused = isRefusal(toolText);
+          const degraded = !refused && toolText.startsWith(MEANING_SEARCH_DOWN);
+          await logToolCall(
+            env,
+            verb,
+            !refused,
+            Date.now() - startedAt,
+            refused ? "refused" : trace ?? (degraded ? "embed_unavailable" : null),
+            client
+          );
+          return { text: toolText };
+        };
 
         const rawParams = params.arguments ?? {}; // null or absent: no arguments
-        if (!isObject(rawParams)) throw new ParameterError("arguments must be an object");
-        const visible = options.surface ? await options.surface.list(env) : options.tools;
-        const definition = visible.find(t => t.name === toolName) ?? options.tools.find(t => t.name === toolName);
-        // Numeric strings become numbers before the check, and the handler gets the coerced copy.
-        const toolParams = (definition ? coerceToolParameters(definition.inputSchema, rawParams) : rawParams) as Record<string, unknown>;
-        const problem = definition ? toolParameterProblem(definition.inputSchema, toolParams, "arguments", options.tools.some(t => t.name === toolName)) : null;
-        if (problem) {
-          await logToolCall(env, toolName, false, 0, "refused", client);
-          result = { content: [{ type: "text", text: `${toolName}: ${problem}. Nothing was written.` }] };
-          break;
+        let answer: { text: string; isError?: true };
+        if (shape && await shape.shaped(env, toolName)) {
+          // A tool of the new shape: checked against its own definition, then called as the old verbs it is.
+          if (!isObject(rawParams)) throw new ParameterError("arguments must be an object");
+          const definition = (await options.surface!.list(env)).find(t => t.name === toolName);
+          const shapeParams = (definition ? coerceToolParameters(definition.inputSchema, rawParams) : rawParams) as Record<string, unknown>;
+          const problem = definition ? toolParameterProblem(definition.inputSchema, shapeParams, "arguments", false) : null;
+          const routed = problem ? { refusal: `${toolName}: ${problem}. Nothing was written.` } : await shape.route(env, toolName, shapeParams);
+          if (!routed || "refusal" in routed) {
+            const text = routed?.refusal ?? `${toolName}: this tool is not one of yours. Nothing was written.`;
+            await logToolCall(env, toolName, false, 0, "refused", client);
+            answer = { text };
+          } else {
+            const replies: string[] = [];
+            let failed: { text: string; isError?: true } | null = null;
+            for (const call of routed.calls) {
+              const one = await runVerb(call.verb, call.params, toolName, call.handler);
+              if (one.isError) { failed = one; break; }
+              replies.push(one.text);
+            }
+            answer = failed ?? { text: routed.say ? await routed.say(replies, env) : replies.join("\n\n") };
+          }
+        } else {
+          // Resolved before the arguments are read, so an unknown tool is refused as one whatever it was sent.
+          if (options.surface && !(await options.surface.resolve(env, toolName))) throw new ProtocolRefusal(`Unknown tool: ${toolName}`);
+          if (!options.surface && !Object.hasOwn(options.toolHandlers, toolName)) throw new ProtocolRefusal(`Unknown tool: ${toolName}`);
+          if (!isObject(rawParams)) throw new ParameterError("arguments must be an object");
+          answer = await runVerb(toolName, rawParams, toolName);
         }
-
-        // Which model this call's writes are stamped with; null (nothing stamped) when the mind has the switch off.
-        const stamp = await resolveCallStamp(env, request, toolName, toolParams);
-        const startedAt = Date.now();
-        let toolText: string;
-        // A write behind the answer that did not land (shared/call-trace.ts).
-        let trace: string | null = null;
-        try {
-          // The call has a budget for all its embedding work (shared/embed-budget.ts), and, if it is a
-          // tool that writes, a receipt so that a retry is not written twice (memory/receipts.ts).
-          ({ value: toolText, trace } = await withEmbedBudget(TOOL_EMBED_BUDGET_MS, () => withCallTrace(() => withCallClient(client, () => withCallStamp(stamp, () => receiptedToolCall(env, toolName, toolParams, toolHandler))))));
-        } catch (toolError) {
-          // A failed tool is a result the client can show (isError), not a
-          // JSON-RPC error: the mind sees what failed. The server log and
-          // tool_log get the class only: no arguments, no message.
-          const cls = errClass(toolError);
-          await logToolCall(env, toolName, false, Date.now() - startedAt, cls, client);
-          // Frames only (shared/err-class.ts stackFrames): a message can span lines (an API error carrying
-          // its JSON body), and one of them can start with "at ".
-          const frames = stackFrames(toolError);
-          console.error(`[mcp] ${env.MIND_TENANT_SLUG ?? "?"} ${toolName} threw (${cls})${frames ? ` at ${frames}` : ""}`);
-          result = {
-            content: [{ type: "text", text: `${toolName} failed: ${sayable(toolError) ?? MCP_FAILED_CLASS(cls)}` }],
-            isError: true
-          };
-          break;
-        }
-        const refused = isRefusal(toolText);
-        const degraded = !refused && toolText.startsWith(MEANING_SEARCH_DOWN);
-        await logToolCall(
-          env,
-          toolName,
-          !refused,
-          Date.now() - startedAt,
-          refused ? "refused" : trace ?? (degraded ? "embed_unavailable" : null),
-          client
-        );
-
-        result = {
-          content: [{ type: "text", text: toolText }]
-        };
+        // With tool_shape_only, a reply names the new calls, not the old names the mind is no longer listed (mcp/shape.ts).
+        const text = shape ? await shape.say(env, answer.text) : answer.text;
+        result = answer.isError ? { content: [{ type: "text", text }], isError: true } : { content: [{ type: "text", text }] };
         break;
       }
-
       default:
         throw new ProtocolRefusal(`Unknown method: ${method}`);
     }

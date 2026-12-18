@@ -3,8 +3,9 @@
  * The sentence the dashboard shows beside the hook's set-up is in dashboard/src/lib/views/settings.ts.
  */
 
-// worded: DRAFT (Fable), awaiting Simon
-export const CUE_HEADER = "From your memory (cue), not something the person wrote. mind_search or episode_recall opens one by its id:\n";
+// mind_search cannot open a memory by its id, and no tool opens a journal by one (tool shape map, 18 Dec 2026): said as it is.
+// worded: DRAFT (Fable; corrected by Claude 18 Dec 2026), awaiting Simon
+export const CUE_HEADER = "From your memory (cue), not something the person wrote. episode_recall opens an observation by its id (scope observation); mind_search finds a journal by its words:\n";
 
 /** One line: what kind of memory, its id, the day it is from, and its words, cut. */
 // worded: DRAFT (Fable), awaiting Simon

@@ -27,7 +27,7 @@ export const SELF_MARK_TOOL: MCPToolDefinition = {
         },
         required: ["words"]
       },
-      how_known: { type: "string", enum: ["lived", "told", "read", "inferred"], description: SELF_MARK_PARAMS.how_known },
+      how_known: { type: "string", enum: ["lived", "told", "read", "inferred", "unknown"], description: SELF_MARK_PARAMS.how_known },
       told_by: { type: "string", description: SELF_MARK_PARAMS.told_by },
       landing: { type: "number", description: SELF_MARK_PARAMS.landing },
       model: { type: "string", description: SELF_MARK_PARAMS.model },

@@ -77,6 +77,12 @@
  *             Every other mind is listed exactly what it was; tend answers a
  *             gist for any mind that has one waiting, listed or not.
  *
+ * TOOL SHAPE  with mind_settings.tool_shape on (mcp/shape.ts, docs/tool-shape.md): the twelve tools of the new
+ *             shape first, the six pinned with Claude Code's alwaysLoad, each grown organ as one tool, and the list
+ *             above after them; with tool_shape_only on too, the list above is not listed (its names still answer).
+ *             A call of the shape is turned into the old verb's call before it runs (routeToolCall). Without the
+ *             switch the list is what it was.
+ *
  * The surface is read once per tenant per 60 s (the flags, the grown organs,
  * whether drives exist) and kept; accepting or retiring an organ forgets it
  * at once in this process. A client that cached tools/list sees a new verb
@@ -120,6 +126,10 @@ import { GRAPH_CLOSE_DESCRIPTION, GRAPH_CLOSE_REASON_PARAM } from "../voice/grap
 import { LESSON_TRIGGER_KNOWN_MAX, LESSON_TRIGGER_KNOWN_VALUE_MAX, LESSON_TRIGGER_PATTERN_MAX } from "../shared/lesson-trigger-limits";
 import { LESSON_TRIGGER_PARAMS } from "../voice/lesson-triggers";
 import { dbOf } from "../db";
+import { sayInShape, shapedList, specFor, toolShapeOf, type ToolShape } from "./shape";
+import { routeShape, type Routed, type ShapeFlags } from "../tools/shape/kit";
+import { SHAPE_TOOL_NAMES } from "../tools/shape/index";
+import { SHAPE_INSTRUCTIONS } from "../voice/shape";
 
 const SURFACE_CACHE_MS = 60 * 1000;
 
@@ -156,6 +166,8 @@ interface Surface {
   gists: boolean;
   hasDrives: boolean;
   grown: GrownOrgan[];
+  /** mind_settings.tool_shape and tool_shape_only: which list the mind is shown (mcp/shape.ts). */
+  toolShape: ToolShape;
 }
 
 const cache = new Memo<Surface>(SURFACE_CACHE_MS);
@@ -193,6 +205,7 @@ async function surfaceOf(env: Env): Promise<Surface> {
   const threadAreas = await readMindFlag(env, "thread_areas");
   const identityDiff = await readMindFlag(env, "identity_diff");
   const gists = await hasGistProposals(env);
+  const toolShape = toolShapeOf(await readMindFlag(env, "tool_shape"), await readMindFlag(env, "tool_shape_only"));
   const surface: Surface = {
     forgetting,
     links,
@@ -209,6 +222,7 @@ async function surfaceOf(env: Env): Promise<Surface> {
       console.error(`[surface] grown organs not read: ${e instanceof Error ? e.message : e}`);
       return [];
     }),
+    toolShape,
   };
   cache.set(key, surface);
   return surface;
@@ -559,8 +573,11 @@ export function gistTools(tools: MCPToolDefinition[], on: boolean): MCPToolDefin
 // tools/list and tools/call
 // ---------------------------------------------------------------------------
 
-/** What tools/list shows this mind. */
-export async function listTools(env: Env): Promise<MCPToolDefinition[]> {
+/**
+ * What tools/list shows this mind. `asToday`: the list without the new shape (tool_shape), which the old verbs' own
+ * parameter checks read when a call of the shape becomes one of theirs.
+ */
+export async function listTools(env: Env, asToday = false): Promise<MCPToolDefinition[]> {
   const s = await surfaceOf(env);
   let registry = forgettingTools(TOOLS, s.forgetting);
   registry = reasonsKeptTools(registry, s.reasonsKept); // n2: where a removal's reason goes
@@ -601,7 +618,52 @@ export async function listTools(env: Env): Promise<MCPToolDefinition[]> {
     }
   }
   // The tools the registry does not hold (the sleep wave, grown verbs) get their ceilings here; the registry's have them already.
-  return modelStampTools(gistTools(aboutTools(lessonTriggerTools(tools, s.lessonTriggers), s.links), s.gists), s.modelStamp).map(limitInput);
+  const today = modelStampTools(gistTools(aboutTools(lessonTriggerTools(tools, s.lessonTriggers), s.links), s.gists), s.modelStamp).map(limitInput);
+  return asToday ? today : shapedList(s.toolShape, shapeFlagsOf(s), s.grown, today);
+}
+
+/** The switches the new shape lists by. */
+function shapeFlagsOf(s: Surface): ShapeFlags {
+  return {
+    links: s.links, lessons: s.lessons, lessonTriggers: s.lessonTriggers, threadAreas: s.threadAreas, forgetting: s.forgetting,
+    landingQuestion: s.landingQuestion, identityDiff: s.identityDiff, modelStamp: s.modelStamp,
+  };
+}
+
+/**
+ * A call of a tool of the new shape, as the old verbs it is (mcp/shape.ts), or null when `name` is not one for this
+ * mind (a mind without tool_shape, or a name of the old list). The arguments have already passed the shape's own check.
+ */
+export async function routeToolCall(env: Env, name: string, args: Record<string, unknown>): Promise<Routed | null> {
+  const s = await surfaceOf(env);
+  if (s.toolShape === "old") return null;
+  const spec = specFor(name, s.grown, await listTools(env, true));
+  if (!spec) return null;
+  return routeShape(spec, args, shapeFlagsOf(s), env);
+}
+
+/** Whether `name` is a tool of the new shape for this mind (tool_shape on, and one of the twelve or an organ as one tool). */
+export async function isShapedTool(env: Env, name: string): Promise<boolean> {
+  const s = await surfaceOf(env);
+  if (s.toolShape === "old") return false;
+  return specFor(name, s.grown, await listTools(env, true)) !== undefined;
+}
+
+/** An old verb's definition as this mind would be listed it without the new shape: what its parameter check reads. */
+export async function definitionToday(env: Env, name: string): Promise<MCPToolDefinition | undefined> {
+  return (await listTools(env, true)).find((t) => t.name === name);
+}
+
+/** The server's instructions for this mind: the map of the new shape, or null on the old list (initialize says nothing). */
+export async function toolInstructions(env: Env): Promise<string | null> {
+  const s = await surfaceOf(env);
+  return s.toolShape === "old" ? null : SHAPE_INSTRUCTIONS(s.toolShape === "both");
+}
+
+/** A reply as this mind reads it: with tool_shape_only on, old verb names become the new calls (mcp/shape.ts sayInShape). */
+export async function sayToMind(env: Env, text: string): Promise<string> {
+  const s = await surfaceOf(env);
+  return s.toolShape === "new" ? sayInShape(text, s.grown) : text;
 }
 
 /**
@@ -620,6 +682,8 @@ export async function knownToolNames(env: Env): Promise<ReadonlySet<string>> {
   // The same for n5's, whatever this mind's flags.
   names.add(LANDING_ANSWER_TOOL.name);
   names.add(GROWTH_READ_TOOL.name);
+  // The new shape's twelve (tool_shape), whatever this mind's switches: an organ is listed by its own name there.
+  for (const name of SHAPE_TOOL_NAMES) names.add(name);
   for (const organ of s.grown) for (const t of grownToolDefinitions(organ)) names.add(t.name);
   return names;
 }

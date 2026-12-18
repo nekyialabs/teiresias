@@ -8,6 +8,7 @@ import { parseAsOf } from "../../shared/cue-cast";
 import { CUE_JOURNALS_MODES, type CueJournalsMode } from "../../shared/cue-defaults";
 import { CUE_HINT_NO_LANES, CUE_LANES_BAD, CUE_LANES_NOT_BUILT, CUE_MODE_BAD, CUE_POOL_NEEDS_STRUCTURE } from "../../voice/cue";
 import type { Env } from "../../types";
+import { sayToMind } from "../../mcp/surface";
 
 /** The largest body read: a pasted page is cut to a thousand characters later, and nothing here needs more than a few kilobytes. */
 const MAX_BODY_CHARS = 200_000;
@@ -37,7 +38,8 @@ export async function handleApiCue(request: Request, env: Env): Promise<Response
   const answer = await cueFor(env, { message: given.message, session: typeof given.session === "string" ? given.session : undefined });
   return jsonResponse({
     reason: answer.reason,
-    text: answer.text,
+    // With tool_shape_only, the cue names the new tools (mcp/shape.ts): the mind is no longer listed the old ones.
+    text: answer.text ? await sayToMind(env, answer.text) : answer.text,
     // A name hint's line (kind "hint") is a pointer: `row` is the thing's id and `day` the day it was last touched; `thing` names it.
     // A topic's line (kind "topic", only with the index on): `row` is its place in the index tonight; `topic` names it.
     lines: answer.lines.map((l) => ({

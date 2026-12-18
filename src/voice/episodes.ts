@@ -1,5 +1,5 @@
 import {
-  EVENT_KINDS, EVENT_WEIGHTS, HOW_KNOWN, PRESENCES, CHANNELS, PARTICIPANT_ROLES, INTENSITIES, SELF_CHANGE_KINDS,
+  EVENT_KINDS, EVENT_WEIGHTS, EVENT_HOW_KNOWN, PRESENCES, CHANNELS, PARTICIPANT_ROLES, INTENSITIES, SELF_CHANGE_KINDS,
   EVENT_LINKS,
 } from "../shared/constants";
 import { readLabel, KEPT_HOME_NO_VECTOR } from "./common";
@@ -27,7 +27,8 @@ export const EPISODE_RECORD_PARAMS = {
   who_item_role: "Default with",
   me: "How you were there",
   gist: "1-3 sentences in your own words",
-  how_known: "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by",
+  // unknown added (fix, house 7 Dec 2026): worded DRAFT (Claude), awaiting Simon
+  how_known: "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say",
   told_by: "Who told you, when how_known is told; what you read (a title or URL), when how_known is read",
   facets: "What you noticed, one fact each. Every fact belongs to an entity (about)",
   facets_item_about: "Who or what the fact is about, by name",
@@ -65,7 +66,7 @@ export const EPISODE_BAD_KIND = `kind must be one of ${EVENT_KINDS.join(", ")}`;
 
 export const EPISODE_BAD_WEIGHT = `weight must be one of ${EVENT_WEIGHTS.join(", ")}`;
 
-export const EPISODE_BAD_HOW_KNOWN = `how_known must be one of ${HOW_KNOWN.join(", ")}`;
+export const EPISODE_BAD_HOW_KNOWN = `how_known must be one of ${EVENT_HOW_KNOWN.join(", ")}`;
 
 export const EPISODE_TOLD_NEEDS_TOLD_BY = "a told happening needs told_by";
 
@@ -83,7 +84,7 @@ export const EPISODE_BAD_WHO_PRESENCE = `who.presence must be one of ${PRESENCES
 
 export const EPISODE_FACET_NEEDS = "each facet needs about (who or what it is about) and note";
 
-export const EPISODE_BAD_FACET_HOW_KNOWN = `facet how_known must be one of ${HOW_KNOWN.join(", ")}`;
+export const EPISODE_BAD_FACET_HOW_KNOWN = `facet how_known must be one of ${EVENT_HOW_KNOWN.join(", ")}`;
 
 export const EPISODE_FACET_NEEDS_TOLD_BY = (note: unknown): string =>
   `the told facet "${note}" needs told_by`;

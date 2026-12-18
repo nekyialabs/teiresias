@@ -106,7 +106,8 @@ export const SELF_MARK_PARAMS = {
   tz: "Optional IANA zone for when, e.g. Europe/London",
   event: "Optional: the happening that changed you (an episode_record event id)",
   felt: "Optional: a feeling that came with the change",
-  how_known: "Default lived. told: someone else saw it in you (needs told_by). read: you read it — a paper, an article, a document; say what in told_by",
+  // unknown added (fix, house 7 Dec 2026): worded DRAFT (Claude), awaiting Simon
+  how_known: "Default lived. told: someone else saw it in you (needs told_by). read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say",
   told_by: "Who told you, when how_known is told; what you read, when how_known is read",
   landing: "Optional: the landing (ritual_orient) this belongs to",
   model: "With kind moved (needed) or began: the model, as you name it, e.g. Opus 5.5",
@@ -421,8 +422,9 @@ export const SELF_NO_LANDING = (landingId: unknown): string =>
 export const SELF_NO_EVENT = (event: unknown): string =>
   `there is no event #${event}`;
 
-export const SELF_KEPT_CHANGE = (id: number, kind: string, what: string): string =>
-  `Kept self change #${id} (${kind}): ${what}`;
+// "unmarked": kept with no kind, through remember (the new tool shape). worded: DRAFT (Claude) for unmarked, awaiting Simon
+export const SELF_KEPT_CHANGE = (id: number, kind: string | null, what: string): string =>
+  `Kept self change #${id} (${kind ?? "unmarked"}): ${what}`;
 
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 export const SELF_RETRACTED = (id: number, kind: string | null, what: string, note: string): string =>

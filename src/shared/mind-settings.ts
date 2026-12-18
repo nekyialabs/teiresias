@@ -198,7 +198,8 @@ export type MindFlag = "event_gather" | "mood_cloud"
   | "lessons" | "lesson_proposals" | "thread_areas" | "idle_thresholds" | "link_fade"
   | "meaning_projection"
   | "model_stamp" | "lived_days" | "identity_diff" | "fade_question" | "cue" | "cue_index" | "lesson_triggers"
-  | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence" | "search_seen" | "front_coverage";
+  | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence" | "search_seen" | "front_coverage"
+  | "tool_shape" | "tool_shape_only";
 
 /**
  * Switches that are on unless a mind stores them false. dormancy (review

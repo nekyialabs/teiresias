@@ -19,6 +19,7 @@ A long-term memory server for AI minds, in TypeScript on Node. One process serve
 | `npm run build:server` / `npm run teiresias -- <command>` | bundle `src/cli` into `dist/cli.mjs` (runs with plain `node`) / run the `teiresias` command from the source (`docs/install.md`) |
 | `npm run skill:generate` / `npm run skill:check` | write the skill's generated pages from the code / fail if any is out of date |
 | `npm run surface:generate` / `npm run surface:check` | write `surface.json` (what this version promises a fork: tools, routes, settings, migrations; `docs/updates.md`) / fail if it is stale. Regenerate it after changing any of those |
+| `npm run shape:size` | the new tool shape's size budget (`docs/tool-shape.md`): what its tools weigh with every switch on; fails if over |
 | `npm run dashboard:preview` / `npm run dashboard:shots` | the built dashboard on the demo world with nothing to set up / screenshots of every page at desktop and phone size (`dashboard/README.md`) |
 
 Typecheck clean and the whole suite green before a commit. Do not add dependencies.
@@ -59,6 +60,7 @@ dashboard/  docs/  config/
 | The schema, a new migration, the query layer, vectors | `docs/ARCHITECTURE.md` section 4; `migrations/README.md`; `src/db.ts` |
 | The regions of a mind, supersede, derive, links, ageing | `docs/ARCHITECTURE.md` section 5 |
 | A tool: adding, changing, its inputs, its retry receipts | `docs/ARCHITECTURE.md` section 6 ("Where the code lives"); `src/mcp/registry.ts`; `src/mcp/surface.ts` |
+| The new tool shape (twelve tools over the old verbs, the `tool_shape` switches) | `docs/tool-shape.md`; `src/tools/shape/kit.ts`; `src/mcp/shape.ts` |
 | A sentence a mind reads (a reply, a refusal, a description) | `docs/ARCHITECTURE.md` section 6 ("The words live in `src/voice/`"); `AUTHORSHIP.md`; `tests/fixtures/tools-list.json` |
 | The daemon, a pass, the order of passes | `docs/ARCHITECTURE.md` section 7; the comment at the top of `src/daemon/index.ts`; `tests/tick-order.test.ts` |
 | Search and ranking | `docs/ARCHITECTURE.md` section 8; `docs/search-architecture.md` |

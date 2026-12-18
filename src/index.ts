@@ -13,7 +13,7 @@ import { resolveTenantEnv, listTenants } from "./tenant";
 import { isHouseApiPath } from "./http/handlers/session";
 import { APP_VERSION } from "./shared/constants";
 import { TOOLS, mcpToolHandlers } from "./mcp/registry";
-import { listTools, resolveTool } from "./mcp/surface";
+import { definitionToday, isShapedTool, listTools, resolveTool, routeToolCall, sayToMind, toolInstructions } from "./mcp/surface";
 import { processSubconscious } from "./daemon";
 import { scheduledTask } from "./local/scheduled";
 import { handleApiEntities } from "./http/handlers/entities";
@@ -54,7 +54,12 @@ async function handleMCPRequest(request: Request, env: Env): Promise<Response> {
     serverVersion: APP_VERSION,
     tools: TOOLS,
     toolHandlers: mcpToolHandlers,
-    surface: { list: listTools, resolve: resolveTool },
+    surface: {
+      list: (env2) => listTools(env2),
+      resolve: resolveTool,
+      // The new tool shape (docs/tool-shape.md): nothing changes for a mind without the tool_shape switch.
+      shape: { shaped: isShapedTool, route: routeToolCall, definition: definitionToday, instructions: toolInstructions, say: sayToMind },
+    },
   });
 }
 

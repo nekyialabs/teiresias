@@ -298,6 +298,10 @@ export const CONTEXT_HEADING = "## Context Layer\n\n";
 export const CONTEXT_LINKS = (links: unknown): string =>
   `Links: ${links}\n`;
 
+/** set with no scope or no content: the row needs both, and the call used to fail with a database error (tool shape drill, 18 Dec 2026). */
+// worded: DRAFT (Claude), awaiting Simon
+export const CONTEXT_SET_NEEDS = "active_context: set needs a scope (which note: work, personal ...) and its content. Nothing was written.";
+
 export const CONTEXT_CREATED = (id: string): string =>
   `Context entry created: ${id}`;
 

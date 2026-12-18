@@ -294,7 +294,7 @@ test("self_mark refuses what it cannot keep, and writes nothing", async () => {
     [{ what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began, moved"],
     [{ kind: "became", what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began, moved"],
     [{ kind: "grew", what: "  " }, "what needs the change, in your words"],
-    [{ kind: "grew", what: "x", how_known: "derived" }, "how_known must be one of lived, told, read, inferred"],
+    [{ kind: "grew", what: "x", how_known: "derived" }, "how_known must be one of lived, told, read, inferred, unknown"],
     [{ kind: "grew", what: "x", how_known: "told" }, "a change you were told about needs told_by"],
     [{ kind: "grew", what: "x", event: 99999 }, "there is no event #99999"],
     [{ kind: "grew", what: "x", landing: 99999 }, "there is no landing #99999"],

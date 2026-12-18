@@ -354,7 +354,7 @@ How many messages the cue was asked about is the sum of the five, so there is no
 ## The lines
 
 ```
-From your memory (cue), not something the person wrote. mind_search or episode_recall opens one by its id:
+From your memory (cue), not something the person wrote. episode_recall opens an observation by its id (scope observation); mind_search finds a journal by its words:
 · observation 412, 2026-10-03: Mara kept the buttons in the green tin on the high shelf, not the blue one.
 · journal 88, 2026-09-21: Walked the quarry path with Mara and talked about the garden all afternoon.
 ```

@@ -860,9 +860,10 @@
       "lived",
       "told",
       "read",
-      "inferred"
+      "inferred",
+      "unknown"
      ],
-     "description": "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by"
+     "description": "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say"
     },
     "told_by": {
      "type": "string",
@@ -890,7 +891,8 @@
          "lived",
          "told",
          "read",
-         "inferred"
+         "inferred",
+         "unknown"
         ],
         "description": "Default: the happening's. read: you read it — a paper, an article, a document; say what in told_by"
        },
@@ -1847,9 +1849,10 @@
       "lived",
       "told",
       "read",
-      "inferred"
+      "inferred",
+      "unknown"
      ],
-     "description": "Default lived. told: someone else saw it in you (needs told_by). read: you read it — a paper, an article, a document; say what in told_by"
+     "description": "Default lived. told: someone else saw it in you (needs told_by). read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say"
     },
     "told_by": {
      "type": "string",

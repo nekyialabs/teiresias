@@ -6,6 +6,7 @@
  * Plain sentences. None of them names a secret, a password, a hash or a path on the machine.
  */
 import { EXTERNAL_FLOWS } from "./common";
+import { TOOL_SHAPE_ONLY_WORDS, TOOL_SHAPE_WORDS } from "./shape";
 
 // ─── Refusals and small answers ─────────────────────────────────────────────
 
@@ -347,6 +348,10 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOn: "A hook in your person's Claude Code may now put a line or two of your own memory under their message when one truly fits. It says it is a cue from your memory, not something they wrote. A cue is never stored as a touch, and neither is finding it in mind_search: if it matters, open it by its id (episode_recall, scope observation) or sit with it (mind_sit). The house keeps a daily count of how often a cue spoke and how often it stayed silent, and nothing else: not what was said, not which memory, not when in the day.",
     mindOff: "Cues under your person's messages are off again.",
   },
+  // worded: DRAFT (Claude), awaiting Simon (voice/shape.ts)
+  tool_shape: TOOL_SHAPE_WORDS,
+  // worded: DRAFT (Claude), awaiting Simon (voice/shape.ts)
+  tool_shape_only: TOOL_SHAPE_ONLY_WORDS,
   // worded: DRAFT (Fable), awaiting Simon
   cue_index: {
     label: "Index",

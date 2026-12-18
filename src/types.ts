@@ -100,6 +100,8 @@ export interface MCPToolDefinition {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  /** Sent as the tool's `_meta`: the six pinned tools of the new shape carry Claude Code's alwaysLoad (mcp/shape.ts). */
+  _meta?: Record<string, unknown>;
 }
 
 export type MCPToolHandler = (

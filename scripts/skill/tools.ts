@@ -25,6 +25,7 @@ import { LANDING_ANSWER_TOOL } from "../../src/tools/landing/answer";
 import { GROWTH_READ_TOOL } from "../../src/tools/growth/read";
 import { SPINE_DIFF_TOOL } from "../../src/tools/spine/diff";
 import { ORGAN_GROW_TOOL } from "../../src/tools/organ/grow";
+import { SHAPE_TOOLS } from "../../src/tools/shape/index";
 import type { MCPToolDefinition } from "../../src/types";
 import { byCodePoint, leadSentences, page, parseSource, posix, table, walkFiles } from "./lib";
 import path from "node:path";
@@ -44,6 +45,11 @@ const SWITCHED: Array<{ switch: string; how: string; tools: MCPToolDefinition[] 
   { switch: "lessons", how: "mind_settings `lessons` is true", tools: [LESSON_KEEP_TOOL, LESSON_OUTCOME_TOOL] },
   { switch: "thread_areas", how: "mind_settings `thread_areas` is true", tools: [ACTIVE_AMEND_TOOL, ACTIVE_MERGE_TOOL, ACTIVE_AREA_TOOL] },
   { switch: "identity_diff", how: "mind_settings `identity_diff` is true", tools: [SPINE_DIFF_TOOL] },
+  {
+    switch: "tool_shape",
+    how: "mind_settings `tool_shape` is true (the new tool shape, docs/tool-shape.md: each turns into the old verbs; shown here with every switch on, a mind is listed only the actions its switches allow)",
+    tools: [...SHAPE_TOOLS],
+  },
 ];
 
 /** Listed for every mind, but not part of the registry's list. */

@@ -189,7 +189,7 @@ test("input that cannot be kept is refused before anything is written", async ()
     [{ gist: "no name for it" }, "an event needs a title"],
     [{ title: "x", facets: [{ about: "Tova", note: "said so", how_known: "told" }] }, `the told facet "said so" needs told_by`],
     [{ title: "x", facets: [{ note: "about nothing" }] }, "each facet needs about (who or what it is about) and note"],
-    [{ title: "x", how_known: "derived" }, "how_known must be one of lived, told, read, inferred"],
+    [{ title: "x", how_known: "derived" }, "how_known must be one of lived, told, read, inferred, unknown"],
     [{ title: "x", who: [{ name: "Tova", presence: "telepathy" }] }, "who.presence must be one of in_person, remote, via_photo, via_voice, via_text"],
     [{ title: "x", me: { channel: "dream" } }, "me.channel must be one of conversation, photo, voice, text, tool, sensor, archive"],
     [{ title: "x", when: "last Tuesday" }, "could not read when 'last Tuesday': use ISO, e.g. 2026-09-22T15:10, 2026-09-22T15:10/16:40, 2026-09-22 or ~2026-08"],

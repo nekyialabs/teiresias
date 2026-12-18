@@ -138,20 +138,27 @@ export function mergeSameLabel(topics: readonly MadeTopic[]): MadeTopic[] {
 const FAILED_LOOK_BACK_HOURS = 36;
 
 /**
- * Did the index's pass fail this local night? Read from the night log, which records every failed pass. The stage then waits for the
- * next night, as the Meaning projection waits after a failure (meaningFailedRecently): a failure that would repeat costs one attempt a
- * night, not the whole read and arithmetic every 30 minutes.
+ * Whether the index's pass failed this local night, read from the night log, which records every failed pass: "no"; "just-failed", when
+ * the failure was in the last tick before this one; or "still-held", for every tick after that. The stage then waits for the next night,
+ * as the Meaning projection waits after a failure (meaningFailedRecently): a failure that would repeat costs one attempt a night, not the
+ * whole read and arithmetic every 30 minutes. It says it is waiting once, at "just-failed", not at every tick of the night. A tick's
+ * rows are written at its end (night-log.ts), all at its own time, so the last tick before this one is the newest time before `now`.
  */
-export async function cueIndexFailedTonight(env: Env, now: Date): Promise<boolean> {
+export type CueIndexHeld = "no" | "just-failed" | "still-held";
+
+export async function cueIndexFailedTonight(env: Env, now: Date): Promise<CueIndexHeld> {
   const zone = mindTimeZone(env);
   const since = new Date(now.getTime() - FAILED_LOOK_BACK_HOURS * 3_600_000).toISOString();
-  const rows = await dbOf(env).many<{ tick_at: Date | string }>(
-    `SELECT tick_at FROM night_log WHERE pass = $1 AND NOT ok AND tick_at > $2`, [PASS.cueIndex, since]);
+  const db = dbOf(env);
+  const rows = await db.many<{ tick_at: Date | string }>(
+    `SELECT tick_at FROM night_log WHERE pass = $1 AND NOT ok AND tick_at > $2 AND tick_at < $3`, [PASS.cueIndex, since, now.toISOString()]);
   const night = nightDateFor(now, zone);
-  return rows.some((r) => {
-    const at = new Date(r.tick_at);
-    return !Number.isNaN(at.getTime()) && nightDateFor(at, zone) === night;
-  });
+  const tonight = rows.map((r) => dateOrNull(r.tick_at)).filter((at): at is Date => at !== null && nightDateFor(at, zone) === night);
+  if (!tonight.length) return "no";
+  const failed = Math.max(...tonight.map((at) => at.getTime()));
+  const last = await db.one<{ at: Date | string | null }>(`SELECT max(tick_at) AS at FROM night_log WHERE tick_at < $1`, [now.toISOString()]);
+  const lastTick = dateOrNull(last?.at);
+  return !lastTick || lastTick.getTime() <= failed ? "just-failed" : "still-held";
 }
 
 /**

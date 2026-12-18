@@ -346,7 +346,7 @@ export async function deleteEntity(env: Env, params: DeleteEntityParams): Promis
     await purgeLandingsCiting(tx, obsIds.map((o) => ({ table: "observations" as const, id: o })));
     // So does every topic of the cue's index whose words its memories or its name hold (cue-index.ts); its row of the busiest things
     // goes with the thing (ON DELETE CASCADE).
-    await dropTopicsTouching(tx, [name, ...obsRows.map((r) => String(r.content ?? ""))]);
+    await dropTopicsTouching(tx, obsRows.map((r) => String(r.content ?? "")), [name]);
 
     // The links of its observations go with them, recorded (answer 11).
     await dropLinksOf(tx, "observations", obsIds, params.actor);

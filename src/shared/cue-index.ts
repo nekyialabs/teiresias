@@ -24,7 +24,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { dbOf, type Q } from "../db";
 import { nameKey } from "../memory/name-scan";
 import type { Env } from "../types";
-import { isCommonWord } from "./common-english";
+import { commonEnglish, isCommonWord } from "./common-english";
 import {
   CUE_INDEX_LANDING_CHARS, CUE_INDEX_THINGS_SHOWN, CUE_INDEX_TRIP_MIN, CUE_INDEX_TRIP_NEEDS_UNCOMMON,
 } from "./cue-defaults";
@@ -269,16 +269,29 @@ export async function clearCueIndex(db: Q): Promise<boolean> {
 }
 
 /**
- * Drop every topic whose label or trip words a deleted memory holds (its text, or a deleted thing's name), inside the transaction that
- * deletes it, so a hard delete takes its words out of the map at once and not at the next night. A word another memory also holds goes
- * with the topic all the same: the topic comes back, made again, the next night. Resolves to how many topics went.
+ * Drop every topic whose label or trip words a deleted memory holds, inside the transaction that deletes it, so a hard delete takes its
+ * words out of the map at once and not at the next night. A deleted memory's text counts by its words that are not common English: an
+ * everyday word it shares with a topic says nothing of it, and would drop topics it has no part in (Ghost's re-review of #22). A deleted
+ * thing's own name (`names`) counts by every word of it, common or not, since a name is what a delete of a thing takes away. A word
+ * another memory also holds goes with the topic all the same: the topic comes back, made again, the next night. Resolves to how many
+ * topics went.
  */
-export async function dropTopicsTouching(tx: Q, texts: readonly string[]): Promise<number> {
-  if (!texts.length) return 0;
+export async function dropTopicsTouching(tx: Q, texts: readonly string[], names: readonly string[] = []): Promise<number> {
+  if (!texts.length && !names.length) return 0;
   const topics = await tx.many<{ id: number; label: string; words: string[] | null }>(`SELECT id, label, words FROM cue_index_topics`);
   if (!topics.length) return 0;
+  const common = commonEnglish();
   const forms = new Set<string>();
-  for (const text of texts) for (const f of messageForms(text)) forms.add(f);
+  const add = (text: string, keepCommon: boolean): void => {
+    for (const raw of text.matchAll(WORD_TOKEN)) {
+      const word = plainWord(raw[0]);
+      // Common when it is, or is with a plural ending dropped ("gutters" is "gutter"): the list holds some plurals, not all.
+      const isCommon = (): boolean => [word, ...stemForms(word).filter((f) => f.length < word.length)].some((f) => isCommonWord(f, common));
+      if (word && (keepCommon || !isCommon())) for (const f of stemForms(word)) forms.add(f);
+    }
+  };
+  for (const text of texts) add(text, false);
+  for (const name of names) add(name, true);
   const gone = topics
     .filter((t) => [...String(t.label).matchAll(WORD_TOKEN)].map((m) => plainWord(m[0])).concat((t.words ?? []).map(String)).some((w) => forms.has(w)))
     .map((t) => Number(t.id));

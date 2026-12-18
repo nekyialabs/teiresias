@@ -71,13 +71,14 @@ export async function projectMeaning(ctx: TickContext): Promise<void> {
   // The cue's index, for a mind with `cue_index` on: a map of what the mind keeps (its topics and its busiest things), made once a local
   // night from the stored vectors, words and counts, after the name pass so the things' counts include tonight's name links. No model and
   // nothing sent anywhere. n is how many memories its topics were made from, or nothing when it was already made this night. A pass that
-  // failed tonight waits for the next night. With the switch off, a map made while it was on is emptied: its labels are memories' words.
+  // failed tonight waits for the next night, and says so once, at the first tick after the failure. With the switch off, a map made
+  // while it was on is emptied: its labels are memories' words.
   if (await readMindFlag(env, "cue_index")) {
-    if (await cueIndexFailedTonight(env, now).catch(() => false)) say("Cue index: not tried again tonight after a failure");
-    else {
+    const held = await cueIndexFailedTonight(env, now).catch(() => "no" as const);
+    if (held === "no") {
       const index = await pass(PASS.cueIndex, () => runCueIndex(env, now), (r) => ({ n: r.ran ? r.memories : null }));
       if (index?.ran) say(`Cue index: ${index.topics} topic${index.topics === 1 ? "" : "s"} from ${index.memories} of ${index.live} memories, ${index.things} things (${index.ms} ms)`);
-    }
+    } else if (held === "just-failed") say("Cue index: not tried again tonight after a failure");
   } else if (await clearCueIndex(dbOf(env)).catch((e: unknown) => { console.error(`[cue index] not emptied (${errClass(e)})`); return false; })) {
     say("Cue index: emptied, the switch is off");
   }

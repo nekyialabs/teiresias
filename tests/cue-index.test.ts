@@ -543,6 +543,12 @@ test("dropTopicsTouching and clearCueIndex: words a deleted text holds, with plu
   assert.equal(await dropTopicsTouching(dbOf(env), ["two kilns fired"]), 1, "a plural in the text meets the topic's word");
   assert.deepEqual((await t.db.query<{ id: number; topics: number }>(`SELECT topics FROM cue_index_run`)).rows[0], { topics: 1 });
   assert.equal(await dropTopicsTouching(dbOf(env), ["nothing here"]), 0);
+
+  // Only a text's words that are not common English count (Ghost's re-review): an everyday word shared with a topic drops nothing.
+  await storeTopic(3, "ladder, gutter, quince", ["ladder", "gutter", "quince"]);
+  assert.equal(await dropTopicsTouching(dbOf(env), ["the ladder against the wall, the gutters full"]), 0, "ladder and gutter are common English");
+  // A deleted thing's own name counts by every word of it, common or not.
+  assert.equal(await dropTopicsTouching(dbOf(env), [], ["Ladder"]), 1, "a thing called Ladder, deleted: its name goes from the map");
   assert.equal(await clearCueIndex(dbOf(env)), true);
   assert.equal(await readCueIndex(env), null);
   assert.equal(await clearCueIndex(dbOf(env)), false, "nothing left: nothing written");

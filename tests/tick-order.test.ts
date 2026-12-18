@@ -346,10 +346,12 @@ test("the cue's index runs once a night, after the name pass, for a mind with cu
 
   // A pass that failed tonight is not tried again tonight: not the whole read and arithmetic every tick (Ghost's review of #22, item 3).
   // tick() empties the night log first, so these ticks keep it and read only their own rows.
+  let said: string[] = [];
   const ranKeepingLog = async (): Promise<boolean> => {
     const before = Number((await t.db.query<{ n: number }>(`SELECT COALESCE(max(id), 0)::int AS n FROM night_log`)).rows[0].n);
     const quiet = console.log;
-    console.log = () => {};
+    said = [];
+    console.log = (...line: unknown[]) => { said.push(line.map(String).join(" ")); };
     try {
       assert.deepEqual(await processSubconscious(t.env), { ran: true });
     } finally {
@@ -359,8 +361,12 @@ test("the cue's index runs once a night, after the name pass, for a mind with cu
   };
   await t.db.exec(`DELETE FROM cue_index_run; DELETE FROM night_log`);
   await t.db.exec(`INSERT INTO night_log (tick_at, night, pass, ok) VALUES (NOW(), true, 'Cue index', false)`);
+  const waiting = (): number => said.filter((l) => l.includes("Cue index: not tried again tonight after a failure")).length;
   assert.equal(await ranKeepingLog(), false, "failed tonight: waits for the next night");
   assert.equal(await made(), 0);
+  assert.equal(waiting(), 1, "and says so, at the first tick after the failure");
+  assert.equal(await ranKeepingLog(), false, "still waiting at the next tick of the night");
+  assert.equal(waiting(), 0, "and says nothing more: once a night, not every tick (Ghost's re-review of #22)");
   await t.db.exec(`UPDATE night_log SET tick_at = NOW() - interval '2 days' WHERE pass = 'Cue index' AND NOT ok`);
   assert.equal(await ranKeepingLog(), true, "a failure of an earlier night does not hold it back");
   assert.equal(await made(), 1);

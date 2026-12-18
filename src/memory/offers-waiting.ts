@@ -19,7 +19,7 @@
 import type { Env } from "../types";
 import { dbOf } from "../db";
 import { countsTowardCapSql } from "../shared/held-proposals";
-import { readMindFlag } from "../shared/mind-settings";
+import { readLessonProposalsOn } from "../shared/mind-settings";
 import { COMMITMENT_KIND, LESSON_KIND, LINK_KIND } from "../daemon/proposals";
 import { readNightLinksMode } from "../daemon/night-links";
 import { readCommitmentMode } from "../daemon/commitments";
@@ -29,7 +29,7 @@ export async function hiddenOfferKinds(env: Env, opts: { fresh?: boolean } = {})
   const [links, commitments, lessons] = await Promise.all([
     readNightLinksMode(env, opts),
     readCommitmentMode(env, opts),
-    readMindFlag(env, "lesson_proposals").catch(() => false),
+    readLessonProposalsOn(env),
   ]);
   const hidden: string[] = [];
   if (links !== "on") hidden.push(LINK_KIND);

@@ -417,7 +417,7 @@ test("end to end: the night offers a pair, the mind rejects it, and the next nig
 // The lesson half, through the seam
 // ---------------------------------------------------------------------------
 
-test("lessons: listed only while lesson_proposals is on, through lessonOffersSection; a lesson row is never a relation", async () => {
+test("lessons: listed only while lesson_proposals and lessons are on, through lessonOffersSection; a lesson row is never a relation", async () => {
   const e = await entity("Lessons");
   const a = await obs(e, "one", 3);
   const lesson = (await rows<{ id: number }>(`INSERT INTO daemon_proposals (proposal_type, reason, detail) VALUES ('lesson', 'From 2 memories', $1::jsonb) RETURNING id`,
@@ -432,6 +432,11 @@ test("lessons: listed only while lesson_proposals is on, through lessonOffersSec
     assert.ok(off.startsWith("## Pending Proposals (0)\n"));
     assert.deepEqual(calls, [], "not asked while the switch is off");
     await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('lesson_proposals', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+    const alone = await tend();
+    assert.doesNotMatch(alone, /Lessons the daemon drafted/);
+    assert.ok(alone.startsWith("## Pending Proposals (0)\n"), "not counted with lessons off: a kept lesson could not be found (system check S2)");
+    assert.deepEqual(calls, [], "not asked with lessons off");
+    await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('lessons', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
     const on = await tend();
     assert.deepEqual(calls, ["section"]);
     assert.ok(on.startsWith("## Pending Proposals (1)\n"), "counted");
@@ -444,7 +449,7 @@ test("lessons: listed only while lesson_proposals is on, through lessonOffersSec
 });
 
 test("lessons: a section that cannot be read is skipped, not fatal", async () => {
-  await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('lesson_proposals', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+  await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('lesson_proposals', 'true'::jsonb), ('lessons', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   const restore = setLessonGlueForTests({ lessonOffersSection: async () => { throw new Error("not built: lessonOffersSection"); } });
   console.error = () => {};
   try {

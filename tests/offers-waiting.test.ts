@@ -89,6 +89,11 @@ test("PR 8: the hidden kinds follow the switches, and the predicate leaves them 
   assert.deepEqual((await hiddenOfferKinds(t.env)).sort(), ["commitment", "lesson"]);
   await setNightLinks("shadow");
   assert.ok((await hiddenOfferKinds(t.env)).includes("link"), "shadow offers nothing, so it shows nothing");
+  // Drafted lessons: lesson_proposals alone keeps them hidden, since with lessons off a kept lesson could never be found (system check S2).
+  await t.db.exec(`INSERT INTO mind_settings (key, value) VALUES ('lesson_proposals', 'true'::jsonb)`);
+  assert.ok((await hiddenOfferKinds(t.env)).includes("lesson"), "lesson_proposals without lessons");
+  await t.db.exec(`INSERT INTO mind_settings (key, value) VALUES ('lessons', 'true'::jsonb)`);
+  assert.ok(!(await hiddenOfferKinds(t.env)).includes("lesson"), "both on: shown");
   assert.match(offerWaitingSql("dp", ["link"]), /dp\.proposal_type NOT IN \('link'\)$/);
   assert.doesNotMatch(offerWaitingSql("dp", []), /NOT IN/);
 });

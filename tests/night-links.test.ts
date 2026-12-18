@@ -582,7 +582,7 @@ test("the tick: a failure of the pass does not stop the tick; the other passes r
   assert.equal((await rows(`SELECT id FROM subconscious`)).length, 1);
 });
 
-test("the tick: link fade runs only with its switch, and the lesson pass only with lesson_proposals and external_consolidation", async () => {
+test("the tick: link fade runs only with its switch, and the lesson pass only with lesson_proposals, lessons and external_consolidation", async () => {
   const calls: string[] = [];
   const restore = setLessonGlueForTests({ runLessonProposals: async (_env, now) => { calls.push(now.toISOString()); return { proposed: 2 }; } });
   try {
@@ -602,6 +602,13 @@ test("the tick: link fade runs only with its switch, and the lesson pass only wi
     await t.db.exec(`DELETE FROM night_log`);
     await processSubconscious(night);
     assert.deepEqual(await passRows("Link fade"), [{ pass: "Link fade", ok: true, n: 0 }]);
+    // lesson_proposals alone: lessons off, so a kept lesson could never be found; the pass is not run (system check S2).
+    assert.deepEqual(await passRows("Lesson proposals"), []);
+    assert.deepEqual(calls, []);
+
+    await setFlag("lessons", true);
+    await t.db.exec(`DELETE FROM night_log`);
+    await processSubconscious(night);
     assert.deepEqual(await passRows("Lesson proposals"), [{ pass: "Lesson proposals", ok: true, n: 2 }]);
     assert.equal(calls.length, 1);
 

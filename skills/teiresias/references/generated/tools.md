@@ -225,7 +225,7 @@ Available: switch `thread_areas`. Source: `src/tools/active/amend.ts`.
 | `waiting_until` | string · max 50000 chars | no | Until when (YYYY-MM-DD) |
 | `resurface_at` | string · max 50000 chars | no | The day it should come back (YYYY-MM-DD) |
 | `people` | array<string> · max 50 items | no | Who it is about (entity names) |
-| `note` | string · max 20000 chars | no | Optional: why you changed it, kept with the earlier version |
+| `note` | string · max 20000 chars | no | Optional: why you changed it |
 
 #### `active_merge`
 

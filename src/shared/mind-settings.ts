@@ -53,7 +53,9 @@
  * lesson_proposals: at night the daemon drafts a lesson from memories that
  * linked together as mistakes or corrections and offers it in tend (needs
  * external_consolidation, since the memories go to the same night model
- * that writes gists; src/shared/leaves.ts says so while it is on).
+ * that writes gists; src/shared/leaves.ts says so while it is on; and needs
+ * lessons, since a kept lesson is found only with lessons on:
+ * readLessonProposalsOn).
  * mind_search always ends with Connected (up to CONNECTED_MAX links from the
  * memories it showed, never an unanswered offer) and, with lessons on, opens
  * with the lessons that fit the query.
@@ -324,6 +326,24 @@ export async function readLessonTriggersOn(env: Env): Promise<boolean> {
     const row = await dbOf(env).one(`
       SELECT COALESCE(bool_and(value = 'true'::jsonb), false) AS on_both, COUNT(*) AS n
       FROM mind_settings WHERE key IN ('lesson_triggers', 'lessons')
+    `);
+    return row?.on_both === true && Number(row?.n) === 2;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether lesson proposals are on for this mind: lesson_proposals is stored true AND lessons is on. A drafted lesson the mind keeps is
+ * found only with lessons on (lesson_keep is listed and mind_search shows lessons only then), so with lessons off it is never drafted,
+ * offered or said (system check, 18 Dec 2026, S2). external_consolidation is its own gate, read where the memories would leave. Read
+ * fresh, never throws: a failed read is off, which is no draft and no offer.
+ */
+export async function readLessonProposalsOn(env: Env): Promise<boolean> {
+  try {
+    const row = await dbOf(env).one(`
+      SELECT COALESCE(bool_and(value = 'true'::jsonb), false) AS on_both, COUNT(*) AS n
+      FROM mind_settings WHERE key IN ('lesson_proposals', 'lessons')
     `);
     return row?.on_both === true && Number(row?.n) === 2;
   } catch {

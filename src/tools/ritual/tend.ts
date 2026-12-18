@@ -73,7 +73,7 @@ import { NOT_SURFACED_QUEUE_SQL, observationCurrent, observationLive } from "../
 import { isSelf, writeTendPair, TendPairWritten } from "../../memory/links";
 import { ageingArmedNow, ageingKey, logOffers } from "../../memory/ageing";
 import { readDeletedBy } from "../../memory/removals";
-import { readFadeQuestion, readForgettingPolicy, readMindFlag, readMindFlagStrict } from "../../shared/mind-settings";
+import { readFadeQuestion, readForgettingPolicy, readLessonProposalsOn, readMindFlag, readMindFlagStrict } from "../../shared/mind-settings";
 import { readLivedClock } from "../../daemon/lived-days";
 import { graceEndsAt, readOpenFades } from "../../memory/fade-asks";
 import { archiveCandidatesSql } from "../../daemon/archive";
@@ -331,7 +331,7 @@ export async function handleMindProposals(
 
       // Night links and drafted lessons (sleep wave) on their own too, each
       // only while its switch is on: night_links "on" (the mode is kept 60 s),
-      // lesson_proposals. With a switch off, or back off, pending offers are
+      // lesson_proposals (with lessons). With a switch off, or back off, pending offers are
       // shown nowhere and no statement about them is run; they come back if it
       // is switched on again. A held one (closed entity) waits unshown.
       let linkOffers: { count: number; text: string } = { count: 0, text: "" };
@@ -339,7 +339,7 @@ export async function handleMindProposals(
         linkOffers = await linkOffersSection(env);
       }
       let lessonOffers: { count: number; text: string } = { count: 0, text: "" };
-      if (await readMindFlag(env, "lesson_proposals")) {
+      if (await readLessonProposalsOn(env)) {
         lessonOffers = await lessonGlue.lessonOffersSection(env).catch((e) => {
           console.error(`ritual_tend: lesson offers not read: ${e instanceof Error ? e.message : e}`);
           return { count: 0, text: "" };

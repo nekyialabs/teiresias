@@ -47,7 +47,7 @@ beforeEach(async () => {
   await t.db.exec(`
     TRUNCATE entities, observations, citations, daemon_proposals, memory_links, predictions, lessons, lesson_outcomes, embeddings
     RESTART IDENTITY CASCADE;
-    DELETE FROM mind_settings WHERE key IN ('lesson_proposals', 'external_consolidation', 'ageing');
+    DELETE FROM mind_settings WHERE key IN ('lesson_proposals', 'lessons', 'external_consolidation', 'ageing');
     ALTER TABLE observations DISABLE TRIGGER derived_must_cite;
   `);
   await allowExternalFlowsForTests(t);
@@ -133,6 +133,7 @@ async function shape(label = "a"): Promise<{ ids: number[]; entityId: number }> 
 
 async function withLessonsOn(): Promise<void> {
   await setting("lesson_proposals", true);
+  await setting("lessons", true);
 }
 
 const now = () => new Date();
@@ -355,7 +356,16 @@ test("Rusty: with external_consolidation off the pass reads nothing and sends no
 test("with lesson_proposals off (the default) the pass sends nothing", async () => {
   await shape();
   const m = model();
-  assert.deepEqual(await runLessonProposals(t.env, now(), m.generate), { proposed: 0, skipped: "lesson_proposals is off" });
+  assert.deepEqual(await runLessonProposals(t.env, now(), m.generate), { proposed: 0, skipped: "lesson_proposals or lessons is off" });
+  assert.equal(m.asked.length, 0);
+  assert.equal((await rows(`SELECT 1 FROM daemon_proposals`)).length, 0);
+});
+
+test("with lesson_proposals on and lessons off the pass sends nothing: a kept lesson could never be found (system check S2)", async () => {
+  await setting("lesson_proposals", true);
+  await shape();
+  const m = model();
+  assert.deepEqual(await runLessonProposals(t.env, now(), m.generate), { proposed: 0, skipped: "lesson_proposals or lessons is off" });
   assert.equal(m.asked.length, 0);
   assert.equal((await rows(`SELECT 1 FROM daemon_proposals`)).length, 0);
 });

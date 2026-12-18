@@ -188,8 +188,10 @@ export const ACTIVE_APPEND_PARAMS = {
 
 // --- active_amend ---
 
-// worded: Simon, 20 Oct 2026
-export const ACTIVE_AMEND_DESCRIPTION = "Change a thread you carry: its title, words, priority, area, who you are waiting on and until when, when it should come back, who it is about. The earlier version is kept.";
+// worded: Simon, 20 Oct 2026; last sentence taken out (system check, 18 Dec 2026, S1): "The earlier version is kept." The earlier
+// version is stored (thread_versions), but no tool shows it, so the mind was promised something it could never see.
+// worded: DRAFT (Fable), awaiting Simon
+export const ACTIVE_AMEND_DESCRIPTION = "Change a thread you carry: its title, words, priority, area, who you are waiting on and until when, when it should come back, who it is about.";
 
 /** active_amend: what each parameter says. */
 export const ACTIVE_AMEND_PARAMS = {
@@ -201,7 +203,8 @@ export const ACTIVE_AMEND_PARAMS = {
   waiting_until: "Until when (YYYY-MM-DD)",
   resurface_at: "The day it should come back (YYYY-MM-DD)",
   people: "Who it is about (entity names)",
-  note: "Optional: why you changed it, kept with the earlier version",
+  // worded: DRAFT (Fable), awaiting Simon (was "Optional: why you changed it, kept with the earlier version"; S1, as above)
+  note: "Optional: why you changed it",
 };
 
 // --- active_merge ---

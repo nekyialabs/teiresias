@@ -128,10 +128,10 @@ The surface (which tools are listed) is kept for about a minute, so a flip shows
 | `identity_diff` | switch (true turns it on) | off | tools: `spine_diff` | `src/mcp/surface.ts`, `src/tools/spine/diff.ts` |
 | `idle_thresholds` | switch (true turns it on) | off |  | `src/daemon/consolidation.ts`, `src/daemon/reflection.ts` |
 | `landing_question` | switch (true turns it on) | off | tools: `landing_answer`, `growth_read` | `src/mcp/surface.ts`, `src/memory/landing-question.ts`, `src/memory/lineage.ts` |
-| `lesson_proposals` | switch (true turns it on) | off | passes: Lesson proposals | `src/daemon/lesson-proposals.ts`, `src/daemon/stages/propose.ts`, `src/memory/offers-waiting.ts`, `src/tools/mind/health.ts` |
+| `lesson_proposals` | switch (true turns it on) | off | passes: Lesson proposals | `src/daemon/stages/propose.ts` |
 | `lesson_strength_rank` | switch (true turns it on) | off |  | `src/memory/lessons.ts`, `src/tools/mind/search-connected.ts` |
 | `lesson_triggers` | switch (true turns it on) | off | tools: `lesson_keep` |  |
-| `lessons` | switch (true turns it on) | off | tools: `lesson_keep`, `lesson_outcome` | `src/mcp/surface.ts`, `src/tools/mind/search-connected.ts`, `src/tools/predict/resolve.ts` |
+| `lessons` | switch (true turns it on) | off | tools: `lesson_keep`, `lesson_outcome`; passes: Lesson proposals | `src/daemon/stages/propose.ts`, `src/mcp/surface.ts`, `src/tools/mind/search-connected.ts`, `src/tools/predict/resolve.ts` |
 | `link_fade` | switch (true turns it on) | off | passes: Link fade | `src/daemon/stages/propose.ts`, `src/tools/mind/health.ts` |
 | `link_names` | switch (true turns it on) | off | passes: Name pass | `src/daemon/stages/meaning.ts`, `src/tools/graph/names.ts` |
 | `links` | switch (true turns it on) | off | tools: `mind_link`, `mind_write`, `episode_record`, `active_tense`, `active_resolve`, `weather_log`, `spine_amend`, `compass_assert`, `compass_calibrate`, `compass_refuse`, `compass_hold`, `want_met`, `ritual_tend`, `mind_edit`, `active_carry`, `graph_look`, `graph_shape`, `quietly_want`, `small_joy`, `predict`; passes: Name pass | `src/daemon/ageing.ts`, `src/daemon/night-links.ts`, `src/daemon/night-pairs.ts`, `src/daemon/stages/meaning.ts` |

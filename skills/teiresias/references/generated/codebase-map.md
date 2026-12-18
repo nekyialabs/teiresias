@@ -562,7 +562,7 @@ src/  (6)
 | `paths.ts` | Keeps the skill's hand-written pages true about where things are: every path of the repository written in backticks in skills/teiresias/**.md must exist, so a file that is renamed or removed fails… |
 | `routes.ts` | references/generated/routes.md: the HTTP routes and who may call each. |
 | `settings.ts` | references/generated/settings.md: how an install is configured. |
-| `tools.ts` | references/generated/tools.md: every MCP tool, read from the real definitions. |
+| `tools.ts` | references/generated/tools.md: the twelve tools every mind is listed (src/tools/shape/, docs/tool-shape.md), and every verb beneath them, read from the real definitions. |
 
 ### `src/`
 
@@ -806,7 +806,7 @@ src/  (6)
 | `input-limits.ts` | How big a tool's input may be. |
 | `protocol.ts` | _(no doc comment)_ |
 | `registry.ts` | MCP tool registry: the tools every mind has. |
-| `shape.ts` | The new tool shape on the wire (house common ground, 18 Dec 2026; docs/tool-shape.md). |
+| `shape.ts` | The tools a mind is listed (house common ground, 18 Dec 2026; Mary, 18 Dec: the whole system moves to them; docs/tool-shape.md): the twelve of the shape, the six pinned ones with Claude Code's… |
 | `surface.ts` | The tool surface per mind. |
 
 ### `src/memory/`

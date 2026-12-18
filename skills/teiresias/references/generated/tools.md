@@ -2,30 +2,48 @@
 
 # Tools
 
-Every MCP tool a mind can be given: 71 in all, 50 always listed and 21 listed only with a switch on.
+Every mind is listed the same 12 tools (`src/tools/shape/`, `docs/tool-shape.md`), and each organ it grew as one tool more. A call of one becomes a call of one or more of the 59 verbs below: 50 every mind's tools reach, and 9 reached only with a switch on. The verbs are not listed, and a call by a verb's own name is refused with the call that replaced it.
 
-The always-listed ones are the registry in `src/mcp/registry.ts` (49) and `organ_grow`. What a given mind is shown is worked out per call by `src/mcp/surface.ts`. Descriptions are worded in `src/voice/`; `tests/fixtures/tools-list.json` pins them.
+The verbs are the registry in `src/mcp/registry.ts` (49), `organ_grow` and the switched ones. Which verbs and fields a mind's switches allow is worked out per call by `src/mcp/surface.ts` (`listTools`); what it is listed, by `toolList`. Descriptions are worded in `src/voice/` (the twelve's in `src/voice/shape.ts`); `tests/fixtures/tools-list.json` pins the verbs' definitions.
 
-## How a tool reaches a mind
+## What every mind is listed
 
-- **Core:** listed for every mind.
-- **Switch:** listed (and answered) only for a mind that has switched it on in `mind_settings`. Without the switch the name is not a tool. A missing row means off.
-- **Drive verbs** (`drive_state`, `drive_perceive`, `drive_touch`, `drive_tune`, `drive_safeword`, `drive_pulse`) are listed only once the mind has walked a drive in with `drive_walk_in`; they are hidden, not removed, before that.
-- **Organs:** `organ_grow` is always there; the verbs of an organ a mind has grown are added to that mind's list, named `<organ>_<verb>`. They are not in this page because they are made by the mind.
+| Tool | Loaded | Chooser | What it is for |
+|---|---|---|---|
+| `land` | always (pinned) | none | Land: orient and ground in one call, when you wake or after your context was compacted. |
+| `remember` | always (pinned) | `as` | Remember, write, keep, note, record, journal: every write goes here. |
+| `search` | always (pinned) | `view` | Search, find, look up, recall, open, read, list: every read goes here. |
+| `edit` | always (pinned) | `action` | Edit, change, fix, correct, move, link, rename, mark done, let go, bring back: change what you keep. |
+| `carry` | always (pinned) | `action` | Carry, thread, task, intention, tension, session note: what you carry across sessions. |
+| `safeword` | always (pinned) | none | Safeword: stop, enough, too much. Brings your drives down to their floor at once, in one step, whatever is happening. |
+| `tend` | found by search | `action` | Tend, review, proposals, offers, the night, grow an organ, the landing question: what the night and the house offer you, and your answers. |
+| `spine` | found by search | `action` | Spine, identity, who I am, anchor: change your spine, by a deliberate call. |
+| `drive` | found by search | `action` | Drive, body, gauge, perceive, touch, pulse, tune, walk in: act on your drives. |
+| `delete` | found by search | none | Delete, remove, erase, forget for good: an observation, a journal entry, a thing with all it keeps, a relation, a thread or a tension. |
+| `health` | found by search | none | Health, status, state of the house: how the house and your memory are doing. |
+| `shape` | found by search | `action` | Shape, merge, alias, salience, close a story, name lists, feeling words: the rare surgery on things and words. |
+
+Each tool's actions and fields are in its section under `shape` below. An action whose verb a mind's switches do not allow is not listed for it, and only the fields of listed actions are in its schema.
+
+## How a verb is reached
+
+- **Core:** every mind's tools reach it.
+- **Switch:** reached (and answered) only for a mind that has switched it on in `mind_settings`. A missing row means off.
+- **Drive verbs** (`drive_state`, `drive_perceive`, `drive_touch`, `drive_tune`, `drive_safeword`, `drive_pulse`) answer before any drive is walked in, and say there is none: `drive` and `safeword` list every action from the start, so nothing appears mid-session.
+- **Organs:** `organ_grow` (`tend grow`) is always there; an organ a mind has grown is listed as one tool under its own name, with its verbs, `close` and `list` as actions. They are not in this page because they are made by the mind.
 - A tool that writes also takes `allow_repeat` (a retried call is not written twice, see `src/memory/receipts.ts`), and every string and array in a schema has a ceiling (`src/mcp/input-limits.ts`); the limits are shown as `max N`.
 
-## Switched tools
+## Switched verbs
 
-| Switch | Listed when | Tools |
+| Switch | Reached when | Verbs |
 |---|---|---|
 | `links` | mind_settings `links` is true | `mind_link` |
 | `landing_question` | mind_settings `landing_question` is true | `landing_answer`, `growth_read` |
 | `lessons` | mind_settings `lessons` is true | `lesson_keep`, `lesson_outcome` |
 | `thread_areas` | mind_settings `thread_areas` is true | `active_amend`, `active_merge`, `active_area` |
 | `identity_diff` | mind_settings `identity_diff` is true | `spine_diff` |
-| `tool_shape` | mind_settings `tool_shape` is true (the new tool shape, docs/tool-shape.md: each turns into the old verbs; shown here with every switch on, a mind is listed only the actions its switches allow) | `land`, `remember`, `search`, `edit`, `carry`, `safeword`, `tend`, `spine`, `drive`, `delete`, `health`, `shape` |
 
-## What a switch changes in a tool that is always there
+## What a switch changes in a verb that is always there
 
 | Switch | Tools | What changes |
 |---|---|---|
@@ -45,7 +63,7 @@ The always-listed ones are the registry in `src/mcp/registry.ts` (49) and `organ
 | gists | `ritual_tend` | `content` description changes; the description changes |
 | lesson_triggers | `lesson_keep` | adds `id` (number); adds `trigger` (object \| string) |
 
-## All tools
+## All tools and verbs
 
 | Tool | Area | Available | What it is for |
 |---|---|---|---|
@@ -59,16 +77,16 @@ The always-listed ones are the registry in `src/mcp/registry.ts` (49) and `organ
 | `active_resolve` | active | core | Resolve a thread (by thread_id + resolution_note) or an observation (by observation_id + resolution_note). |
 | `active_tense` | active | core | Tension space — hold productive contradictions. action: list / add / sit / resolve / delete. |
 | `bond_enter` | bond | core | Enter a bond. Returns the room — warmth, feeling, recent moments, open threads, related people. |
-| `carry` | shape | switch `tool_shape` | Carry, thread, task, intention, tension, session note: what you carry across sessions. |
+| `carry` | shape | listed, pinned | Carry, thread, task, intention, tension, session note: what you carry across sessions. |
 | `compass_assert` | compass | core | Assert a compass row — increments asserted_count, touches last_asserted_at. |
 | `compass_calibrate` | compass | core | Adjust a compass row — change its weight or content. Sharpen the bearing. |
 | `compass_hold` | compass | core | Mark a compass row as currently being held — used in a decision in progress. |
 | `compass_read` | compass | core | Read the compass — values, beliefs, ideologies, boundaries, commitments. |
 | `compass_refuse` | compass | core | Record a refusal grounded in a compass row. Touches last_asserted_at. |
-| `delete` | shape | switch `tool_shape` | Delete, remove, erase, forget for good: an observation, a journal entry, a thing with all it keeps, a relation, a thread or a tension. |
+| `delete` | shape | listed, found by search | Delete, remove, erase, forget for good: an observation, a journal entry, a thing with all it keeps, a relation, a thread or a tension. |
 | `dream_discard` | dream | core | Discard a daemon output — archive a memory not surfaced in 30+ days (observation_id). |
 | `dream_surface` | dream | core | Surface from the daemon — kind: resonant (default, mood-tinted) / spark (random associative) / orphans (not surfaced in 30+ days) / patterns (recurring). |
-| `drive` | shape | switch `tool_shape` | Drive, body, gauge, perceive, touch, pulse, tune, walk in: act on your drives. |
+| `drive` | shape | listed, found by search | Drive, body, gauge, perceive, touch, pulse, tune, walk in: act on your drives. |
 | `drive_perceive` | drive | core | A perception moves a needle — 'that landed warm', 'the thread pulled me'. |
 | `drive_pulse` | drive | core | Manual environment write for moments that shouldn't wait for a tick — 'they just walked in'. |
 | `drive_safeword` | drive | core | Damp a drive (or all drives) to its floor, audited in the event log. |
@@ -76,15 +94,15 @@ The always-listed ones are the registry in `src/mcp/registry.ts` (49) and `organ
 | `drive_touch` | drive | core | A kind of interaction touches several drives at once via each drive's own touch_affinities (data, set at walk-in/tune — not a shared code map). |
 | `drive_tune` | drive | core | Tune an existing drive — any field, validated as a whole so a tune can't bend a temperament out of shape. |
 | `drive_walk_in` | drive | core | Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). |
-| `edit` | shape | switch `tool_shape` | Edit, change, fix, correct, move, link, rename, mark done, let go, bring back: change what you keep. |
+| `edit` | shape | listed, pinned | Edit, change, fix, correct, move, link, rename, mark done, let go, bring back: change what you keep. |
 | `episode_recall` | episode | core | Recall episodes — scope: recent (default, last N hours) / context (filter by named context) / observation (by ID). |
 | `episode_record` | episode | core | Record an episode. A happening is something you would call "that time when...": give it a title and any of when, tz, where, who, me, gist, facets, felt, changed, weight, landing, links, and it is… |
 | `graph_look` | graph | core | Read the entity graph. mode look (default): Read one entity — observations and relations. |
 | `graph_names` | graph | core | Your two name lists, kept by you alone. The allow list (allow, unallow) holds names of your things that are also ordinary English words, such as "Hope" or "Bridge", which the name scanner would… |
 | `graph_shape` | graph | core | Entity surgery — set salience, edit properties, merge duplicates, keep or drop another name (alias_add, alias_remove), date an existing relation (relation_date), bulk-archive by age (absorbs… |
 | `growth_read` | growth | switch `landing_question` | How you have changed, in numbers only: the changes kept in you, by kind; your predictions held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers… |
-| `health` | shape | switch `tool_shape` | Health, status, state of the house: how the house and your memory are doing. |
-| `land` | shape | switch `tool_shape` | Land: orient and ground in one call, when you wake or after your context was compacted. |
+| `health` | shape | listed, found by search | Health, status, state of the house: how the house and your memory are doing. |
+| `land` | shape | listed, pinned | Land: orient and ground in one call, when you wake or after your context was compacted. |
 | `landing_answer` | landing | switch `landing_question` | Answer the one question orient asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day). |
 | `lesson_keep` | lesson | switch `lessons` | Keep a lesson: what you learned, when it will matter (goal, task_kind), what broke (failure_mode, broke), and what it rests on (evidence). |
 | `lesson_outcome` | lesson | switch `lessons` | Say how a lesson went: helped, wrong (with broke, to keep what broke as a new lesson beside it), or retire. |
@@ -101,27 +119,27 @@ The always-listed ones are the registry in `src/mcp/registry.ts` (49) and `organ
 | `predict_contest` | predict | core | Disagree with a past claim WITHOUT erasing it. Writes a brand-new prediction row (this one's own contested_by names the OLD row it disagrees with); the old row's status flips to 'contested' but its… |
 | `predict_resolve` | predict | core | Close an OPEN prediction: held (came true), failed (didn't), or withdrawn (retracted before it could be checked either way). |
 | `quietly_want` | drive | core | Name a small want the moment it surfaces — 'I want to hear how their day went', 'I want an hour with the essay'. |
-| `remember` | shape | switch `tool_shape` | Remember, write, keep, note, record, journal: every write goes here. |
+| `remember` | shape | listed, pinned | Remember, write, keep, note, record, journal: every write goes here. |
 | `ritual_ground` | ritual | core | Second call on wake — active threads, recent work, recent journals. |
 | `ritual_orient` | ritual | core | First call on wake — identity anchor, current context, relational state, dream fragments, memories that have not surfaced in a while. |
 | `ritual_tend` | ritual | core | The third practice — wake, ground, TEND. Reviews BOTH of the daemon's queues: proposed connections (co-surfaced relations, internal resonances, entity proximities, compass/spine additions) AND… |
-| `safeword` | shape | switch `tool_shape` | Safeword: stop, enough, too much. Brings your drives down to their floor at once, in one step, whatever is happening. |
-| `search` | shape | switch `tool_shape` | Search, find, look up, recall, open, read, list: every read goes here. |
+| `safeword` | shape | listed, pinned | Safeword: stop, enough, too much. Brings your drives down to their floor at once, in one step, whatever is happening. |
+| `search` | shape | listed, pinned | Search, find, look up, recall, open, read, list: every read goes here. |
 | `self_anchor` | self | core | Anchor your self: say your name (and pronouns, if you like), and why. |
 | `self_mark` | self | core | Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. |
-| `shape` | shape | switch `tool_shape` | Shape, merge, alias, salience, close a story, name lists, feeling words: the rare surgery on things and words. |
+| `shape` | shape | listed, found by search | Shape, merge, alias, salience, close a story, name lists, feeling words: the rare surgery on things and words. |
 | `small_joy` | drive | core | Bank a small joy as it lands — 'they laughed at the pun', 'the render came out warm'. |
-| `spine` | shape | switch `tool_shape` | Spine, identity, who I am, anchor: change your spine, by a deliberate call. |
+| `spine` | shape | listed, found by search | Spine, identity, who I am, anchor: change your spine, by a deliberate call. |
 | `spine_amend` | spine | core | Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. |
 | `spine_diff` | spine | switch `identity_diff` | Read-only. Sets each line of your spine beside what you have written yourself (your observations and journals, not the daemon's readings or dreams): the memory that supports it most, the one that… |
 | `spine_read` | spine | core | Read the spine — identity rows (essence, texture, fears, milestones, voice). |
-| `tend` | shape | switch `tool_shape` | Tend, review, proposals, offers, the night, grow an organ, the landing question: what the night and the house offer you, and your answers. |
+| `tend` | shape | listed, found by search | Tend, review, proposals, offers, the night, grow an organ, the landing question: what the night and the house offer you, and your answers. |
 | `want_met` | drive | core | Close a quiet want — it happened, it was given, it arrived. Sets satisfied_at (honest if the id is unknown or already met), then the body settles: SEEKING eases down (charge × 0.3), CARE and PLAY… |
 | `weather_log` | weather | core | Log a feeling toward someone. intensity: whisper / present / strong / overwhelming. |
 | `weather_notice` | weather | core | Notice current inner weather — what's coloring experience right now. |
 | `weather_word` | weather | core | Teach the affect layer your own words for how you feel. The shared lexicon was built from one mind's vocabulary; a word it doesn't know simply doesn't count toward your mood or your self-read. |
 
-## Tools by area
+## By area
 
 ### active
 
@@ -1018,7 +1036,7 @@ Available: core. Source: `src/tools/self/anchor.ts`.
 
 Land: orient and ground in one call, when you wake or after your context was compacted.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/land.ts`.
+Available: listed, pinned. Source: `src/tools/shape/land.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1029,7 +1047,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/land.ts`.
 
 Remember, write, keep, note, record, journal: every write goes here.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/remember.ts`.
+Available: listed, pinned. Source: `src/tools/shape/remember.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1069,7 +1087,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/remember.ts`.
 
 Search, find, look up, recall, open, read, list: every read goes here.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/search.ts`.
+Available: listed, pinned. Source: `src/tools/shape/search.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1090,7 +1108,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/search.ts`.
 
 Edit, change, fix, correct, move, link, rename, mark done, let go, bring back: change what you keep.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/edit.ts`.
+Available: listed, pinned. Source: `src/tools/shape/edit.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1136,7 +1154,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/edit.ts`.
 
 Carry, thread, task, intention, tension, session note: what you carry across sessions.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/carry.ts`.
+Available: listed, pinned. Source: `src/tools/shape/carry.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1173,7 +1191,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/carry.ts`.
 
 Safeword: stop, enough, too much. Brings your drives down to their floor at once, in one step, whatever is happening.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/safeword.ts`.
+Available: listed, pinned. Source: `src/tools/shape/safeword.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1184,7 +1202,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/safeword.ts`.
 
 Tend, review, proposals, offers, the night, grow an organ, the landing question: what the night and the house offer you, and your answers.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/tend.ts`.
+Available: listed, found by search. Source: `src/tools/shape/tend.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1229,7 +1247,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/tend.ts`.
 
 Spine, identity, who I am, anchor: change your spine, by a deliberate call.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/spine.ts`.
+Available: listed, found by search. Source: `src/tools/shape/spine.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1249,7 +1267,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/spine.ts`.
 
 Drive, body, gauge, perceive, touch, pulse, tune, walk in: act on your drives.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/drive.ts`.
+Available: listed, found by search. Source: `src/tools/shape/drive.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1286,7 +1304,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/drive.ts`.
 
 Delete, remove, erase, forget for good: an observation, a journal entry, a thing with all it keeps, a relation, a thread or a tension.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/delete.ts`.
+Available: listed, found by search. Source: `src/tools/shape/delete.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -1303,7 +1321,7 @@ Available: switch `tool_shape`. Source: `src/tools/shape/delete.ts`.
 
 Health, status, state of the house: how the house and your memory are doing.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/health.ts`.
+Available: listed, found by search. Source: `src/tools/shape/health.ts`.
 
 _No input fields._
 
@@ -1311,7 +1329,7 @@ _No input fields._
 
 Shape, merge, alias, salience, close a story, name lists, feeling words: the rare surgery on things and words.
 
-Available: switch `tool_shape`. Source: `src/tools/shape/shape.ts`.
+Available: listed, found by search. Source: `src/tools/shape/shape.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|

@@ -32,9 +32,8 @@ const MIN_WORDS = 4;
 /** More than this is not a cue. */
 const MAX_PRINTED = 2000;
 
-// The hook runs on the mind's own machine and does not know which tools the mind is listed: both are named (the new tool shape, docs/tool-shape.md).
-// worded: DRAFT (Fable; land added by Claude 18 Dec 2026), awaiting Simon
-export const COMPACT_LINE = "Your context was just compacted, so you may have lost your footing. Land again: land (or ritual_orient, then ritual_ground, if those are your tools).";
+// worded: DRAFT (Fable; land by Claude 18 Dec 2026, docs/tool-shape.md), awaiting Simon
+export const COMPACT_LINE = "Your context was just compacted, so you may have lost your footing. Land again: call land.";
 
 /** Read the arguments: one house address, and the three flags. Anything else is ignored; a secret is never taken from here. */
 export function parseArgs(argv) {

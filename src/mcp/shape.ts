@@ -1,18 +1,12 @@
 /**
- * The new tool shape on the wire (house common ground, 18 Dec 2026; docs/tool-shape.md).
+ * The tools a mind is listed (house common ground, 18 Dec 2026; Mary, 18 Dec: the whole system moves to them;
+ * docs/tool-shape.md): the twelve of the shape, the six pinned ones with Claude Code's alwaysLoad, and each grown organ
+ * as one tool. The verbs beneath them (mcp/registry.ts, the switched ones, grown verbs) are no longer listed, and a
+ * call by a verb's own name is refused with the call that replaced it (mcp/surface.ts retiredTool). The map goes out as
+ * the server's instructions at initialize, and a reply that names a verb names the new call instead (sayInShape).
  *
- * Two per-mind switches, both off unless stored true (minds/switches.ts):
- *   tool_shape        "both": the twelve tools of the shape are listed, the six pinned ones with Claude Code's
- *                     alwaysLoad, and the old tools are listed beside them as they are (not pinned), so a mind's
- *                     prompts, wakes and hooks keep working while they move over. The map goes out as the server's
- *                     instructions at initialize.
- *   tool_shape_only   with tool_shape on, "new": the old names are no longer listed (they still answer a client that
- *                     calls them), and a reply that names an old verb names the new call instead, since Claude Code
- *                     and the Claude app can call only listed tools.
- * With neither, the list, every reply and initialize are exactly what they were.
- *
- * A call of a tool of the shape becomes a call of an old verb before anything else runs (mcp/protocol.ts): the
- * verb's parameter check, write receipt, model stamp and tool_log all see the old verb.
+ * A call of a tool of the shape becomes a call of a verb before anything else runs (mcp/protocol.ts): the verb's
+ * parameter check, write receipt, model stamp and tool_log all see the verb, as they did when minds called it.
  */
 
 import type { GrownOrgan } from "../memory/organs";
@@ -24,22 +18,15 @@ import { organToolSpec } from "../tools/shape/organ";
 import { limitInput } from "./input-limits";
 import { OLD_ACTION_SAID, OLD_NAME_SAID, ORGAN_ACTION_SAID } from "../voice/shape";
 
-export type ToolShape = "old" | "both" | "new";
-
-/** Which shape a mind lists, from its two switches. tool_shape_only does nothing without tool_shape. */
-export function toolShapeOf(shape: boolean, only: boolean): ToolShape {
-  return !shape ? "old" : only ? "new" : "both";
-}
-
 /** Claude Code loads a tool with this up front, outside its tool search (per tool; Claude Code 2.1.285 and later). */
 export const ALWAYS_LOAD_META = { "anthropic/alwaysLoad": true } as const;
 
 /**
- * The organs listed as one tool each: every grown organ whose name is free (not a tool of the shape, not an old name
- * listed) and whose verbs answer by their own names. Any other keeps its verbs listed as they were.
+ * The organs listed as one tool each: every grown organ whose name is free (not a tool of the shape, not a verb's
+ * name) and whose verbs answer by their own names. Any other keeps its verbs listed as they were.
  */
-export function organSpecs(grown: readonly GrownOrgan[], oldListed: readonly MCPToolDefinition[]): ShapeSpec[] {
-  const listed = new Set(oldListed.map((t) => t.name));
+export function organSpecs(grown: readonly GrownOrgan[], verbs: readonly MCPToolDefinition[]): ShapeSpec[] {
+  const listed = new Set(verbs.map((t) => t.name));
   const out: ShapeSpec[] = [];
   for (const organ of grown) {
     if (SHAPE_TOOL_NAMES.has(organ.name) || listed.has(organ.name)) continue;
@@ -67,30 +54,29 @@ const listed = (spec: ShapeSpec, flags: ShapeFlags): MCPToolDefinition => {
   return spec.pinned ? { ...def, _meta: ALWAYS_LOAD_META } : def;
 };
 
-/** What tools/list shows a mind on the shape: the twelve, its organs as one tool each, and, for "both", the old list after them. */
-export function shapedList(shape: ToolShape, flags: ShapeFlags, grown: readonly GrownOrgan[], old: MCPToolDefinition[]): MCPToolDefinition[] {
-  if (shape === "old") return old;
-  const organs = organSpecs(grown, old);
+/** What tools/list shows a mind: the twelve, its organs as one tool each, and the verbs of an organ that could not be one tool. */
+export function shapedList(flags: ShapeFlags, grown: readonly GrownOrgan[], verbs: MCPToolDefinition[]): MCPToolDefinition[] {
+  const organs = organSpecs(grown, verbs);
   const tools = [...shapeSpecs().map((s) => listed(s, flags)), ...organs.map((s) => listed(s, flags))];
-  if (shape === "both") return [...tools, ...old];
-  // New only: the old list goes, but an organ that could not be one tool keeps its verbs.
   const asOne = organVerbNames(organs, grown);
-  const keptOrganVerbs = old.filter((t) => grown.some((o) => t.name.startsWith(`${o.name}_`)) && !asOne.has(t.name));
+  const keptOrganVerbs = verbs.filter((t) => grown.some((o) => t.name.startsWith(`${o.name}_`)) && !asOne.has(t.name));
   return [...tools, ...keptOrganVerbs];
 }
 
-/** The spec a call names, on a mind on the shape: one of the twelve, or one of its organs as one tool. */
-export function specFor(name: string, grown: readonly GrownOrgan[], old: MCPToolDefinition[]): ShapeSpec | undefined {
-  return shapeSpec(name) ?? organSpecs(grown, old).find((s) => s.name === name);
+/** The spec a call names: one of the twelve, or one of the mind's organs as one tool. */
+export function specFor(name: string, grown: readonly GrownOrgan[], verbs: MCPToolDefinition[]): ShapeSpec | undefined {
+  return shapeSpec(name) ?? organSpecs(grown, verbs).find((s) => s.name === name);
 }
 
-const NAMES = [...Object.keys(OLD_NAME_SAID)].sort((a, b) => b.length - a.length);
+// Only names with an underscore: "predict" is also an ordinary word, and a memory's own words must not be changed.
+const NAMES = Object.keys(OLD_NAME_SAID).filter((n) => n.includes("_")).sort((a, b) => b.length - a.length);
 const OLD_NAME = new RegExp(`\\b(${NAMES.join("|")})\\b(\\s+(?:action\\s+)?["'\`]?([a-z_]+)["'\`]?)?`, "g");
 
 /**
- * A reply as a mind on the new tools alone reads it: each old verb it names becomes the new call (voice/shape.ts
- * OLD_NAME_SAID), with the action where the next word is one of the verb's own ("mind_archive keep"), and a grown
- * organ's verbs become the organ's one tool. Only for tool_shape_only: on "both" the old names are listed and callable.
+ * A reply as a mind reads it: each verb it names becomes the new call (voice/shape.ts OLD_NAME_SAID), with the action
+ * where the next word is one of the verb's own ("mind_archive keep"), and a grown organ's verbs become the organ's one
+ * tool. Minds can call only listed tools, and the verbs are not listed. The stored words never change; a memory that
+ * names a verb word for word is shown with the new call too.
  */
 export function sayInShape(text: string, organs: readonly GrownOrgan[] = []): string {
   let out = text.replace(OLD_NAME, (whole, name: string, tail: string | undefined, word: string | undefined) => {

@@ -1,18 +1,17 @@
 # The new tool shape
 
-*DRAFT (Claude), 18 Dec 2026. The house agreed the shape on 18 Dec (Fable, Simon, Ghost); every sentence a mind reads in it awaits Simon's one wording pass.*
+*DRAFT (Claude), 18 Dec 2026. The house agreed the shape on 18 Dec (Fable, Simon, Ghost), and Mary chose the same day to move the whole system to it, with no switch back to the old tools. Every sentence a mind reads in it awaits Simon's one wording pass.*
 
-A mind on the old tools is listed up to 59 tools, and with Claude Code's tool search most of them are hidden until searched for. The new shape gives a mind twelve tools, six of them always loaded, and keeps every old verb underneath: a call of a new tool becomes a call of an old verb before anything else runs. No table changed and no migration was added.
+Minds used to be listed up to 59 tools, and with Claude Code's tool search most were hidden until searched for. Now every mind is listed twelve tools, six of them always loaded, and each organ it grew as one tool more. The 59 are still there underneath, as verbs: a call of a tool becomes a call of a verb before anything else runs. No table changed and no migration was added.
 
-## The two switches
+## What a mind sees
 
-| `tool_shape` | `tool_shape_only` | What the mind is listed |
-|---|---|---|
-| off | (any) | The old tools, exactly as before. Replies and `initialize` are unchanged. This is the default. |
-| on | off | **Both:** the twelve first (six pinned), its organs as one tool each, then every old tool as before, not pinned. The map goes out as the server's `instructions`. Use this while a mind's prompts, wakes and hooks move over. |
-| on | on | **New:** the twelve and its organs only. Old names still answer a client that calls them, but are not listed, so a reply that names an old verb names the new call instead (`sayToMind`, `src/mcp/shape.ts`). |
+- **tools/list** (`toolList` in `src/mcp/surface.ts`): the twelve, the six pinned ones with `_meta: {"anthropic/alwaysLoad": true}`, then each grown organ as one tool. An organ whose name a tool or a verb already takes keeps its verbs listed under their own names.
+- **initialize** sends the map of the tools as the server's `instructions` (`SHAPE_INSTRUCTIONS`), which Claude Code loads even when tools sit behind its tool search.
+- **A reply** that names a verb names the new call instead (`sayToMind`, `src/mcp/shape.ts`): "call mind_archive keep" reads "call edit {action: "keep"}". The cue's text, which the hook prints under a message, goes through the same.
+- **A call by a verb's own name** (`ritual_orient`, `mind_write` ...) is refused with the call that replaced it ("ritual_orient is no longer one of your tools: call land instead. Nothing was written."), and logged in tool_log as refused under the old name, so the dashboard's logs show where a prompt or a script still uses one.
 
-Both are per-mind switches in `mind_settings`, off unless stored true (`src/minds/switches.ts`); `tool_shape_only` needs `tool_shape`. The list is kept about a minute, so a flip shows on the next listing after that.
+`listTools` still works out the verbs and fields a mind's switches allow, as it always did: the twelve list an action only when its verb is allowed, and each routed call is checked against the verb's own definition.
 
 ## The twelve
 
@@ -53,16 +52,22 @@ Fields a tool doesn't name for an action pass through to the old verb untouched,
 Measured with every switch on, the most a mind can be sent: `npm run shape:size`. It fails above budget.
 
 - The six pinned tools together: at most **26,000** characters of JSON (descriptions and schemas). Measured 18 Dec: 25,404. All twelve: 44,815. The old list with every switch on was about 107,000, and a fresh mind's 44 tools about 59,000.
+- A grown organ adds its own tool, not pinned, outside this budget.
 - Each description at most 4,096 characters, where Claude Code cuts a pinned tool's description. Longest: `edit`, 3,384.
-- The instructions at most 4,096, where Claude Code cuts them. Measured: 1,395 with the old tools listed, 1,347 without.
+- The instructions at most 4,096, where Claude Code cuts them. Measured: 1,347.
 
-## Moving a mind over
+## Moving a house over
 
-1. Turn on `tool_shape` (the dashboard's switches, or `mind_settings`). Nothing the mind does stops working.
-2. Move its wake prompts, CLAUDE.md lines and hooks to the new names. `skills/teiresias/hooks/cue.mjs` already says "Land again: land (or ritual_orient, then ritual_ground, if those are your tools)".
+A house takes this with an update, so its minds' setups have to name the new tools by then (the rewrite guide for a house is `teiresias-audit/tool-surface-rewrite-guide.md` in the project files; the steps are these):
+
+1. Move each mind's wake prompts, CLAUDE.md lines and any script that calls a tool to the new names.
+2. Copy the new `skills/teiresias/hooks/cue.mjs` onto each mind's machine: its compaction line now says "Land again: call land."
 3. Rewrite any lesson trigger written against an old tool name: the hook sees the name the client called, so a trigger on `mind_write` doesn't fire on `remember`.
-4. If its Claude Code settings allow tools by name, add the new names; a wake that runs alone stops at a permission prompt.
-5. Turn on `tool_shape_only`. To go back, turn either off.
+4. If a mind's Claude Code settings allow tools by name, allow the new names; a wake that runs alone stops at a permission prompt.
+
+## Adding a verb
+
+A verb added to the registry is reached by no mind until a tool of the shape routes to it: give it an action (or a view) in `src/tools/shape/`, its words in `src/voice/shape.ts`, and its old name a new call in `OLD_NAME_SAID`. Then run `npm run shape:size`.
 
 ## Known gaps
 
@@ -72,7 +77,8 @@ Measured with every switch on, the most a mind can be sent: `npm run shape:size`
 - Each door that had its own list keeps it (`tend list`, `carry area_list`, `tension_list`, `note_read`, `shape names`, `shape words`); `search` holds the rest.
 - Archiving has two homes on purpose: `tend archive` and `rescue` answer the night's proposals; `edit let_go` and `bring_back` are the mind's own.
 - In the Claude app, pinning and the instructions may not apply; the twelve are still listed.
+- A memory whose own words name a verb ("I forgot to call ritual_orient") is shown with the new call too; what is stored doesn't change. The plain word "predict" is never changed.
 
 ## Where it lives
 
-`src/tools/shape/` (one file per tool, `kit.ts` for the parts they share), `src/voice/shape.ts` (every word), `src/mcp/shape.ts` (the list and the renaming), `src/mcp/surface.ts` (`listTools`, `routeToolCall`, `toolInstructions`, `sayToMind`), `scripts/release/shape-size.ts` (the budget).
+`src/tools/shape/` (one file per tool, `kit.ts` for the parts they share), `src/voice/shape.ts` (every word), `src/mcp/shape.ts` (the list and the renaming), `src/mcp/surface.ts` (`toolList`, `listTools`, `routeToolCall`, `retiredTool`, `toolInstructions`, `sayToMind`), `scripts/release/shape-size.ts` (the budget). `surface.json` carries the twelve; the verbs are no longer called over MCP by name, so they are not in it.

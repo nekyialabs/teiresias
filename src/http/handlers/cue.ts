@@ -38,7 +38,7 @@ export async function handleApiCue(request: Request, env: Env): Promise<Response
   const answer = await cueFor(env, { message: given.message, session: typeof given.session === "string" ? given.session : undefined });
   return jsonResponse({
     reason: answer.reason,
-    // With tool_shape_only, the cue names the new tools (mcp/shape.ts): the mind is no longer listed the old ones.
+    // The cue names the tools a mind is listed, not the verbs beneath them (mcp/shape.ts sayInShape).
     text: answer.text ? await sayToMind(env, answer.text) : answer.text,
     // A name hint's line (kind "hint") is a pointer: `row` is the thing's id and `day` the day it was last touched; `thing` names it.
     // A topic's line (kind "topic", only with the index on): `row` is its place in the index tonight; `topic` names it.

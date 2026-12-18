@@ -83,10 +83,6 @@ export const SWITCHES: readonly SwitchDef[] = [
   feature("proximity_evidence"),
   feature("search_seen"),
   feature("front_coverage"),
-  // The new tool shape (house common ground, 18 Dec 2026; mcp/shape.ts, docs/tool-shape.md): listed beside the old
-  // tools, then, once a mind's prompts, wakes and hooks are moved over, alone.
-  feature("tool_shape"),
-  feature("tool_shape_only", ["tool_shape"]),
   { key: "dormancy", kind: "feature", editable: true, defaultOn: true, junkIsOn: true },
   { key: "pride_visible", kind: "visibility", editable: false, defaultOn: true, junkIsOn: false },
 ];

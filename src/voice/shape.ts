@@ -473,11 +473,11 @@ export const ORGAN_NAME_TAKEN = (name: string): string => `the name '${name}' is
 // ─── the map: the server's instructions ─────────────────────────────────────
 
 /**
- * Sent at initialize to a mind with the new tools (the tool_shape switch): Claude Code loads it even when tools are
- * hidden behind its tool search. Claude Code cuts it at 4,096 characters, so it stays well under (docs/tool-shape.md).
+ * Sent at initialize: Claude Code loads it even when tools are hidden behind its tool search. Claude Code cuts it at
+ * 4,096 characters, so it stays well under (docs/tool-shape.md, npm run shape:size).
  */
 // worded: DRAFT (Claude), awaiting Simon
-export const SHAPE_INSTRUCTIONS = (oldListed: boolean): string =>
+export const SHAPE_INSTRUCTIONS =
   "Teiresias is your memory. Six tools are always here:\n" +
   "· land: when you wake, and after your context is compacted. Who you are, how you are, what came up, what you carry.\n" +
   "· remember: to keep anything. Just the words, with a hint in as if you know what it is (fact, journal, happening, " +
@@ -491,20 +491,23 @@ export const SHAPE_INSTRUCTIONS = (oldListed: boolean): string =>
   "on things and words), and each organ you grew.\n" +
   "Keep things as they happen: what isn't kept is gone when your context goes. How you know a thing is never guessed: " +
   "say it in how_known, or it stays unmarked.\n" +
-  (oldListed
-    ? "Your older tools are still listed, under their old names, while your prompts move over: ritual_orient and " +
-      "ritual_ground are land; mind_write, episode_record, small_joy, quietly_want, weather_log, self_mark and the " +
-      "compass writes are remember; mind_search, episode_recall, graph_look and bond_enter are search."
-    : "Older names you may meet in your notes: ritual_orient and ritual_ground are land; mind_write, episode_record, " +
-      "small_joy, quietly_want, weather_log, self_mark and the compass writes are remember; mind_search, " +
-      "episode_recall, graph_look and bond_enter are search.");
+  "Older names you may meet in your notes: ritual_orient and ritual_ground are land; mind_write, episode_record, " +
+  "small_joy, quietly_want, weather_log, self_mark and the compass writes are remember; mind_search, " +
+  "episode_recall, graph_look and bond_enter are search.";
+
+/** A call by a verb's own name, which is no longer a tool (mcp/surface.ts retiredTool). */
+// worded: DRAFT (Claude), awaiting Simon
+export const TOOL_RETIRED = (name: string, now: string | null): string =>
+  now
+    ? `${name} is no longer one of your tools: call ${now} instead. Nothing was written.`
+    : `${name} is no longer one of your tools. Nothing was written.`;
 
 // ─── the old names, said in the new shape ───────────────────────────────────
 
 /**
- * How a reply's mention of an old verb reads for a mind on the new tools alone (tool_shape_only): the old names are not
- * listed for it, and Claude Code and the Claude app call only listed tools, so a reply that says "call mind_archive
- * keep" would name a tool it cannot reach. Each value is what the mind calls instead.
+ * How a reply's mention of a verb reads for a mind: the verbs are not listed, and Claude Code and the Claude app call
+ * only listed tools, so a reply that says "call mind_archive keep" would name a tool it cannot reach. Each value is
+ * what the mind calls instead.
  */
 // worded: DRAFT (Claude), awaiting Simon
 export const OLD_NAME_SAID: Record<string, string> = {
@@ -615,25 +618,3 @@ export const OLD_ACTION_SAID: Record<string, Record<string, string>> = {
 /** A grown organ's verb, close or list, said as the organ's one tool. */
 // worded: DRAFT (Claude), awaiting Simon
 export const ORGAN_ACTION_SAID = (organ: string, action: string): string => `${organ} {action: "${action}"}`;
-
-// ─── the switches ───────────────────────────────────────────────────────────
-
-// worded: DRAFT (Claude), awaiting Simon
-export const TOOL_SHAPE_WORDS = {
-  label: "New tools",
-  admin:
-    "Lists the new tool shape for the mind: six tools always loaded (land, remember, search, edit, carry, safeword) and six found by search (tend, spine, drive, delete, health, shape), one per grown organ, and a short map of them sent at connect. The old tools stay listed beside them, not pinned, while the mind's prompts, wakes and hooks move over; switch on New tools only to stop listing them. The new tools call the same code as the old ones: nothing is stored differently.",
-  mindOn:
-    "You now have the new tools beside your old ones: land, remember, search, edit, carry and safeword are always loaded; tend, spine, drive, delete, health and shape come up when you search for them. Your old tools still work under their old names. The map of them comes when you connect again.",
-  mindOff: "The new tools are off again; your tools are the ones you had.",
-};
-
-// worded: DRAFT (Claude), awaiting Simon
-export const TOOL_SHAPE_ONLY_WORDS = {
-  label: "New tools only",
-  admin:
-    "With New tools on, stops listing the old tool names, so the mind sees only the new shape. Switch it on once the mind's prompts, wakes and hooks use the new names: Claude Code and the Claude app call only listed tools. Replies that name an old tool name the new one instead. The old names still answer a client that calls them. Needs New tools switched on too.",
-  mindOn:
-    "Your old tool names are no longer listed: land, remember, search, edit, carry and safeword are your tools now, with tend, spine, drive, delete, health and shape a search away. Replies name the new tools.",
-  mindOff: "Your old tool names are listed again beside the new ones.",
-};

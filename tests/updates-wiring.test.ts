@@ -112,7 +112,7 @@ test("a look by hand finds the newer release, and a mind's landing (a real call 
   const landing = await fetch(`${base}/mcp`, {
     method: "POST",
     headers: { Authorization: `Bearer ${MIND_KEY}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ritual_orient", arguments: {} } }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "land", arguments: {} } }),
   });
   assert.equal(landing.status, 200);
   const text = JSON.stringify(await landing.json());

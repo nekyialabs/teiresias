@@ -60,7 +60,7 @@ dashboard/  docs/  config/
 | The schema, a new migration, the query layer, vectors | `docs/ARCHITECTURE.md` section 4; `migrations/README.md`; `src/db.ts` |
 | The regions of a mind, supersede, derive, links, ageing | `docs/ARCHITECTURE.md` section 5 |
 | A tool: adding, changing, its inputs, its retry receipts | `docs/ARCHITECTURE.md` section 6 ("Where the code lives"); `src/mcp/registry.ts`; `src/mcp/surface.ts` |
-| The new tool shape (twelve tools over the old verbs, the `tool_shape` switches) | `docs/tool-shape.md`; `src/tools/shape/kit.ts`; `src/mcp/shape.ts` |
+| The tools a mind is listed (twelve over the verbs), adding a verb so a mind can reach it | `docs/tool-shape.md`; `src/tools/shape/kit.ts`; `src/mcp/shape.ts` |
 | A sentence a mind reads (a reply, a refusal, a description) | `docs/ARCHITECTURE.md` section 6 ("The words live in `src/voice/`"); `AUTHORSHIP.md`; `tests/fixtures/tools-list.json` |
 | The daemon, a pass, the order of passes | `docs/ARCHITECTURE.md` section 7; the comment at the top of `src/daemon/index.ts`; `tests/tick-order.test.ts` |
 | Search and ranking | `docs/ARCHITECTURE.md` section 8; `docs/search-architecture.md` |

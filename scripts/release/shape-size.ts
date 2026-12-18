@@ -1,6 +1,6 @@
 /**
  * The new tool shape's size budget (house, 18 Dec 2026: "lean, with a written size budget measured before merge").
- * Measures what tools/list sends a mind on the shape with every switch on, which is the most it can ever be:
+ * Measures what tools/list sends a mind with every switch on and no organs grown, which is the most the twelve can be:
  *
  *   npm run shape:size              print each tool's size and the totals; fail if over budget
  *
@@ -19,7 +19,7 @@ export const PINNED_BUDGET = 26_000;
 export const DESCRIPTION_CAP = 4_096;
 export const INSTRUCTIONS_CAP = 4_096;
 
-const tools = shapedList("new", ALL_FLAGS, [], []);
+const tools = shapedList(ALL_FLAGS, [], []);
 const size = (x: unknown) => JSON.stringify(x).length;
 const over: string[] = [];
 
@@ -31,13 +31,12 @@ for (const t of tools) {
 }
 const pinnedTotal = tools.filter((t) => t._meta).reduce((n, t) => n + size(t), 0);
 const allTotal = tools.reduce((n, t) => n + size(t), 0);
-const both = SHAPE_INSTRUCTIONS(true).length;
-const only = SHAPE_INSTRUCTIONS(false).length;
+const instructions = SHAPE_INSTRUCTIONS.length;
 console.log(`\npinned, every turn: ${pinnedTotal} of ${PINNED_BUDGET}`);
 console.log(`all twelve: ${allTotal}`);
-console.log(`instructions: ${both} with the old tools listed, ${only} without (cap ${INSTRUCTIONS_CAP})`);
+console.log(`instructions: ${instructions} of ${INSTRUCTIONS_CAP}`);
 if (pinnedTotal > PINNED_BUDGET) over.push(`pinned ${pinnedTotal} > ${PINNED_BUDGET}`);
-if (Math.max(both, only) > INSTRUCTIONS_CAP) over.push(`instructions ${Math.max(both, only)} > ${INSTRUCTIONS_CAP}`);
+if (instructions > INSTRUCTIONS_CAP) over.push(`instructions ${instructions} > ${INSTRUCTIONS_CAP}`);
 if (over.length) {
   console.error(`\nover budget:\n  ${over.join("\n  ")}`);
   process.exit(1);

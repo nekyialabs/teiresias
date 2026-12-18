@@ -18,7 +18,7 @@ import { MEANING_SEARCH_DOWN, MCP_FAILED_CLASS } from "../voice/common";
 import { dbOf } from "../db";
 import type { Routed } from "../tools/shape/kit";
 
-/** What the protocol asks of the new tool shape (mcp/surface.ts): each answers as before for a mind without tool_shape. */
+/** What the protocol asks of the tool shape (mcp/surface.ts, docs/tool-shape.md). */
 export interface ShapeSeam {
   /** Whether `name` is a tool of the shape for this mind. */
   shaped(env: Env, name: string): Promise<boolean>;
@@ -30,6 +30,8 @@ export interface ShapeSeam {
   instructions(env: Env): Promise<string | null>;
   /** A reply, as the mind reads it. */
   say(env: Env, text: string): Promise<string>;
+  /** A call by a name the mind is not listed that a verb answers to: the refusal that names its new call, or null. */
+  retired(env: Env, name: string): Promise<string | null>;
 }
 
 interface MCPProtocolOptions {
@@ -44,7 +46,7 @@ interface MCPProtocolOptions {
   surface?: {
     list(env: Env): Promise<MCPToolDefinition[]>;
     resolve(env: Env, name: string): Promise<MCPToolHandler | undefined>;
-    /** The new tool shape (mcp/shape.ts, docs/tool-shape.md); left out, every call is by its own name, as before. */
+    /** The tool shape (mcp/shape.ts, docs/tool-shape.md); left out, every call is by its own name (tests that call verbs). */
     shape?: ShapeSeam;
   };
 }
@@ -160,7 +162,7 @@ export async function handleMcpProtocolRequest(
       case "initialize":
         if (await modelStampOn(env)) mintedSession = mintSessionId();
         {
-          // The map of the new tool shape, for a mind with tool_shape on (mcp/shape.ts); every other mind gets what it always did.
+          // The map of the tools (mcp/shape.ts), loaded by Claude Code even when tools are behind its tool search.
           const instructions = options.surface?.shape ? await options.surface.shape.instructions(env) : null;
           result = {
             protocolVersion: "2024-11-05",
@@ -244,6 +246,7 @@ export async function handleMcpProtocolRequest(
 
         const rawParams = params.arguments ?? {}; // null or absent: no arguments
         let answer: { text: string; isError?: true };
+        let retired: string | null = null;
         if (shape && await shape.shaped(env, toolName)) {
           // A tool of the new shape: checked against its own definition, then called as the old verbs it is.
           if (!isObject(rawParams)) throw new ParameterError("arguments must be an object");
@@ -265,6 +268,11 @@ export async function handleMcpProtocolRequest(
             }
             answer = failed ?? { text: routed.say ? await routed.say(replies, env) : replies.join("\n\n") };
           }
+        } else if (shape && (retired = await shape.retired(env, toolName)) !== null) {
+          // A verb called by its own name, which is no longer listed: refused with the call that replaced it, said as
+          // it is (the reply's renaming below would turn the old name it quotes into the new one).
+          await logToolCall(env, toolName, false, 0, "refused", client);
+          answer = { text: retired };
         } else {
           // Resolved before the arguments are read, so an unknown tool is refused as one whatever it was sent.
           if (options.surface && !(await options.surface.resolve(env, toolName))) throw new ProtocolRefusal(`Unknown tool: ${toolName}`);
@@ -272,8 +280,8 @@ export async function handleMcpProtocolRequest(
           if (!isObject(rawParams)) throw new ParameterError("arguments must be an object");
           answer = await runVerb(toolName, rawParams, toolName);
         }
-        // With tool_shape_only, a reply names the new calls, not the old names the mind is no longer listed (mcp/shape.ts).
-        const text = shape ? await shape.say(env, answer.text) : answer.text;
+        // A reply names the new calls, not the verbs the mind is not listed (mcp/shape.ts sayInShape).
+        const text = shape && retired === null ? await shape.say(env, answer.text) : answer.text;
         result = answer.isError ? { content: [{ type: "text", text }], isError: true } : { content: [{ type: "text", text }] };
         break;
       }

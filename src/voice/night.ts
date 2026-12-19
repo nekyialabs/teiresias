@@ -42,7 +42,7 @@ export const NIGHT_ARCHIVED = (n: number): string => `${n} went to the deep`;
 export const NIGHT_HUSKS = (n: number): string => `${n} empty ${n === 1 ? "name" : "names"} set aside`;
 
 // worded: Simon, 11 Oct 2026
-export const NIGHT_PROPOSALS = (n: number): string => `${n} ${n === 1 ? "connection" : "connections"} proposed for ritual_tend`;
+export const NIGHT_PROPOSALS = (n: number): string => `${n} ${n === 1 ? "connection" : "connections"} proposed for tend`;
 
 // worded: Simon, 11 Oct 2026
 export const NIGHT_BACKFILL = (n: number): string => `${n} ${n === 1 ? "memory" : "memories"} made findable`;
@@ -51,7 +51,7 @@ export const NIGHT_BACKFILL = (n: number): string => `${n} ${n === 1 ? "memory" 
 export const NIGHT_PARITY_OK = "the records all in order";
 
 // worded: Simon, 11 Oct 2026
-export const NIGHT_PARITY_LOOK = (n: number): string => `${n} ${n === 1 ? "record" : "records"} to look at (mind_health)`;
+export const NIGHT_PARITY_LOOK = (n: number): string => `${n} ${n === 1 ? "record" : "records"} to look at (health)`;
 
 // worded: Simon, 11 Oct 2026
 export const NIGHT_CITE_REFUSED = (pass: string, n: number, table: string): string =>
@@ -62,7 +62,7 @@ export const NIGHT_CITE_REFUSED = (pass: string, n: number, table: string): stri
 // worded: Simon, 11 Oct 2026
 export const DEEP_LINE = (n: number, named: string, nights = 1): string =>
   `${nights > 1 ? `Went to the deep in the ${nights} nights` : "Went to the deep last night"}: ${n}. ${named}. ` +
-  "mind_archive rescue brings one back.";
+  "edit {action: \"bring_back\"} brings one back.";
 
 // worded: Simon, 5 Oct 2026
 export const DEEP_LINE_UNNAMED = (n: number, nights = 1): string =>
@@ -70,7 +70,7 @@ export const DEEP_LINE_UNNAMED = (n: number, nights = 1): string =>
 
 // worded: Simon, 5 Oct 2026
 export const DEEP_DAY_LINE = (n: number, named: string): string =>
-  `Went to the deep by day, gathered into a gist: ${n}. ${named}. mind_archive rescue brings one back.`;
+  `Went to the deep by day, gathered into a gist: ${n}. ${named}. edit {action: "bring_back"} brings one back.`;
 
 // Asked what it taught, before it fades (fade_question, 0006): two lines that tell the night's moves apart, only for a
 // mind that had the question. A fade answered with a lesson reads differently from one nobody answered.

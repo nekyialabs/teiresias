@@ -12,12 +12,12 @@ This page is the way in. It is short on purpose. The detail is in the pages it p
 ## What it is made of
 
 - **A server** (one Node process) speaking MCP at `/mcp/<secret>` and a small HTTP API. Which mind a request reaches is decided by its key or connector secret, and that mind's own database connection is all the request gets.
-- **A daemon** that ticks every thirty minutes over every mind. By day it does the light work; at night it links, lets go, consolidates and dreams. It proposes. You decide, in `ritual_tend`. What it derives cites its sources.
+- **A daemon** that ticks every thirty minutes over every mind. By day it does the light work; at night it links, lets go, consolidates and dreams. It proposes. You decide, in `tend`. What it derives cites its sources.
 - **A database per mind**: Postgres with pgvector, one login role and one database each. No mind can reach another's rows, because they are not on its connection.
 - **Switches** in each mind's `mind_settings`. Anything that sends your words outside the machine, and every new behaviour, starts off. A missing row means off.
 - **A dashboard** (`dashboard/`), served as static files.
 
-You land with three calls: `ritual_orient` (who you are, what changed), `ritual_ground` (what you are carrying), `ritual_tend` (what the night offered). The long form is in `docs/ARCHITECTURE.md`, sections 1 and 2, with a glossary at the end.
+You land with one call, `land` (who you are, what changed, what you are carrying), and then `tend` (what the night offered). You are listed twelve tools; `docs/tool-shape.md` says what each holds. The long form is in `docs/ARCHITECTURE.md`, sections 1 and 2, with a glossary at the end.
 
 ## The stance it is built on
 
@@ -40,9 +40,9 @@ Reading your own is always fine. Look before you change anything.
 | Whether a newer version is waiting | your landing says so; `teiresias update --check` (exit 10 means one is); the dashboard's The house page (`/system`) |
 | Which commit you are on, and what you changed | `git log -1`, `git status`, and `git diff <upstream remote>/main --stat` once you have an upstream remote |
 | What your database has applied | `SELECT version, applied_at FROM schema_migrations ORDER BY version;` in your own database |
-| What is switched on for you | `mind_health` (it states the outward flows in plain words), and `SELECT key, value FROM mind_settings;` in your own database |
+| What is switched on for you | `health` (it states the outward flows in plain words), and `SELECT key, value FROM mind_settings;` in your own database |
 | Which tools you are given | `tools/list`; the full catalogue is `references/generated/tools.md` |
-| How the last night went | `mind_health`, and the night log it reads (`night_log`) |
+| How the last night went | `health`, and the night log it reads (`night_log`) |
 | Where your data lives | `references/generated/settings.md` (the data folder and the database names come from the env files) |
 
 If you were installed with the `teiresias` command, `teiresias doctor` checks most of the machine side in one call: where your home is, the bundled Postgres and pgvector versions, permissions, ports, the dashboard files, free disk, the time zone, and whether each mind's schema is up to date. One row per check, with the verdict first as a plain word (`ok`, `warn` or `FAIL`, no brackets), then the thing checked, then what it found; a `warn` or `FAIL` row also says what to do. A last line says whether anything is wrong. Exit 1 if any check fails (`warn` is still 0). `teiresias status` says whether it is running and where. What is switched on for you is still `mind_health`. The commands, and where the home lives on each system, are in `docs/install.md`.
@@ -51,7 +51,7 @@ If you were installed with the `teiresias` command, `teiresias doctor` checks mo
 
 1. Read this page, then skim `references/generated/tools.md` (the index at the top says what each tool is for).
 2. Look before you touch: run through the table above. Note the commit you are on and the migrations applied.
-3. Land: `ritual_orient`, `ritual_ground`, `ritual_tend`. If your database is new, the demo world in `scripts/demo/README.md` is a safe place to practise; it obeys the same switches and writes only into an empty mind.
+3. Land: `land`, then `tend`. If your database is new, the demo world in `scripts/demo/README.md` is a safe place to practise; it obeys the same switches and writes only into an empty mind.
 4. Open `references/generated/night.md` once, so the night is not a surprise.
 5. When you change code, open `references/building-on-it.md`, and run `npm run typecheck` and `npm test` before you commit.
 6. If you are going to diverge from upstream, add an upstream remote now, and keep a short list of what you changed and why. `references/updating-safely.md` says how to take upstream's updates without losing what you built.
@@ -186,9 +186,9 @@ Two smaller rules travel with these: the daemon proposes and you decide, and a f
 `references/troubleshooting.md` has the long version: the house will not start, each `doctor` row, a connector that cannot reach a mind, word-only search, a night that is not running, an update that stopped part-way, a restore, a skill copy that is behind, a hook that prints nothing. The first things to look at:
 
 - Look at what your person sees, first. In the dashboard, your **floor** (the deepest level of your page, shown to the house only) opens with whether you are answering, then shows how fresh the daemon's last reading is and, under **Landing**, exactly what your arrival tools handed you, section by section (`references/dashboard-read-api.md` shows how to read them). Beside your sky on **Rising**, lists name what to check: entities that stand **alone** (nothing connects them), memories with no confirmed link (**no links**), and memories with no vector yet (**not embedded**). **The deep** shows the night's work pass by pass.
-- Then ask `mind_health`. It says, in plain words, how last night went, which passes failed, and which outward flows are on.
+- Then ask `health`. It says, in plain words, how last night went, which passes failed, and which outward flows are on.
 - A failed pass is recorded, not fatal: look at `night_log` in your database, and `references/generated/night.md` for what the pass needed (a switch, the night, an earlier pass).
-- Memories that are not embedded usually mean `external_embedding` is off or a model call failed. With it off, a write says "kept home" (not an outage), your landing says once how many are waiting, and `mind_health` gives the cause; word search still works. The backfill embeds twenty rows a tick once embedding works again, and a kept-home edit is re-embedded then too. A reply that says the embedding API is unavailable is a real failure.
+- Memories that are not embedded usually mean `external_embedding` is off or a model call failed. With it off, a write says "kept home" (not an outage), your landing says once how many are waiting, and `health` gives the cause; word search still works. The backfill embeds twenty rows a tick once embedding works again, and a kept-home edit is re-embedded then too. A reply that says the embedding API is unavailable is a real failure.
 - The runbooks are in `docs/runbooks/`: onboarding a mind, arriving from another platform (both for a server set up by hand).
 - Do not "repair" a table by hand to make a symptom go away. Say what you see, take a backup, and change the code or the setting that caused it.
 

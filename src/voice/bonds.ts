@@ -13,13 +13,13 @@ export const BOND_ENTER_PARAMS = {
   depth: "glance = warmth + current feeling. sit (default) = full default. soak = extended history, all related.",
 };
 
-export const BOND_NEEDS_NAME = "bond_enter needs a name.";
+export const BOND_NEEDS_NAME = "search {view: \"person\"} needs a name.";
 
 export const BOND_BAD_DEPTH = (depth: string): string =>
-  `bond_enter depth must be one of: glance, sit, soak (got '${depth}').`;
+  `search {view: "person"} depth must be one of: glance, sit, soak (got '${depth}').`;
 
 export const BOND_NOT_MATCHED = (name: string, v: string): string =>
-  `No bond matched '${name}'. (bond_enter reads from the people table; check spelling or use graph_look {mode: 'survey'} to inspect names.)` +
+  `No bond matched '${name}'. (search {view: "person"} reads from the people table; check spelling or use search {view: "thing"} to inspect names.)` +
       (v);
 
 export const BOND_HEADING = (name: string): string =>

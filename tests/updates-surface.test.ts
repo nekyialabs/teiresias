@@ -25,8 +25,10 @@ test("the surface is the same twice running, in code-point order, with nothing o
   const surface = buildSurface();
   assert.equal(surface.format, SURFACE_FORMAT);
   assert.deepEqual(Object.keys(surface.tools), [...Object.keys(surface.tools)].sort());
-  assert.ok(Object.keys(surface.tools).length > 50 && "mind_write" in surface.tools && "ritual_orient" in surface.tools);
-  assert.ok("mind_link" in surface.tools, "a switched tool is part of the surface");
+  // The tools a mind is listed (docs/tool-shape.md); the verbs beneath them are not called by name, so not promised.
+  assert.deepEqual(Object.keys(surface.tools), ["carry", "delete", "drive", "edit", "health", "land", "remember", "safeword", "search", "shape", "spine", "tend"]);
+  assert.ok(!("mind_write" in surface.tools) && !("ritual_orient" in surface.tools), "a verb is not part of the surface");
+  assert.ok("about" in (surface.tools.remember.schema as any).properties, "a field a switch allows is part of the surface");
   assert.ok("GET /api/search" in surface.routes && surface.routes["GET /api/admin/updates"].auth === "admin");
   assert.ok(surface.settings.env.includes("MIND_API_KEY") || surface.settings.env.length > 5);
   assert.ok("external_embedding" in surface.settings.switches);
@@ -49,8 +51,8 @@ test("a tool is its name and its input, not its words", () => {
   // So rewording a tool's description does not change the surface: only the pinned tools-list fixture sees it.
   const a = buildSurface();
   const b = buildSurface();
-  assert.equal(JSON.stringify(a.tools.mind_write), JSON.stringify(b.tools.mind_write));
-  assert.ok(!JSON.stringify(a.tools).includes("Write an observation"), "no tool description is in the surface");
+  assert.equal(JSON.stringify(a.tools.remember), JSON.stringify(b.tools.remember));
+  assert.ok(!JSON.stringify(a.tools).includes("every write goes here"), "no tool description is in the surface");
 });
 
 // ─── What a migration touches ───────────────────────────────────────────────────

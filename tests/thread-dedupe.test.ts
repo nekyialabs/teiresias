@@ -98,7 +98,7 @@ test("a thread at or above the threshold is not opened; the reply names the one 
 
   const reply = await handleActiveCarry(t.env, { content: NEAR });
   assert.equal(reply, THREAD_DEDUPE_LOOKS_LIKE(id, BASE, Math.round(cosineAtTilt(0.5) * 100)));
-  assert.equal(reply, `This looks like thread ${id} (${BASE}, 89%). Add to it with active_append, or open anyway with force: true.`);
+  assert.equal(reply, `This looks like thread ${id} (${BASE}, 89%). Add to it with carry {action: "add"}, or open anyway with force: true.`);
   assert.equal((await threads()).length, 1);
   assert.equal(await handleActiveCarry(t.env, { content: NEAR }), reply, "the same again");
 });

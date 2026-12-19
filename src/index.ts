@@ -13,7 +13,7 @@ import { resolveTenantEnv, listTenants } from "./tenant";
 import { isHouseApiPath } from "./http/handlers/session";
 import { APP_VERSION } from "./shared/constants";
 import { TOOLS, mcpToolHandlers } from "./mcp/registry";
-import { listTools, resolveTool } from "./mcp/surface";
+import { definitionToday, isShapedTool, resolveTool, retiredTool, routeToolCall, toolInstructions, toolList } from "./mcp/surface";
 import { processSubconscious } from "./daemon";
 import { scheduledTask } from "./local/scheduled";
 import { handleApiEntities } from "./http/handlers/entities";
@@ -54,7 +54,12 @@ async function handleMCPRequest(request: Request, env: Env): Promise<Response> {
     serverVersion: APP_VERSION,
     tools: TOOLS,
     toolHandlers: mcpToolHandlers,
-    surface: { list: listTools, resolve: resolveTool },
+    surface: {
+      // A mind is listed the twelve tools of the shape and its organs (docs/tool-shape.md); the verbs run beneath them.
+      list: toolList,
+      resolve: resolveTool,
+      shape: { shaped: isShapedTool, route: routeToolCall, definition: definitionToday, instructions: toolInstructions, retired: retiredTool },
+    },
   });
 }
 

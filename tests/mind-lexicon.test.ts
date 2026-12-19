@@ -112,7 +112,7 @@ test("weather_word adds, lists, and removes, and refuses feels out of range", as
 
 test("self_read scores the mind's words, and the no-words message points to weather_word", async () => {
   const snap = { dominant: "clear", valence: 0.71, arousal: 0.29 };
-  assert.match(compareSelfRead("fraught", snap), /no scorable words.*weather_word/);
+  assert.match(compareSelfRead("fraught", snap), /no scorable words.*shape \{action: "words"\}/);
   await handleWeatherWord(t.env, { action: "add", term: "fraught", valence: -0.6, arousal: 0.8 });
   const mind = await loadMindLexicon(t.env);
   assert.match(compareSelfRead("fraught", snap, mind), /^Read vs snapshot: apart\. Your words read as stormy/);

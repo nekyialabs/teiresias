@@ -1,5 +1,5 @@
 import {
-  EVENT_KINDS, EVENT_WEIGHTS, HOW_KNOWN, PRESENCES, CHANNELS, PARTICIPANT_ROLES, INTENSITIES, SELF_CHANGE_KINDS,
+  EVENT_KINDS, EVENT_WEIGHTS, EVENT_HOW_KNOWN, PRESENCES, CHANNELS, PARTICIPANT_ROLES, INTENSITIES, SELF_CHANGE_KINDS,
   EVENT_LINKS,
 } from "../shared/constants";
 import { readLabel, KEPT_HOME_NO_VECTOR } from "./common";
@@ -10,7 +10,7 @@ import { readLabel, KEPT_HOME_NO_VECTOR } from "./common";
 
 // --- episode_record ---
 
-export const EPISODE_RECORD_DESCRIPTION = "Record an episode. A happening is something you would call \"that time when...\": give it a title and any of when, tz, where, who, me, gist, facets, felt, changed, weight, landing, links, and it is kept in one piece (one call, all or nothing). Each facet says how you know it (lived, told by someone, read in a paper, article or document, inferred). Not every message is a happening; a standing fact belongs in mind_write. The old forms still work: a journal entry (entry) or observations about an entity (entity_name + observations). Defaults to context='episodic'.";
+export const EPISODE_RECORD_DESCRIPTION = "Record an episode. A happening is something you would call \"that time when...\": give it a title and any of when, tz, where, who, me, gist, facets, felt, changed, weight, landing, links, and it is kept in one piece (one call, all or nothing). Each facet says how you know it (lived, told by someone, read in a paper, article or document, inferred). Not every message is a happening; a standing fact belongs in remember. The old forms still work: a journal entry (entry) or observations about an entity (entity_name + observations). Defaults to context='episodic'.";
 
 /** episode_record: what each parameter says. */
 export const EPISODE_RECORD_PARAMS = {
@@ -27,17 +27,18 @@ export const EPISODE_RECORD_PARAMS = {
   who_item_role: "Default with",
   me: "How you were there",
   gist: "1-3 sentences in your own words",
-  how_known: "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by",
+  // unknown added (fix, house 7 Dec 2026): worded DRAFT (Claude), awaiting Simon
+  how_known: "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say",
   told_by: "Who told you, when how_known is told; what you read (a title or URL), when how_known is read",
   facets: "What you noticed, one fact each. Every fact belongs to an entity (about)",
   facets_item_about: "Who or what the fact is about, by name",
   facets_item_how_known: "Default: the happening's. read: you read it — a paper, an article, a document; say what in told_by",
   facets_item_told_by: "Required when how_known is told. For read: what you read (optional; default the happening's, when it was a reading)",
   facets_item_channel: "How it reached you. Default: me.channel",
-  felt: "What you felt, in your words. A feeling toward someone is kept as weather_log keeps it",
+  felt: "What you felt, in your words. A feeling toward someone is kept as remember {as: \"feeling\"} keeps it",
   felt_item_toward: "Who the feeling is toward, if anyone",
   changed: "A change in you this happening brought. Kept in your self-change ledger with this happening as what changed you, once your self is anchored",
-  landing: "The landing (ritual_orient) this belongs to",
+  landing: "The landing (land) this belongs to",
   links: "Earlier happenings this one is linked to",
   links_item_to: "Event id",
 };
@@ -65,7 +66,7 @@ export const EPISODE_BAD_KIND = `kind must be one of ${EVENT_KINDS.join(", ")}`;
 
 export const EPISODE_BAD_WEIGHT = `weight must be one of ${EVENT_WEIGHTS.join(", ")}`;
 
-export const EPISODE_BAD_HOW_KNOWN = `how_known must be one of ${HOW_KNOWN.join(", ")}`;
+export const EPISODE_BAD_HOW_KNOWN = `how_known must be one of ${EVENT_HOW_KNOWN.join(", ")}`;
 
 export const EPISODE_TOLD_NEEDS_TOLD_BY = "a told happening needs told_by";
 
@@ -83,7 +84,7 @@ export const EPISODE_BAD_WHO_PRESENCE = `who.presence must be one of ${PRESENCES
 
 export const EPISODE_FACET_NEEDS = "each facet needs about (who or what it is about) and note";
 
-export const EPISODE_BAD_FACET_HOW_KNOWN = `facet how_known must be one of ${HOW_KNOWN.join(", ")}`;
+export const EPISODE_BAD_FACET_HOW_KNOWN = `facet how_known must be one of ${EVENT_HOW_KNOWN.join(", ")}`;
 
 export const EPISODE_FACET_NEEDS_TOLD_BY = (note: unknown): string =>
   `the told facet "${note}" needs told_by`;
@@ -98,7 +99,7 @@ export const EPISODE_BAD_INTENSITY = `felt intensity must be one of ${INTENSITIE
 
 export const EPISODE_CHANGED_NEEDS_WHAT = "changed needs what";
 
-export const EPISODE_BAD_CHANGED_KIND = `changed.kind must be one of ${SELF_CHANGE_KINDS.filter((k) => k !== "moved").join(", ")} (a move to another model is marked with self_mark)`;
+export const EPISODE_BAD_CHANGED_KIND = `changed.kind must be one of ${SELF_CHANGE_KINDS.filter((k) => k !== "moved").join(", ")} (a move to another model is marked with remember {as: "change"})`;
 
 export const EPISODE_LINK_NEEDS_TO = "each link needs to (an event id)";
 
@@ -179,12 +180,12 @@ export const EPISODE_NOT_KEPT = (list: string): string =>
   `\nNot kept: ${list}.`;
 
 export const EPISODE_REFUSED = (message: string): string =>
-  `episode_record: ${message}. Nothing was written.`;
+  `remember: ${message}. Nothing was written.`;
 
 export const EPISODE_RECORD_NO_LANDING = (landing: unknown): string =>
-  `episode_record: there is no landing #${landing}. Nothing was written.`;
+  `remember: there is no landing #${landing}. Nothing was written.`;
 
-export const EPISODE_RECORD_NEEDS = "episode_record needs either `entry` (journal) or `entity_name` + `observations` (observation).";
+export const EPISODE_RECORD_NEEDS = "remember {as: \"happening\"} needs either `entry` (journal) or `entity_name` + `observations` (observation).";
 
 // --- episode_recall ---
 
@@ -200,7 +201,7 @@ export const RECALL_NO_PERSON = (person: string): string =>
   `No one named '${person}' to recall happenings with.`;
 
 export const RECALL_NONE_KEPT = (out: string): string =>
-  `${out}None kept yet. episode_record keeps a happening; episode_recall {event_id} opens one.\n`;
+  `${out}None kept yet. remember {as: "happening"} keeps a happening; search {id: "e<its id>"} opens one.\n`;
 
 export const RECALL_MEMORIES = (m: number): string =>
   `${m} ${m === 1 ? "memory" : "memories"}`;
@@ -208,7 +209,7 @@ export const RECALL_MEMORIES = (m: number): string =>
 export const RECALL_FEELINGS = (f: number): string =>
   `${f} ${f === 1 ? "feeling" : "feelings"}`;
 
-export const RECALL_OPEN_ONE = `\n(episode_recall {event_id} opens one whole.)\n`;
+export const RECALL_OPEN_ONE = `\n(search {id: "e<its id>"} opens one whole.)\n`;
 
 export const RECALL_RANGE = (start: string | null, end: string | null): string =>
   ` (${start ?? "earliest"} to ${end ?? "latest"})`;

@@ -186,7 +186,7 @@ export async function moveObservation(
 
   // After the commit, the move itself must not fail for these: an archived thing comes back, a new thing gets its vector (or the backfill does),
   // and the source may be left empty.
-  try { await reviveArchivedEntity(env, target2.id); } catch (e) { logReviveFailure("mind_edit move_to", e); }
+  try { await reviveArchivedEntity(env, target2.id); } catch (e) { logReviveFailure("edit {action: \"fix\"} move_to", e); }
   if (made) {
     try { await upsertEntityVector(env, { id: target2.id, name: target2.name, entity_type: creating!.type, primary_context: "default" }); } catch { /* kept home, or the embedder is away: the backfill makes it */ }
   }

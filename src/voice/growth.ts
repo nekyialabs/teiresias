@@ -11,7 +11,7 @@ export const GROWTH_READ_DESCRIPTION =
   "since (YYYY-MM-DD) counts from that day.";
 
 // worded: Simon, 5 Oct 2026
-export const GROWTH_BAD_SINCE = (raw: string): string => `growth_read: since must be a day, as YYYY-MM-DD (not '${raw}').`;
+export const GROWTH_BAD_SINCE = (raw: string): string => `search: since must be a day, as YYYY-MM-DD (not '${raw}').`;
 
 // --- growth_read ---
 

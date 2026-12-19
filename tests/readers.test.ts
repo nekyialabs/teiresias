@@ -301,7 +301,7 @@ test("bond_enter: the feeling from the stream, happenings together, relations by
 
   // No one by that name.
   assert.equal(await handleBondEnter(t.env, { name: "Nobody" }),
-    "No bond matched 'Nobody'. (bond_enter reads from the people table; check spelling or use graph_look {mode: 'survey'} to inspect names.)");
+    "No bond matched 'Nobody'. (search {view: \"person\"} reads from the people table; check spelling or use search {view: \"thing\"} to inspect names.)");
 });
 
 // ============================================================================
@@ -322,7 +322,7 @@ test("spine_read: told rows marked, and How you've changed with the happening be
 
   // No ledger rows: the mind is told why.
   await t.db.exec(`DELETE FROM self_changes`);
-  assert.match(await handleSpineRead(t.env, {}), /\*\*How you've changed:\*\* nothing marked yet\. self_mark keeps a change in you\./);
+  assert.match(await handleSpineRead(t.env, {}), /\*\*How you've changed:\*\* nothing marked yet\. remember \{as: "change"\} keeps a change in you\./);
   await t.db.exec(`DELETE FROM mind_self`);
   assert.match(await handleSpineRead(t.env, {}), /This mind has no self anchor/);
 });
@@ -346,7 +346,7 @@ test("graph_look: edges walked by id, a name-only edge said so, a told observati
     "  → \\[knows\\] Otherwho \\(by name only\\) r#\\d+",
     "  → \\[walked_in\\] Millbrook Park r#\\d+",
     "",
-    `This is a person entity — graph_look shows structure only\\. For the felt read \\(warmth, relational state\\), use bond_enter\\(\\{ name: "Tova" \\}\\)\\.`,
+    `This is a person entity — search \\{view: "thing"\\} shows structure only\\. For the felt read \\(warmth, relational state\\), use search \\{view: "person", name: "Tova"\\}\\.`,
     "$",
   ].join("\n")));
 

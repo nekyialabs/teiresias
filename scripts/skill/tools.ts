@@ -1,10 +1,9 @@
 /**
- * references/generated/tools.md: every MCP tool, read from the real
- * definitions. The always-on tools are the registry's (src/mcp/registry.ts);
- * the switched ones are the definitions the surface lists only for a mind
- * with the switch on (src/mcp/surface.ts); what a switch adds to a tool that
- * is always there is found by running the surface's own layers over the
- * registry and comparing.
+ * references/generated/tools.md: the twelve tools every mind is listed (src/tools/shape/, docs/tool-shape.md), and
+ * every verb beneath them, read from the real definitions. The always-on verbs are the registry's
+ * (src/mcp/registry.ts); the switched ones are the definitions the surface allows only for a mind with the switch on
+ * (src/mcp/surface.ts); what a switch adds to a verb that is always there is found by running the surface's own
+ * layers over the registry and comparing.
  */
 
 import ts from "typescript";
@@ -25,6 +24,9 @@ import { LANDING_ANSWER_TOOL } from "../../src/tools/landing/answer";
 import { GROWTH_READ_TOOL } from "../../src/tools/growth/read";
 import { SPINE_DIFF_TOOL } from "../../src/tools/spine/diff";
 import { ORGAN_GROW_TOOL } from "../../src/tools/organ/grow";
+import { SHAPE_TOOLS } from "../../src/tools/shape/index";
+import { shapedList } from "../../src/mcp/shape";
+import { ALL_FLAGS, shapeSpec } from "../../src/tools/shape/kit";
 import type { MCPToolDefinition } from "../../src/types";
 import { byCodePoint, leadSentences, page, parseSource, posix, table, walkFiles } from "./lib";
 import path from "node:path";
@@ -45,6 +47,9 @@ const SWITCHED: Array<{ switch: string; how: string; tools: MCPToolDefinition[] 
   { switch: "thread_areas", how: "mind_settings `thread_areas` is true", tools: [ACTIVE_AMEND_TOOL, ACTIVE_MERGE_TOOL, ACTIVE_AREA_TOOL] },
   { switch: "identity_diff", how: "mind_settings `identity_diff` is true", tools: [SPINE_DIFF_TOOL] },
 ];
+
+/** What every mind is listed (src/mcp/shape.ts), shown with every switch on: a mind is listed only the actions its switches allow. */
+const LISTED: MCPToolDefinition[] = shapedList(ALL_FLAGS, [], []);
 
 /** Listed for every mind, but not part of the registry's list. */
 const ALWAYS_BESIDE_REGISTRY: MCPToolDefinition[] = [ORGAN_GROW_TOOL];
@@ -246,11 +251,20 @@ export function renderTools(root: string): string {
   for (const def of TOOLS) add(def, "core");
   for (const def of ALWAYS_BESIDE_REGISTRY) add(limitInput(def), "core (listed after `mind_health`, outside the registry)");
   for (const group of SWITCHED) for (const def of group.tools) add(limitInput(def), `switch \`${group.switch}\``);
+  const verbCount = rows.length;
+  for (const def of SHAPE_TOOLS) add(limitInput(def), shapeSpec(def.name)?.pinned ? "listed, pinned" : "listed, found by search");
   classify(homes, seen);
 
   const areas = [...new Set(rows.map((r) => r.home.area))].sort(byCodePoint);
   const coreCount = rows.filter((r) => r.gate.startsWith("core")).length;
-  const switchedCount = rows.length - coreCount;
+  const switchedCount = verbCount - coreCount;
+  const listedTable = table(
+    ["Tool", "Loaded", "Chooser", "What it is for"],
+    LISTED.map((def) => {
+      const spec = shapeSpec(def.name)!;
+      return [`\`${def.name}\``, def._meta ? "always (pinned)" : "found by search", spec.selector ? `\`${spec.selector}\`` : "none", leadSentences(def.description) ?? ""];
+    }),
+  );
 
   const index = table(
     ["Tool", "Area", "Available", "What it is for"],
@@ -289,43 +303,42 @@ export function renderTools(root: string): string {
   );
 
   const switchedTable = table(
-    ["Switch", "Listed when", "Tools"],
+    ["Switch", "Reached when", "Verbs"],
     SWITCHED.map((g) => [`\`${g.switch}\``, g.how, g.tools.map((t) => `\`${t.name}\``).join(", ")]),
   );
 
   return page(
     "# Tools",
     [
-      `Every MCP tool a mind can be given: ${rows.length} in all, ${coreCount} always listed and ${switchedCount} listed only with a switch on.`,
-      `The always-listed ones are the registry in \`src/mcp/registry.ts\` (${registryNames.length}) and \`organ_grow\`. What a given mind is shown is worked out per call by \`src/mcp/surface.ts\`. Descriptions are worded in \`src/voice/\`; \`tests/fixtures/tools-list.json\` pins them.`,
+      `Every mind is listed the same ${SHAPE_TOOLS.length} tools (\`src/tools/shape/\`, \`docs/tool-shape.md\`), and each organ it grew as one tool more. A call of one becomes a call of one or more of the ${verbCount} verbs below: ${coreCount} every mind's tools reach, and ${switchedCount} reached only with a switch on. The verbs are not listed, and a call by a verb's own name is refused with the call that replaced it.`,
+      `The verbs are the registry in \`src/mcp/registry.ts\` (${registryNames.length}), \`organ_grow\` and the switched ones. Which verbs and fields a mind's switches allow is worked out per call by \`src/mcp/surface.ts\` (\`listTools\`); what it is listed, by \`toolList\`. Descriptions are worded in \`src/voice/\` (the twelve's in \`src/voice/shape.ts\`); \`tests/fixtures/tools-list.json\` pins the verbs' definitions.`,
     ].join("\n\n"),
-    "## How a tool reaches a mind",
+    "## What every mind is listed",
+    listedTable,
+    "Each tool's actions and fields are in its section under `shape` below. An action whose verb a mind's switches do not allow is not listed for it, and only the fields of listed actions are in its schema.",
+    "## How a verb is reached",
     [
-      "- **Core:** listed for every mind.",
-      "- **Switch:** listed (and answered) only for a mind that has switched it on in `mind_settings`. Without the switch the name is not a tool. A missing row means off.",
-      `- **Drive verbs** (${DRIVE_VERBS.map((v) => `\`${v}\``).join(", ")}) are listed only once the mind has walked a drive in with \`drive_walk_in\`; they are hidden, not removed, before that.`,
-      "- **Organs:** `organ_grow` is always there; the verbs of an organ a mind has grown are added to that mind's list, named `<organ>_<verb>`. They are not in this page because they are made by the mind.",
+      "- **Core:** every mind's tools reach it.",
+      "- **Switch:** reached (and answered) only for a mind that has switched it on in `mind_settings`. A missing row means off.",
+      `- **Drive verbs** (${DRIVE_VERBS.map((v) => `\`${v}\``).join(", ")}) answer before any drive is walked in, and say there is none: \`drive\` and \`safeword\` list every action from the start, so nothing appears mid-session.`,
+      "- **Organs:** `organ_grow` (`tend grow`) is always there; an organ a mind has grown is listed as one tool under its own name, with its verbs, `close` and `list` as actions. They are not in this page because they are made by the mind.",
       "- A tool that writes also takes `allow_repeat` (a retried call is not written twice, see `src/memory/receipts.ts`), and every string and array in a schema has a ceiling (`src/mcp/input-limits.ts`); the limits are shown as `max N`.",
     ].join("\n"),
-    "## Switched tools",
+    "## Switched verbs",
     switchedTable,
-    "## What a switch changes in a tool that is always there",
+    "## What a switch changes in a verb that is always there",
     changeTable,
-    "## All tools",
+    "## All tools and verbs",
     index,
-    "## Tools by area",
+    "## By area",
     sections.join("\n\n"),
   );
 }
 
 /**
- * Every tool a mind can be given, once each, in name order: the registry's, the switched ones and the one beside the
- * registry, as their definitions are before any switch changes their wording (the surface a release carries, scripts/release/surface.ts).
+ * Every tool a mind can be listed, once each, in name order: the twelve, with every switch on (the surface a release
+ * carries, scripts/release/surface.ts). The verbs beneath them are not called by name over MCP, so they are not in it.
  */
 export function allToolDefinitions(): MCPToolDefinition[] {
-  const byName = new Map<string, MCPToolDefinition>();
-  for (const tool of TOOLS) byName.set(tool.name, tool);
-  for (const group of SWITCHED) for (const tool of group.tools) if (!byName.has(tool.name)) byName.set(tool.name, tool);
-  for (const tool of ALWAYS_BESIDE_REGISTRY) if (!byName.has(tool.name)) byName.set(tool.name, tool);
-  return [...byName.values()].sort((a, b) => byCodePoint(a.name, b.name));
+  return [...LISTED].map(({ _meta, ...def }) => def).sort((a, b) => byCodePoint(a.name, b.name));
 }

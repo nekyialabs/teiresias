@@ -40,6 +40,7 @@
  * it is known is what the mind declares (how_known, told_by), else unknown.
  */
 
+import { ORGAN_NAME_TAKEN } from "../voice/shape";
 import type { Env } from "../types";
 import type { WriteContext } from "./context";
 import { inTheFuture, parseWhen, resolvePart, zoneFor, Precision } from "./when";
@@ -249,6 +250,8 @@ export async function checkOrganIsFree(
   const problems: string[] = [];
   const taken = await dbOf(env).one(`SELECT origin FROM organs_all WHERE name = $1`, [spec.name]);
   if (taken) problems.push(ORGAN_EXISTS_TAKEN(spec.name, taken.origin === "drive" ? "a drive" : String(taken.origin)));
+  // An organ is listed by its own name in the new tool shape (mcp/shape.ts): never one a tool has.
+  if (toolNames.has(spec.name)) problems.push(ORGAN_NAME_TAKEN(spec.name));
   for (const tool of grownToolNames(spec)) {
     if (toolNames.has(tool)) problems.push(ORGAN_VERB_TAKEN(tool));
   }

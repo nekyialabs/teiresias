@@ -135,7 +135,7 @@ test("a disagreement: Corin's sentence, with the tension option, and the two mem
   assert.ok(out.includes(
     `**#${o.id}** observation #${o.newer} may disagree with observation #${o.older}. ` +
     `Accept with kind: overturned (#${o.newer} replaces #${o.older}; #${o.older} goes quiet if ageing is on for you), changed_mind, or resonates. ` +
-    `Or hold the two as a tension with active_tense: some contradictions are worth keeping open. With no kind, nothing is written.\n`), out);
+    `Or hold the two as a tension with carry {action: "tension_add"}: some contradictions are worth keeping open. With no kind, nothing is written.\n`), out);
   assert.ok(out.includes(`  · #${o.newer} The gate is open now.\n  · #${o.older} The gate stays shut.\n`));
   assert.equal(TEND_LINK_CONTRA(5, 7, 6).endsWith("With no kind, nothing is written.\n"), true);
 });
@@ -361,8 +361,8 @@ test("accept is refused, nothing written and the offer pending, when an end has 
 test("only the mind accepts or rejects a link offer: an HTTP caller is refused", async () => {
   const o = await offer("continues");
   const ctx = httpContext(new Request("http://x/api/proposals", { headers: { "X-Mind-Actor": "dashboard" } }));
-  assert.match(await tend({ action: "accept", proposal_id: o.id }, ctx), /is the mind's to accept, in ritual_tend; only the mind accepts a link\./);
-  assert.match(await tend({ action: "reject", proposal_id: o.id }, ctx), /is the mind's to reject, in ritual_tend; only the mind rejects a link\./);
+  assert.match(await tend({ action: "accept", proposal_id: o.id }, ctx), /is the mind's to accept, in tend; only the mind accepts a link\./);
+  assert.match(await tend({ action: "reject", proposal_id: o.id }, ctx), /is the mind's to reject, in tend; only the mind rejects a link\./);
   const res = await handleApiProposals(new Request(`http://x/api/proposals/${o.id}/accept`, { method: "POST", body: "{}", headers: { "X-Mind-Actor": "dashboard" } }), t.env, ["api", "proposals", String(o.id), "accept"]);
   assert.equal(res.status, 409);
   assert.equal((await proposal(o.id)).status, "pending");

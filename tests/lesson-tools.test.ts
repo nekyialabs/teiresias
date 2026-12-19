@@ -83,7 +83,7 @@ test("lesson_keep and lesson_outcome need lessons: off, they list and answer not
   assert.ok(await resolveTool(t.env, "lesson_outcome"));
   const listed = await listTools(t.env);
   const at = listed.map((x) => x.name);
-  assert.deepEqual(at.slice(at.indexOf("predict_resolve") + 1, at.indexOf("predict_resolve") + 3), LESSON_NAMES, "after predict_resolve");
+  assert.deepEqual(at.slice(at.indexOf("predict_resolve") + 1, at.indexOf("predict_resolve") + 3), LESSON_NAMES, "after edit {action: \"claim_resolved\"}");
   assert.deepEqual(listed.find((x) => x.name === "lesson_keep"), LESSON_KEEP_TOOL);
   assert.deepEqual(listed.find((x) => x.name === "lesson_outcome"), LESSON_OUTCOME_TOOL);
   // The thread tools stay off: their switch is not on.
@@ -124,7 +124,7 @@ test("a grown organ may never take one of the five names, whatever the switches"
 
 test("the tool definitions carry Corin's words", () => {
   assert.equal(LESSON_KEEP_TOOL.description,
-    "Keep a lesson: what you learned, when it will matter (goal, task_kind), what broke (failure_mode, broke), and what it rests on (evidence). With no text it lists the lessons you keep. A kept lesson comes up in mind_search when a search sounds like its cue.");
+    "Keep a lesson: what you learned, when it will matter (goal, task_kind), what broke (failure_mode, broke), and what it rests on (evidence). With no text it lists the lessons you keep. A kept lesson comes up in search when a search sounds like its cue.");
   assert.equal(LESSON_OUTCOME_TOOL.description,
     "Say how a lesson went: helped, wrong (with broke, to keep what broke as a new lesson beside it), or retire.");
 });
@@ -213,10 +213,10 @@ test("lesson_outcome replies in Corin's words: helped, marked wrong, retired, an
 test("lesson_outcome refuses what it cannot read, a lesson that is not there, and a lesson already retired, each changing nothing", async () => {
   await on();
   await call("lesson_keep", { text: "a" });
-  assert.match(await call("lesson_outcome", { outcome: "helped" }), /^lesson_outcome needs `id`/);
-  assert.match(await call("lesson_outcome", { id: 1.5, outcome: "helped" }), /^lesson_outcome needs `id`/);
-  assert.equal(await call("lesson_outcome", { id: 1, outcome: "loved" }), "lesson_outcome `outcome` must be one of helped, wrong, retire (got 'loved'). Nothing changed.");
-  assert.equal(await call("lesson_outcome", { id: 1 }), "lesson_outcome `outcome` must be one of helped, wrong, retire (got 'undefined'). Nothing changed.");
+  assert.match(await call("lesson_outcome", { outcome: "helped" }), /^edit \{action: "lesson_outcome"\} needs `id`/);
+  assert.match(await call("lesson_outcome", { id: 1.5, outcome: "helped" }), /^edit \{action: "lesson_outcome"\} needs `id`/);
+  assert.equal(await call("lesson_outcome", { id: 1, outcome: "loved" }), "edit {action: \"lesson_outcome\"} `outcome` must be one of helped, wrong, retire (got 'loved'). Nothing changed.");
+  assert.equal(await call("lesson_outcome", { id: 1 }), "edit {action: \"lesson_outcome\"} `outcome` must be one of helped, wrong, retire (got 'undefined'). Nothing changed.");
   assert.equal(await call("lesson_outcome", { id: 9, outcome: "helped" }), "There is no lesson #9. Nothing was changed.");
   await call("lesson_outcome", { id: 1, outcome: "retire" });
   assert.equal(await call("lesson_outcome", { id: 1, outcome: "helped" }), "Lesson #1 is retired. Nothing was changed.");

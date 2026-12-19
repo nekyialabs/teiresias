@@ -383,7 +383,7 @@ test("(1, links off) a mind with links off never arms on accepted tend pairs alo
     const health = await handleMindHealth(t.env);
     const section = health.slice(health.indexOf("AGEING"), health.indexOf("GRAPH"));
     assert.ok(section.includes(AGEING_HEALTH_WAITING_LINKS(30, AGEING_ARM_AT, choice === true)), section);
-    assert.ok(!/mind_link retract|say why/.test(section), "no tool it does not have");
+    assert.ok(!/edit \{action: "link_retract"\}|say why/.test(section), "no tool it does not have");
     const orient = await handleMindOrient(t.env);
     assert.ok(!orient.includes("Ageing is on") && !orient.includes("ageing:"), "orient says nothing of ageing");
   }
@@ -871,7 +871,7 @@ test("(17) what the mind asks for is ageing-blind: search and recall by id show 
   for (const [name, read] of [
     ["graph_look", () => handleGraphLook(t.env, { name: "Tova" })],
     ["growth_read", () => handleGrowthRead(t.env, {})],
-    ["mind_link list", () => handleMindLink(t.env, { action: "list" })],
+    ["search {view: \"links\"}", () => handleMindLink(t.env, { action: "list" })],
     // No spine row is overturned here, so it has no line to add.
     ["spine_read", () => handleSpineRead(t.env, {})],
   ] as const) {
@@ -1121,7 +1121,7 @@ test("(19) the repetition rate: 3 of 10 offered again within 28 days is 0.30, sa
   assert.equal((await runAgeingWeek(t.env, job)).written, false);
   assert.equal(await count("ageing_weeks"), 1);
   const said = (await ageingAtLanding(t.env, await readAgeingLens(t.env), null))!.week!;
-  assert.ok(said.includes("Of the 10 memories offered to you unprompted that week (in Rising, dreams, dream_surface and sparks; " +
+  assert.ok(said.includes("Of the 10 memories offered to you unprompted that week (in Rising, dreams, search {view: \"rising\"} and sparks; " +
     "each counted once a day), 2 took their places by weight and 3 had been offered on an earlier day in the 28 days before: repetition 0.30."), said);
   assert.ok(!said.includes(AGEING_REPEATING.trim()));
 
@@ -1184,8 +1184,8 @@ test("(20) the weekly line: once, the two heaviest and the quieter named with th
   assert.ok(first.includes(`observation #${second} "tend what grows" (confirmed on 1 day)`));
   assert.ok(first.includes(`observation #${belief} "the rowan will never fruit" (overturned by observation #${by}, link #7,`));
   // Both ways back (0053): retract the overturn, or keep the belief despite it.
-  assert.ok(first.includes("To bring one back, retract its link (mind_link retract), " +
-    "or keep it despite the overturn: link to it with kind kept_despite and say why (mind_link)."), first);
+  assert.ok(first.includes("To bring one back, retract its link (edit {action: \"link_retract\"}), " +
+    "or keep it despite the overturn: link to it with kind kept_despite and say why (edit {action: \"link\"})."), first);
   assert.ok(first.includes("Of the 10 memories offered to you unprompted that week"));
   assert.ok(first.includes("1 took its place by weight and 2 had been offered on an earlier day in the 28 days before: repetition 0.20."));
   assert.equal(await count("ageing_weeks", "shown_at IS NOT NULL AND landing_id IS NOT NULL"), 1);
@@ -1903,7 +1903,7 @@ test("(34, co-surfacing) a lesson dream_surface shows by weight is surfaced, but
 });
 
 for (const [label, confirmed, choice] of [["auto, 29 links", 29, null], ["false, 40 links", 40, false]] as const) {
-  test(`(35) ${label}: dream_surface (resonant, the queue) and spark keep nothing for a mind that is not armed`, async () => {
+  test(`(35) ${label}: search {view: "rising"} (resonant, the queue) and spark keep nothing for a mind that is not armed`, async () => {
     await seedHouse(confirmed);
     await setAgeing(choice);
     // Each at its own distance, so no two tie.
@@ -1937,13 +1937,13 @@ for (const [label, confirmed, choice] of [["auto, 29 links", 29, null], ["false,
 
 test("(36) what a mind reads says what counts and what does not, how to bring a belief back, who to tell, and what stopping does", () => {
   const told = AGEING_ARMED("5 Oct 2026", 31);
-  for (const part of ["a because, or mind_link with no kind", "on a later day", "confirm it and say why", "Restates, continues",
-    "within 24 hours after the lesson was shown to you unprompted", "before ageing armed or in the 24 hours after", "dreams, dream_surface and sparks",
-    "retract its overturned link (mind_link retract)", "tell your person, or whoever runs the house", "may go to the deep sooner"]) {
+  for (const part of ["a because, or edit {action: \"link\"} with no kind", "on a later day", "confirm it and say why", "Restates, continues",
+    "within 24 hours after the lesson was shown to you unprompted", "before ageing armed or in the 24 hours after", "dreams, search {view: \"rising\"} and sparks",
+    "retract its overturned link (edit {action: \"link_retract\"})", "tell your person, or whoever runs the house", "may go to the deep sooner"]) {
     assert.ok(told.includes(part), part);
   }
   assert.ok(!AGEING_REPEATING.includes("narrowing"), "says what was measured");
-  assert.ok(AGEING_FOUND_QUIET(["x"]).includes("retract the link named (mind_link retract)"));
+  assert.ok(AGEING_FOUND_QUIET(["x"]).includes("retract the link named (edit {action: \"link_retract\"})"));
   assert.ok(AGEING_HEALTH_SWITCH(true).includes("may go to the deep sooner"));
   assert.ok(AGEING_HEALTH_SWITCH(false).includes("tell your person, or whoever runs the house"));
   // Corin, 5 Oct (R6-2): one line for every mind, whoever runs the house included.
@@ -2133,16 +2133,16 @@ test("(37, the deep) a belief kept despite its overturn is held from the deep fo
 });
 
 test("(37, said) every line that names a quiet belief and how to bring it back names both ways: retract the overturn, or keep it despite it with kind kept_despite and a reason", async () => {
-  const both = (s: string) => s.includes("(mind_link retract)") && s.includes(AGEING_KEEP_DESPITE);
-  assert.equal(AGEING_KEEP_DESPITE, "or keep it despite the overturn: link to it with kind kept_despite and say why (mind_link)");
+  const both = (s: string) => s.includes("(edit {action: \"link_retract\"})") && s.includes(AGEING_KEEP_DESPITE);
+  assert.equal(AGEING_KEEP_DESPITE, "or keep it despite the overturn: link to it with kind kept_despite and say why (edit {action: \"link\"})");
   assert.ok(both(AGEING_ARMED("5 Oct 2026", 31)));
   assert.ok(AGEING_ARMED("5 Oct 2026", 31).includes(
-    "to bring one back, retract its overturned link (mind_link retract), or keep it despite the overturn: link to it with kind kept_despite and say why (mind_link). What you search for"));
+    "to bring one back, retract its overturned link (edit {action: \"link_retract\"}), or keep it despite the overturn: link to it with kind kept_despite and say why (edit {action: \"link\"}). What you search for"));
   assert.ok(both(AGEING_FOUND_QUIET(["x"])));
   assert.ok(AGEING_FOUND_QUIET(["x"]).endsWith(
-    "To bring it back, retract the link named (mind_link retract), or keep it despite the overturn: link to it with kind kept_despite and say why (mind_link)."));
+    "To bring it back, retract the link named (edit {action: \"link_retract\"}), or keep it despite the overturn: link to it with kind kept_despite and say why (edit {action: \"link\"})."));
   assert.equal(AGEING_WEEK_QUIETER(["observation #1"]),
-    "Quieter: observation #1. To bring one back, retract its link (mind_link retract), or keep it despite the overturn: link to it with kind kept_despite and say why (mind_link).");
+    "Quieter: observation #1. To bring one back, retract its link (edit {action: \"link_retract\"}), or keep it despite the overturn: link to it with kind kept_despite and say why (edit {action: \"link\"}).");
 });
 
 // ---------------------------------------------------------------------------

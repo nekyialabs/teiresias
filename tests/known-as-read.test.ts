@@ -74,11 +74,11 @@ const READ_DOC = /read: you read it — a paper, an article, a document; say wha
 test("the registry offers 'read' wherever the mind declares how it knows, and search filters on it", () => {
   const props = (name: string) => (TOOLS.find((x) => x.name === name)!.inputSchema as any).properties;
   const episode = props("episode_record");
-  assert.deepEqual(episode.how_known.enum, ["lived", "told", "read", "inferred"]);
+  assert.deepEqual(episode.how_known.enum, ["lived", "told", "read", "inferred", "unknown"]);
   assert.match(episode.how_known.description, READ_DOC);
-  assert.deepEqual(episode.facets.items.properties.how_known.enum, ["lived", "told", "read", "inferred"]);
+  assert.deepEqual(episode.facets.items.properties.how_known.enum, ["lived", "told", "read", "inferred", "unknown"]);
   assert.match(episode.facets.items.properties.how_known.description, READ_DOC);
-  assert.deepEqual(props("self_mark").how_known.enum, ["lived", "told", "read", "inferred"]);
+  assert.deepEqual(props("self_mark").how_known.enum, ["lived", "told", "read", "inferred", "unknown"]);
   assert.match(props("self_mark").how_known.description, READ_DOC);
   assert.deepEqual(props("mind_write").how_known.enum, ["lived", "told", "read", "inferred", "unknown"]);
   assert.match(props("mind_write").how_known.description, /Default unknown/);

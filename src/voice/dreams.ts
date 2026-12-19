@@ -66,27 +66,27 @@ export const FRAGMENT_REMOVED = "[removed]";
 
 // --- dream_surface ---
 
-export const DREAM_SURFACE_DESCRIPTION = "Surface from the daemon — kind: resonant (default, mood-tinted) / spark (random associative) / orphans (not surfaced in 30+ days) / patterns (recurring). (Proposals moved to ritual_tend — they're graph metabolism, not dream material.)";
+export const DREAM_SURFACE_DESCRIPTION = "Surface from the daemon — kind: resonant (default, mood-tinted) / spark (random associative) / orphans (not surfaced in 30+ days) / patterns (recurring). (Proposals moved to tend — they're graph metabolism, not dream material.)";
 
 // --- dream_discard ---
 
-export const DREAM_DISCARD_DESCRIPTION = "Discard a daemon output — archive a memory not surfaced in 30+ days (observation_id). (Proposal rejection moved to ritual_tend.)";
+export const DREAM_DISCARD_DESCRIPTION = "Discard a daemon output — archive a memory not surfaced in 30+ days (observation_id). (Proposal rejection moved to tend.)";
 
 // --- dream_* ---
 
-export const DREAM_PROPOSALS_MOVED = "Proposals live in the ritual region now — ritual_tend reviews, accepts, and rejects them (wake → ground → tend).";
+export const DREAM_PROPOSALS_MOVED = "Proposals live in the ritual region now — tend reviews, accepts, and rejects them (wake → ground → tend).";
 
-export const DREAM_ORPHANS_MOVED = "Review of what has not surfaced lives in the ritual region now — ritual_tend {action:'list'} shows both queues (proposals + not surfaced), and rescue/archive resolve them (wake → ground → tend).";
+export const DREAM_ORPHANS_MOVED = "Review of what has not surfaced lives in the ritual region now — tend {action: \"list\"} shows both queues (proposals + not surfaced), and rescue/archive resolve them (wake → ground → tend).";
 
 export const DREAM_BAD_KIND = (kind: string): string =>
-  `dream_surface kind must be one of: resonant, spark, orphans, patterns. Got '${kind}'.`;
+  `search {view: "rising"} kind must be one of: resonant, spark, orphans, patterns. Got '${kind}'.`;
 
-export const DREAM_REJECT_MOVED = "Proposals live in the ritual region now — ritual_tend {action:'reject', proposal_id} is the verb.";
+export const DREAM_REJECT_MOVED = "Proposals live in the ritual region now — tend {action: \"reject\", proposal_id} is the verb.";
 
 export const DREAM_ARCHIVE_MOVED = (observationId: number): string =>
-  `Orphan archive lives in the ritual region now — ritual_tend {action:'archive', observation_id:${observationId}} is the verb.`;
+  `Orphan archive lives in the ritual region now — tend {action: "archive", observation_id:${observationId}} is the verb.`;
 
-export const DREAM_DISCARD_NEEDS = "dream_discard needs `observation_id`. Orphan archive and proposal rejection both moved to ritual_tend.";
+export const DREAM_DISCARD_NEEDS = "tend {action: \"reject\"} needs `observation_id`. Orphan archive and proposal rejection both moved to tend.";
 
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** dream_surface resonant: how near a pick by nearness is (a cosine as a percent, never above 100). Round 2, fix 18. */

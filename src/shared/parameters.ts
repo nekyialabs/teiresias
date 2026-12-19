@@ -130,7 +130,7 @@ export function toolParameterProblem(schema: Record<string, unknown>, value: unk
     : t === "integer" ? typeof value === "number" && Number.isSafeInteger(value)
     : t === "null" ? value === null : t === "string" || t === "boolean" ? typeof value === t : true;
   if (type !== undefined && !(Array.isArray(type) ? type.some(matches) : matches(type))) return PARAM_MUST_BE(path, String(type));
-  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) return PARAM_ONE_OF(path);
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) return PARAM_ONE_OF(path, schema.enum);
   // Sizes (mcp/input-limits.ts puts them in the schemas). The limit is said, never the value.
   if (typeof value === "string" && typeof schema.maxLength === "number" && value.length > schema.maxLength && characterCount(value) > schema.maxLength) {
     return PARAM_SCHEMA_TOO_LONG(path, schema.maxLength.toLocaleString("en-GB"));

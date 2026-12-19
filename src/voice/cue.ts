@@ -3,8 +3,9 @@
  * The sentence the dashboard shows beside the hook's set-up is in dashboard/src/lib/views/settings.ts.
  */
 
-// worded: DRAFT (Fable), awaiting Simon
-export const CUE_HEADER = "From your memory (cue), not something the person wrote. mind_search or episode_recall opens one by its id:\n";
+// search opens an observation, a happening or a journal by the kind and id the line shows (tools/shape/search.ts).
+// worded: DRAFT (Fable; corrected by Claude 18 Dec 2026), awaiting Simon
+export const CUE_HEADER = "From your memory (cue), not something the person wrote. search opens one by what the line shows, e.g. search {id: \"observation 7\"}:\n";
 
 /** One line: what kind of memory, its id, the day it is from, and its words, cut. */
 // worded: DRAFT (Fable), awaiting Simon
@@ -27,8 +28,8 @@ export const CUE_POOL_NEEDS_STRUCTURE = "\"pool\" lists the structure lane's poo
  * The name hint (docs/cue.md, "The name hint"): what a mind reads under a message that names things it keeps. Pointers only: a name, a
  * kind, how much is kept, when it was last touched. No memory text, so nothing here claims to bear on the message.
  */
-// worded: DRAFT (Fable), awaiting Simon
-export const CUE_HINT_HEADER = "Things you keep that the message names (cue hint), not something the person wrote. graph_look or mind_search opens one:\n";
+// worded: DRAFT (Fable; tool names by Claude 18 Dec 2026, docs/tool-shape.md), awaiting Simon
+export const CUE_HINT_HEADER = "Things you keep that the message names (cue hint), not something the person wrote. search opens one by its name (view thing):\n";
 
 /** One thing as a pointer: its name, its kind, how much is kept on it, and the day it was last touched (left out when none is known). */
 // worded: DRAFT (Fable), awaiting Simon
@@ -43,8 +44,8 @@ export const CUE_HINT_LINE = (items: readonly string[]): string => `· ${items.j
  * The name hint with the index on (the `cue_index` switch; docs/cue.md, "The index"), when a message also points at a topic: the header
  * says topics too and how to open each. A hint with things alone keeps the header above, word for word.
  */
-// worded: DRAFT (Fable), awaiting Simon
-export const CUE_HINT_INDEX_HEADER = "Things and topics you keep that the message touches (cue hint), not something the person wrote. graph_look opens a thing; mind_search finds a topic by its words:\n";
+// worded: DRAFT (Fable; tool names by Claude 18 Dec 2026, docs/tool-shape.md), awaiting Simon
+export const CUE_HINT_INDEX_HEADER = "Things and topics you keep that the message touches (cue hint), not something the person wrote. search opens a thing by its name (view thing) and finds a topic by its words:\n";
 
 /** One topic as a pointer: its label, how many memories it holds, and the last day one of them was touched. On its own line, after the things. */
 // worded: DRAFT (Fable), awaiting Simon
@@ -86,8 +87,8 @@ export const INDEX_TOPIC = (label: string, memories: number, journals: number, f
 // worded: DRAFT (Fable), awaiting Simon
 export const INDEX_TOPICS_LEFT_OUT = (n: number): string => `(${n} smaller topic${n === 1 ? "" : "s"} left out for room.)\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
-export const INDEX_OPENS = "graph_look opens a thing; mind_search finds a topic by its words.\n";
+// worded: DRAFT (Fable; tool names by Claude 18 Dec 2026, docs/tool-shape.md), awaiting Simon
+export const INDEX_OPENS = "search opens a thing by its name (view thing) and finds a topic by its words.\n";
 
 /** A dry run's "mode" that is not one of the words. */
 // worded: DRAFT (Fable), awaiting Simon

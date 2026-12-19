@@ -110,7 +110,7 @@ test("close takes a one-line reason; closing again keeps the day and takes the n
 
   const reply = await close("The old flat", " we moved out in August ");
   assert.equal(reply, CLOSED("The old flat", "we moved out in August"));
-  assert.match(reply, /^Closed The old flat\. Its memories stay findable by search, recall and bond_enter, but none rises, waits in the not-surfaced queue, or comes to you in ritual_tend, and none goes to the deep on the night's clock \(let_go still sends one\)\. Reason: "we moved out in August"\. reopen undoes it\.$/);
+  assert.match(reply, /^Closed The old flat\. search still finds its memories, opens them by id and shows them in the person view, but none rises, waits in the not-surfaced queue, or comes to you in tend, and none goes to the deep on the night's clock \(let_go still sends one\)\. Reason: "we moved out in August"\. reopen undoes it\.$/);
   const [{ at }] = (await t.db.query<{ at: Date }>(`SELECT closed_at AS at FROM entities WHERE name = 'The old flat'`)).rows;
   await close("The old flat", "the keys are handed back");
   const again = (await t.db.query<{ at: Date; closed_reason: string }>(

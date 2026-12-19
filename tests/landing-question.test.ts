@@ -554,7 +554,7 @@ test("each question says what the record holds, with its days: a spine row gaine
     ASK_DUE(dayOf(now, now), "the rowan fruits", String(due), dayOf(new Date(`${dayAt(-2)}T12:00:00Z`), now)));
   assert.equal(await body("unsourced_lesson", ["predictions", lesson]),
     ASK_LESSON(dayOf(now, now), String(lesson), "it rains on Sunday", "failed", "the forecast knows less than the swifts"));
-  assert.match(ASK_DUE("1 Oct", "x", "3", "2 Oct"), /^On 1 Oct you predicted "x" \(prediction #3\), by 2 Oct\. It is past its date and still open\. How did it go\? Only predict_resolve closes it; an answer here is kept beside it\.$/);
+  assert.match(ASK_DUE("1 Oct", "x", "3", "2 Oct"), /^On 1 Oct you predicted "x" \(prediction #3\), by 2 Oct\. It is past its date and still open\. How did it go\? Only edit \{action: "claim_resolved"\} closes it; an answer here is kept beside it\.$/);
   // Gone since: no question about it.
   await t.db.query(`DELETE FROM identity WHERE id = $1`, [gained]);
   assert.equal(await body("audit_gap", ["identity", gained]), null);
@@ -616,7 +616,7 @@ test("flag on: one question a day, after N2's blocks and before what the mind ca
   assert.equal(tomorrow!.text, QUESTION_LINE(
     ASK_RESTATES(dayOf(aAt, askedOn), quote("Tova planted the rowan, in the rain"), String(a), dayOf(bAt, askedOn), quote("Tova planted the rowan"), String(b), true),
     HOW_TO_ANSWER(tomorrow!.id)));
-  assert.match(tomorrow!.text, /^\*\*One question, if you want it:\*\* On \d+ \w{3}(?: \d{4})? you wrote: "Tova planted the rowan, in the rain" \(#\d+\)\. On \d+ \w{3}(?: \d{4})?: "Tova planted the rowan" \(#\d+\)\. Did something change between them\? landing_answer \{id: 2, choice: answered \| dont_know \| nothing_changed \| not_now, answer\?\}\. Any of these is a full answer\. Whatever you say is kept as looked back on today, not as what you knew then\.$/);
+  assert.match(tomorrow!.text, /^\*\*One question, if you want it:\*\* On \d+ \w{3}(?: \d{4})? you wrote: "Tova planted the rowan, in the rain" \(#\d+\)\. On \d+ \w{3}(?: \d{4})?: "Tova planted the rowan" \(#\d+\)\. Did something change between them\? tend \{action: "answer", id: 2, choice: answered \| dont_know \| nothing_changed \| not_now, answer\?\}\. Any of these is a full answer\. Whatever you say is kept as looked back on today, not as what you knew then\.$/);
 });
 
 test("long memories are quoted to about 300 characters on one line; a question never offers a reason", async () => {
@@ -762,7 +762,7 @@ test("landing_answer: refusals in the house form, a question read again, and its
   const wordsAlone = await handleLandingAnswer(t.env, { id: q.id, answer: "I had met Corin that week" });
   assert.equal(wordsAlone, LANDING_REFUSED(LANDING_NEEDS_CHOICE));
   assert.equal(wordsAlone,
-    "landing_answer: your words need a choice with them (answered, dont_know, nothing_changed, not_now), and were not kept; give them again with one. Nothing was written.");
+    "tend: your words need a choice with them (answered, dont_know, nothing_changed, not_now), and were not kept; give them again with one. Nothing was written.");
   assert.ok(isRefusal(wordsAlone), wordsAlone);
   for (const choice of [null, ""]) {
     assert.equal(await handleLandingAnswer(t.env, { id: q.id, choice, answer: "I had met Corin that week" }), LANDING_REFUSED(LANDING_NEEDS_CHOICE));
@@ -833,7 +833,7 @@ test("growth_read returns numbers only: changes by kind, claims resolved and the
   assert.equal(since.since, dayAt(0));
   assert.equal(since[GROWTH_KEYS.changes].noticed, 1);
   assert.equal(since[GROWTH_KEYS.changes].learned, 0, "kept 50 hours ago, before that day");
-  assert.equal(await handleGrowthRead(t.env, { since: "2026-02-30" }), "growth_read: since must be a day, as YYYY-MM-DD (not '2026-02-30').");
+  assert.equal(await handleGrowthRead(t.env, { since: "2026-02-30" }), "search: since must be a day, as YYYY-MM-DD (not '2026-02-30').");
 });
 
 // ---------------------------------------------------------------------------
@@ -1382,7 +1382,7 @@ test("X8: pick takes pure restatements only (cosine 0.95, never derived), purest
     assert.equal(item.pure, null, "a person checks each pair before any mind sees it");
     const body = await subjectBody(t.env, "restates", { table: "observations", id: String(item.a) }, { table: "observations", id: String(item.b) }, new Date());
     assert.equal(item.question, QUESTION_LINE(body!, HOW_TO_ANSWER(item.item)));
-    assert.match(item.question, /^\*\*One question, if you want it:\*\* On .* Did something change between them\? landing_answer \{id: \d+,/);
+    assert.match(item.question, /^\*\*One question, if you want it:\*\* On .* Did something change between them\? tend \{action: "answer", id: \d+,/);
   }
   assert.deepEqual(await counts(), before);
 });

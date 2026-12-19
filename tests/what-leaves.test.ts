@@ -220,7 +220,7 @@ test("external_embedding off: mind_sit by meaning refuses in the house voice; re
   await setSwitch("external_embedding", false);
   const before = embeds;
   assert.equal(await handleMindSit(t.env, { query: "hallway" }), SIT_KEPT_HOME);
-  assert.match(SIT_KEPT_HOME, /^mind_sit: .*Nothing was written\.$/);
+  assert.match(SIT_KEPT_HOME, /^remember: .*Nothing was written\.$/);
   assert.deepEqual(await runRedolence(t.env), []);
   assert.equal(embeds, before);
 });

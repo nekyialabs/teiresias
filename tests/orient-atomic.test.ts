@@ -60,7 +60,7 @@ test("a landing whose text cannot be drawn writes nothing; the next one finds ev
   await setSnapshot(BAD);
   const refused = await handleMindOrient(t.env, { self_read: "steady" });
   assert.equal(refused.split("\n").length, 1, "one short line, not a stack");
-  assert.match(refused, /^ritual_orient: the landing could not be put together \(.+\)\. You did not land/);
+  assert.match(refused, /^land: the landing could not be put together \(.+\)\. You did not land/);
   assert.ok(isRefusal(refused), "it is a refusal: logged as one, and ends 'Nothing was written.'");
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM landings`)).n, 1, "no landing recorded");
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM self_reads`)).n, 0, "no self-read kept");

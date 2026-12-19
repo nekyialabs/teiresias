@@ -275,7 +275,7 @@ export const EPISODE_RECORD_TOOL: MCPToolDefinition = {
         }
       },
       gist: { type: "string", description: EPISODE_RECORD_PARAMS.gist },
-      how_known: { type: "string", enum: ["lived", "told", "read", "inferred"], description: EPISODE_RECORD_PARAMS.how_known },
+      how_known: { type: "string", enum: ["lived", "told", "read", "inferred", "unknown"], description: EPISODE_RECORD_PARAMS.how_known },
       told_by: { type: "string", description: EPISODE_RECORD_PARAMS.told_by },
       facets: {
         type: "array",
@@ -285,7 +285,7 @@ export const EPISODE_RECORD_TOOL: MCPToolDefinition = {
           properties: {
             about: { type: "string", description: EPISODE_RECORD_PARAMS.facets_item_about },
             note: { type: "string" },
-            how_known: { type: "string", enum: ["lived", "told", "read", "inferred"], description: EPISODE_RECORD_PARAMS.facets_item_how_known },
+            how_known: { type: "string", enum: ["lived", "told", "read", "inferred", "unknown"], description: EPISODE_RECORD_PARAMS.facets_item_how_known },
             told_by: { type: "string", description: EPISODE_RECORD_PARAMS.facets_item_told_by },
             channel: { type: "string", enum: ["conversation", "photo", "voice", "text", "tool", "sensor", "archive"], description: EPISODE_RECORD_PARAMS.facets_item_channel }
           },

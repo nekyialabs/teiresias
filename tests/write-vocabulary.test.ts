@@ -89,7 +89,7 @@ test("an unknown context is refused, listing the words, and nothing is written (
     type: "observation", entity_name: "Brand New", observations: ["one"], context: "relationship",
   });
   assert.equal(out,
-    "mind_write: context 'relationship' is not one I keep. Use one of: default, emotional-processing, " +
+    "remember: context 'relationship' is not one I keep. Use one of: default, emotional-processing, " +
     "interests-curiosities, creative-space, relational-models, episodic, values-ethics, research (or leave it out). " +
     "Nothing was written.");
   assert.deepEqual(await counts(), { e: 0, o: 0 });
@@ -97,13 +97,13 @@ test("an unknown context is refused, listing the words, and nothing is written (
 
 test("salience, weight, certainty, source and entity_type are each refused by name before anything is written", async () => {
   const cases: Array<[Record<string, unknown>, RegExp]> = [
-    [{ type: "observation", salience: "urgent" }, /^mind_write: salience 'urgent' is not one I keep\. Use one of: active, high, background, foundational, medium, heavy \(or leave it out\)\. Nothing was written\.$/],
-    [{ type: "observation", weight: "crushing" }, /^mind_write: weight 'crushing' is not one I keep\. Use one of: light, medium, heavy/],
-    [{ type: "observation", certainty: "sure" }, /^mind_write: certainty 'sure' is not one I keep\. Use one of: tentative, believed, known/],
-    [{ type: "observation", source: "dream" }, /^mind_write: source 'dream' is not one I keep\. Use one of: conversation, realization, external, inferred, journal \(/],
-    [{ type: "observation", weight: 3 }, /^mind_write: weight 3 is not one I keep/],
-    [{ type: "entity", entity_type: "pet" }, /^mind_write: entity_type 'pet' is not one I keep\. Use one of: concept, project/],
-    [{ type: "entity", context: "feelings" }, /^mind_write: context 'feelings' is not one I keep/],
+    [{ type: "observation", salience: "urgent" }, /^remember: salience 'urgent' is not one I keep\. Use one of: active, high, background, foundational, medium, heavy \(or leave it out\)\. Nothing was written\.$/],
+    [{ type: "observation", weight: "crushing" }, /^remember: weight 'crushing' is not one I keep\. Use one of: light, medium, heavy/],
+    [{ type: "observation", certainty: "sure" }, /^remember: certainty 'sure' is not one I keep\. Use one of: tentative, believed, known/],
+    [{ type: "observation", source: "dream" }, /^remember: source 'dream' is not one I keep\. Use one of: conversation, realization, external, inferred, journal \(/],
+    [{ type: "observation", weight: 3 }, /^remember: weight 3 is not one I keep/],
+    [{ type: "entity", entity_type: "pet" }, /^remember: entity_type 'pet' is not one I keep\. Use one of: concept, project/],
+    [{ type: "entity", context: "feelings" }, /^remember: context 'feelings' is not one I keep/],
   ];
   for (const [bad, re] of cases) {
     const out = await handleMindWrite(t.env, { entity_name: "Somewhere", name: "Somewhere", observations: ["x"], ...bad });
@@ -117,7 +117,7 @@ test("source 'consolidated' is refused for the mind, pointing to realization and
   const out = await handleMindWrite(t.env, {
     type: "observation", entity_name: "Summary", observations: ["all of it, drawn together"], source: "consolidated",
   });
-  assert.match(out, /^mind_write: source 'consolidated' is the daemon's/);
+  assert.match(out, /^remember: source 'consolidated' is the daemon's/);
   assert.match(out, /use realization \(an insight\) or inferred \(a conclusion\)\. Nothing was written\.$/);
   assert.deepEqual(await counts(), { e: 0, o: 0 });
 
@@ -145,7 +145,7 @@ test("emotion is taken as a string or a list (joined with ', '), and anything el
   assert.equal((await t.db.query<{ emotion: string }>(`SELECT emotion FROM journals ORDER BY id DESC LIMIT 1`)).rows[0].emotion, "calm, glad");
 
   const bad = await handleMindWrite(t.env, { type: "observation", entity_name: "Evening", observations: ["y"], emotion: { a: 1 } });
-  assert.equal(bad, "mind_write: emotion is words: a string, or a list of strings. Nothing was written.");
+  assert.equal(bad, "remember: emotion is words: a string, or a list of strings. Nothing was written.");
   await t.db.exec(`DELETE FROM journals`);
 });
 
@@ -168,13 +168,13 @@ test("valid fields still write, with the defaults as before", async () => {
 
 test("episode_record refuses an unknown context in its own name where it reaches observations, and writes nothing", async () => {
   const old = await handleEpisodeRecord(t.env, { entity_name: "Park", observations: ["swings"], context: "outdoors" });
-  assert.match(old, /^episode_record: context 'outdoors' is not one I keep\. Use one of: default, /);
+  assert.match(old, /^remember: context 'outdoors' is not one I keep\. Use one of: default, /);
   const facet = await handleEpisodeRecord(t.env, { title: "Millbrook", facets: [{ about: "Park", note: "swings" }], context: "outdoors" });
-  assert.match(facet, /^episode_record: context 'outdoors'/);
+  assert.match(facet, /^remember: context 'outdoors'/);
   const oldInEvent = await handleEpisodeRecord(t.env, { title: "Millbrook", entity_name: "Park", observations: ["swings"], context: "outdoors" });
-  assert.match(oldInEvent, /^episode_record: context 'outdoors'/);
+  assert.match(oldInEvent, /^remember: context 'outdoors'/);
   const weight = await handleEpisodeRecord(t.env, { entity_name: "Park", observations: ["swings"], weight: "enormous" });
-  assert.match(weight, /^episode_record: weight 'enormous' is not one I keep/);
+  assert.match(weight, /^remember: weight 'enormous' is not one I keep/);
   assert.deepEqual(await counts(), { e: 0, o: 0 });
   assert.equal((await t.db.query(`SELECT 1 FROM events`)).rows.length, 0);
 });
@@ -206,7 +206,7 @@ test("backstop: a CHECK the words miss is still a refusal naming the column, and
     const out = await handleMindWrite(t.env, {
       type: "observation", entity_name: "Fresh Entity", observations: ["a finding"], context: "research",
     });
-    assert.match(out, /^mind_write: the database would not keep that context\. Use one of: default, .* \(or leave it out\)\. Nothing was written\.$/);
+    assert.match(out, /^remember: the database would not keep that context\. Use one of: default, .* \(or leave it out\)\. Nothing was written\.$/);
     assert.deepEqual(await counts(), { e: 0, o: 0 }, "no empty entity left behind");
   } finally {
     await t.db.exec(`
@@ -229,7 +229,7 @@ test("backstop after a partial write: the ids already kept are named, and a new 
     const kept = (await t.db.query<{ id: number }>(`SELECT id FROM observations WHERE content = 'kept words'`)).rows;
     assert.equal(kept.length, 1);
     assert.equal(obs,
-      `mind_write: the database would not keep this (observations_test_words_check): ` +
+      `remember: the database would not keep this (observations_test_words_check): ` +
       `new row for relation "observations" violates check constraint "observations_test_words_check". ` +
       `Observation id ${kept[0].id} was kept before it; nothing after it was written.`);
 
@@ -289,11 +289,11 @@ test("a refused context is refused in words, for the mind's writes and for someo
     "interests-curiosities, creative-space, relational-models, episodic, values-ethics, research (or leave it out). " +
     "Nothing was written.";
   assert.equal(await handleMindWrite(t.env, { type: "observation", entity_name: "Garden", observations: ["x"], context: "gardening" }),
-    refusal("mind_write", "gardening"));
+    refusal("remember", "gardening"));
   assert.equal(await handleEpisodeRecord(t.env, { title: "Planting", facets: [{ about: "Garden", note: "x" }], context: "outdoors" }),
-    refusal("episode_record", "outdoors"));
+    refusal("remember", "outdoors"));
   const http = checkWriteFields("mind_write", { type: "observation", context: "from-the-dashboard" }, { actor: "http:dashboard", channel: null, landingId: null, knownAs: "unknown" });
-  assert.match(String(http), /^mind_write: context 'from-the-dashboard' is not one I keep/);
+  assert.match(String(http), /^remember: context 'from-the-dashboard' is not one I keep/);
   // A known context writes.
   await handleMindWrite(t.env, { type: "observation", entity_name: "Garden", observations: ["roses"], context: "creative-space" });
   // Still refused: the policy is unchanged.

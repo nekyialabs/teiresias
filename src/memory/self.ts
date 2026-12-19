@@ -209,6 +209,11 @@ export async function withSelfChange(
 
 export interface SelfMarkInput {
   kind?: string;
+  /**
+   * Kept with no kind (self_changes.kind NULL): the change came through remember with none named (the new tool shape,
+   * house 18 Dec 2026: kept unmarked, and tend offers a kind later, never guessed). self_mark itself still needs one.
+   */
+  unmarked?: boolean;
   what?: string;
   before?: string;
   reason?: string;
@@ -228,7 +233,7 @@ export interface SelfMarkInput {
 
 export interface SelfMarkResult {
   id: number;
-  kind: SelfChangeKind;
+  kind: SelfChangeKind | null;
   what: string;
   before: string | null;
   changedAt: Date | null;
@@ -241,7 +246,7 @@ export interface SelfMarkResult {
 }
 
 function validateMark(input: SelfMarkInput): string | null {
-  if (!isIn(SELF_CHANGE_KINDS, input.kind)) return SELF_BAD_KIND;
+  if (!(input.unmarked && input.kind === undefined) && !isIn(SELF_CHANGE_KINDS, input.kind)) return SELF_BAD_KIND;
   if (!text(input.what)) return SELF_NEEDS_WHAT;
   if (input.howKnown !== undefined && !isIn(SELF_HOW_KNOWN, input.howKnown)) return SELF_BAD_HOW_KNOWN;
   if (input.howKnown === "told" && !text(input.toldBy)) return SELF_TOLD_NEEDS_TOLD_BY;
@@ -319,7 +324,7 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
         })
       : null;
     const id = await insertSelfChange(tx, markCtx, {
-      kind: input.kind as SelfChangeKind, what: text(input.what)!, before: text(input.before), reason: text(input.reason),
+      kind: (input.kind ?? null) as SelfChangeKind, what: text(input.what)!, before: text(input.before), reason: text(input.reason),
       changedAt, changedPrecision: precision, organ: "self", eventId: input.event ?? null, affectId,
       toldByEntityId: who.entityId, toldByNote: who.note, model: landingModel(input.model),
     });
@@ -328,7 +333,7 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
 
   return {
     id: written.id,
-    kind: input.kind as SelfChangeKind,
+    kind: (input.kind ?? null) as SelfChangeKind,
     what: text(input.what)!,
     before: text(input.before),
     changedAt,

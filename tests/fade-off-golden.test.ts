@@ -3,7 +3,9 @@
 // the feature branched from (WRITE_FADE_GOLDEN=<path> writes it; it imports nothing the feature added). The test
 // compares the branch's output with it, byte for byte: the ledger, tend's list, the deep lines of the night log,
 // mind_health's deep lines, and the tool list (names, and the actions of mind_archive). One deliberate change since:
-// mind_store_image left the tool list when the image feature was removed (27 Nov 2026).
+// mind_store_image left the tool list when the image feature was removed (27 Nov 2026). And another: the house's own
+// sentences name the new tools (19 Dec 2026, Mary: "rewrite now"), so the lines that named mind_archive and ritual_tend
+// name edit and tend.
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { after, before, test } from "node:test";

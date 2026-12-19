@@ -306,7 +306,7 @@ test("a night takes one: a lesson proposal in the last 20 hours, of any status, 
       [JSON.stringify({ members: [8000 + i, 8100 + i], text: "x" })]);
   }
   const before = m.asked.length;
-  assert.match((await runLessonProposals(t.env, now(), m.generate)).skipped!, /already wait in ritual_tend/);
+  assert.match((await runLessonProposals(t.env, now(), m.generate)).skipped!, /already wait in tend/);
   assert.equal(m.asked.length, before);
 });
 

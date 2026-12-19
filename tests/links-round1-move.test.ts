@@ -201,13 +201,13 @@ test("refused, with the reason: superseded, archived, a gist, a closed target, t
     `Observation #${old} was superseded by #${id}, so it is history and stays where it was written. Move #${id} if it is the one on the wrong thing.`);
   const resting = await observe("Wrong", "Resting.");
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE id = $1`, [resting]);
-  assert.match(await call("mind_edit", { observation_id: resting, move_to: "Right" }), /rests in the deep archive\. Rescue it \(mind_archive rescue\) first/);
+  assert.match(await call("mind_edit", { observation_id: resting, move_to: "Right" }), /rests in the deep archive\. Rescue it \(edit \{action: "bring_back"\}\) first/);
   const gist = await observe("Wrong", "A gist of the rest.");
   await t.db.query(`INSERT INTO consolidation_groups (summary, entity_id, source_observation_ids, consolidated_observation_id) VALUES ('s', $1, ARRAY[$2]::int[], $3)`, [wrong, id, gist]);
   assert.match(await call("mind_edit", { observation_id: gist, move_to: "Right" }), /is a gist kept beside the memories of Wrong, and a gist stays with the memories it gathers\./);
   await call("graph_shape", { action: "close", entity_name: "Closed", reason: "the story is over" });
   assert.equal(await call("mind_edit", { observation_id: id, move_to: "Closed" }),
-    "Closed is closed (the story is over): its story is over, so nothing is moved onto it. Reopen it (graph_shape reopen) first, or choose another thing.");
+    "Closed is closed (the story is over): its story is over, so nothing is moved onto it. Reopen it (shape {action: \"reopen\"}) first, or choose another thing.");
   assert.equal(await call("mind_edit", { observation_id: id, move_to: "Wrong" }), `Observation #${id} is already on Wrong. Nothing changed.`);
   assert.equal(await call("mind_edit", { observation_id: 9999, move_to: "Right" }), "No observation #9999 found, so nothing was moved.");
   assert.match(await call("mind_edit", { observation_id: id, move_to: "Right", new_content: "Changed." }), /move_to stands alone/);

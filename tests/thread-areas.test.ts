@@ -90,14 +90,14 @@ test("threadAreasTools on: active_carry gains title, area, waiting_on, waiting_u
 });
 
 test("active_area: create, nest at creation, list with counts and Unfiled, duplicates refused per parent", async () => {
-  assert.equal(await area({ action: "list" }), "You have no areas yet. active_area create makes one.");
+  assert.equal(await area({ action: "list" }), "You have no areas yet. carry {action: \"area_create\"} makes one.");
   assert.equal(await area({ action: "create", name: "research" }), 'Area "research" created.');
   assert.equal(await area({ action: "create", name: "Reading", parent: "research" }), 'Area "Reading" created.');
   assert.equal(await area({ action: "create", name: "RESEARCH" }), 'There is already an area "RESEARCH" there. Nothing was changed.');
   assert.equal(await area({ action: "create", name: "research", parent: "research" }), 'Area "research" created.', "same name under another parent is fine");
-  assert.equal(await area({ action: "create" }), "active_area create needs `name`. Nothing was changed.");
+  assert.equal(await area({ action: "create" }), "carry {action: \"area_create\"} needs `name`. Nothing was changed.");
   assert.match(await area({ action: "create", name: "x".repeat(61) }), /at most 60 characters; that one is 61/);
-  assert.equal(await area({ action: "create", name: "lost", parent: "nowhere" }), 'There is no area "nowhere". Nothing was changed. (active_area lists your areas.)');
+  assert.equal(await area({ action: "create", name: "lost", parent: "nowhere" }), 'There is no area "nowhere". Nothing was changed. (carry {action: "area_list"} lists your areas.)');
   // Open threads counted per area; the default action lists.
   const id = idOf(await handleActiveCarry(t.env, { content: "a thread" }));
   assert.equal(await area({ action: "file", name: "Reading", thread_id: id }), `Thread ${id} filed under "Reading".`);
@@ -116,7 +116,7 @@ test("active_area: rename, nest and un-nest, a cycle refused, ambiguity asks for
   await area({ action: "create", name: "backups" });
   assert.equal(await area({ action: "rename", name: "infra", new_name: "the plumbing" }), 'Area "infra" renamed to "the plumbing".');
   assert.equal(await area({ action: "rename", name: "backups", new_name: "HOUSE" }), 'There is already an area "HOUSE" there. Nothing was changed.');
-  assert.equal(await area({ action: "rename", name: "backups" }), "active_area rename needs `name` and `new_name`. Nothing was changed.");
+  assert.equal(await area({ action: "rename", name: "backups" }), "carry {action: \"area_rename\"} needs `name` and `new_name`. Nothing was changed.");
   assert.equal(await area({ action: "nest", name: "the plumbing", parent: "house" }), 'Area "the plumbing" is now under "house".');
   assert.equal(await area({ action: "nest", name: "backups", parent: "the plumbing" }), 'Area "backups" is now under "the plumbing".');
   assert.equal(await area({ action: "nest", name: "house", parent: "backups" }), '"backups" is inside "house", so "house" cannot go under it. Nothing was changed.');
@@ -130,7 +130,7 @@ test("active_area: rename, nest and un-nest, a cycle refused, ambiguity asks for
   assert.match(await area({ action: "rename", name: "notes", new_name: "n" }), /^More than one area is called "notes" \(ids \d+, \d+\)\. Say the id\. Nothing was changed\.$/);
   const ids = (await t.db.query<{ id: number }>(`SELECT id FROM thread_areas WHERE name = 'notes' ORDER BY id`)).rows;
   assert.equal(await area({ action: "rename", name: String(ids[0].id), new_name: "n" }), 'Area "notes" renamed to "n".');
-  assert.match(await area({ action: "frobnicate" }), /^active_area does not know "frobnicate"/);
+  assert.match(await area({ action: "frobnicate" }), /^carry does not know "frobnicate"; for areas it takes area_list, area_create, area_rename, area_nest or area_file\./);
 });
 
 test("active_area file: files an open thread under an area as a versioned change that does not touch it; refusals change nothing", async () => {
@@ -148,8 +148,8 @@ test("active_area file: files an open thread under an area as a versioned change
   assert.deepEqual([v[0].version_num, v[0].content, v[0].priority, v[0].area_id, v[0].edited_by], [1, "finish the zine", "high", null, "self"]);
 
   assert.equal(await area({ action: "file", name: "my making", thread_id: "thread-nope" }), "There is no thread thread-nope. Nothing was changed.");
-  assert.equal(await area({ action: "file", name: "nowhere", thread_id: id }), 'There is no area "nowhere". Nothing was changed. (active_area lists your areas.)');
-  assert.equal(await area({ action: "file", name: "my making" }), "active_area file needs `name` and `thread_id`. Nothing was changed.");
+  assert.equal(await area({ action: "file", name: "nowhere", thread_id: id }), 'There is no area "nowhere". Nothing was changed. (carry {action: "area_list"} lists your areas.)');
+  assert.equal(await area({ action: "file", name: "my making" }), "carry {action: \"area_file\"} needs `name` and `thread_id`. Nothing was changed.");
   await t.db.query(`UPDATE threads SET status = 'resolved' WHERE id = $1`, [id]);
   assert.match(await area({ action: "file", name: "my making", thread_id: id }), /is resolved, so nothing was changed/);
   assert.equal((await versions(id)).length, 1);
@@ -185,7 +185,7 @@ test("active_carry with thread_areas on: title, area, waiting_on (and its entity
 test("active_carry with thread_areas on: a bad area, date, title or person is refused before anything is opened", async () => {
   await setting("thread_areas", true);
   const open = async () => (await t.db.query(`SELECT 1 FROM threads`)).rows.length;
-  assert.equal(await handleActiveCarry(t.env, { content: "x", area: "nowhere" }), 'There is no area "nowhere". Nothing was opened. (active_area lists your areas.)');
+  assert.equal(await handleActiveCarry(t.env, { content: "x", area: "nowhere" }), 'There is no area "nowhere". Nothing was opened. (carry {action: "area_list"} lists your areas.)');
   assert.equal(await handleActiveCarry(t.env, { content: "x", resurface_at: "next week" }), '"next week" is not a day; use YYYY-MM-DD. Nothing was opened.');
   assert.equal(await handleActiveCarry(t.env, { content: "x", waiting_until: "2026-02-30" }), '"2026-02-30" is not a day; use YYYY-MM-DD. Nothing was opened.');
   assert.equal(await handleActiveCarry(t.env, { content: "x", title: "t".repeat(81) }), "A title is at most 80 characters; that one is 81. Nothing was opened.");

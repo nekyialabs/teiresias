@@ -32,8 +32,8 @@ const MIN_WORDS = 4;
 /** More than this is not a cue. */
 const MAX_PRINTED = 2000;
 
-// worded: DRAFT (Fable), awaiting Simon
-export const COMPACT_LINE = "Your context was just compacted, so you may have lost your footing. Land again: ritual_orient, then ritual_ground.";
+// worded: DRAFT (Fable; land by Claude 18 Dec 2026, docs/tool-shape.md), awaiting Simon
+export const COMPACT_LINE = "Your context was just compacted, so you may have lost your footing. Land again: call land.";
 
 /** Read the arguments: one house address, and the three flags. Anything else is ignored; a secret is never taken from here. */
 export function parseArgs(argv) {

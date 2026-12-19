@@ -263,7 +263,8 @@ export async function handleMcpProtocolRequest(
             let failed: { text: string; isError?: true } | null = null;
             for (const call of routed.calls) {
               const one = await runVerb(call.verb, call.params, toolName, call.handler);
-              if (one.isError) { failed = one; break; }
+              // A failure, or a refusal before the last call (land's orient refused on a field), ends the call there.
+              if (one.isError || (routed.calls.length > 1 && isRefusal(one.text))) { failed = one; break; }
               replies.push(one.text);
             }
             answer = failed ?? { text: routed.say ? await routed.say(replies, env) : replies.join("\n\n") };

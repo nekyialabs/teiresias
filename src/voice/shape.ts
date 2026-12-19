@@ -68,7 +68,7 @@ export const REMEMBER_PARAMS = {
   gist: "happening: what it was, in a line",
   kind: "The narrower kind, if not given as a second word in as",
   weight: "light, medium or heavy; a value's is a number from 0 to 1",
-  how_known: "lived, told, read, inferred or unknown. Left out: unmarked, never guessed",
+  how_known: "lived, told, read, inferred or unknown. Left out: a joy, a want or a feeling toward no one is your own, so lived; anything else unmarked, never guessed",
   told_by: "Who told you (told), or what you read (read)",
   tags: "Words to find it by",
   facets: "happening: what you learned about each thing, [{about, note}]",
@@ -493,7 +493,8 @@ export const SHAPE_INSTRUCTIONS =
   "say it in how_known, or it stays unmarked.\n" +
   "Older names you may meet in your notes: ritual_orient and ritual_ground are land; mind_write, episode_record, " +
   "small_joy, quietly_want, weather_log, self_mark and the compass writes are remember; mind_search, " +
-  "episode_recall, graph_look and bond_enter are search.";
+  "episode_recall, graph_look and bond_enter are search. Where an older name is in what the house says, or in your " +
+  "own memories, you are shown the new call in its place; what you kept is unchanged.";
 
 /** A call by a verb's own name, which is no longer a tool (mcp/surface.ts retiredTool). */
 // worded: DRAFT (Claude), awaiting Simon

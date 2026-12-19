@@ -72,7 +72,12 @@ const ACTIONS: ShapeAction[] = [
     ? one("graph_look", p, OWN, { mode: p.mode ?? "look" })
     : one("graph_look", p, OWN, { mode: p.mode ?? "survey", view: p.survey })),
   view("person", ["name"], (p) => one("bond_enter", p, OWN)),
-  view("happenings", ["query", "id", "n_results"], (p) => one("episode_recall", p, ["view", "id", "survey"], given(p.id) ? { event_id: openedOf(p.id)?.id ?? p.id } : {})),
+  view("happenings", ["query", "id", "n_results"], (p) => {
+    if (!given(p.id)) return one("episode_recall", p, ["view", "id", "survey"]);
+    // Here a bare number is a happening's id; any other id opens what it names (o12 an observation, j7 a journal).
+    const bare = typeof p.id === "number" || /^\s*#?\s*\d+\s*$/.test(String(p.id));
+    return open(bare ? { ...p, id: `e${String(p.id).replace(/\D/g, "")}` } : p);
+  }),
   view("threads", ["status"], (p) => one("active_open", p, OWN)),
   view("spine", ["section"], (p) => one("spine_read", p, OWN)),
   view("diff", ["section"], (p) => one("spine_diff", p, OWN), (f) => f.identityDiff),

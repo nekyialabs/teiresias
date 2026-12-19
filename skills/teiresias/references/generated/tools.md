@@ -1062,7 +1062,7 @@ Available: listed, pinned. Source: `src/tools/shape/remember.ts`.
 | `gist` | string · max 50000 chars | no | happening: what it was, in a line |
 | `kind` | string · max 50000 chars | no | The narrower kind, if not given as a second word in as |
 | `weight` | string · max 50000 chars \| number | no | light, medium or heavy; a value's is a number from 0 to 1 |
-| `how_known` | "lived" \| "told" \| "read" \| "inferred" \| "unknown" | no | lived, told, read, inferred or unknown. Left out: unmarked, never guessed |
+| `how_known` | "lived" \| "told" \| "read" \| "inferred" \| "unknown" | no | lived, told, read, inferred or unknown. Left out: a joy, a want or a feeling toward no one is your own, so lived; anything else unmarked, never guessed |
 | `told_by` | string · max 500 chars | no | Who told you (told), or what you read (read) |
 | `tags` | array<string> · max 50 items | no | Words to find it by |
 | `facets` | array<object> · max 100 items | no | happening: what you learned about each thing, [{about, note}] |

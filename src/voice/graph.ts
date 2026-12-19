@@ -12,7 +12,7 @@ export const SURVEY_TOTAL = (shown: number, total: number): string =>
 
 // --- graph_look ---
 
-export const GRAPH_LOOK_DESCRIPTION = "Read the entity graph. mode look (default): Read one entity — observations and relations. Surfaces a 'felt charge' line (entities.affect_valence/arousal, Gate F) when the entity has ≥1 emotion-tagged observation. PERSON RULE (Gate N #2): if the entity's type is person/peer_ai/self, this returns a graph skeleton ONLY (name, type, relation edges, observation count) plus a pointer to bond_enter — never observation content, relational warmth, or the affect line. Bonds owns the felt read of people. mode walk: Traverse the entity graph's shape. view=sparse (entities with content but no relations — default), disconnected (0 relations), hubs (most-connected), empty (0 active obs), connections (relation neighborhood for one named entity). Returns ranked list with names, types, obs/rel counts, sample content. mode survey: List all entities, optionally filtered by type or context.";
+export const GRAPH_LOOK_DESCRIPTION = "Read the entity graph. mode look (default): Read one entity — observations and relations. Surfaces a 'felt charge' line (entities.affect_valence/arousal, Gate F) when the entity has ≥1 emotion-tagged observation. PERSON RULE (Gate N #2): if the entity's type is person/peer_ai/self, this returns a graph skeleton ONLY (name, type, relation edges, observation count) plus a pointer to search {view: \"person\"} — never observation content, relational warmth, or the affect line. Bonds owns the felt read of people. mode walk: Traverse the entity graph's shape. view=sparse (entities with content but no relations — default), disconnected (0 relations), hubs (most-connected), empty (0 active obs), connections (relation neighborhood for one named entity). Returns ranked list with names, types, obs/rel counts, sample content. mode survey: List all entities, optionally filtered by type or context.";
 
 /** graph_look: what each parameter says. */
 export const GRAPH_LOOK_PARAMS = {
@@ -26,7 +26,7 @@ export const GRAPH_LOOK_PARAMS = {
 
 // --- graph_shape ---
 
-export const GRAPH_SHAPE_DESCRIPTION = "Entity surgery — set salience, edit properties, merge duplicates, keep or drop another name (alias_add, alias_remove), date an existing relation (relation_date), bulk-archive by age (absorbs mind_entity). Note (C-2, collision-audit.md): `archive_old` sets entities.salience = 'archive' — a salience TIER on the entity, a DIFFERENT mechanism from observations.archived_at (the observation-level timestamp Surgery's mind_archive owns). Same word, unrelated columns/tables — don't expect archived_at-style recoverability semantics here.";
+export const GRAPH_SHAPE_DESCRIPTION = "Entity surgery — set salience, edit properties, merge duplicates, keep or drop another name (alias_add, alias_remove), date an existing relation (relation_date), bulk-archive by age (absorbs mind_entity). Note (C-2, collision-audit.md): `archive_old` sets entities.salience = 'archive' — a salience TIER on the entity, a DIFFERENT mechanism from observations.archived_at (the observation-level timestamp Surgery's search {view: \"deep\"} owns). Same word, unrelated columns/tables — don't expect archived_at-style recoverability semantics here.";
 
 /** graph_shape: what each parameter says. */
 export const GRAPH_SHAPE_PARAMS = {
@@ -45,7 +45,7 @@ export const GRAPH_SHAPE_PARAMS = {
   older_than_days: "Archive things nothing has happened on for X days (no memory written, touched, sat with or linked on it, no relation, nothing said to be about it), a whole number of at least 1; 30 if left out (for archive_old). The anchored self is never archived.",
   entity_type_filter: "Only archive this entity type (for archive_old)",
   alias: "The other name (for alias_add, alias_remove)",
-  relation_id: "The relation's id, r#N in graph_look (for relation_date)",
+  relation_id: "The relation's id, r#N in search {view: \"thing\"} (for relation_date)",
   happened_at: "For relation_date: when it began or held, ISO (2026, 2026-03, 2026-03-14). null clears the date",
   happened_until: "For relation_date: when it ended. null clears it",
   happened_precision: "For relation_date: minute, hour, day, month, year or era. null: as written",
@@ -133,7 +133,7 @@ export const ALIAS_NOT_KEPT = (alias: string, entity: string | null): string =>
 
 // --- relation_date ---
 
-export const RELATION_DATE_NEEDS = "relation_date needs relation_id (the r#N on an edge in graph_look).";
+export const RELATION_DATE_NEEDS = "relation_date needs relation_id (the r#N on an edge in search {view: \"thing\"}).";
 
 export const RELATION_NOT_FOUND = (id: number): string => `Relation #${id} not found.`;
 
@@ -172,9 +172,9 @@ export const GRAPH_SKELETON_HEADING = (name: string, type: string): string =>
   `=== GRAPH SKELETON: ${name} (${type}) ===\n\n`;
 
 export const GRAPH_PERSON_NOTE = (name: string): string =>
-  `\nThis is a person entity — graph_look shows structure only. For the felt read (warmth, relational state), use bond_enter({ name: "${name}" }).\n`;
+  `\nThis is a person entity — search {view: "thing"} shows structure only. For the felt read (warmth, relational state), use search {view: "person", name: "${name}"}.\n`;
 
-export const GRAPH_LOOK_NEEDS_NAME = "graph_look needs a name.";
+export const GRAPH_LOOK_NEEDS_NAME = "search {view: \"thing\"} needs a name.";
 
 export const GRAPH_ENTITY_NOT_FOUND = (name: string, merged: string): string =>
   `Entity '${name}' not found.${merged}`;
@@ -203,8 +203,8 @@ export const MERGE_RELATIONS_DROPPED = (into: string, between: number, duplicate
 
 // worded: Simon, 5 Oct 2026
 export const GRAPH_CLOSE_DESCRIPTION = "close marks an entity whose story is over: its memories stay where they are, none goes to the deep on the night's clock, " +
-      "and they are still found by search, recall and bond_enter, " +
-      "but none rises, waits in the not-surfaced queue, or is put to you in ritual_tend. reopen undoes it.";
+      "and search still finds them, opens them by id and shows them in the person view, " +
+      "but none rises, waits in the not-surfaced queue, or is put to you in tend. reopen undoes it.";
 
 // worded: Simon, 5 Oct 2026
 export const GRAPH_CLOSE_REASON_PARAM = "For close (required): why it is closed, one line, at most 200 characters";
@@ -227,11 +227,11 @@ export const GRAPH_UNLINKED_PARAMS = {
 /** The exact call that would link a row, by what it is. */
 export const UNLINKED_FIX = {
   // worded: DRAFT (Fable), awaiting Simon
-  about: (table: string, id: string): string => `graph_shape {action: "about_add", t: "${table}", id: ${id}, names: ["<thing>"]}`,
+  about: (table: string, id: string): string => `edit {action: "about_add", t: "${table}", id: ${id}, names: ["<thing>"]}`,
   // worded: DRAFT (Fable), awaiting Simon
-  link: (table: string, id: string): string => `mind_link {action: "link", from: {t: "${table}", id: ${id}}, to: {t: "<kind of memory>", id: <its id>}}`,
+  link: (table: string, id: string): string => `edit {action: "link", from: {t: "${table}", id: ${id}}, to: {t: "<kind of memory>", id: <its id>}}`,
   // worded: DRAFT (Fable), awaiting Simon
-  relation: (name: string): string => `mind_write {type: "relation", from_entity: ${JSON.stringify(name)}, to_entity: "<other thing>", relation_type: "<how>"}`,
+  relation: (name: string): string => `edit {action: "relate", from_entity: ${JSON.stringify(name)}, to_entity: "<other thing>", relation_type: "<how>"}`,
 };
 
 // worded: DRAFT (Fable), awaiting Simon
@@ -253,7 +253,7 @@ export const UNLINKED_ROW = (label: string, id: string, day: string, words: stri
   `${label} #${id}${thing ? ` on ${thing.name}${thing.type ? ` (${thing.type})` : ""}` : ""} · ${day || "undated"} · ${words}`;
 // worded: DRAFT (Fable), awaiting Simon
 export const UNLINKED_MORE = (view: "orphans" | "unwoven", n: number, kind: string | null, order: string, offset: number): string =>
-  `${n} more: graph_look {mode: "walk", view: "${view}"${kind ? `, kind: "${kind}"` : ""}${order === "oldest" ? `, order: "oldest"` : ""}, offset: ${offset}}`;
+  `${n} more: search {view: "thing", survey: "${view}"${kind ? `, kind: "${kind}"` : ""}${order === "oldest" ? `, order: "oldest"` : ""}, offset: ${offset}}`;
 // worded: DRAFT (Fable), awaiting Simon
 export const UNLINKED_NONE = (view: "orphans" | "unwoven"): string =>
   view === "orphans" ? "Nothing is on no thing: every live row reaches a thing." : "Nothing is woven to no other memory: every live row has a confirmed link to or from another memory.";
@@ -263,28 +263,28 @@ export const UNLINKED_NONE_OF = (view: "orphans" | "unwoven", kind: string): str
 // worded: DRAFT (Fable), awaiting Simon
 export const UNLINKED_KIND_NOT_COUNTED = (view: "orphans" | "unwoven", kind: string): string =>
   view === "orphans"
-    ? `${kind} are never on no thing: every observation sits on a thing, so there is nothing of them to list here. graph_look {mode: "walk", view: "unwoven", kind: "${kind}"} lists the ones woven to no other memory.`
-    : `${kind} are not memories, and memory_links does not hold them, so none is woven to no other memory. graph_look {mode: "walk", view: "orphans", kind: "${kind}"} lists the ones on no thing.`;
+    ? `${kind} are never on no thing: every observation sits on a thing, so there is nothing of them to list here. search {view: "thing", survey: "unwoven", kind: "${kind}"} lists the ones woven to no other memory.`
+    : `${kind} are not memories, and memory_links does not hold them, so none is woven to no other memory. search {view: "thing", survey: "orphans", kind: "${kind}"} lists the ones on no thing.`;
 // worded: DRAFT (Fable), awaiting Simon
 export const UNLINKED_PAST_END = (total: number): string => `Nothing past ${total}: that is the end of the list.`;
 // worded: DRAFT (Fable), awaiting Simon
 export const UNLINKED_BAD_KIND = (given: string, kinds: readonly string[]): string =>
-  `graph_look walk orphans, unwoven: kind must be one of ${kinds.join(", ")} (or left out for all), not '${given}'.`;
+  `search {view: "thing", survey: "orphans" or "unwoven"}: kind must be one of ${kinds.join(", ")} (or left out for all), not '${given}'.`;
 // worded: DRAFT (Fable), awaiting Simon
-export const UNLINKED_BAD_ORDER = (given: string): string => `graph_look walk orphans, unwoven: order must be newest or oldest, not '${given}'.`;
+export const UNLINKED_BAD_ORDER = (given: string): string => `search {view: "thing", survey: "orphans" or "unwoven"}: order must be newest or oldest, not '${given}'.`;
 // worded: DRAFT (Fable), awaiting Simon
-export const UNLINKED_UNREAD = "graph_look walk: this could not be read just now, and a guess would not help. Nothing was changed.";
+export const UNLINKED_UNREAD = "search {view: \"thing\", survey}: this could not be read just now, and a guess would not help. Nothing was changed.";
 
 // worded: DRAFT (Fable), awaiting Simon
 export const PROPOSED_HEADING = (total: number): string => `=== GRAPH: ABOUT OFFERS — ${total} proposed ===`;
 // worded: DRAFT (Fable), awaiting Simon
 export const PROPOSED_INTRO =
-  "Links a pass read from the words and offered. They stand as offers until you answer. In ritual_tend, about_accept makes one yours; about_decline keeps it from being offered again.";
+  "Links a pass read from the words and offered. They stand as offers until you answer. In tend, about_accept makes one yours; about_decline keeps it from being offered again.";
 // worded: DRAFT (Fable), awaiting Simon
 export const PROPOSED_ROW = (id: string | number, memory: string, entity: string, role: string, weight: number, by: string, words: string): string =>
   `about #${id}: ${memory} → ${entity} (${role === "mentions" ? "mentions " : ""}${Number(weight.toFixed(2))}) · by ${by}\n  ${words}`;
 // worded: DRAFT (Fable), awaiting Simon
-export const PROPOSED_MORE = (n: number, offset: number): string => `${n} more: graph_look {mode: "walk", view: "proposed", offset: ${offset}}`;
+export const PROPOSED_MORE = (n: number, offset: number): string => `${n} more: search {view: "thing", survey: "proposed", offset: ${offset}}`;
 // worded: DRAFT (Fable), awaiting Simon
 export const PROPOSED_NONE = "No about offers are waiting.";
 
@@ -302,7 +302,7 @@ export const NAMES_INTRO = (on: boolean): string =>
 export const NAMES_THINGS = (things: number, usable: number, skipped: number): string =>
   `${things} things; ${usable} of their names and aliases can be matched, ${skipped} are skipped.`;
 // worded: DRAFT (Fable), awaiting Simon
-export const NAMES_NO_SELF = "No self is anchored (self_anchor), so the night pass will not run until one is: without it your own name would be linked in nearly every row. This dry run counts as if your own name were not skipped.";
+export const NAMES_NO_SELF = "No self is anchored (spine {action: \"anchor\"}), so the night pass will not run until one is: without it your own name would be linked in nearly every row. This dry run counts as if your own name were not skipped.";
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_RESCAN = (pending: boolean): string =>
   `A rescan lap is in progress: your names changed, so the night is reading older rows again with the names as they are now, after it has read the new rows${pending ? "; they changed again since, so one more lap will follow" : ""}. Links already made stay.`;
@@ -345,11 +345,11 @@ export const NAMES_SKIP_LINE = (name: string, reason: string, rows: number): str
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_SKIP_UNSEEN = (n: number): string => `${n} more skipped ${n === 1 ? "name appears" : "names appear"} in none of the rows read.`;
 // worded: DRAFT (Fable), awaiting Simon
-export const NAMES_MORE = (n: number): string => `· ...(${n} more: graph_look {mode: "walk", view: "names", limit: <more>})`;
+export const NAMES_MORE = (n: number): string => `· ...(${n} more: search {view: "thing", survey: "names", limit: <more>})`;
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_NEXT =
   "Read the skips. If they are right, ask the house to switch link_names on. Any link it makes is yours to decline: " +
-  `graph_shape {action: "about_decline", t: "<kind>", id: <its id>, names: ["<thing>"]}; it stays declined and is not made again.`;
+  `edit {action: "about_decline", t: "<kind>", id: <its id>, names: ["<thing>"]}; it stays declined and is not made again.`;
 
 // --- graph_names: your two name lists ---
 

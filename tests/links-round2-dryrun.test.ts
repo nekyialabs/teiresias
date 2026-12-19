@@ -164,7 +164,7 @@ test("the left-alone counts of a kind read in part are scaled like the rest", as
 test("with no self anchored the dry run says the pass will not run until one is", async () => {
   await seedNamesWorld(t.db);
   await t.db.exec(`DELETE FROM mind_self`);
-  assert.match(await walkNames(), /No self is anchored \(self_anchor\), so the night pass will not run until one is/);
+  assert.match(await walkNames(), /No self is anchored \(spine \{action: "anchor"\}\), so the night pass will not run until one is/);
   assert.ok(!/No self is anchored/.test(await (async () => { await t.db.exec(`INSERT INTO mind_self (entity_id, anchored_by) SELECT id, 'test' FROM entities WHERE name = 'Odessa'`); return walkNames(); })()));
 });
 

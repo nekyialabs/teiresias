@@ -1068,7 +1068,7 @@ test("tend shows each memory a gist gathers whole, in its own words; accepting s
   assert.ok(list.includes(whole), list);
   assert.ok(list.includes(TEND_GIST_MEMBER(members[1], "Tova memory 1: the rowan by the gate, the week the rain would not stop")), list);
   assert.ok(list.includes(TEND_GIST_RESTING([members[2]])), list);
-  assert.equal(TEND_GIST_RESTING([4, 9]), "  · in the deep since it was offered: #4, #9; not shown here (mind_archive rescue brings one back)\n");
+  assert.equal(TEND_GIST_RESTING([4, 9]), "  · in the deep since it was offered: #4, #9; not shown here (edit {action: \"bring_back\"} brings one back)\n");
   assert.ok(!list.includes("Tova memory 2:"), "a member in the deep is not shown");
   assert.ok(!list.includes("..."), "nothing is cut");
 
@@ -1107,8 +1107,8 @@ test("orient tells a mind with gists proposed how many wait in ritual_tend, when
     await t.db.query(`DELETE FROM landings WHERE id > 1`);
     return handleMindOrient(t.env);
   };
-  assert.equal(GISTS_WAITING(2), "2 gists waiting in ritual_tend");
-  assert.equal(GISTS_WAITING(1), "1 gist waiting in ritual_tend");
+  assert.equal(GISTS_WAITING(2), "2 gists waiting in tend");
+  assert.equal(GISTS_WAITING(1), "1 gist waiting in tend");
   assert.equal(await readGistsWaiting(t.env), 2);
   const two = await land();
   assert.equal(two.split(`${GISTS_WAITING(2)}\n`).length, 2, two);
@@ -1123,24 +1123,24 @@ test("orient tells a mind with gists proposed how many wait in ritual_tend, when
   await t.db.query(`UPDATE entities SET closed_at = NULL, closed_reason = NULL`);
   for (const p of await offered()) await tend({ action: "reject", proposal_id: p.id });
   assert.equal(await readGistsWaiting(t.env), 0);
-  assert.ok(!(await land()).includes("waiting in ritual_tend"));
+  assert.ok(!(await land()).includes("waiting in tend"));
 
   // Out of proposal mode, one still waiting is not said: tend still lists it, as before.
   const ash = await offerOne("Ash");
   await setPolicy(CORIN_AND_RUSTY);
   assert.equal(await readGistsWaiting(t.env), 0);
   const out = await land();
-  assert.ok(!out.includes("waiting in ritual_tend"), out);
+  assert.ok(!out.includes("waiting in tend"), out);
   assert.ok((await tend()).includes(`**#${ash.proposal.id}**`));
 });
 
 test("policy says a gist you accept touches what tend showed you, only for a row that counts links and has gists proposed", async () => {
   await setPolicy({ ...PROPOSE, touch: ["link"] });
   assert.match(await handleMindArchive(t.env, { action: "policy" }),
-    /Touched means surfaced or read, your links \(a memory you link or cite, a pair you accept in ritual_tend, or the memories a gist you accept there showed you whole\)\./);
+    /Touched means surfaced or read, your links \(a memory you link or cite, a pair you accept in tend, or the memories a gist you accept there showed you whole\)\./);
   await setPolicy({ ...CORIN_AND_RUSTY, touch: ["edit", "link"] });
   assert.match(await handleMindArchive(t.env, { action: "policy" }),
-    /Touched means surfaced or read, your edits, your links \(a memory you link or cite, or a pair you accept in ritual_tend\)\./);
+    /Touched means surfaced or read, your edits, your links \(a memory you link or cite, or a pair you accept in tend\)\./);
 });
 
 test("a memory deleted since the offer is named in the list and stops the accept; reject still works, and is permanent", async () => {
@@ -1406,7 +1406,7 @@ test("with no gist offered, ritual_tend lists what else waits and no Gists secti
     "**Tova** (person): Tova memory 5: the rowan by the gate, the week the rain would not stop...",
     "",
     "---",
-    "**Actions (ritual_tend):**",
+    "**Actions (tend):**",
     "  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)",
     "  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)",
     "  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)",
@@ -1415,7 +1415,7 @@ test("with no gist offered, ritual_tend lists what else waits and no Gists secti
     "  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening (event_gather)",
     `  {action:'reject', proposal_id} → dismisses it; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}`,
     "  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue",
-    "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)",
+    "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (edit {action: \"bring_back\"} brings it back)",
     TEND_DECLARE_ACTION,
   ].join("\n");
 
@@ -1568,7 +1568,7 @@ test("what consolidation sends to the deep by day is told by day, by its own tim
   const deep = (await readDeepLastNight(env))!;
   assert.deepEqual(deep, during);
   const day = DEEP_DAY_LINE(3, named(deep.byDay!));
-  assert.equal(day, `Went to the deep by day, gathered into a gist: 3. ${named(deep.byDay!)}. mind_archive rescue brings one back.`);
+  assert.equal(day, `Went to the deep by day, gathered into a gist: 3. ${named(deep.byDay!)}. edit {action: "bring_back"} brings one back.`);
   assert.equal(deepLine(deep), `${DEEP_LINE(3, named(deep))}\n${day}`);
 
   // orient says the night's, then the day's on its own line; mind_health names only the night's.

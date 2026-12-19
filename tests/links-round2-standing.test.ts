@@ -173,7 +173,7 @@ test("mind_link list shows each row read from the words and says how to decline 
   const listed = await call("mind_link", { action: "list", from: { t: "journals", id: 1 } });
   assert.match(listed, /Tova \(mentions 0\.2, confirmed, read from the words\)/);
   assert.match(listed, /Sorrel \(1, confirmed\)/);
-  assert.match(listed, /graph_shape \{action: "about_decline", t: "journals", id: 1, names: \["<thing>"\]\}/);
+  assert.match(listed, /edit \{action: "about_decline", t: "journals", id: 1, names: \["<thing>"\]\}/);
   const own = await call("mind_link", { action: "list", from: { t: "journals", id: 2 } });
   assert.doesNotMatch(own, /about_decline/);
   // The rows the reader gives are the same ones.

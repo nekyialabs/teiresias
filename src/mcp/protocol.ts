@@ -28,8 +28,6 @@ export interface ShapeSeam {
   definition(env: Env, name: string): Promise<MCPToolDefinition | undefined>;
   /** The server's instructions at initialize, or null. */
   instructions(env: Env): Promise<string | null>;
-  /** A reply, as the mind reads it. */
-  say(env: Env, text: string): Promise<string>;
   /** A call by a name the mind is not listed that a verb answers to: the refusal that names its new call, or null. */
   retired(env: Env, name: string): Promise<string | null>;
 }
@@ -270,8 +268,7 @@ export async function handleMcpProtocolRequest(
             answer = failed ?? { text: routed.say ? await routed.say(replies, env) : replies.join("\n\n") };
           }
         } else if (shape && (retired = await shape.retired(env, toolName)) !== null) {
-          // A verb called by its own name, which is no longer listed: refused with the call that replaced it, said as
-          // it is (the reply's renaming below would turn the old name it quotes into the new one).
+          // A verb called by its own name, which is no longer listed: refused with the call that replaced it.
           await logToolCall(env, toolName, false, 0, "refused", client);
           answer = { text: retired };
         } else {
@@ -281,8 +278,8 @@ export async function handleMcpProtocolRequest(
           if (!isObject(rawParams)) throw new ParameterError("arguments must be an object");
           answer = await runVerb(toolName, rawParams, toolName);
         }
-        // A reply names the new calls, not the verbs the mind is not listed (mcp/shape.ts sayInShape).
-        const text = shape && retired === null ? await shape.say(env, answer.text) : answer.text;
+        // Sent as written: the house's sentences name the new calls, and a memory reads as the mind kept it.
+        const text = answer.text;
         result = answer.isError ? { content: [{ type: "text", text }], isError: true } : { content: [{ type: "text", text }] };
         break;
       }

@@ -96,7 +96,7 @@ export async function handleMindFeelToward(env: Env, params: Record<string, unkn
   if (params.retract_id != null && params.retract_id !== "") {
     retractId = Number(params.retract_id);
     if (!Number.isInteger(retractId) || retractId <= 0) {
-      return `weather_log: retract_id must be an entry id, not ${JSON.stringify(params.retract_id)}. Nothing changed.`;
+      return `remember: retract_id must be an entry id, not ${JSON.stringify(params.retract_id)}. Nothing changed.`;
     }
   }
   if (retract || retractId !== undefined) {

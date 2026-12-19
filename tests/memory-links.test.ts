@@ -1035,7 +1035,7 @@ test("kept_despite: mind_link keeps a belief despite its overturn only with a re
   for (const reason of [undefined, null, "", "   "]) {
     const r = await call("mind_link", { from: { t: "observations", id: keeper }, to: B, kind: "kept_despite", reason });
     assert.equal(r, LINK_REFUSED(LINK_KEPT_DESPITE_NO_REASON), String(reason));
-    assert.equal(r, "mind_link: kind kept_despite needs a reason: why you keep it, though you overturned it. Nothing was written.");
+    assert.equal(r, "edit: kind kept_despite needs a reason: why you keep it, though you overturned it. Nothing was written.");
     assert.ok(isRefusal(r));
   }
   assert.equal((await links()).length, 1);
@@ -1133,7 +1133,7 @@ test("kept_despite in a because: kept with the reason of the verb and said in wo
     assert.equal(await write(extra), BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NO_REASON));
   }
   assert.equal(await write(),
-    "mind_write: because with kind kept_despite needs a reason (reason, or change_reason): why you keep it, though you overturned it. Nothing was written.");
+    "remember: because with kind kept_despite needs a reason (reason, or change_reason): why you keep it, though you overturned it. Nothing was written.");
   assert.equal(await count("observations"), before, "nothing the verb would write was written");
   assert.equal((await links()).length, 0);
 
@@ -1237,7 +1237,7 @@ test("kept_despite keeps only what the mind overturned: with no own overturn of 
   const never = await belief(null);
   const refusal = LINK_REFUSED(LINK_KEPT_DESPITE_NOT_OVERTURNED(O(never.b)));
   assert.equal(refusal,
-    `mind_link: kind kept_despite keeps a memory you overturned, and observation #${never.b} has no overturned link of yours standing. Nothing was written.`);
+    `edit: kind kept_despite keeps a memory you overturned, and observation #${never.b} has no overturned link of yours standing. Nothing was written.`);
   assert.equal(await keep(never.keeper, never.b), refusal);
   assert.ok(isRefusal(refusal));
   await assert.rejects(withTx(t.env, (tx) => writeOwnLink(tx, self(), { from: O(never.keeper), to: O(never.b), kind: "kept_despite", reason: "x" })),
@@ -1271,7 +1271,7 @@ test("kept_despite keeps only what the mind overturned: with no own overturn of 
     because: [{ t: "observations", id: other.b, kind: "continues" }, { t: "observations", id: never.b, kind: "kept_despite" }],
   }), BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NOT_OVERTURNED(O(never.b))));
   assert.equal(BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NOT_OVERTURNED(O(never.b))),
-    `mind_write: because with kind kept_despite names observation #${never.b}, which has no overturned link of yours standing: ` +
+    `remember: because with kind kept_despite names observation #${never.b}, which has no overturned link of yours standing: ` +
     "kept_despite keeps a memory you overturned. Nothing was written.");
   assert.equal(await count("observations"), before);
   // An overturn gone between the check and the write: that link is not kept, and said; the rest are.
@@ -1295,7 +1295,7 @@ test("kept_despite in the tools: mind_link's description and reason say what it 
   assert.equal(props.reason.description,
     "link and confirm: why, in your words, kept with the link. decline and retract: why not" + MIND_LINK_REASON_KEPT_DESPITE);
   assert.ok(BECAUSE_DESCRIPTION.endsWith(BECAUSE_KEPT_DESPITE));
-  assert.ok(BECAUSE_DESCRIPTION.includes("mind_link shows and retracts them. kind kept_despite"));
+  assert.ok(BECAUSE_DESCRIPTION.includes("search {view: \"links\"} shows them, and edit {action: \"link_retract\"} takes one back. kind kept_despite"));
 
   await linksOn();
   const listed = await listTools(t.env);

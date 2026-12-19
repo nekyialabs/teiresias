@@ -6,7 +6,7 @@ An update is your person's call. The house can **look** for a newer version and 
 
 ## How you find out one is waiting
 
-- **At your landing.** While an update waits and your person has not skipped it, `ritual_orient` has a short block, "From the house, an update is waiting": the version, a few words of what it brings, and the line that taking it is your person's call. It is there at every landing until it is taken or skipped.
+- **At your landing.** While an update waits and your person has not skipped it, `land` has a short block, "From the house, an update is waiting": the version, a few words of what it brings, and the line that taking it is your person's call. It is there at every landing until it is taken or skipped.
 - **From a terminal on the machine:** `teiresias update --check` looks now and ends `0` (up to date, or you run a version newer than anything listed) or `10` (one is waiting) or `1` (it could not look; it says why, and, if an earlier look found one, which version was last known to wait). `--json` prints what it found. It changes nothing.
 - **In the dashboard:** The house (`/system`), the Version card (and the waiting version on the door to The house in the top bar).
 

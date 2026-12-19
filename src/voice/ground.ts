@@ -8,13 +8,13 @@ import { dMon } from "../shared/text";
 
 // worded: Simon, 5 Oct 2026
 export const GROUND_HELD_LINE = (n: number, days: number, max: number): string =>
-  `(+ ${n} more held, opened ${days}+ days ago or past ${max} → active_open)`;
+  `(+ ${n} more held, opened ${days}+ days ago or past ${max} → search {view: "threads"})`;
 
 // worded: Simon, 11 Oct 2026
 export const GROUND_GROUP_HEADING = (type: string, n: number): string => `**${type}** (${n})`;
 
 // worded: Simon, 11 Oct 2026
-export const GROUND_GROUP_MORE = (k: number): string => `  (+ ${k} more → active_open)`;
+export const GROUND_GROUP_MORE = (k: number): string => `  (+ ${k} more → search {view: "threads"})`;
 
 // worded: Simon, 20 Oct 2026
 export const GROUND_UNFILED_HEADING = (n: number): string => `**Unfiled** (${n})`;
@@ -43,7 +43,7 @@ export const GROUND_COMPLETED_HEADING = "\n**Recently completed:**\n";
 export const GROUND_HAPPENING_HEADING = "\n**What's been happening:**\n";
 
 export const GROUND_MORE_HAPPENINGS = (more: number): string =>
-  `(${more} more happenings in the last 48h → episode_recall)\n`;
+  `(${more} more happenings in the last 48h → search {view: "happenings"})\n`;
 
 export const GROUND_WATCH_FOR = (names: string): string =>
   `\n**Watch for:** ${names}\n`;

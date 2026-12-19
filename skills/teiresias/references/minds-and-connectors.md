@@ -19,7 +19,7 @@ You need the admin key, or the person signed in to the dashboard. The server als
 
 `POST /api/admin/minds` with `name`, `pronouns`, `timezone` (a name such as `Europe/London`), `hue` (one of rose, amber, moss, teal, sky, indigo, violet, clay) and, if they want, `with` (a line on who the mind is with). It answers `202` with a job. Read `GET /api/admin/minds/jobs/<id>` until it is done and tell the person the steps as they go: the role, the database, pgvector, the migrations, the starting settings. If a step fails, the server takes back exactly what that attempt made and the job says which step failed and why. Tell the person that plainly. If the server stopped during a creation, or taking it back also failed, the half-made mind is listed under `leftovers` in `GET /api/admin/minds`: making the same mind again picks it up and finishes it, or `POST /api/admin/minds/leftovers/<slug>/clean` drops exactly that login and database. Never drop anything by hand that the server did not list.
 
-A new mind starts with every outward flow **off**. It sends nothing anywhere until it is switched on. Its forgetting row starts as `{"consolidation":"propose"}`, so a gist is offered to it in `ritual_tend` rather than written.
+A new mind starts with every outward flow **off**. It sends nothing anywhere until it is switched on. Its forgetting row starts as `{"consolidation":"propose"}`, so a gist is offered to it in `tend` rather than written.
 
 The pronouns the mind's night-time writing uses are the first word of what you send: `she`, `he` or `they` are used as such; anything else is written as `they`. Say so if the person's pronouns are something else.
 
@@ -46,12 +46,12 @@ Apps change how they take a server. The address and the secret are what do not c
   - `model_stamp`: each line the mind writes carries which model wrote it. Writes take an optional `model`; landing says when another model wrote since the last landing; search tags such a line. Never guessed, never the daemon's.
   - `lived_days`: fading counts the days the mind did anything, so a mind away for weeks does not find its memories older (`docs/forgetting.md`, "Lived days").
   - `identity_diff`: lists the read-only tool `spine_diff`, which sets each spine line beside what the mind has itself written (`docs/identity-diff.md`). With it off the tool is not listed.
-  - `fade_question`: before a memory fades, `ritual_tend` asks the mind what it taught, with a week's grace. It needs `lessons` on (`docs/forgetting.md`).
+  - `fade_question`: before a memory fades, `tend` asks the mind what it taught, with a week's grace. It needs `lessons` on (`docs/forgetting.md`).
   - `link_names`: with `links` on too, the night reads the mind's own memories for the names and aliases of its things and links them as low-weight mentions that count at once and that the mind can decline. No model, nothing sent. `graph_look` walk `names` is its dry run and works with the switch off (`docs/links.md`).
   - `proximity_evidence`: two things are offered as possibly related only when the mind's own memories name them together (at least 3, on at least 2 days), not because both are big. At night only, at most 5.
   - `search_seen`: the three highest ranked memories each `mind_search` shows count as seen, for the deep pass only, so a memory the mind keeps finding by searching does not fade as untouched. Nothing else reads it (`docs/forgetting.md`).
   - `tool_log_trim`: the night deletes the tool log's rows older than 90 days. The hours of use are kept apart (`tool_hours`), so nothing fades sooner or later for it; what goes is each old call's detail.
-  - `lesson_strength_rank` (needs `lessons`): a lesson's strength and fade weigh in search and in `lesson_keep`'s list.
+  - `lesson_strength_rank` (needs `lessons`): a lesson's strength and fade weigh in search and in the lessons view (`search {view: "lessons"}`).
   - The `cue` switch is in the list too. With it on, the cue keeps a count per day of how often it spoke, and nothing else (`docs/cue.md`, "What is stored").
 - **Whether the admin overview shows this mind.** You can read it (`editable: false`), and you cannot change it: that is the mind's own choice, made at arrival, and `PUT …/switches/pride_visible` answers `409` and writes nothing. If a person asks you to put a hidden mind back in view, tell them it is for that mind to say.
 

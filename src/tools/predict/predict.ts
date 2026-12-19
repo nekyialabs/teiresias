@@ -114,7 +114,7 @@ export async function predictVerb(env: Env, params: Record<string, unknown>): Pr
   if (!claim) {
     // A date with no claim to belong to is a mistake, not a request to list.
     if (params.expect_by !== undefined && params.expect_by !== null && params.expect_by !== "") {
-      return "predict: expect_by is the date a claim should resolve by, and there is no claim here. Give the claim, or leave expect_by out to list the open predictions. Nothing was written.";
+      return "remember: expect_by is the date a claim should resolve by, and there is no claim here. Give the claim, or leave expect_by out to list the open predictions. Nothing was written.";
     }
     return handlePredictOpen(env, { limit: params.limit });
   }

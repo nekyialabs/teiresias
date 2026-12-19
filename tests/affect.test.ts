@@ -262,7 +262,7 @@ test("retract keeps the feeling and marks it; readers stop counting it as curren
   const [{ id: uneasy }] = await rows<{ id: number }>(`SELECT id FROM relational_state WHERE feeling = 'uneasy'`);
   assert.match(await handleWeatherLog(t.env, { person: "Tova", retract_id: String(uneasy) }), new RegExp(`^Retracted 1 feeling toward Tova \\(#${uneasy}\\)`));
   assert.equal(await handleWeatherLog(t.env, { person: "Tova", retract_id: "twelve", feeling: "x" }),
-    `weather_log: retract_id must be an entry id, not "twelve". Nothing changed.`);
+    `remember: retract_id must be an entry id, not "twelve". Nothing changed.`);
 
   // retract with a feeling: the old ones change into the new one, and both are said.
   await handleWeatherLog(t.env, { person: "Tova", feeling: "tense", intensity: "strong" });

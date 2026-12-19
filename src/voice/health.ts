@@ -193,9 +193,9 @@ export const HEALTH_SUPERSEDED = (total: number, last7d: number): string =>
 /** Only for a mind that set auto_supersede: what it chose, in words. */
 export const HEALTH_AUTO_SUPERSEDE = (mode: "bar" | "off" | "unreadable", bar?: number): string =>
   mode === "bar"
-    ? `Auto-supersede: short facts retire at ${bar} (your own bar, mind_settings.auto_supersede); longer pairs are offered in ritual_tend`
+    ? `Auto-supersede: short facts retire at ${bar} (your own bar, mind_settings.auto_supersede); longer pairs are offered in tend`
     : mode === "off"
-      ? "Auto-supersede: off (mind_settings.auto_supersede); nothing is retired on its own, every pair at the bar is offered in ritual_tend"
+      ? "Auto-supersede: off (mind_settings.auto_supersede); nothing is retired on its own, every pair at the bar is offered in tend"
       : "Auto-supersede: the stored value cannot be read (mind_settings.auto_supersede), so nothing is retired on its own; set a number above 0 up to 1, or \"off\"";
 
 // --- dormancy ---

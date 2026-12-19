@@ -3,7 +3,8 @@
  * docs/tool-shape.md): the twelve of the shape, the six pinned ones with Claude Code's alwaysLoad, and each grown organ
  * as one tool. The verbs beneath them (mcp/registry.ts, the switched ones, grown verbs) are no longer listed, and a
  * call by a verb's own name is refused with the call that replaced it (mcp/surface.ts retiredTool). The map goes out as
- * the server's instructions at initialize, and a reply that names a verb names the new call instead (sayInShape).
+ * the server's instructions at initialize. The house's own sentences name the new calls (Mary, 19 Dec 2026); a reply
+ * is sent as it was written, so a memory reads word for word as the mind kept it.
  *
  * A call of a tool of the shape becomes a call of a verb before anything else runs (mcp/protocol.ts): the verb's
  * parameter check, write receipt, model stamp and tool_log all see the verb, as they did when minds called it.
@@ -16,7 +17,7 @@ import { shapeDefinition, shapeSpec, shapeSpecs, type ShapeFlags, type ShapeSpec
 import { SHAPE_TOOL_NAMES } from "../tools/shape/index";
 import { organToolSpec } from "../tools/shape/organ";
 import { limitInput } from "./input-limits";
-import { OLD_ACTION_SAID, OLD_NAME_SAID, ORGAN_ACTION_SAID } from "../voice/shape";
+import { ORGAN_ACTION_SAID } from "../voice/shape";
 
 /** Claude Code loads a tool with this up front, outside its tool search (per tool; Claude Code 2.1.285 and later). */
 export const ALWAYS_LOAD_META = { "anthropic/alwaysLoad": true } as const;
@@ -68,28 +69,16 @@ export function specFor(name: string, grown: readonly GrownOrgan[], verbs: MCPTo
   return shapeSpec(name) ?? organSpecs(grown, verbs).find((s) => s.name === name);
 }
 
-// Only names with an underscore: "predict" is also an ordinary word, and a memory's own words must not be changed.
-const NAMES = Object.keys(OLD_NAME_SAID).filter((n) => n.includes("_")).sort((a, b) => b.length - a.length);
-const OLD_NAME = new RegExp(`\\b(${NAMES.join("|")})\\b(\\s+(?:action\\s+)?["'\`]?([a-z_]+)["'\`]?)?`, "g");
-
 /**
- * A reply as a mind reads it: each verb it names becomes the new call (voice/shape.ts OLD_NAME_SAID), with the action
- * where the next word is one of the verb's own ("mind_archive keep"), and a grown organ's verbs become the organ's one
- * tool. Minds can call only listed tools, and the verbs are not listed. The stored words never change; a memory that
- * names a verb word for word is shown with the new call too.
+ * The new call a grown organ's old verb name is (its one tool, with that action), for the refusal of a call by the old
+ * name (mcp/surface.ts retiredTool); null when no organ listed as one tool has a verb of that name.
  */
-export function sayInShape(text: string, organs: readonly GrownOrgan[] = []): string {
-  let out = text.replace(OLD_NAME, (whole, name: string, tail: string | undefined, word: string | undefined) => {
-    const action = word ? OLD_ACTION_SAID[name]?.[word] : undefined;
-    if (action) return action;
-    return OLD_NAME_SAID[name] + (tail ?? "");
-  });
+export function organVerbSaid(name: string, organs: readonly GrownOrgan[]): string | null {
   for (const organ of organs) {
     const verbs = [...organ.verbs.map((v) => v.verb), ...(organ.archetype === "open_close" ? ["close"] : []), "list"];
     for (const verb of verbs) {
-      const name = verb === "list" ? listToolName(organ.name) : `${organ.name}_${verb}`;
-      out = out.replace(new RegExp(`\\b${name}\\b`, "g"), ORGAN_ACTION_SAID(organ.name, verb));
+      if (name === (verb === "list" ? listToolName(organ.name) : `${organ.name}_${verb}`)) return ORGAN_ACTION_SAID(organ.name, verb);
     }
   }
-  return out;
+  return null;
 }

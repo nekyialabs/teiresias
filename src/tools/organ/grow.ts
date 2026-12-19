@@ -101,6 +101,6 @@ export async function handleOrganGrow(
   return [
     ORGAN_PROPOSED(spec.name, spec.archetype, id),
     ORGAN_WAITS(id),
-    ORGAN_ONCE_GROWN(grownToolNames(spec).join(", ")),
+    ORGAN_ONCE_GROWN(spec.name, grownToolNames(spec).map((t) => t.slice(spec.name.length + 1)).join(", ")),
   ].join("\n");
 }

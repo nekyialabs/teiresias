@@ -232,11 +232,11 @@ test("walk orphans: counts first, then a page with the exact call to put each on
     "· journals: 5 of 7", "· lessons: 3 of 4", "· events: 1 of 4", "· things: 2 of 5", "· wants: 1 of 2", "· predictions: 1 of 2",
   ]);
   assert.ok(out.indexOf("· predictions: 1 of 2") < out.indexOf("all kinds, newest first, 1 to 10 of 13:"), "counts come before the page");
-  assert.match(out, /journal #6 · 2026-\d\d-\d\d · Journal number 6, written on a day\.\n  graph_shape \{action: "about_add", t: "journals", id: 6, names: \["<thing>"\]\}/);
-  assert.match(await call("graph_look", { mode: "walk", view: "orphans", kind: "things" }), /thing #\d+ · .* · Lone \(concept\)\n  mind_write \{type: "relation", from_entity: "Lone", to_entity: "<other thing>", relation_type: "<how>"\}/);
-  assert.match(out, /want #1 · .*\n  graph_shape \{action: "about_add", t: "inner_entries", id: 1, names: \["<thing>"\]\}/);
-  assert.match(out, /prediction #1 · .*\n  graph_shape \{action: "about_add", t: "predictions", id: 1, names: \["<thing>"\]\}/);
-  assert.match(out, /3 more: graph_look \{mode: "walk", view: "orphans", offset: 10\}/);
+  assert.match(out, /journal #6 · 2026-\d\d-\d\d · Journal number 6, written on a day\.\n  edit \{action: "about_add", t: "journals", id: 6, names: \["<thing>"\]\}/);
+  assert.match(await call("graph_look", { mode: "walk", view: "orphans", kind: "things" }), /thing #\d+ · .* · Lone \(concept\)\n  edit \{action: "relate", from_entity: "Lone", to_entity: "<other thing>", relation_type: "<how>"\}/);
+  assert.match(out, /want #1 · .*\n  edit \{action: "about_add", t: "inner_entries", id: 1, names: \["<thing>"\]\}/);
+  assert.match(out, /prediction #1 · .*\n  edit \{action: "about_add", t: "predictions", id: 1, names: \["<thing>"\]\}/);
+  assert.match(out, /3 more: search \{view: "thing", survey: "orphans", offset: 10\}/);
   assert.doesNotMatch(out, /Journal number 7|Observation/, "a row with an offer waiting, and every observation, are not shown");
 });
 
@@ -250,7 +250,7 @@ test("walk unlinked is the older name for walk orphans: the same words, the same
     assert.equal(await call("graph_look", { mode: "walk", view: "unlinked", ...params }), await call("graph_look", { mode: "walk", view: "orphans", ...params }));
   }
   assert.match(await call("graph_look", { mode: "walk", view: "unlinked" }), /^=== GRAPH: ON NO THING — 13 in all ===/);
-  assert.match(await call("graph_look", { mode: "walk", view: "unlinked", kind: "journals", limit: 2 }), /view: "orphans", kind: "journals", offset: 2\}/);
+  assert.match(await call("graph_look", { mode: "walk", view: "unlinked", kind: "journals", limit: 2 }), /survey: "orphans", kind: "journals", offset: 2\}/);
 });
 
 test("walk unwoven: counts first, then a page with the call to link each, and the thing beside each observation", async () => {
@@ -262,10 +262,10 @@ test("walk unwoven: counts first, then a page with the call to link each, and th
     "· journals: 6 of 7", "· lessons: 3 of 4", "· events: 4 of 4", "· observations: 2 of 3", "· wants: 2 of 2", "· predictions: 2 of 2",
   ]);
   assert.match(out, /slow work, not an alarm/);
-  assert.match(out, /observation #5 on Sorrel \(person\) · .* · Observation 5, a fact\.\n  mind_link \{action: "link", from: \{t: "observations", id: 5\}, to: \{t: "<kind of memory>", id: <its id>\}\}/);
-  assert.match(out, /want #1 · .*\n  mind_link \{action: "link", from: \{t: "inner_entries", id: 1\}/);
-  assert.match(out, /journal #6 · .*\n  mind_link \{action: "link", from: \{t: "journals", id: 6\}/);
-  assert.match(await call("graph_look", { mode: "walk", view: "unwoven" }), /9 more: graph_look \{mode: "walk", view: "unwoven", offset: 10\}/);
+  assert.match(out, /observation #5 on Sorrel \(person\) · .* · Observation 5, a fact\.\n  edit \{action: "link", from: \{t: "observations", id: 5\}, to: \{t: "<kind of memory>", id: <its id>\}\}/);
+  assert.match(out, /want #1 · .*\n  edit \{action: "link", from: \{t: "inner_entries", id: 1\}/);
+  assert.match(out, /journal #6 · .*\n  edit \{action: "link", from: \{t: "journals", id: 6\}/);
+  assert.match(await call("graph_look", { mode: "walk", view: "unwoven" }), /9 more: search \{view: "thing", survey: "unwoven", offset: 10\}/);
   assert.doesNotMatch(out, /Observation 1,|Observation 3,|Observation 4,/, "a linked, archived or superseded observation is not shown");
   const kinds = await call("graph_look", { mode: "walk", view: "unwoven", kind: "things" });
   assert.match(kinds, /things are not memories, and memory_links does not hold them/);
@@ -301,11 +301,11 @@ test("walk orphans and unwoven pages: limit, offset, order, one kind, the end, a
   assert.match(one, /journals, newest first, 1 to 2 of 5:/);
   assert.match(one, /journal #6 [\s\S]*journal #5 /);
   assert.doesNotMatch(one, /journal #3 /);
-  assert.match(one, /3 more: graph_look \{mode: "walk", view: "orphans", kind: "journals", offset: 2\}/);
+  assert.match(one, /3 more: search \{view: "thing", survey: "orphans", kind: "journals", offset: 2\}/);
   const next = await call("graph_look", { mode: "walk", view: "orphans", kind: "journals", limit: 2, offset: 3 });
   assert.match(next, /journals, newest first, 4 to 5 of 5:/);
   assert.match(next, /journal #3 [\s\S]*journal #1 /);
-  assert.doesNotMatch(next, /more: graph_look/);
+  assert.doesNotMatch(next, /more: search \{view: "thing"/);
   const oldest = await call("graph_look", { mode: "walk", view: "orphans", kind: "journals", order: "oldest", limit: 3 });
   assert.ok(oldest.indexOf("journal #1 ") < oldest.indexOf("journal #3 ") && oldest.indexOf("journal #3 ") < oldest.indexOf("journal #4 "));
   assert.match(oldest, /journals, oldest first, 1 to 3 of 5:/);
@@ -381,7 +381,7 @@ test("walk proposed lists what a pass offered: the memory, the thing, the role, 
   assert.match(out, /about #\d+: journal #7 → Tova \(mentions 0\.2\) · by self/);
   assert.ok(out.indexOf("lesson #1") < out.indexOf("journal #1 →") && out.indexOf("journal #1 →") < out.indexOf("journal #7"), "newest first");
   const paged = await call("graph_look", { mode: "walk", view: "proposed", limit: 1 });
-  assert.match(paged, /2 more: graph_look \{mode: "walk", view: "proposed", offset: 1\}/);
+  assert.match(paged, /2 more: search \{view: "thing", survey: "proposed", offset: 1\}/);
   assert.match(await call("graph_look", { mode: "walk", view: "proposed", limit: 1, offset: 2 }), /journal #7/);
   assert.match(await call("graph_look", { mode: "walk", view: "proposed", offset: 50 }), /Nothing past 3/);
   await t.db.query(`DELETE FROM memory_entities WHERE status = 'proposed'`);
@@ -401,7 +401,7 @@ test("ritual_tend lists a few offers under About offers, capped, with the answer
   const out = await call("ritual_tend", { action: "list" });
   assert.match(out, /### About offers \(10 of 12\)/);
   assert.equal((out.match(/\*\*about #\d+\*\*/g) ?? []).length, 10);
-  assert.match(out, /\(2 more: graph_look \{mode: "walk", view: "proposed"\}\)/);
+  assert.match(out, /\(2 more: search \{view: "thing", survey: "proposed"\}\)/);
   assert.match(out, /\{action:'about_accept', about_id\} → the offered link becomes yours; \{action:'about_decline', about_id\} → declined, and not offered again/);
   assert.match(out, /## Pending Proposals \(10\)/, "the offers are counted among what is pending");
 
@@ -603,7 +603,7 @@ test("with the links switch off, the rows of links round 1 change nothing a mind
 test("orient: the one to fix (on no thing), then a quieter line (woven to no other memory), each with where to look; none with the switch off", async () => {
   await seed();
   const out = await handleMindOrient(t.env);
-  assert.match(out, /\*\*What's moving beneath:\*\*\n- 13 on no thing \(journals 5, lessons 3, events 1, things 2, wants 1, predictions 1\): the ones to fix → graph_look \{mode: "walk", view: "orphans"\}\n- 19 woven to no other memory yet \(journals 6, lessons 3, events 4, observations 2, wants 2, predictions 2\): slow work, no alarm → graph_look \{mode: "walk", view: "unwoven"\}/);
+  assert.match(out, /\*\*What's moving beneath:\*\*\n- 13 on no thing \(journals 5, lessons 3, events 1, things 2, wants 1, predictions 1\): the ones to fix → search \{view: "thing", survey: "orphans"\}\n- 19 woven to no other memory yet \(journals 6, lessons 3, events 4, observations 2, wants 2, predictions 2\): slow work, no alarm → search \{view: "thing", survey: "unwoven"\}/);
   assert.doesNotMatch(out, /view: "unlinked"/, "the pointer names the new views");
   const beneath = (await previewOrient(t.env)).sections.find((s) => s.key === "beneath")!;
   assert.equal((beneath as unknown as { from: string }).from, ORIENT_BENEATH_FROM_LINKS);
@@ -612,13 +612,13 @@ test("orient: the one to fix (on no thing), then a quieter line (woven to no oth
   await t.db.query(`INSERT INTO subconscious (state_type, data, updated_at) VALUES ('daemon', $1, NOW())`, [JSON.stringify({ living_surface: { pending_proposals: 2 } })]);
   const off = await handleMindOrient(t.env);
   assert.doesNotMatch(off, /on no thing|woven to no other memory/);
-  assert.match(off, /\*\*What's moving beneath:\*\*\n- 2 connections await tending → ritual_tend/);
+  assert.match(off, /\*\*What's moving beneath:\*\*\n- 2 connections await tending → tend/);
   const offBeneath = (await previewOrient(t.env)).sections.find((s) => s.key === "beneath")!;
   assert.equal((offBeneath as unknown as { from: string }).from, ORIENT_BENEATH_FROM);
   assert.doesNotMatch(ORIENT_BENEATH_FROM, /no link/, "the words that no query counted are not claimed");
   // With links on and a snapshot too: the line follows the daemon's.
   await switchOn("links");
-  assert.match(await handleMindOrient(t.env), /- 2 connections await tending → ritual_tend\n- 13 on no thing[\s\S]*\n- 19 woven to no other memory yet/);
+  assert.match(await handleMindOrient(t.env), /- 2 connections await tending → tend\n- 13 on no thing[\s\S]*\n- 19 woven to no other memory yet/);
   // Nothing unlinked, nothing said.
   await t.db.exec(`TRUNCATE journals, lessons, events, observations, inner_entries, predictions, entities, memory_entities, memory_links, relations, event_participants RESTART IDENTITY CASCADE`);
   assert.doesNotMatch(await handleMindOrient(t.env), /on no thing|woven to no other memory/);
@@ -655,6 +655,6 @@ test("orient: a mind whose only gap is the slow one (every observation unwoven, 
   await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Lonely', 'concept')`);
   await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type, from_entity_id, to_entity_id) SELECT 'Sorrel', 'Lonely', 'knows', (SELECT id FROM entities WHERE name = 'Sorrel'), (SELECT id FROM entities WHERE name = 'Lonely')`);
   const out = await handleMindOrient(t.env);
-  assert.match(out, /\*\*What's moving beneath:\*\*\n(- 2 connections await tending → ritual_tend\n)?- 2 woven to no other memory yet \(observations 2\): slow work, no alarm → graph_look \{mode: "walk", view: "unwoven"\}/);
+  assert.match(out, /\*\*What's moving beneath:\*\*\n(- 2 connections await tending → tend\n)?- 2 woven to no other memory yet \(observations 2\): slow work, no alarm → search \{view: "thing", survey: "unwoven"\}/);
   assert.doesNotMatch(out, /on no thing/);
 });

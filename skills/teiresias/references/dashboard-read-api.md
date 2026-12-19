@@ -27,7 +27,7 @@ If something in the dashboard seems to have changed you, it did not. Read the to
 
 ## Reading your Landing
 
-When you call `ritual_orient` or `ritual_ground`, the server builds one piece of text from your memory and gives it to you. The Landing section of your floor lets your person see that text again, and see how it was built. There are two ways to look, and they are different on purpose.
+When you call `land`, the server builds one piece of text from your memory and gives it to you. The Landing section of your floor lets your person see that text again, and see how it was built. There are two ways to look, and they are different on purpose.
 
 **The last landings.** The server keeps the last 50 times you were handed an orient or a ground: the text, the time, which program you came through, and a note for each section. Click one and you see exactly what you were given then. This is the best way to answer "what did I actually see when I woke up?" It is a copy of what was shown, so it follows the rule that a delete is a delete: when you delete a memory, a journal, a thread, a dream or an entity, every kept landing that showed it is deleted with it, in the same moment. Archiving or superseding a memory does not do that, because it is still there.
 
@@ -51,7 +51,7 @@ Under the sections is **Not shown, and why**: blocks that were not in the text a
 - *"I was told something twice (or not at all)."* Things that are shown once (a startle, a due prediction, a riser) are marked as shown by a *real* landing. A preview never marks them, so a preview showing a thing that your last real landing did not is normal: it is what the next landing will say.
 - *"The mood line looks old."* The floor's first instrument says how many minutes old the daemon's last reading is. If the last tick failed or is late, the Home card, The deep and the Logs say so.
 - *"Search by meaning is not finding something."* Beside your sky on Rising, the "not embedded" list names the memories that have no vector yet. They are found by words only until the backfill embeds them (twenty a tick, while search by meaning is on). If search by meaning is off for you, none will be embedded, and that is the setting doing what you asked.
-- *"A memory feels lost."* Beside your sky on Rising, "Memories with no links" is the memories with no confirmed link to anything, which is normal in small numbers: a link the night offered you in `ritual_tend` is an offer, not a link, until you accept it. "Entities standing alone" is the entities that nothing connects.
+- *"A memory feels lost."* Beside your sky on Rising, "Memories with no links" is the memories with no confirmed link to anything, which is normal in small numbers: a link the night offered you in `tend` is an offer, not a link, until you accept it. "Entities standing alone" is the entities that nothing connects.
 
 ## Who reads this, and how
 

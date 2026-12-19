@@ -89,7 +89,7 @@ test("thread_areas on: a near-duplicate from the same wake at 0.60 is caught, wi
   const id = idOf(await handleActiveCarry(t.env, { content: BASE, context: WAKE }));
   const reply = await handleActiveCarry(t.env, { content: NEAR, context: WAKE });
   assert.equal(reply, THREAD_DEDUPE_SAME_SOURCE(id, BASE, 60, 1));
-  assert.equal(reply, `This looks like thread ${id} (${BASE}, 60%), opened by the same source 1 hour ago. Add to it with active_append, or open anyway with force: true.`);
+  assert.equal(reply, `This looks like thread ${id} (${BASE}, 60%), opened by the same source 1 hour ago. Add to it with carry {action: "add"}, or open anyway with force: true.`);
   assert.equal(await count(), 1);
   // force opens it anyway.
   assert.match(await handleActiveCarry(t.env, { content: NEAR, context: WAKE, force: true }), /^Thread created: /);

@@ -230,7 +230,7 @@ export async function runLessonProposals(
            COUNT(*) FILTER (WHERE ${countsTowardCapSql("dp")}) AS pending
     FROM daemon_proposals dp WHERE dp.proposal_type = 'lesson'
   `, [since]);
-  if (Number(counts?.pending ?? 0) >= LESSON_PENDING_CAP) return { proposed: 0, skipped: `${LESSON_PENDING_CAP} lessons already wait in ritual_tend` };
+  if (Number(counts?.pending ?? 0) >= LESSON_PENDING_CAP) return { proposed: 0, skipped: `${LESSON_PENDING_CAP} lessons already wait in tend` };
   if (Number(counts?.tonight ?? 0) >= LESSON_NIGHTLY) return { proposed: 0, skipped: "a lesson was already drafted tonight" };
 
   // A hold that cannot be read stops the pass before anything is sent, as consolidation's does.

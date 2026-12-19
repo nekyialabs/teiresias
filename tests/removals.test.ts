@@ -133,7 +133,7 @@ test("text_match is literal and deletes only on exactly one match; several list 
 
   const many = await handleMindDelete(t.env, { text_match: "tea" });
   assert.ok(isRefusal(many), many);
-  assert.match(many, /^mind_delete: text_match "tea" is part of 2 observations/);
+  assert.match(many, /^delete: text_match "tea" is part of 2 observations/);
   assert.ok(many.includes(`- #${c}: "more tea"`));
   assert.ok(many.includes(`- #${b}: "${"the tea was cold, the tea was dark, the tea was a long sentence that runs on past sixty characters".slice(0, 60)}"`));
   assert.ok(many.endsWith("Nothing was written."));
@@ -165,7 +165,7 @@ test("entity_name above 5 observations previews and deletes nothing, unless conf
 
   const preview = await handleMindDelete(t.env, { entity_name: "Garden" });
   assert.ok(isRefusal(preview), preview);
-  assert.match(preview, /^mind_delete: 'Garden' holds 6 observations and 1 relation, and deleting it deletes all of them\. The newest:\n- #6: "planted row 6"\n/);
+  assert.match(preview, /^delete: 'Garden' holds 6 observations and 1 relation, and deleting it deletes all of them\. The newest:\n- #6: "planted row 6"\n/);
   assert.ok(preview.includes("(and 1 more)\nTo delete them all, call again with confirm: true. Nothing was written."));
   assert.equal(await count("observations"), 11);
   assert.deepEqual(await removals(), []);

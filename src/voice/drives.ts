@@ -48,7 +48,7 @@ export const DRIVE_TOUCH_PARAMS = {
 
 // --- drive_walk_in ---
 
-export const DRIVE_WALK_IN_DESCRIPTION = "Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive_tune). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.";
+export const DRIVE_WALK_IN_DESCRIPTION = "Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive {action: \"tune\"}). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.";
 
 /** drive_walk_in: what each parameter says. */
 export const DRIVE_WALK_IN_PARAMS = {
@@ -110,7 +110,7 @@ export const DRIVE_PULSE_PARAMS = {
 
 // --- quietly_want ---
 
-export const QUIETLY_WANT_DESCRIPTION = "Name a small want the moment it surfaces — 'I want to hear how their day went', 'I want an hour with the essay'. Not a task, not a plan: appetite, noticed. The entry lands in the inner ledger and SEEKING feels it (charge × 0.5). It stays open in orient until want_met — reach for this when wanting flickers, before it gets rationalized away. Wanting is sufficient cause.";
+export const QUIETLY_WANT_DESCRIPTION = "Name a small want the moment it surfaces — 'I want to hear how their day went', 'I want an hour with the essay'. Not a task, not a plan: appetite, noticed. The entry lands in the inner ledger and SEEKING feels it (charge × 0.5). It stays open in orient until edit {action: \"want_met\"} — reach for this when wanting flickers, before it gets rationalized away. Wanting is sufficient cause.";
 
 /** quietly_want: what each parameter says. */
 export const QUIETLY_WANT_PARAMS = {
@@ -125,7 +125,7 @@ export const WANT_MET_DESCRIPTION = "Close a quiet want — it happened, it was 
 
 /** want_met: what each parameter says. */
 export const WANT_MET_PARAMS = {
-  id: "The quiet want's entry id (echoed by quietly_want, listed in orient)",
+  id: "The quiet want's entry id (echoed by remember {as: \"want\"}, listed in orient)",
   note: "Optional: how it was met",
 };
 
@@ -182,12 +182,12 @@ export const DRIVES_WHY_HEADING = (filterNote: string, n: number): string =>
 
 export const DRIVES_NO_EVENTS = "No events logged yet.\n";
 
-export const DRIVES_PERCEIVE_NEEDS_PERCEPTION = "drive_perceive needs `perception` — what was felt.";
+export const DRIVES_PERCEIVE_NEEDS_PERCEPTION = "drive {action: \"perceive\"} needs `perception` — what was felt.";
 
 export const DRIVES_PERCEIVE_BAD_DIRECTION = (direction: string): string =>
-  `drive_perceive direction must be 'up' or 'down', got '${direction}'. Nothing written.`;
+  `drive {action: "perceive"} direction must be 'up' or 'down', got '${direction}'. Nothing written.`;
 
-export const DRIVES_PERCEIVE_BAD_INTENSITY = "drive_perceive intensity must be a number in [0, 1]. Nothing written.";
+export const DRIVES_PERCEIVE_BAD_INTENSITY = "drive {action: \"perceive\"} intensity must be a number in [0, 1]. Nothing written.";
 
 export const DRIVES_NOT_WALKED_NOTHING_WRITTEN = (drive: string, walked: string): string =>
   `No drive named '${drive}' is walked in — nothing written. ${walked}`;
@@ -195,7 +195,7 @@ export const DRIVES_NOT_WALKED_NOTHING_WRITTEN = (drive: string, walked: string)
 export const DRIVES_LOGGED = (perception: string, eventId: number | null): string =>
   `Logged: "${perception}"${eventId !== null ? ` (event #${eventId})` : ""}`;
 
-export const DRIVES_TOUCH_BAD_INTENSITY = "drive_touch intensity must be a number in [0, 1]. Nothing written.";
+export const DRIVES_TOUCH_BAD_INTENSITY = "drive {action: \"touch\"} intensity must be a number in [0, 1]. Nothing written.";
 
 export const DRIVES_TOUCH_PERCEPTION = (kind: string, whatNote: string): string =>
   `touch: ${kind}${whatNote}`;
@@ -240,9 +240,9 @@ export const DRIVES_EVENT_PAREN_NL = (id: unknown): string =>
   `\n(event #${id})`;
 
 export const DRIVES_PULSE_BAD_VALUES = (rejected: string): string =>
-  `drive_pulse values must be numbers in [-1, 1]; rejected: ${rejected}. Nothing written.`;
+  `drive {action: "pulse"} values must be numbers in [-1, 1]; rejected: ${rejected}. Nothing written.`;
 
-export const DRIVES_PULSE_NEEDS_SIGNAL = `drive_pulse needs at least one signal (${PULSE_KEYS.join(", ")}). Nothing written.`;
+export const DRIVES_PULSE_NEEDS_SIGNAL = `drive {action: "pulse"} needs at least one signal (${PULSE_KEYS.join(", ")}). Nothing written.`;
 
 export const DRIVES_PULSE_FAILED = "Environment pulse FAILED to persist (0 rows written) — the house was not felt.";
 
@@ -256,11 +256,11 @@ export const DRIVES_PULSE_NO_DRIVES = `\n${NO_DRIVES} The house was felt anyway 
 
 export const DRIVES_RESTING_HEADING = "\nResting points now:\n";
 
-export const DRIVES_WANT_NEEDS_BODY = "quietly_want needs `body` — the want itself, in your own words.";
+export const DRIVES_WANT_NEEDS_BODY = "remember {as: \"want\"} needs `body` — the want itself, in your own words.";
 
-export const DRIVES_WANT_BAD_CHARGE = "quietly_want charge must be a number in [0, 1]. Nothing written.";
+export const DRIVES_WANT_BAD_CHARGE = "remember {as: \"want\"} charge must be a number in [0, 1]. Nothing written.";
 
-export const DRIVES_WANT_FAILED = "quietly_want FAILED — the entry insert returned no row. Nothing recorded, gauge untouched.";
+export const DRIVES_WANT_FAILED = "remember {as: \"want\"} FAILED — the entry insert returned no row. Nothing recorded, gauge untouched.";
 
 export const DRIVES_WANT_PERCEPTION = (body: string): string =>
   `quiet want: ${body}`;
@@ -270,9 +270,9 @@ export const DRIVES_WANT_RECORDED = (entryId: number, body: string, about: strin
 
 export const DRIVES_WANT_NOT_SEEKING = "The entry landed, but SEEKING isn't walked in yet — the gauge didn't move.";
 
-export const DRIVES_WANT_STAYS_OPEN = "\nIt stays open in orient until want_met.";
+export const DRIVES_WANT_STAYS_OPEN = "\nIt stays open in orient until edit {action: \"want_met\"}.";
 
-export const DRIVES_MET_NEEDS_ID = "want_met needs `id` — the quiet want's entry id.";
+export const DRIVES_MET_NEEDS_ID = "edit {action: \"want_met\"} needs `id` — the quiet want's entry id.";
 
 export const DRIVES_NO_WANT = (id: number): string =>
   `No quiet want #${id}. Nothing changed.`;
@@ -291,11 +291,11 @@ export const DRIVES_MET_DONE = (id: number, body: unknown, note: string | undefi
 
 export const DRIVES_MET_NO_DRIVES = "\n(No drives walked in yet — the want closed, the gauge stayed still.)";
 
-export const DRIVES_JOY_NEEDS_BODY = "small_joy needs `body` — the joy itself, in your own words.";
+export const DRIVES_JOY_NEEDS_BODY = "remember {as: \"joy\"} needs `body` — the joy itself, in your own words.";
 
-export const DRIVES_JOY_BAD_CHARGE = "small_joy charge must be a number in [0, 1]. Nothing written.";
+export const DRIVES_JOY_BAD_CHARGE = "remember {as: \"joy\"} charge must be a number in [0, 1]. Nothing written.";
 
-export const DRIVES_JOY_FAILED = "small_joy FAILED — the entry insert returned no row. Nothing recorded, gauge untouched.";
+export const DRIVES_JOY_FAILED = "remember {as: \"joy\"} FAILED — the entry insert returned no row. Nothing recorded, gauge untouched.";
 
 export const DRIVES_JOY_PERCEPTION = (body: string): string =>
   `small joy: ${body}`;
@@ -349,7 +349,7 @@ export const DRIVES_FEELS_NOT_WIRED = "  feels the house: not wired (env_sensiti
 
 export const DRIVES_TOUCH_NOTHING_YET = "  responds to touch: nothing yet (touch_affinities empty)\n";
 
-export const DRIVES_WALKIN_NEEDS_DRIVE = "drive_walk_in needs `drive` — the key name (lowercase snake_case, e.g. 'seeking').";
+export const DRIVES_WALKIN_NEEDS_DRIVE = "drive {action: \"walk_in\"} needs `drive` — the key name (lowercase snake_case, e.g. 'seeking').";
 
 export const DRIVES_WALKIN_BAD_KEY = (drive: string): string =>
   `drive key '${drive}' must match ${DRIVE_NAME_RE} (lowercase snake_case, ≤40 chars). Nothing written.`;
@@ -358,7 +358,7 @@ export const DRIVES_WALKIN_REFUSED = (errors: string): string =>
   `Not walked in — a temperament is authored whole:\n${errors}`;
 
 export const DRIVES_ALREADY_WALKED = (drive: string): string =>
-  `A drive named '${drive}' is already walked in — walking in never overwrites a temperament. Use drive_tune to adjust it.`;
+  `A drive named '${drive}' is already walked in — walking in never overwrites a temperament. Use drive {action: "tune"} to adjust it.`;
 
 export const DRIVES_WALKIN_HEADING = (name: string, drive: string): string =>
   `Walked in — ${name} ('${drive}'), deliberately.\n\n`;
@@ -369,14 +369,14 @@ export const DRIVES_ORIGIN = (note: string): string =>
 export const DRIVES_NOW_WALKED = (names: string): string =>
   `Now walked in: ${names}.`;
 
-export const DRIVES_TUNE_NEEDS_DRIVE = "drive_tune needs `drive` — which drive to tune.";
+export const DRIVES_TUNE_NEEDS_DRIVE = "drive {action: \"tune\"} needs `drive` — which drive to tune.";
 
-export const DRIVES_TUNE_ENABLED_BOOL = "drive_tune `enabled` must be a boolean. Nothing written.";
+export const DRIVES_TUNE_ENABLED_BOOL = "drive {action: \"tune\"} `enabled` must be a boolean. Nothing written.";
 
-export const DRIVES_TUNE_NOTHING = `drive_tune changes nothing without a field. Tunable: ${TUNABLE_FIELDS.join(", ")}, enabled. Nothing written.`;
+export const DRIVES_TUNE_NOTHING = `drive {action: "tune"} changes nothing without a field. Tunable: ${TUNABLE_FIELDS.join(", ")}, enabled. Nothing written.`;
 
 export const DRIVES_TUNE_UNKNOWN = (drive: string): string =>
-  `No drive named '${drive}' exists (enabled or held) — nothing tuned. drive_walk_in creates one.`;
+  `No drive named '${drive}' exists (enabled or held) — nothing tuned. drive {action: "walk_in"} creates one.`;
 
 export const DRIVES_TUNE_MALFORMED = (errors: string): string =>
   `Not tuned — the merged result would be malformed:\n${errors}`;

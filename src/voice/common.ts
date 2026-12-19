@@ -25,7 +25,7 @@ export const MEANING_SEARCH_KEPT_HOME =
 
 // worded: Simon, 11 Oct 2026
 export const MEANING_LOOKUP_KEPT_HOME =
-  "meaning-search is off for this mind (nothing is sent out to be embedded), and this lookup works by meaning only, so it has nothing to show. mind_search still finds words.";
+  "meaning-search is off for this mind (nothing is sent out to be embedded), and this lookup works by meaning only, so it has nothing to show. search still finds words.";
 
 // worded: Simon, 11 Oct 2026
 export const SURFACE_KEPT_HOME =

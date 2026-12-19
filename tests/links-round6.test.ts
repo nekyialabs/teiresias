@@ -489,7 +489,7 @@ test("graph_look: what is about a thing is ranked by weight across every kind, c
   assert.match(lines[4], /^· prediction #\d+ \(0\.3\)/);
   // The person rule: a skeleton and a pointer; none of the memories about them.
   const person = await call("graph_look", { name: "Sorrel" });
-  assert.match(person, /bond_enter/);
+  assert.match(person, /search \{view: "person", name: "Sorrel"\}/);
   assert.ok(!person.includes("About this") && !person.includes("fired the kiln"));
   // Off: nothing of it.
   await linksOn(false);

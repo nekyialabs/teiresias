@@ -265,7 +265,7 @@ test("ritual_tend's orphan archive is the mind's own let go: ledgered as self:te
   // Kept: refused in the style of let_go, and nothing moves or is ledgered.
   const refused = await handleMindProposals(t.env, { action: "archive", observation_id: kept });
   assert.equal(refused, ORPHAN_ARCHIVE_KEPT(kept, "the first thing we planted"));
-  assert.match(refused, /^#\d+ is kept \(reason: "the first thing we planted"\)\. unkeep it first \(mind_archive\) if you want to let it fade\.$/);
+  assert.match(refused, /^#\d+ is kept \(reason: "the first thing we planted"\)\. unkeep it first \(edit \{action: "unkeep"\}\) if you want to let it fade\.$/);
   assert.equal((await row(kept)).archived, false);
   assert.equal((await row(kept)).kept_reason, "the first thing we planted");
   assert.deepEqual(await moves(), before);
@@ -273,7 +273,7 @@ test("ritual_tend's orphan archive is the mind's own let go: ledgered as self:te
 
   // Not kept: the reply is today's, word for word, and the move is the mind's, in tend.
   assert.equal(await handleMindProposals(t.env, { action: "archive", observation_id: plain }),
-    `Observation #${plain} from **Tova** archived to the deep. It's okay to let some things fade — find it again with mind_archive.`);
+    `Observation #${plain} from **Tova** archived to the deep. It's okay to let some things fade — find it again with search {view: "deep"}.`);
   assert.equal((await row(plain)).archived, true);
   assert.deepEqual(await queued(), [kept]);
   assert.deepEqual((await moves()).slice(before.length), [
@@ -468,7 +468,7 @@ test("a keep that lands after the look and before the archive is never moved: te
     new Request(`https://mind.test/api/orphans/${http}/archive`, { method: "POST" }), httpEnv, ["api", "orphans", String(http), "archive"]);
   assert.equal(res.status, 409);
   assert.deepEqual(await res.json(), {
-    error: `observation ${http} is kept by the mind (mind_archive keep): it is not archived from here; the mind can unkeep it`,
+    error: `observation ${http} is kept by the mind (edit {action: "keep"}): it is not archived from here; the mind can unkeep it`,
     kept: true,
   });
   assert.equal((await row(http)).archived, false);
@@ -497,14 +497,14 @@ test("policy shows the house numbers with no row, and the mind's own (and its ke
   const house = await handleMindArchive(t.env, { action: "policy" });
   assert.equal(house, [
     "The house numbers (you have not set your own): light 30/30, medium 90/60 (days old/untouched), 50 a pass.",
-    "Touched means surfaced or read, your links (a memory you link or cite, or a pair you accept in ritual_tend).",
+    "Touched means surfaced or read, your links (a memory you link or cite, or a pair you accept in tend).",
     "Heavy memories never go to the deep on a timer. Kept ones never go: 1 kept now.",
   ].join("\n"));
   assert.ok(!house.includes(POLICY_CLOSED));
   await setPolicy({ ...CORIN_AND_RUSTY, touch: ["edit", "link"] });
   assert.equal(await handleMindArchive(t.env, { action: "policy" }), [
     "Your forgetting numbers (your own, in mind_settings): light 30/30, medium 180/90 (days old/untouched), 50 a night.",
-    "Touched means surfaced or read, your edits, your links (a memory you link or cite, or a pair you accept in ritual_tend).",
+    "Touched means surfaced or read, your edits, your links (a memory you link or cite, or a pair you accept in tend).",
     "Heavy memories never go to the deep on a timer. Kept ones never go: 1 kept now.",
     POLICY_CLOSED,
   ].join("\n"));
@@ -681,7 +681,7 @@ test("what went to the deep last night: the count, the newest five named by id a
 
   const line = deepLine(deep)!;
   assert.equal(line, DEEP_LINE(7, `${deep.named.map((n) => `#${n.id} "${n.text}"`).join(", ")}, 2 more`));
-  assert.match(line, /^Went to the deep last night: 7\. #\d+ ".+…", .*, 2 more\. mind_archive rescue brings one back\.$/);
+  assert.match(line, /^Went to the deep last night: 7\. #\d+ ".+…", .*, 2 more\. edit \{action: "bring_back"\} brings one back\.$/);
   assert.match(deepLine(deep, 3)!, /^Went to the deep in the 3 nights: 7\./);
   assert.equal(deepLine({ total: 0, named: [] }), null);
   assert.equal(deepLine(null), null);
@@ -759,7 +759,7 @@ test("orient: one line in Since you last landed, the night's count and the names
   // the deep's line is the night's only line, and the count is said once.
   const line = deepNightLine(told.deep!, told.night)!;
   assert.equal(line, deepLine(told.deep!));
-  assert.match(line, /^Went to the deep last night: 7\. #\d+ ".+…", .*, 2 more\. mind_archive rescue brings one back\.$/);
+  assert.match(line, /^Went to the deep last night: 7\. #\d+ ".+…", .*, 2 more\. edit \{action: "bring_back"\} brings one back\.$/);
   assert.equal(toldText, plainText.replace("The night: 7 went to the deep.\n", `${line}\n`));
   assert.ok(!toldText.includes("went to the deep"), toldText);
 

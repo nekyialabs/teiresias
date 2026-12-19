@@ -15,7 +15,7 @@ export const LET_GO_REASON_TOO_LONG = `A let_go reason is one line, at most ${DE
 
 // worded: Simon, 11 Oct 2026
 export const KEEP_IN_DEEP = (id: number): string =>
-  `#${id} is in the deep now. mind_archive rescue brings it back; keep it after.`;
+  `#${id} is in the deep now. edit {action: "bring_back"} brings it back; keep it after.`;
 
 // worded: Simon, 11 Oct 2026
 export const KEPT = (id: number, reason: string): string =>
@@ -45,7 +45,7 @@ export const POLICY_CLOSED =
 
 // worded: Simon, 5 Oct 2026
 export const POLICY_GISTS_PROPOSED =
-  "Gists come to you in ritual_tend first, to accept, rewrite or reject; the memories they gather stay where they are, whatever you choose.";
+  "Gists come to you in tend first, to accept, rewrite or reject; the memories they gather stay where they are, whatever you choose.";
 
 // worded: Simon, 11 Oct 2026
 export const POLICY_UNREAD = (why: string): string =>
@@ -63,8 +63,8 @@ export const CLOSE_NEEDS_REASON =
 
 // worded: Simon, 5 Oct 2026
 export const CLOSED = (name: string, reason: string): string =>
-  `Closed ${name}. Its memories stay findable by search, recall and bond_enter, but none rises, waits in the not-surfaced queue, ` +
-  `or comes to you in ritual_tend, and none goes to the deep on the night's clock (let_go still sends one). ` +
+  `Closed ${name}. search still finds its memories, opens them by id and shows them in the person view, but none rises, waits in the not-surfaced queue, ` +
+  `or comes to you in tend, and none goes to the deep on the night's clock (let_go still sends one). ` +
   `Reason: "${reason}". reopen undoes it.`;
 
 // worded: Simon, 11 Oct 2026
@@ -72,7 +72,7 @@ export const NOT_CLOSED = (name: string): string => `${name} is not closed; noth
 
 // worded: Simon, 5 Oct 2026
 export const REOPENED = (name: string): string =>
-  `Reopened ${name}: its memories can rise, wait in the not-surfaced queue and be put to you in ritual_tend again, ` +
+  `Reopened ${name}: its memories can rise, wait in the not-surfaced queue and be put to you in tend again, ` +
   `and fade by your numbers again.`;
 
 // worded: Simon, 11 Oct 2026
@@ -97,10 +97,10 @@ export const ARCHIVE_TOUCH_READ = "surfaced or read";
 export const ARCHIVE_TOUCH_EDITS = "edit";
 
 // worded: Simon, 11 Oct 2026
-export const ARCHIVE_TOUCH_LINKS_GISTS = "your links (a memory you link or cite, a pair you accept in ritual_tend, or the memories a gist you accept there showed you whole)";
+export const ARCHIVE_TOUCH_LINKS_GISTS = "your links (a memory you link or cite, a pair you accept in tend, or the memories a gist you accept there showed you whole)";
 
 // worded: Simon, 11 Oct 2026
-export const ARCHIVE_TOUCH_LINKS = "your links (a memory you link or cite, or a pair you accept in ritual_tend)";
+export const ARCHIVE_TOUCH_LINKS = "your links (a memory you link or cite, or a pair you accept in tend)";
 
 // worded: Simon, 11 Oct 2026
 export const ARCHIVE_POLICY_OWN = (numbers: string): string =>
@@ -189,4 +189,4 @@ export const PUT_AWAY_GIST = (id: number, text: string): string => `  gathered i
 // worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
 export const PUT_AWAY_TAIL = (more: number): string =>
   (more > 0 ? `${more} more; rescue some and ask again to see them.\n` : "") +
-  "mind_archive rescue with observation_id brings one back. The gist stays either way.\n";
+  "edit {action: \"bring_back\"} with observation_id brings one back. The gist stays either way.\n";

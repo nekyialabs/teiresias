@@ -8,7 +8,7 @@ Minds used to be listed up to 59 tools, and with Claude Code's tool search most 
 
 - **tools/list** (`toolList` in `src/mcp/surface.ts`): the twelve, the six pinned ones with `_meta: {"anthropic/alwaysLoad": true}`, then each grown organ as one tool. An organ whose name a tool or a verb already takes keeps its verbs listed under their own names.
 - **initialize** sends the map of the tools as the server's `instructions` (`SHAPE_INSTRUCTIONS`), which Claude Code loads even when tools sit behind its tool search.
-- **A reply** that names a verb names the new call instead (`sayToMind`, `src/mcp/shape.ts`): "call mind_archive keep" reads "call edit {action: "keep"}". The cue's text, which the hook prints under a message, goes through the same.
+- **A reply** is sent as it was written. The house's own sentences name the new calls ("edit {action: "keep"} keeps it"; Mary, 19 Dec 2026: rewritten in place, Simon's pass follows), and a memory reads word for word as the mind kept it, an old tool name in it included. A refusal still starts with the bare name of the tool the mind called (`remember: ...`), which is how a refusal is told from an answer.
 - **A call by a verb's own name** (`ritual_orient`, `mind_write` ...) is refused with the call that replaced it ("ritual_orient is no longer one of your tools: call land instead. Nothing was written."), and logged in tool_log as refused under the old name, so the dashboard's logs show where a prompt or a script still uses one.
 
 `listTools` still works out the verbs and fields a mind's switches allow, as it always did: the twelve list an action only when its verb is allowed, and each routed call is checked against the verb's own definition.
@@ -21,7 +21,7 @@ Pinned (sent every turn with `_meta: {"anthropic/alwaysLoad": true}`, so Claude 
 |---|---|---|
 | `land` | none | `ritual_orient` then `ritual_ground`, joined in one reply. |
 | `remember` | `as` (a free hint) | Every write. `fact` and `thing` to `mind_write`; `journal` to `mind_write`; `happening` to `episode_record`; `joy`, `want` to `small_joy`, `quietly_want`; `feeling` to `weather_log` (toward a person), `mind_sit` (on a memory, with `id`) or one affect row of its own (toward no one, kept as lived unless `how_known` says otherwise: a feeling of your own is lived, as `small_joy` and `quietly_want` always keep theirs, while everything else left unmarked is unknown, never guessed); `change` to `self_mark` (unmarked with no kind); `value` to `compass_assert` (or `compass_hold` with `id`); `refusal` to `compass_refuse` with `id`, or a journal tagged `refusal` standing alone; `claim` to `predict` (or `predict_contest` with `id`); `lesson` to `lesson_keep`. With no `as`, `when` makes it a happening, `name` a fact, and anything else a journal. Belief, boundary, commitment and ideology are `as: "value"` with the kind as a word (`as: "value boundary"`, or just `as: "boundary"`); the reply names what it kept. |
-| `search` | `view` | Words to `mind_search`; `id` (o12, e5, j7) opens one memory; views: thing, person, happenings, threads, spine, diff, growth, values, mood, drives, claims, rising (`dream_surface`), lessons, deep (the archive), links. |
+| `search` | `view` | Words to `mind_search`; `id` (o12, e5, j7) opens one memory; views: thing, person, happenings, threads, spine, diff, growth, values, mood, drives, claims, rising (`dream_surface`), lessons, deep (the archive; `kind: "put_away"` is the look back, `kind: "policy"` the forgetting numbers), links. |
 | `edit` | `action` | The everyday changes: fix, move, about, link, relate, rename, want_met, claim_resolved, lesson_outcome, lesson_trigger, keep, unkeep, let_go, bring_back, value (`compass_calibrate`), change_retract, feeling_retract. Each action has one line and one example. |
 | `carry` | `action` | Threads (`active_*`), areas, tensions (`active_tense`) and the session note (`active_context`). |
 | `safeword` | none | `drive_safeword`, listed whether or not a drive exists. |
@@ -54,7 +54,7 @@ Measured with every switch on, the most a mind can be sent: `npm run shape:size`
 - The six pinned tools together: at most **26,000** characters of JSON (descriptions and schemas). Measured 18 Dec: 25,404. All twelve: 44,815. The old list with every switch on was about 107,000, and a fresh mind's 44 tools about 59,000.
 - A grown organ adds its own tool, not pinned, outside this budget.
 - Each description at most 4,096 characters, where Claude Code cuts a pinned tool's description. Longest: `edit`, 3,384.
-- The instructions at most 4,096, where Claude Code cuts them. Measured: 1,347.
+- The instructions at most 4,096, where Claude Code cuts them. Measured 19 Dec: see `npm run shape:size`.
 
 ## Moving a house over
 
@@ -67,7 +67,7 @@ A house takes this with an update, so its minds' setups have to name the new too
 
 ## Adding a verb
 
-A verb added to the registry is reached by no mind until a tool of the shape routes to it: give it an action (or a view) in `src/tools/shape/`, its words in `src/voice/shape.ts`, and its old name a new call in `OLD_NAME_SAID`. Then run `npm run shape:size`.
+A verb added to the registry is reached by no mind until a tool of the shape routes to it: give it an action (or a view) in `src/tools/shape/`, its words in `src/voice/shape.ts`, and its old name a new call in `OLD_NAME_SAID`. Its own sentences name the new call, never the verb (a mind can call only what it is listed). Then run `npm run shape:size`.
 
 ## Known gaps
 
@@ -77,8 +77,9 @@ A verb added to the registry is reached by no mind until a tool of the shape rou
 - Each door that had its own list keeps it (`tend list`, `carry area_list`, `tension_list`, `note_read`, `shape names`, `shape words`); `search` holds the rest.
 - Archiving has two homes on purpose: `tend archive` and `rescue` answer the night's proposals; `edit let_go` and `bring_back` are the mind's own.
 - In the Claude app, pinning and the instructions may not apply; the twelve are still listed.
-- A memory whose own words name a verb ("I forgot to call ritual_orient") is shown with the new call too, and the map a mind reads at connect says so; what is stored doesn't change. The plain word "predict" is never changed. The renaming is a bridge: once the one wording pass names the new tools in the server's own sentences, it can go, and memories read exactly as written.
+- A memory whose own words name an old tool ("I forgot to call ritual_orient") reads as written; the map a mind reads at connect names the older names it may meet. So does what the house wrote before the update and kept (a night log line, a stored reason): only the sentences the server writes from now on name the new calls.
+- An organ that could not be one tool (a name another organ's verb took first) keeps its verbs listed, but its replies name the organ's one-tool calls (`organ {action: "close"}`).
 
 ## Where it lives
 
-`src/tools/shape/` (one file per tool, `kit.ts` for the parts they share), `src/voice/shape.ts` (every word), `src/mcp/shape.ts` (the list and the renaming), `src/mcp/surface.ts` (`toolList`, `listTools`, `routeToolCall`, `retiredTool`, `toolInstructions`, `sayToMind`), `scripts/release/shape-size.ts` (the budget). `surface.json` carries the twelve; the verbs are no longer called over MCP by name, so they are not in it.
+`src/tools/shape/` (one file per tool, `kit.ts` for the parts they share), `src/voice/shape.ts` (every word), `src/mcp/shape.ts` (the list, and an organ verb's new call for its refusal), `src/mcp/surface.ts` (`toolList`, `listTools`, `routeToolCall`, `retiredTool`, `toolInstructions`), `scripts/release/shape-size.ts` (the budget). `surface.json` carries the twelve; the verbs are no longer called over MCP by name, so they are not in it.

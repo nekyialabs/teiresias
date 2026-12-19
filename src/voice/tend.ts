@@ -19,7 +19,7 @@ export const COMMITMENT_REASON = (table: SourceTable, id: number): string =>
 
 // worded: Simon, 11 Oct 2026
 export const COMMITMENT_THREAD_CONTEXT = (table: SourceTable, id: number): string =>
-  `Offered in ritual_tend from ${table === "journals" ? "journal" : "memory"} #${id}, and accepted.`;
+  `Offered in tend from ${table === "journals" ? "journal" : "memory"} #${id}, and accepted.`;
 
 // --- consolidation ---
 
@@ -43,7 +43,7 @@ export const LINK_DECIDER_NUMBERS = (f: LinkFeatures): string => `cosine ${f.cos
 
 // worded: Simon, 11 Oct 2026
 export const ORPHAN_ARCHIVE_KEPT = (id: number, reason: string): string =>
-  `#${id} is kept (reason: "${reason}"). unkeep it first (mind_archive) if you want to let it fade.`;
+  `#${id} is kept (reason: "${reason}"). unkeep it first (edit {action: "unkeep"}) if you want to let it fade.`;
 
 // --- ritual_tend ---
 
@@ -71,7 +71,7 @@ export const TEND_GIST_MEMBER = (id: unknown, words: string): string =>
 
 // worded: Simon, 11 Oct 2026
 export const TEND_GIST_RESTING = (ids: number[]): string =>
-  `  · in the deep since it was offered: ${ids.map((id) => `#${id}`).join(", ")}; not shown here (mind_archive rescue brings one back)\n`;
+  `  · in the deep since it was offered: ${ids.map((id) => `#${id}`).join(", ")}; not shown here (edit {action: "bring_back"} brings one back)\n`;
 
 // worded: Simon, 5 Oct 2026
 export const TEND_GIST_GONE = (ids: number[]): string =>
@@ -104,9 +104,9 @@ export const TEND_FADES_MORE = (n: number): string =>
 
 // worded: DRAFT (Fable), awaiting Simon
 export const TEND_FADE_ACTION =
-  "  lesson_keep {text, evidence:[{t:'observations', id}]} → it taught something: the lesson cites the memory, and the memory goes on to the deep as planned unless you keep it\n" +
-  "  mind_archive {action:'keep', observation_id, reason} → keep it; it never fades\n" +
-  "  mind_archive {action:'let_go', observation_id} → it taught nothing; it goes to the deep now (mind_archive can bring it back)\n";
+  "  remember {as: \"lesson\", text, evidence:[{t:'observations', id}]} → it taught something: the lesson cites the memory, and the memory goes on to the deep as planned unless you keep it\n" +
+  "  edit {action: \"keep\", observation_id, reason} → keep it; it never fades\n" +
+  "  edit {action: \"let_go\", observation_id} → it taught nothing; it goes to the deep now (edit {action: \"bring_back\"} brings it back)\n";
 
 // worded: Simon, 11 Oct 2026
 export const TEND_REJECTED_PAIR_RETURNS =
@@ -205,7 +205,7 @@ export const GIST_ENTITY_GONE = "The entity this gist is about is gone, so there
 export const GIST_UNREADABLE = (id: number): string => `Proposal #${id} carries no gist that can be read, so there is nothing to keep. Reject it.`;
 
 // worded: Simon, 5 Oct 2026
-export const GISTS_WAITING = (n: number): string => `${n} ${n === 1 ? "gist" : "gists"} waiting in ritual_tend`;
+export const GISTS_WAITING = (n: number): string => `${n} ${n === 1 ? "gist" : "gists"} waiting in tend`;
 
 // --- declare ---
 
@@ -255,13 +255,13 @@ export const LESSON_MEMBER_GONE = (gone: number[]): string =>
   `${gone.map((id) => `#${id}`).join(", ")} ${gone.length === 1 ? "is" : "are"} gone since this lesson was drafted, so it cannot be kept: it would rest on what was deleted. Reject it, or leave it.`;
 
 // worded: Simon, 20 Oct 2026, second batch
-export const LESSON_ONLY_MIND = "only the mind keeps a lesson, by accepting it in ritual_tend";
+export const LESSON_ONLY_MIND = "only the mind keeps a lesson, by accepting it in tend";
 
 // worded: Simon, 20 Oct 2026, second batch
 export const LESSON_TOO_LONG_OWN = `A lesson is at most ${LESSON_TEXT_MAX} characters. Nothing was kept.`;
 
 // worded: Simon, 20 Oct 2026, second batch
-export const LESSON_ONLY_MIND_REJECTS = (id: number): string => `Proposal #${id} is the mind's to reject, in ritual_tend; only the mind rejects a lesson.`;
+export const LESSON_ONLY_MIND_REJECTS = (id: number): string => `Proposal #${id} is the mind's to reject, in tend; only the mind rejects a lesson.`;
 
 // --- link proposals ---
 
@@ -286,7 +286,7 @@ export const TEND_LINK_OFFER = (id: unknown, a: number, b: number, kind: string,
 export const TEND_LINK_CONTRA = (id: unknown, a: number, b: number): string =>
   `**#${id}** ${endpointName({ table: "observations", id: String(a) })} may disagree with ${endpointName({ table: "observations", id: String(b) })}. ` +
   `Accept with kind: overturned (#${a} replaces #${b}; #${b} goes quiet if ageing is on for you), changed_mind, or resonates. ` +
-  "Or hold the two as a tension with active_tense: some contradictions are worth keeping open. With no kind, nothing is written.\n";
+  "Or hold the two as a tension with carry {action: \"tension_add\"}: some contradictions are worth keeping open. With no kind, nothing is written.\n";
 
 // worded: Simon, 21 Oct
 export const TEND_LINKS_KIND_NOTE =
@@ -356,7 +356,7 @@ export const TEND_SUPERSEDES_HEADING = (n: number): string => `### Possible supe
 // worded: DRAFT (Fable), awaiting Simon
 export const TEND_SUPERSEDES_INTRO =
   "*A memory you just wrote looks a lot like an older one on the same thing, and one of the two is long. A long memory is not retired on a likeness alone, so nothing was. " +
-  "Accept to retire the older one in favour of the newer (it stays in your record, hidden from mind_search unless include_expired is set). " +
+  "Accept to retire the older one in favour of the newer (it stays in your record, hidden from search unless include_expired is set). " +
   "Reject to keep both; a rejection is permanent for that pair. Read them before you choose: two long memories can be alike and both true.*\n\n";
 
 // worded: DRAFT (Fable), awaiting Simon
@@ -374,7 +374,7 @@ export const TEND_SUPERSEDE_UNREADABLE = "A memory this offer names is gone, so 
 
 // worded: DRAFT (Fable), awaiting Simon
 export const TEND_SUPERSEDE_RETIRED = (id: number, oldId: number, newId: number): string =>
-  `Retired #${oldId} in favour of #${newId}. It stays in your record; mind_search shows it with include_expired.\nProposal #${id} accepted.`;
+  `Retired #${oldId} in favour of #${newId}. It stays in your record; search shows it with include_expired.\nProposal #${id} accepted.`;
 
 // worded: DRAFT (Fable), awaiting Simon
 export const TEND_SUPERSEDE_MOOT = (id: number, oldId: number): string =>
@@ -389,7 +389,7 @@ export const TEND_ACTION_SUPERSEDE = `  {action:'accept', proposal_id} → retir
 
 // --- ritual_tend ---
 
-export const RITUAL_TEND_DESCRIPTION = "The third practice — wake, ground, TEND. Reviews BOTH of the daemon's queues: proposed connections (co-surfaced relations, internal resonances, entity proximities, compass/spine additions) AND observations not surfaced in 30+ days (medium/heavy; once called orphans). list (default) shows both queues. Proposals: accept materializes (relation_type for relations/resonances/proximities; kind+content? for compass_addition; section+content? for identity_addition; valence+arousal+note? for lexicon_addition, an emotion word you keep using that the affect lexicon can't read — the daemon proposes the word, you say how it feels); reject dismisses it — " + TEND_REJECTED_PAIR_RETURNS.slice(0, -1) + "; an expired one may return if it keeps co-surfacing. " + TEND_REJECTED_OTHER + " Not surfaced: rescue brings one back to the surface and clears it from the queue; archive lets it fade into the deep archive (recoverable via mind_archive). The daemon proposes and the not-surfaced queue fills; you dispose. " + TEND_DECLARE_DESCRIPTION + " Two more kinds only you dispose of: organ_growth (an organ you asked to grow with organ_grow; accept grows it) and event_gather (observations the daemon thinks belong to one happening; accept with an optional title and gist gathers them into one event; a rejection is permanent).";
+export const RITUAL_TEND_DESCRIPTION = "The third practice — wake, ground, TEND. Reviews BOTH of the daemon's queues: proposed connections (co-surfaced relations, internal resonances, entity proximities, compass/spine additions) AND observations not surfaced in 30+ days (medium/heavy; once called orphans). list (default) shows both queues. Proposals: accept materializes (relation_type for relations/resonances/proximities; kind+content? for compass_addition; section+content? for identity_addition; valence+arousal+note? for lexicon_addition, an emotion word you keep using that the affect lexicon can't read — the daemon proposes the word, you say how it feels); reject dismisses it — " + TEND_REJECTED_PAIR_RETURNS.slice(0, -1) + "; an expired one may return if it keeps co-surfacing. " + TEND_REJECTED_OTHER + " Not surfaced: rescue brings one back to the surface and clears it from the queue; archive lets it fade into the deep archive (recoverable via search {view: \"deep\"}). The daemon proposes and the not-surfaced queue fills; you dispose. " + TEND_DECLARE_DESCRIPTION + " Two more kinds only you dispose of: organ_growth (an organ you asked to grow with tend {action: \"grow\"}; accept grows it) and event_gather (observations the daemon thinks belong to one happening; accept with an optional title and gist gathers them into one event; a rejection is permanent).";
 
 /** ritual_tend: what each parameter says. */
 export const RITUAL_TEND_PARAMS = {
@@ -528,7 +528,7 @@ export const TEND_LEXICON_INTRO = `*Emotion words you keep using that the affect
 export const TEND_ORGAN_HEADING = (n: number): string =>
   `### Organ Growth (${n})\n`;
 
-export const TEND_ORGAN_INTRO = `*Organs you asked to grow with organ_grow. Accept grows one: its verbs appear in your tools, and orient shows the growth. Reject lets it go.*\n\n`;
+export const TEND_ORGAN_INTRO = `*Organs you asked to grow with tend {action: "grow"}. Accept grows one: it appears in your tools as one tool, and orient shows the growth. Reject lets it go.*\n\n`;
 
 export const TEND_GATHERINGS_HEADING = (n: number): string =>
   `### Gatherings (${n})\n`;
@@ -549,7 +549,7 @@ export const TEND_ORPHANS_NONE = `*None. Everything has surfaced at least once.*
 export const TEND_ORPHAN_ROW = (id: unknown, weightIcon: string, weight: unknown, days: unknown, emotionTag: string): string =>
   `**#${id}** ${weightIcon} [${weight}] queued ${days}d ago${emotionTag}\n`;
 
-export const TEND_ACTIONS_HEADING = `---\n**Actions (ritual_tend):**\n`;
+export const TEND_ACTIONS_HEADING = `---\n**Actions (tend):**\n`;
 
 export const TEND_ACTION_RELATION = `  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)\n`;
 
@@ -569,7 +569,7 @@ export const TEND_ACTION_REJECT = `  {action:'reject', proposal_id} → dismisse
 
 export const TEND_ACTION_RESCUE = `  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue\n`;
 
-export const TEND_ACTION_ARCHIVE = `  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)`;
+export const TEND_ACTION_ARCHIVE = `  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (edit {action: "bring_back"} brings it back)`;
 
 export const TEND_ACCEPT_NEEDS_ID = "proposal_id required for accept";
 
@@ -577,13 +577,13 @@ export const TEND_NOT_FOUND = (proposalId: number): string =>
   `Proposal #${proposalId} not found or already resolved`;
 
 export const TEND_MINDS_TO_ACCEPT = (proposalId: number, kind: string): string =>
-  `Proposal #${proposalId} is the mind's to accept, in ritual_tend; only the mind accepts ${kind}.`;
+  `Proposal #${proposalId} is the mind's to accept, in tend; only the mind accepts ${kind}.`;
 
 export const TEND_GROWN_SELF_NOTE = (note: string): string =>
   `\n(Not kept as a change in you: ${note}.)`;
 
 export const TEND_GROWN = (name: string, tools: string, note: string, proposalId: number): string =>
-  `Grew ${name}. Its verbs: ${tools}. They show in your tools; orient shows the growth.${note}\nProposal #${proposalId} accepted.`;
+  `Grew ${name}. It shows in your tools as ${name}, with the actions ${tools}; orient shows the growth.${note}\nProposal #${proposalId} accepted.`;
 
 export const TEND_STILL_PENDING = (message: string, proposalId: number): string =>
   `${message}\nProposal #${proposalId} is still pending.`;
@@ -613,7 +613,7 @@ export const TEND_COMPASS_CREATED = (id: unknown, kind: string, words: string, c
 
 export const TEND_SPINE_NEEDS_SECTION = `identity_addition acceptance needs \`section\` (e.g., 'texture.lion', 'core.essence.X').`;
 
-export const TEND_SPINE_CORE_VALUES = `section 'core.values.*' is compass territory — accept with kind='value' instead, or use compass_assert.`;
+export const TEND_SPINE_CORE_VALUES = `section 'core.values.*' is compass territory — accept with kind='value' instead, or use remember {as: "value"}.`;
 
 export const TEND_SPINE_ADDED = (section: string, words: string, cut: string, proposalId: number): string =>
   `Spine row added to section '${section}': "${words}${cut}"\nProposal #${proposalId} accepted.`;
@@ -636,7 +636,7 @@ export const TEND_RELATION_CREATED = (a: unknown, relationType: string, b: unkno
 export const TEND_REJECT_NEEDS_ID = "proposal_id required for reject";
 
 export const TEND_MINDS_TO_REJECT = (proposalId: number, kind: string): string =>
-  `Proposal #${proposalId} is the mind's to reject, in ritual_tend; only the mind rejects ${kind}.`;
+  `Proposal #${proposalId} is the mind's to reject, in tend; only the mind rejects ${kind}.`;
 
 export const TEND_REJECTED = (proposalId: number): string =>
   `Proposal #${proposalId} rejected.`;
@@ -646,7 +646,7 @@ export const TEND_RESCUE_NEEDS_ID = "observation_id required for rescue";
 export const TEND_ARCHIVE_NEEDS_ID = "observation_id required for archive";
 
 export const TEND_REFUSED = (message: string): string =>
-  `ritual_tend: ${message}. Nothing was written.`;
+  `tend: ${message}. Nothing was written.`;
 
 export const TEND_UNKNOWN_ACTION = (action: string): string =>
   `Unknown action: ${action}. Use list, accept, reject, rescue, archive, or declare.`;
@@ -662,11 +662,11 @@ export const TEND_LESSON_NOT_FOUND = "Proposal not found or already resolved";
 
 // --- gists ---
 
-export const TEND_GIST_ONLY_MIND = "only the mind keeps a gist, by accepting it in ritual_tend";
+export const TEND_GIST_ONLY_MIND = "only the mind keeps a gist, by accepting it in tend";
 
 // --- gatherings ---
 
-export const TEND_GATHER_ONLY_MIND = "only the mind gathers a happening, by accepting it in ritual_tend";
+export const TEND_GATHER_ONLY_MIND = "only the mind gathers a happening, by accepting it in tend";
 
 export const TEND_GATHER_NO_OBSERVATIONS = (proposalId: number): string =>
   `Proposal #${proposalId} carries no observations to gather`;
@@ -714,7 +714,7 @@ export const TEND_ORPHAN_RESCUED = (observationId: number, entity: unknown, word
 export const TEND_ORPHAN_ARCHIVE_NEEDS_ID = "observation_id required for archive";
 
 export const TEND_ORPHAN_ARCHIVED = (observationId: number, entity: unknown): string =>
-  `Observation #${observationId} from **${entity}** archived to the deep. It's okay to let some things fade — find it again with mind_archive.`;
+  `Observation #${observationId} from **${entity}** archived to the deep. It's okay to let some things fade — find it again with search {view: "deep"}.`;
 
 export const TEND_ORPHAN_UNKNOWN_ACTION = (action: string): string =>
   `Unknown action: ${action}. Use surface or archive.`;

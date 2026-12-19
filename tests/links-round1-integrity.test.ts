@@ -194,7 +194,7 @@ test("active_carry takes about: the thread is opened, then linked; an unknown na
   assert.equal(await n(`entities WHERE name = 'Fence'`), 0);
   const threads = await n(`threads`);
   const refused = await call("active_carry", { content: "Never opened", about: [{ name: "Shed", weight: 5 }] });
-  assert.match(refused, /^active_carry: about not kept\..*Nothing was written\.$/s);
+  assert.match(refused, /^carry: about not kept\..*Nothing was written\.$/s);
   assert.equal(await n(`threads`), threads, "a list it cannot read opens no thread");
   const again = await call("active_carry", { content: "Fix the shed roof before the rain", about: ["Shed"] });
   if (!/^Thread created/.test(again)) assert.match(again, /About not kept: nothing was written for it to be about\./);
@@ -208,10 +208,10 @@ test("active_tense add takes about; any other action refuses it; the reply carri
   assert.equal(added.about, "About: Shed (1).");
   assert.deepEqual(await q(`SELECT mem_table, mem_id FROM memory_entities`), [{ mem_table: "tensions", mem_id: added.tension_id }]);
   const sat = JSON.parse(await call("active_tense", { action: "sit", tension_id: added.tension_id, about: ["Shed"] }));
-  assert.match(sat.error, /^active_tense: about goes with add/);
+  assert.match(sat.error, /^carry: about goes with add/);
   assert.equal(await n(`memory_entities`), 1);
   const bad = JSON.parse(await call("active_tense", { action: "add", pole_a: "a", pole_b: "b", about: [] }));
-  assert.match(bad.error, /^active_tense: about not kept\./);
+  assert.match(bad.error, /^carry: about not kept\./);
   assert.equal(await n(`tensions`), 1, "nothing written for a list it could not read");
   const offer = JSON.parse(await call("active_tense", { action: "add", pole_a: "c", pole_b: "d", about: ["Barn"] }));
   assert.equal(offer.success, true);

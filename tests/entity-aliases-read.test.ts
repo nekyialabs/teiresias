@@ -161,7 +161,7 @@ test("a merged-away place or thing reads as the entity it went into, through gra
     .startsWith("## Millbrook Park (you asked for 'millbrook'; 'Millbrook' was merged into 'Millbrook Park')\n"));
   // bond_enter reads people: a place it cannot reach, and the not-found says where the name went.
   assert.equal(await handleBondEnter(t.env, { name: "Millbrook" }),
-    "No bond matched 'Millbrook'. (bond_enter reads from the people table; check spelling or use graph_look {mode: 'survey'} to inspect names.)" +
+    "No bond matched 'Millbrook'. (search {view: \"person\"} reads from the people table; check spelling or use search {view: \"thing\"} to inspect names.)" +
     " 'Millbrook' was merged into 'Millbrook Park'.");
   assert.equal(MERGED_NAME_WENT({ written: "Millbrook", alias: "Millbrook", id: park, name: "Millbrook Park" }),
     " 'Millbrook' was merged into 'Millbrook Park'.");
@@ -184,7 +184,7 @@ test("graph_walk connections, graph_shape, episode_recall and mind_search follow
   assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_context: "family" }),
     `Updated entity #${tova}${SAID}:\nprimary_context: default → family`);
   assert.ok((await handleGraphShape(t.env, { action: "close", entity_name: "Tova Lusk", reason: "a test" }))
-    .startsWith(`Closed Tova${SAID}. Its memories stay findable`));
+    .startsWith(`Closed Tova${SAID}. search still finds its memories`));
   assert.ok((await handleGraphShape(t.env, { action: "reopen", entity_name: "Tova Lusk" })).startsWith(`Reopened Tova${SAID}: `));
   assert.equal(await handleGraphShape(t.env, { action: "reopen", entity_name: "Tova Lusk" }), `Tova${SAID} is not closed; nothing to reopen.`);
   assert.deepEqual(await all(`SELECT name, salience, primary_context FROM entities ORDER BY id`), [
@@ -307,7 +307,7 @@ test("a name merged into a thing that is not a person never guesses a bond by pr
 
   for (const depth of ["glance", "sit", "soak"]) {
     assert.equal(await handleBondEnter(t.env, { name: "Ash", depth }),
-      "No bond matched 'Ash'. (bond_enter reads from the people table; check spelling or use graph_look {mode: 'survey'} to inspect names.)" + went,
+      "No bond matched 'Ash'. (search {view: \"person\"} reads from the people table; check spelling or use search {view: \"thing\"} to inspect names.)" + went,
       depth);
   }
   const bond = await bondJson("Ash");
@@ -327,7 +327,7 @@ test("a name merged into a thing that is not a person never guesses a bond by pr
 // As it always read, without an alias
 // ============================================================================
 
-const NO_BOND = (name: string) => `No bond matched '${name}'. (bond_enter reads from the people table; check spelling or use graph_look {mode: 'survey'} to inspect names.)`;
+const NO_BOND = (name: string) => `No bond matched '${name}'. (search {view: "person"} reads from the people table; check spelling or use search {view: "thing"} to inspect names.)`;
 /** What varies from run to run in a read: the day a memory was recorded. */
 const steady = (text: string) => text
   .replace(/ \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \(/g, " <date> (");
@@ -352,7 +352,7 @@ async function withoutAlias(label: string): Promise<Record<string, string>> {
   const noId = (s: string) => s.replace(/ r#\d+/g, "");
   assert.equal(noId(reads["look Tova"]),
     "=== GRAPH SKELETON: Tova (person) ===\n\nObservations: 1\nRelations (1):\n  → [loves] Corin\n\n" +
-    'This is a person entity — graph_look shows structure only. For the felt read (warmth, relational state), use bond_enter({ name: "Tova" }).\n', label);
+    'This is a person entity — search {view: "thing"} shows structure only. For the felt read (warmth, relational state), use search {view: "person", name: "Tova"}.\n', label);
   assert.equal(noId(reads["walk Tova"]), "=== GRAPH: Tova (person) — 1 relations ===\n\n**loves** (1)\n  → Corin\n\n", label);
 
   for (const name of ["Tova Lusk", "Tova", "Tov", "Nobody"]) {
@@ -387,7 +387,7 @@ async function withoutAlias(label: string): Promise<Record<string, string>> {
   assert.match(reads["search Tova"], /\*\*Memories:\*\*\n\*Filters: entity=Tova\*\n\n\*\*\[observation\] Tova\*\* \(conversation\) · by at least <date> \(\d+\.\d%\)\nShe kept the lamp on\.\.\.\./, label);
   assert.doesNotMatch(reads["search Tova"], /you asked for/, label);
   assert.equal(reads["recall Tova Lusk"], "No one named 'Tova Lusk' to recall happenings with.", label);
-  assert.equal(reads["recall Tova"], '=== HAPPENINGS WITH Tova (1) ===\n- 4 Oct 2026 16:00 · with Tova: "Tea" [#1]\n\n(episode_recall {event_id} opens one whole.)\n', label);
+  assert.equal(reads["recall Tova"], '=== HAPPENINGS WITH Tova (1) ===\n- 4 Oct 2026 16:00 · with Tova: "Tea" [#1]\n\n(search {id: "e<its id>"} opens one whole.)\n', label);
 
   // The rest.
   for (const action of ["set_salience", "close", "reopen"]) {

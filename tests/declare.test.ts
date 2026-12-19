@@ -122,13 +122,13 @@ test("a derived row refuses the whole batch by id, and nothing is written", asyn
   const before = await marks();
 
   const out = await tend({ ids: [mine, gist, daemon], how_known: "lived" });
-  assert.equal(out, `ritual_tend: #${gist}, #${daemon} are the daemon's (derived), and a declaration never touches the daemon's rows; leave them out. Nothing was written.`);
+  assert.equal(out, `tend: #${gist}, #${daemon} are the daemon's (derived), and a declaration never touches the daemon's rows; leave them out. Nothing was written.`);
   assert.ok(isRefusal(out));
   assert.deepEqual(await marks(), before);
 
   const [{ id: reflection }] = await rows<{ id: number }>(
     `INSERT INTO journals (content, journal_type, known_as, written_by) VALUES ('a reflection', 'reflection', 'derived', 'daemon:reflection') RETURNING id`);
-  assert.match(await tend({ ids: [reflection], table: "journals", how_known: "inferred" }), /^ritual_tend: #1 is the daemon's \(derived\)/);
+  assert.match(await tend({ ids: [reflection], table: "journals", how_known: "inferred" }), /^tend: #1 is the daemon's \(derived\)/);
 });
 
 test("refusals: too many ids, another table, a missing id, told without a teller, a teller with lived, and an HTTP caller", async () => {
@@ -152,7 +152,7 @@ test("refusals: too many ids, another table, a missing id, told without a teller
   }
   const http = await handleMindProposals(t.env, { action: "declare", ids: [a], how_known: "lived" },
     httpContext(new Request("https://mind.test/api/proposals", { headers: { "X-Mind-Actor": "dashboard" } })));
-  assert.match(http, /^ritual_tend: only the mind declares how it knows\. Nothing was written\.$/);
+  assert.match(http, /^tend: only the mind declares how it knows\. Nothing was written\.$/);
   assert.deepEqual((await marks()).map((m) => m.known_as), [null]);
 });
 

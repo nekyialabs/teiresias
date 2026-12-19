@@ -162,10 +162,10 @@ test("a mind with no grown organs: tools/list and mind_health are what they were
 test("tools/list: each organ's list right after its verbs and close; filter for open_close only, limit for both; list is not one of the 3 verbs, and stays a reserved verb", async () => {
   const verbs = ["keep", "mark", "note"].map((verb) => ({ verb, description: `${verb} a watch.` }));
   const proposed = await call("organ_grow", { ...VIGIL, verbs });
-  assert.match(proposed, /Once grown, its verbs: vigil_keep, vigil_mark, vigil_note, vigil_close, vigil_list\./);
+  assert.match(proposed, /Once grown, it is one tool, vigil, with the actions keep, mark, note, close, list\./);
   const id = Number(/proposal #(\d+)/.exec(proposed)![1]);
   assert.match(await tendViaSurface({ action: "accept", proposal_id: id }),
-    /^Grew vigil\. Its verbs: vigil_keep, vigil_mark, vigil_note, vigil_close, vigil_list\./);
+    /^Grew vigil\. It shows in your tools as vigil, with the actions keep, mark, note, close, list;/);
   const [{ n }] = await rows<{ n: number }>(`SELECT jsonb_array_length(verbs) AS n FROM organs WHERE name = 'vigil'`);
   assert.equal(n, GROWN_VERB_CAP, "3 verbs grown, and close and list beside them");
 
@@ -180,7 +180,7 @@ test("tools/list: each organ's list right after its verbs and close; filter for 
 
   const def = (name: string) => listed.find((x) => x.name === name)! as { description: string; inputSchema: any };
   assert.equal(def("vigil_list").description, `[Grown organ vigil, open_close: ${VIGIL.purpose}] ${ORGAN_LIST_DESCRIPTION({ name: "vigil", archetype: "open_close" })}`);
-  assert.match(def("vigil_list").description, /newest first, each with its id \(for vigil_close\)/);
+  assert.match(def("vigil_list").description, /newest first, each with its id \(for vigil \{action: "close"\}\)/);
   assert.deepEqual(def("vigil_list").inputSchema, {
     type: "object",
     properties: {
@@ -212,16 +212,16 @@ test("before it grows: ritual_tend shows the organ's list beside its verbs and c
   const vigil = await call("organ_grow", { ...VIGIL, verbs: [{ verb: "keep", description: "Keep a watch." }] });
   const tide = await call("organ_grow", { ...TIDE, verbs: [{ verb: "note", description: "Note a tide." }] });
   const tend = await handleMindProposals(t.env, {});
-  assert.ok(tend.includes("\n  vigil_keep(body): Keep a watch.\n  vigil_close(id, outcome)\n  vigil_list(filter?, limit?)\n  feeds: search, orient\n"), tend);
-  assert.ok(tend.includes("\n  tide_log_note(body): Note a tide.\n  tide_log_list(limit?)\n  feeds: search, orient\n"), "a ledger's list takes no filter");
+  assert.ok(tend.includes('\n  vigil {action: "keep", body}: Keep a watch.\n  vigil {action: "close", id, outcome}\n  vigil {action: "list", filter?, limit?}\n  feeds: search, orient\n'), tend);
+  assert.ok(tend.includes('\n  tide_log {action: "note", body}: Note a tide.\n  tide_log {action: "list", limit?}\n  feeds: search, orient\n'), "a ledger's list takes no filter");
   // Every tool the proposal names, and the accept reply will, tend shows before the mind accepts.
   for (const reply of [vigil, tide]) {
-    const tools = /Once grown, its verbs: (.*)\./.exec(reply)![1].split(", ");
-    assert.ok(tools.length >= 2, reply);
-    for (const tool of tools) assert.ok(tend.includes(`\n  ${tool}(`), tool);
+    const [, organ, actions] = /Once grown, it is one tool, (\w+), with the actions (.*)\./.exec(reply)!;
+    assert.ok(actions.split(", ").length >= 2, reply);
+    for (const action of actions.split(", ")) assert.ok(tend.includes(`\n  ${organ} {action: "${action}"`), action);
   }
-  assert.ok(ORGAN_GROW_TOOL.description.includes(`(plus <name>_close for open_close, ${ORGAN_GROW_LIST_NOTE}), and orient shows the growth`));
-  assert.equal(ORGAN_GROW_LIST_NOTE, "and <name>_list to read its entries");
+  assert.ok(ORGAN_GROW_TOOL.description.includes(`(plus close for open_close, ${ORGAN_GROW_LIST_NOTE}), and orient shows the growth`));
+  assert.equal(ORGAN_GROW_LIST_NOTE, "and list to read its entries");
 });
 
 test("a list's name that a verb of another organ, grown before lists were made, already had stays that verb's: listed once, as the verb, and answered by it, whichever grew first", async () => {
@@ -266,7 +266,7 @@ test("open_close: open by default, closed with outcomes, or all; newest first; a
     line(fox, "keep", " [open]"),
     ORGAN_LIST_FOOTER(3, 3, "open", LIST_LIMIT),
   ].join("\n"));
-  assert.match(open, /^vigil, open, newest first \(close one with vigil_close \{id, outcome\}\):\n/);
+  assert.match(open, /^vigil, open, newest first \(close one with vigil \{action: "close", id, outcome\}\):\n/);
   assert.match(open, /\nfilter open: 3 of 3 shown\.$/);
   assert.match(open, /^#\d+ \[\d{1,2} [A-Z][a-z]{2} \d{4}\] keep: the heron on the weir \[open\]$/m, "the id and the house date");
   assert.equal(await call("vigil_list", { filter: "open" }), open);
@@ -288,7 +288,7 @@ test("open_close: open by default, closed with outcomes, or all; newest first; a
     "filter all: 5 of 5 shown.",
   ].join("\n"));
   assert.equal(await call("vigil_list", { filter: "sideways" }), ORGAN_LIST_BAD_FILTER("vigil", "sideways"));
-  assert.equal(ORGAN_LIST_BAD_FILTER("vigil", "sideways"), "vigil_list: filter must be open, closed or all (not 'sideways').");
+  assert.equal(ORGAN_LIST_BAD_FILTER("vigil", "sideways"), "vigil: filter must be open, closed or all (not 'sideways').");
 
   // The ids are the ones vigil_close takes.
   const first = Number(/^#(\d+) /m.exec(open)![1]);
@@ -315,7 +315,7 @@ test("a ledger: all by default and its only filter; open or closed is answered, 
   for (const filter of ["open", "closed", "sideways"]) {
     assert.equal(await call("tide_log_list", { filter }), ORGAN_LIST_LEDGER_FILTER("tide_log"));
   }
-  assert.match(ORGAN_LIST_LEDGER_FILTER("tide_log"), /^tide_log is a ledger: .* tide_log_list without one shows them all\.$/);
+  assert.match(ORGAN_LIST_LEDGER_FILTER("tide_log"), /^tide_log is a ledger: .* tide_log \{action: "list"\} without one shows them all\.$/);
 });
 
 test("limit: 10 by default, at most 50, anything else the default; newest first; the footer says how many more", async () => {

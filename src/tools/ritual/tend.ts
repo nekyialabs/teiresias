@@ -61,7 +61,7 @@
 import type { Env, MCPToolDefinition } from "../../types";
 import { handleMindOrphans } from "./orphans";
 import { checkFeel } from "../../shared/check-feel";
-import { lexiconKey, listToolName } from "../../shared/text";
+import { lexiconKey } from "../../shared/text";
 import { bestEffort, syncIdentityVector } from "../../shared/carried-vectors";
 import { mcpContext, provenanceSql, type WriteContext } from "../../memory/context";
 import { acceptOrganGrowth, OrganRefused, specOf } from "../../memory/organs";
@@ -485,11 +485,11 @@ export async function handleMindProposals(
           output += `**#${p.id}** ${spec.name} (${spec.archetype}): ${spec.purpose}\n`;
           for (const v of spec.verbs) {
             const fields = v.fields.map((f) => `${f.name}: ${f.type}${f.enum ? ` [${f.enum.join("|")}]` : ""}${f.required ? "" : "?"}`).join(", ");
-            output += `  ${spec.name}_${v.verb}(body${fields ? `, ${fields}` : ""}): ${v.description}\n`;
+            output += `  ${spec.name} {action: "${v.verb}", body${fields ? `, ${fields}` : ""}}: ${v.description}\n`;
           }
-          if (spec.archetype === "open_close") output += `  ${spec.name}_close(id, outcome)\n`;
+          if (spec.archetype === "open_close") output += `  ${spec.name} {action: "close", id, outcome}\n`;
           // Its read, made for every grown organ (grownToolNames), as the accept reply names it.
-          output += `  ${listToolName(spec.name)}(${spec.archetype === "open_close" ? "filter?, " : ""}limit?)\n`;
+          output += `  ${spec.name} {action: "list"${spec.archetype === "open_close" ? ", filter?" : ""}, limit?}\n`;
           output += `  feeds: ${[spec.feeds.search ? "search" : null, spec.feeds.orient ? "orient" : null].filter(Boolean).join(", ") || "nothing"}\n\n`;
         }
       }
@@ -684,12 +684,12 @@ export async function handleMindProposals(
 
       // -------- organ_growth: grow the organ the mind asked for ----------
       if (ptype === 'organ_growth') {
-        if (!surface) throw new Error("ritual_tend: accepting an organ's growth needs the tool surface (mcp/surface.ts resolveTool passes it)");
+        if (!surface) throw new Error("tend: accepting an organ's growth needs the tool surface (mcp/surface.ts resolveTool passes it)");
         try {
           const grown = await acceptOrganGrowth(env, ctx, proposalId, await surface.knownToolNames(env));
           surface.forgetSurface(env);
           const note = grown.selfNote ? TEND_GROWN_SELF_NOTE(grown.selfNote) : "";
-          return TEND_GROWN(grown.name, grown.tools.join(", "), note, proposalId);
+          return TEND_GROWN(grown.name, grown.tools.map((t) => t.slice(grown.name.length + 1)).join(", "), note, proposalId);
         } catch (e) {
           if (e instanceof OrganRefused) return TEND_STILL_PENDING(e.message, proposalId);
           throw e;

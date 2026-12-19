@@ -4,6 +4,7 @@
  */
 
 import { ABOUT_MAX } from "../shared/constants";
+import { toolSaid } from "./shape";
 
 // worded: DRAFT (Fable), awaiting Simon
 export const ABOUT_PARAM =
@@ -41,7 +42,7 @@ export const ABOUT_BAD_WEIGHT = (name: string): string => `about: the weight of 
 export const ABOUT_BAD_NEW = (name: string, types: readonly string[]): string =>
   `about: new for '${name}' must be one of ${types.join(", ")}.`;
 // worded: DRAFT (Fable), awaiting Simon
-export const ABOUT_REFUSED = (tool: string, why: string): string => `${tool}: about not kept. ${why} Nothing was written.`;
+export const ABOUT_REFUSED = (tool: string, why: string): string => `${toolSaid(tool)}: about not kept. ${why} Nothing was written.`;
 
 // worded: DRAFT (Fable), awaiting Simon
 export const ABOUT_KEPT = (names: string[]): string => `About: ${names.join(", ")}.`;
@@ -103,7 +104,7 @@ export const ABOUT_THIS_MORE = (n: number): string => `· ...(${n} more)`;
 
 // worded: DRAFT (Fable), awaiting Simon
 export const ABOUT_ONLY_ON_ADD = (tool: string): string =>
-  `${tool}: about goes with add, the call that makes one. To link one that is there, use graph_shape about_add with t and id.`;
+  `${toolSaid(tool)}: about goes with add, the call that makes one. To link one that is there, use edit {action: "about_add"} with t and id.`;
 
 // --- mind_link list: what the memory is about (links round 1) ---
 
@@ -119,7 +120,7 @@ export const ABOUT_LIST_LINE = (entity: string, role: string, weight: number, st
 // worded: DRAFT (Fable), awaiting Simon
 /** Under the about rows of a memory that has one read from the words (the name pass's stands at once): how to say no to it. */
 export const ABOUT_LIST_DECLINE = (table: string, id: string): string =>
-  `A link read from the words counts until you decline it: graph_shape {action: "about_decline", t: "${table}", id: ${id}, names: ["<thing>"]}. It stays as declined and is not made again.`;
+  `A link read from the words counts until you decline it: edit {action: "about_decline", t: "${table}", id: ${id}, names: ["<thing>"]}. It stays as declined and is not made again.`;
 
 // --- ritual_tend: About offers (links round 1) ---
 
@@ -133,16 +134,16 @@ export const TEND_ABOUT_INTRO =
 export const TEND_ABOUT_ROW = (id: string | number, memory: string, entity: string, role: string, weight: number, by: string, words: string): string =>
   `**about #${id}** ${memory} → ${entity} (${role === "mentions" ? "mentions " : ""}${Number(weight.toFixed(2))}), offered by ${by}\n  "${words}"\n\n`;
 // worded: DRAFT (Fable), awaiting Simon
-export const TEND_ABOUT_MORE = (n: number): string => `· ...(${n} more: graph_look {mode: "walk", view: "proposed"})\n\n`;
+export const TEND_ABOUT_MORE = (n: number): string => `· ...(${n} more: search {view: "thing", survey: "proposed"})\n\n`;
 // worded: DRAFT (Fable), awaiting Simon
 export const TEND_ABOUT_ACTION =
   `  {action:'about_accept', about_id} → the offered link becomes yours; {action:'about_decline', about_id} → declined, and not offered again\n`;
 // worded: DRAFT (Fable), awaiting Simon
-export const RITUAL_TEND_ABOUT_ID = "Required for about_accept and about_decline: the offer's number, from \"about #N\" in the list (also graph_look walk proposed).";
+export const RITUAL_TEND_ABOUT_ID = "Required for about_accept and about_decline: the offer's number, from \"about #N\" in the list (also search {view: \"thing\", survey: \"proposed\"}).";
 // worded: DRAFT (Fable), awaiting Simon
-export const TEND_ABOUT_NEEDS_ID =(action: string): string => `ritual_tend ${action} needs about_id (the number after "about #" in the list).`;
+export const TEND_ABOUT_NEEDS_ID =(action: string): string => `tend {action: "${action}"} needs about_id (the number after "about #" in the list).`;
 // worded: DRAFT (Fable), awaiting Simon
-export const TEND_ABOUT_MINDS_ONLY = (action: string): string => `ritual_tend ${action}: only the mind answers an about offer.`;
+export const TEND_ABOUT_MINDS_ONLY = (action: string): string => `tend {action: "${action}"}: only the mind answers an about offer.`;
 // worded: DRAFT (Fable), awaiting Simon
 export const TEND_ABOUT_GONE = (id: string | number): string =>
   `No about offer #${id} is waiting for an answer (it may be answered already, or the memory or the thing it named may have been deleted: an offer goes with either). Nothing changed.`;
@@ -172,13 +173,13 @@ export const MOVE_SUPERSEDED = (id: number, by: number | string): string =>
   `Observation #${id} was superseded by #${by}, so it is history and stays where it was written. Move #${by} if it is the one on the wrong thing.`;
 // worded: DRAFT (Fable), awaiting Simon
 export const MOVE_ARCHIVED = (id: number): string =>
-  `Observation #${id} rests in the deep archive. Rescue it (mind_archive rescue) first if it should be somewhere else. Nothing was moved.`;
+  `Observation #${id} rests in the deep archive. Rescue it (edit {action: "bring_back"}) first if it should be somewhere else. Nothing was moved.`;
 // worded: DRAFT (Fable), awaiting Simon
 export const MOVE_IS_GIST = (id: number, entity: string): string =>
   `Observation #${id} is a gist kept beside the memories of ${entity}, and a gist stays with the memories it gathers. Nothing was moved.`;
 // worded: DRAFT (Fable), awaiting Simon
 export const MOVE_CLOSED = (name: string, reason: string | null): string =>
-  `${name} is closed${reason ? ` (${reason})` : ""}: its story is over, so nothing is moved onto it. Reopen it (graph_shape reopen) first, or choose another thing.`;
+  `${name} is closed${reason ? ` (${reason})` : ""}: its story is over, so nothing is moved onto it. Reopen it (shape {action: "reopen"}) first, or choose another thing.`;
 // worded: DRAFT (Fable), awaiting Simon
 export const MOVE_NO_ENTITY = (given: string): string => `No thing has the id ${given}, so nothing was moved.`;
 // worded: DRAFT (Fable), awaiting Simon

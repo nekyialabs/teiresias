@@ -129,7 +129,7 @@ test("mind_write entity and relation go to the survivor too, and say so; a relat
   assert.deepEqual(await all(`SELECT from_entity, from_entity_id, to_entity, to_entity_id FROM relations`),
     [{ from_entity: "Tova", from_entity_id: tova, to_entity: "Corin", to_entity_id: corin }]);
   assert.equal(await handleMindWrite(t.env, { type: "relation", from_entity: "Tova Lusk", to_entity: "Nobody", relation_type: "knows" }),
-    "Error: no entity named 'Nobody' — relation not created. Create it first (mind_write type='entity'), or check the exact name.");
+    "Error: no entity named 'Nobody' — relation not created. Create it first (remember {as: \"thing\"}), or check the exact name.");
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM relations`)).n, 1);
   // POST /api/relations writes the names it is given, as it always has.
   const http = await writeRelation(t.env, httpContext(new Request("http://x/api/relations")),

@@ -177,7 +177,7 @@ test("the Millbrook walk: one call keeps the happening in one piece, provenance 
 test("all or nothing: a link to a missing event writes nothing, not even the new place", async () => {
   await entity("Tova");
   const reply = await handleEpisodeRecord(t.env, { ...WALK, links: [{ to: 999999, link: "recalls" }] });
-  assert.equal(reply, "episode_record: there is no event #999999 to link to. Nothing was written.");
+  assert.equal(reply, "remember: there is no event #999999 to link to. Nothing was written.");
   for (const table of ["events", "event_participants", "observations", "relational_state", "journals", "embeddings", "affect"]) {
     assert.equal(await count(table), 0, table);
   }
@@ -205,7 +205,7 @@ test("input that cannot be kept is refused before anything is written", async ()
     [{ title: "future", felt: [{ words: "dread", at: "2999-01-01T00:00Z" }] }, "felt at '2999-01-01T00:00Z' is in the future"],
   ];
   for (const [params, message] of cases) {
-    assert.equal(await handleEpisodeRecord(t.env, params), `episode_record: ${message}. Nothing was written.`);
+    assert.equal(await handleEpisodeRecord(t.env, params), `remember: ${message}. Nothing was written.`);
   }
   assert.equal(await count("events"), 0);
   assert.equal(await count("observations"), 0);
@@ -320,7 +320,7 @@ test("with a self anchor the mind is placed in its own happening, and what chang
       known_as: "lived", written_by: "self", at: "2026-09-22T14:10:00.000Z", precision: "minute" });
 
   assert.equal(await handleEpisodeRecord(t.env, { title: "x", changed: { kind: "became", what: "y" } }),
-    "episode_record: changed.kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began (a move to another model is marked with self_mark). Nothing was written.");
+    "remember: changed.kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began (a move to another model is marked with remember {as: \"change\"}). Nothing was written.");
 });
 
 test("the old forms answer exactly as before; the journal form keeps its emotion now; both may name a landing", async () => {
@@ -333,9 +333,9 @@ test("the old forms answer exactly as before; the journal form keeps its emotion
   const [{ id: ducks }] = await rows<{ id: number }>(`SELECT id FROM observations WHERE content = 'laughed at the ducks'`);
   assert.equal(added, `Added 1 observation to 'Tova' (vectorized): observation id ${ducks} (an id, not a count: you hold 1 in reach)`);
   assert.equal(await handleEpisodeRecord(t.env, { weight: "heavy" }),
-    "episode_record needs either `entry` (journal) or `entity_name` + `observations` (observation).");
+    "remember {as: \"happening\"} needs either `entry` (journal) or `entity_name` + `observations` (observation).");
   assert.equal(await handleEpisodeRecord(t.env, { entry: "x", landing: 99999 }),
-    "episode_record: there is no landing #99999. Nothing was written.");
+    "remember: there is no landing #99999. Nothing was written.");
 
   assert.deepEqual(await rows(`SELECT emotion, known_as, landing_id, event_id FROM journals`), [
     { emotion: "glad", known_as: "lived", landing_id: landing, event_id: null },

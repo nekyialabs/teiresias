@@ -109,7 +109,7 @@ test("with ground_holding, high, urgent and critical always show, then the recen
     GROUND_HELD_LINE(3, 14, 5),
   ]);
   // The whole list is active_open (Corin, 5 Oct).
-  assert.equal(GROUND_HELD_LINE(3, 14, 5), "(+ 3 more held, opened 14+ days ago or past 5 → active_open)");
+  assert.equal(GROUND_HELD_LINE(3, 14, 5), "(+ 3 more held, opened 14+ days ago or past 5 → search {view: \"threads\"})");
   // The rest of ground is as it is with no holding.
   assert.equal(out.slice(out.indexOf("\n**Recently completed:**")), unheld.slice(unheld.indexOf("\n**Recently completed:**")));
   // updated_at is not read: set far back, or left at now, the same threads are held.

@@ -9,7 +9,7 @@ import type { Env } from "../../types";
 import { dbOf } from "../../db";
 import { localDay, mindTimeZone } from "../../shared/time";
 import {
-  SEARCH_ACTIONS, SEARCH_BAD_ID, SEARCH_DESCRIPTION, SEARCH_JOURNAL_HEAD, SEARCH_NEEDS, SEARCH_NO_JOURNAL, SEARCH_PARAMS,
+  SEARCH_ACTIONS, SEARCH_BAD_ID, SEARCH_DESCRIPTION, SEARCH_JOURNAL_HEAD, SEARCH_NEEDS, SEARCH_NO_JOURNAL, SEARCH_NO_POLICY, SEARCH_PARAMS,
 } from "../../voice/shape";
 import { one, pass, shapeTool, words, type Params, type Routed, type ShapeAction } from "./kit";
 
@@ -68,9 +68,13 @@ const ACTIONS: ShapeAction[] = [
     if (words(p.query)) return one("mind_search", p, ["view", "id", "survey"]);
     return { refusal: SEARCH_NEEDS };
   }),
-  view("thing", ["name", "survey"], (p) => words(p.name)
-    ? one("graph_look", p, OWN, { mode: p.mode ?? "look" })
-    : one("graph_look", p, OWN, { mode: p.mode ?? "survey", view: p.survey })),
+  view("thing", ["name", "survey"], (p) => {
+    // A lens is graph_look's walk (sparse, hubs, orphans, proposed ...; connections around a name); with none, a name is
+    // one thing, and no name lists them all.
+    const lens = words(p.survey);
+    if (lens) return one("graph_look", p, OWN, { mode: "walk", view: lens });
+    return words(p.name) ? one("graph_look", p, OWN, { mode: p.mode ?? "look" }) : one("graph_look", p, OWN, { mode: p.mode ?? "survey" });
+  }),
   view("person", ["name"], (p) => one("bond_enter", p, OWN)),
   view("happenings", ["query", "id", "n_results"], (p) => {
     if (!given(p.id)) return one("episode_recall", p, ["view", "id", "survey"]);
@@ -88,9 +92,15 @@ const ACTIONS: ShapeAction[] = [
   view("claims", ["n_results"], (p) => one("predict", p, [...OWN, "claim"], { limit: p.n_results })),
   view("rising", ["kind", "query", "days", "n_results"], (p) => one("dream_surface", p, OWN, { limit: p.n_results })),
   view("lessons", ["status"], (p) => one("lesson_keep", p, [...OWN, "text"]), (f) => f.lessons),
-  view("deep", ["query"], (p) => words(p.query)
-    ? one("mind_archive", p, OWN, { action: "explore" })
-    : one("mind_archive", p, OWN, { action: "list" })),
+  // kind put_away is the look back (heavy memories the night's gists sent to the deep before it asked); kind policy
+  // reads the mind's own forgetting numbers, which only a mind with a forgetting row has (mind_archive's policy).
+  view("deep", ["query", "kind"], (p, f) => words(p.kind) === "policy" && !f.forgetting
+    ? { refusal: SEARCH_NO_POLICY }
+    : words(p.kind) === "put_away" || words(p.kind) === "policy"
+    ? one("mind_archive", p, [...OWN, "kind"], { action: words(p.kind) })
+    : words(p.query)
+      ? one("mind_archive", p, [...OWN, "kind"], { action: "explore" })
+      : one("mind_archive", p, [...OWN, "kind"], { action: "list" })),
   view("links", [], (p) => one("mind_link", p, OWN, { action: "list" }), (f) => f.links),
 ];
 

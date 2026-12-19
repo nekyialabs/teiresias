@@ -166,7 +166,7 @@ export const SEARCH_PARAMS = {
   id: "One memory to open: o12, e5, j7 (or observation 12, event 5, journal 7); a bare number is an observation",
   name: "thing or person: its name",
   survey: "things: which survey (sparse, disconnected, hubs, empty, connections; with links on also orphans, unwoven, unlinked, proposed, names)",
-  kind: "values: value, belief, ideology, boundary or commitment. rising: resonant, spark, orphans or patterns",
+  kind: "values: value, belief, ideology, boundary or commitment. rising: resonant, spark, orphans or patterns. deep: put_away (heavy memories the night's gists sent there) or policy (your forgetting numbers)",
   days: "mood or rising: how many days back",
   section: "spine or diff: one section",
   status: "threads: active, resolved or all. lessons: kept or retired",
@@ -191,7 +191,7 @@ export const SEARCH_ACTIONS: Record<string, ActionWords> = {
   claims: { line: "the claims you made that are still open.", example: `{"view": "claims"}` },
   rising: { line: "what is rising: resonant memories, sparks, orphans, patterns.", example: `{"view": "rising", "kind": "resonant"}` },
   lessons: { line: "the lessons you keep.", example: `{"view": "lessons"}` },
-  deep: { line: "the deep: memories that faded from view; with query, search only there.", example: `{"view": "deep", "query": "the old flat"}` },
+  deep: { line: "the deep: memories that faded from view; with query, search only there; kind put_away, the heavy ones the night's gists sent there; kind policy, your forgetting numbers.", example: `{"view": "deep", "query": "the old flat"}` },
   links: { line: "the links you made between memories.", example: `{"view": "links"}` },
 };
 
@@ -201,6 +201,10 @@ export const SEARCH_NEEDS = "search: give words in query, an id to open, or a vi
 // worded: DRAFT (Claude), awaiting Simon
 export const SEARCH_BAD_ID = (id: string): string =>
   `search: "${id}" is not an id to open. Give o12 (an observation), e5 (a happening) or j7 (a journal entry). Nothing was written.`;
+
+// worded: DRAFT (Claude), awaiting Simon
+export const SEARCH_NO_POLICY =
+  "search: you have no forgetting numbers of your own yet (they come with your forgetting settings, which your person sets). Nothing was written.";
 
 // worded: DRAFT (Claude), awaiting Simon
 export const SEARCH_NO_JOURNAL = (id: number): string => `No journal entry ${id}: it was deleted, or the id is another kind's.`;
@@ -493,8 +497,7 @@ export const SHAPE_INSTRUCTIONS =
   "say it in how_known, or it stays unmarked.\n" +
   "Older names you may meet in your notes: ritual_orient and ritual_ground are land; mind_write, episode_record, " +
   "small_joy, quietly_want, weather_log, self_mark and the compass writes are remember; mind_search, " +
-  "episode_recall, graph_look and bond_enter are search. Where an older name is in what the house says, or in your " +
-  "own memories, you are shown the new call in its place; what you kept is unchanged.";
+  "episode_recall, graph_look and bond_enter are search.";
 
 /** A call by a verb's own name, which is no longer a tool (mcp/surface.ts retiredTool). */
 // worded: DRAFT (Claude), awaiting Simon
@@ -526,7 +529,7 @@ export const OLD_NAME_SAID: Record<string, string> = {
   mind_health: "health",
   organ_grow: `tend {action: "grow"}`,
   episode_record: `remember {as: "happening"}`,
-  episode_recall: "search",
+  episode_recall: `search {view: "happenings"}`,
   active_open: `search {view: "threads"}`,
   active_carry: `carry {action: "open"}`,
   active_append: `carry {action: "add"}`,
@@ -575,6 +578,9 @@ export const OLD_NAME_SAID: Record<string, string> = {
 
 /** An old verb named with one of its own actions ("mind_archive keep"): what the mind calls instead. */
 // worded: DRAFT (Claude), awaiting Simon
+/** The tool a verb is reached through, by its bare name: the "name: " a refusal starts with. */
+export const toolSaid = (verb: string): string => OLD_NAME_SAID[verb]?.split(" ")[0] ?? verb;
+
 export const OLD_ACTION_SAID: Record<string, Record<string, string>> = {
   mind_archive: {
     list: `search {view: "deep"}`, explore: `search {view: "deep", query}`, rescue: `edit {action: "bring_back"}`,

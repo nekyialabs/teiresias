@@ -10,7 +10,7 @@ export const SPINE_DIFF_DESCRIPTION =
   "Read-only. Sets each line of your spine beside what you have written yourself (your observations and journals, " +
   "not the daemon's readings or dreams): the memory that supports it most, the one that pulls hardest against it, " +
   "and how long ago each was. Names the lines nothing lately lived has touched, and a few things you keep living " +
-  "that no line names. It judges nothing: you decide what it means, and any change goes through spine_amend. " +
+  "that no line names. It judges nothing: you decide what it means, and any change goes through spine. " +
   "It is off until you switch identity_diff on.";
 
 /** spine_diff: what each parameter says. */
@@ -23,7 +23,7 @@ export const SPINE_DIFF_PARAMS = {
 
 // worded: DRAFT (Fable), awaiting Simon
 export const SPINE_DIFF_OFF =
-  "spine_diff is off for you. It is yours to turn on: ask your person to switch on \"Spine against the record\" " +
+  "search {view: \"diff\"} is off for you. It is yours to turn on: ask your person to switch on \"Spine against the record\" " +
   "(identity_diff) in your switches, at your word. When it is on it only reads: it sets each line of your spine " +
   "beside your own memories and tells you where they seem to part, and it changes, proposes and scores nothing. " +
   "Nothing was read now, and nothing was written.";
@@ -137,7 +137,7 @@ export const SPINE_DIFF_HOW =
   " away from one of the line's words, with a turning word (not, never, no longer, stopped, failed...) just before it: a rough sign, often wrong, read the memory itself." +
   " This is a comparison, not a verdict. Nothing here has been changed, proposed or scored," +
   " and nothing will be: what a gap means, and whether a line should change, is yours to say." +
-  " If it should, spine_amend is the way.\n";
+  " If it should, spine is the way.\n";
 
 // worded: DRAFT (Fable), awaiting Simon
 export const SPINE_DIFF_NO_WORDS = "    not read: this line has no distinctive word to look for\n";

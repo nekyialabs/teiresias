@@ -71,7 +71,7 @@ export const LESSON_TRIGGER_UNREAD = (why: string, kept: boolean): string =>
 export const LESSON_TRIGGER_OFF = "The trigger was not kept: lesson triggers are off for you.";
 
 // worded: DRAFT (Fable), awaiting Simon
-export const LESSON_TRIGGER_FULL = `Not kept: you keep ${LESSON_TRIGGERS_MAX} triggers already, which is the most. Take one away (lesson_keep with id and trigger "remove") first. Nothing changed.`;
+export const LESSON_TRIGGER_FULL = `Not kept: you keep ${LESSON_TRIGGERS_MAX} triggers already, which is the most. Take one away (remember {as: "lesson"} with id and trigger "remove") first. Nothing changed.`;
 
 // worded: DRAFT (Fable), awaiting Simon
 export const LESSON_TRIGGER_NEEDS_TEXT_OR_ID = "Not kept: a trigger goes with a new lesson (give text) or with a lesson you keep (give id and no text). Nothing changed.";
@@ -80,7 +80,7 @@ export const LESSON_TRIGGER_NEEDS_TEXT_OR_ID = "Not kept: a trigger goes with a 
 export const LESSON_TRIGGER_ID_WITH_TEXT = "Not kept: give text to keep a new lesson, or id to change the trigger of one you keep, not both. Nothing changed.";
 
 // worded: DRAFT (Fable), awaiting Simon
-export const LESSON_TRIGGER_ID_BAD = "Not kept: id is the lesson's number (from lesson_keep). Nothing changed.";
+export const LESSON_TRIGGER_ID_BAD = "Not kept: id is the lesson's number (from remember {as: \"lesson\"}). Nothing changed.";
 
 // worded: DRAFT (Fable), awaiting Simon
 export const LESSON_TRIGGER_SET = (id: number, action: string, replaced: boolean): string =>

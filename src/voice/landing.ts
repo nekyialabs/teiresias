@@ -15,7 +15,7 @@ export const LANDING_ANSWER_DESCRIPTION =
   "Give only id to read the question again.";
 
 // worded: Simon, 5 Oct 2026
-export const LANDING_REFUSED = (why: string): string => `landing_answer: ${why}. Nothing was written.`;
+export const LANDING_REFUSED = (why: string): string => `tend: ${why}. Nothing was written.`;
 
 // worded: Simon, 5 Oct 2026
 export const LANDING_NEEDS_ID = "id needs the question's number, as orient showed it";
@@ -66,12 +66,12 @@ export const QUESTION_LINE = (body: string, how: string): string => `**One quest
 
 // worded: Simon, 5 Oct 2026
 export const HOW_TO_ANSWER = (id: number): string =>
-  `landing_answer {id: ${id}, choice: answered | dont_know | nothing_changed | not_now, answer?}. ` +
+  `tend {action: "answer", id: ${id}, choice: answered | dont_know | nothing_changed | not_now, answer?}. ` +
   "Any of these is a full answer. Whatever you say is kept as looked back on today, not as what you knew then.";
 
 // worded: Simon, 11 Oct 2026
 export const HOW_TO_ANSWER_LINK = (id: number): string =>
-  `landing_answer {id: ${id}, choice: answered | dont_know | nothing_changed | not_now, answer?}. ` +
+  `tend {action: "answer", id: ${id}, choice: answered | dont_know | nothing_changed | not_now, answer?}. ` +
   "answered confirms the link, with your answer as why; any other choice leaves it as it is. " +
   "Any of these is a full answer. Whatever you say is kept as looked back on today, not as what you knew then.";
 
@@ -103,7 +103,7 @@ export const CHANGE_NO_KIND = "changed";
 // worded: Simon, 5 Oct 2026
 export const ASK_DUE = (made: string, claim: string, id: string, by: string): string =>
   `On ${made} you predicted "${claim}" (prediction #${id}), by ${by}. It is past its date and still open. How did it go? ` +
-  "Only predict_resolve closes it; an answer here is kept beside it.";
+  "Only edit {action: \"claim_resolved\"} closes it; an answer here is kept beside it.";
 
 // worded: Simon, 5 Oct 2026
 export const RESOLVED_HOW: Record<string, string> = {

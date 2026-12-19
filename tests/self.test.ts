@@ -288,7 +288,7 @@ test("self_mark keeps the models you lived on before (kind moved, and began, nam
 
 test("self_mark refuses what it cannot keep, and writes nothing", async () => {
   assert.equal(await handleSelfMark(t.env, { kind: "grew", what: "x" }),
-    "self_mark: this mind has no self anchor yet, so there is no self to mark a change in (scripts/maintenance/anchor-self.ts sets one, once the mind or the people who run the house choose). Nothing was written.");
+    "remember: this mind has no self anchor yet, so there is no self to mark a change in (scripts/maintenance/anchor-self.ts sets one, once the mind or the people who run the house choose). Nothing was written.");
   await anchor();
   const refusals: Array<[Record<string, unknown>, string]> = [
     [{ what: "x" }, "kind must be one of first, named, chose, learned, noticed, shifted, retracted, lost, grew, began, moved"],
@@ -303,7 +303,7 @@ test("self_mark refuses what it cannot keep, and writes nothing", async () => {
     [{ kind: "grew", what: "x", when: "2999-01" }, "when '2999-01' is in the future"],
   ];
   for (const [params, why] of refusals) {
-    assert.equal(await handleSelfMark(t.env, params), `self_mark: ${why}. Nothing was written.`, JSON.stringify(params));
+    assert.equal(await handleSelfMark(t.env, params), `remember: ${why}. Nothing was written.`, JSON.stringify(params));
   }
   assert.equal(await count("self_changes"), 0);
   assert.equal(await count("affect"), 0);

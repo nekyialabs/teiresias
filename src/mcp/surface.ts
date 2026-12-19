@@ -126,7 +126,7 @@ import { GRAPH_CLOSE_DESCRIPTION, GRAPH_CLOSE_REASON_PARAM } from "../voice/grap
 import { LESSON_TRIGGER_KNOWN_MAX, LESSON_TRIGGER_KNOWN_VALUE_MAX, LESSON_TRIGGER_PATTERN_MAX } from "../shared/lesson-trigger-limits";
 import { LESSON_TRIGGER_PARAMS } from "../voice/lesson-triggers";
 import { dbOf } from "../db";
-import { organSpecs, sayInShape, shapedList, specFor } from "./shape";
+import { organSpecs, organVerbSaid, shapedList, specFor } from "./shape";
 import { routeShape, type Routed, type ShapeFlags } from "../tools/shape/kit";
 import { SHAPE_TOOL_NAMES } from "../tools/shape/index";
 import { OLD_NAME_SAID, SHAPE_INSTRUCTIONS, TOOL_RETIRED } from "../voice/shape";
@@ -658,16 +658,10 @@ export async function toolInstructions(_env: Env): Promise<string | null> {
   return SHAPE_INSTRUCTIONS;
 }
 
-/** The organs this mind is listed as one tool each: their verbs are said as the organ's tool. */
+/** The organs this mind is listed as one tool each: a call by one of their verbs' names is refused with the organ's tool. */
 async function organsAsOne(env: Env, s: Surface): Promise<GrownOrgan[]> {
   const names = new Set(organSpecs(s.grown, await listTools(env)).map((spec) => spec.name));
   return s.grown.filter((o) => names.has(o.name));
-}
-
-/** A reply as this mind reads it: the verbs it names become the new calls (mcp/shape.ts sayInShape). */
-export async function sayToMind(env: Env, text: string): Promise<string> {
-  const s = await surfaceOf(env);
-  return sayInShape(text, await organsAsOne(env, s));
 }
 
 /**
@@ -679,8 +673,7 @@ export async function retiredTool(env: Env, name: string): Promise<string | null
   if ((await toolList(env)).some((t) => t.name === name)) return null;
   if (!(await resolveTool(env, name))) return null;
   const s = await surfaceOf(env);
-  const said = OLD_NAME_SAID[name] ?? sayInShape(name, await organsAsOne(env, s));
-  return TOOL_RETIRED(name, said === name ? null : said);
+  return TOOL_RETIRED(name, OLD_NAME_SAID[name] ?? organVerbSaid(name, await organsAsOne(env, s)));
 }
 
 /**

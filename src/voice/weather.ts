@@ -63,7 +63,7 @@ export const WEATHER_WHEN = (clock: string, felt: unknown): string =>
 export const WEATHER_TOLD_BY = (teller: unknown): string =>
   `told by ${teller ?? "someone not recorded"}`;
 
-export const WEATHER_LOG_NEEDS_PERSON = "weather_log needs `person`.";
+export const WEATHER_LOG_NEEDS_PERSON = "remember {as: \"feeling\"} needs `person`.";
 
 export const WEATHER_HEADING = (days: number): string =>
   `=== WEATHER (last ${days} days) ===\n`;
@@ -97,7 +97,7 @@ export const WEATHER_BAD_VALENCE = "valence must be a number from -1 (unpleasant
 
 export const WEATHER_BAD_AROUSAL = "arousal must be a number from 0 (still) to 1 (charged).";
 
-export const WEATHER_WORD_NEEDS_TERM = "weather_word add needs `term`.";
+export const WEATHER_WORD_NEEDS_TERM = "shape {action: \"word_add\"} needs `term`.";
 
 export const WEATHER_TERM_TOO_LONG = "term is too long (60 characters at most). A word or short phrase.";
 
@@ -115,7 +115,7 @@ export const WEATHER_FROM_TEND = " · from tend";
 
 export const WEATHER_OVERRIDES_SHARED = " · overrides shared";
 
-export const WEATHER_REMOVE_NEEDS_TERM = "weather_word remove needs `term`.";
+export const WEATHER_REMOVE_NEEDS_TERM = "shape {action: \"word_remove\"} needs `term`.";
 
 export const WEATHER_NOT_YOUR_WORD = (term: string): string =>
   `"${term}" isn't one of your words.`;
@@ -134,10 +134,10 @@ export const WEATHER_FRONT = (kind: unknown, days: number, v: string, avgValence
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** front_coverage on: the days its floor left out of the front, newest first (Ghost's review of #12). */
 export const WEATHER_FRONT_LEFT_OUT = (days: string[]): string =>
-  `\n**Not counted toward a front:** ${days.join(', ')} (too few of ${days.length > 1 ? 'their' : 'its'} feeling words could be read; weather_word teaches one)\n`;
+  `\n**Not counted toward a front:** ${days.join(', ')} (too few of ${days.length > 1 ? 'their' : 'its'} feeling words could be read; shape {action: "words"} teaches one)\n`;
 
 export const WEATHER_WORD_ADDED = (term: string, texture: string, valence: unknown, arousal: unknown, over: string): string =>
   `"${term}" now reads as ${texture} (valence ${valence}, arousal ${arousal}).${over}`;
 
 export const WEATHER_WORDS_NONE = (out: string): string =>
-  out + "None yet. weather_word {action:'add', term, valence, arousal} teaches one.";
+  out + "None yet. shape {action: \"word_add\", term, valence, arousal} teaches one.";

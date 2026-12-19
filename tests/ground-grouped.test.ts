@@ -115,7 +115,7 @@ test("a heading per thread_type with its count, at most three each (critical, ur
     "· thread d1",
   ]);
   assert.equal(GROUND_GROUP_HEADING("intention", 5), "**intention** (5)");
-  assert.equal(GROUND_GROUP_MORE(2), "  (+ 2 more → active_open)");
+  assert.equal(GROUND_GROUP_MORE(2), "  (+ 2 more → search {view: \"threads\"})");
   assert.equal(GROUND_GROUP_SHOWN, 3);
   // The rest of ground follows the threads.
   assert.equal(out.slice(out.indexOf("\n\n**Recently completed:**")), FLAT_REST);

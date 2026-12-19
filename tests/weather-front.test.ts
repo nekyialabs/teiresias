@@ -227,7 +227,7 @@ test("left out: the landing and weather_notice say the days; with none, they say
   });
   await t.db.query(`INSERT INTO subconscious (state_type, data, updated_at) VALUES ('daemon', $1, NOW())`, [state(["2026-11-28", "2026-11-27"])]);
   assert.ok((await handleMindOrient(t.env)).includes(ORIENT_FRONT_LEFT_OUT(2)));
-  assert.equal(ORIENT_FRONT_LEFT_OUT(2), "Weather front: 2 recent days not counted, too few of their feeling words could be read (weather_word teaches one).\n");
+  assert.equal(ORIENT_FRONT_LEFT_OUT(2), "Weather front: 2 recent days not counted, too few of their feeling words could be read (shape {action: \"words\"} teaches one).\n");
   assert.ok((await handleWeatherTrend(t.env, { days: 7 })).includes(WEATHER_FRONT_LEFT_OUT(["2026-11-28", "2026-11-27"])));
   assert.match(WEATHER_FRONT_LEFT_OUT(["2026-11-28"]), /\*\*Not counted toward a front:\*\* 2026-11-28 \(too few of its feeling words/);
 

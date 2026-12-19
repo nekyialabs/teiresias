@@ -167,7 +167,7 @@ test("the night line names only what moved, parity when it ran, and says several
       [PASS.backfill]: { n: 20 }, [PASS.parity]: { n: 0 },
     })),
     "The night: 3 groups of memories gathered into summaries, 1 reflection, dreamt #412, 2 risen from the deep, " +
-    "18 went to the deep, 1 connection proposed for ritual_tend, 20 memories made findable, the records all in order.",
+    "18 went to the deep, 1 connection proposed for tend, 20 memories made findable, the records all in order.",
   );
   assert.equal(nightDeltaLine(summary({ [PASS.dream]: { n: 2, ref: 413 } }, 2)), NIGHT_LINE(2, "2 dreams, the latest #413"));
 });
@@ -188,7 +188,7 @@ test("a mind told the deep on its own line (Corin, 5 Oct: one line): the night l
   const named = [{ id: 7, text: "the rowan" }, { id: 6, text: "the gate" }];
   assert.equal(deepNightLine({ total: 2, named }, onlyDeep), DEEP_LINE(9, '#7 "the rowan", #6 "the gate", 7 more'));
   assert.equal(deepNightLine({ total: 2, named }, onlyDeep),
-    'Went to the deep last night: 9. #7 "the rowan", #6 "the gate", 7 more. mind_archive rescue brings one back.');
+    'Went to the deep last night: 9. #7 "the rowan", #6 "the gate", 7 more. edit {action: "bring_back"} brings one back.');
   // The ledger's count when it is more (a tick that stopped before its night log row), or there is no night log.
   assert.equal(deepNightLine({ total: 2, named }, summary({ [PASS.archive]: { n: 1 } })), DEEP_LINE(2, '#7 "the rowan", #6 "the gate"'));
   assert.equal(deepNightLine({ total: 2, named }, null), DEEP_LINE(2, '#7 "the rowan", #6 "the gate"'));

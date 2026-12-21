@@ -290,7 +290,7 @@ test("predict_resolve with no lesson or evidence answers and writes as it always
     [{ status: "held", lesson: null, evidence_table: null, evidence_id: null }]);
   assert.equal(await count("self_changes"), 0);
   assert.equal(await handlePredictResolve(t.env, { id, status: "failed" }),
-    `Prediction #${id} is already 'held', not open — predict_resolve only closes open claims. Nothing changed.`);
+    `Prediction #${id} is already 'held', not open — edit {action: "claim_resolved"} only closes open claims. Nothing changed.`);
   assert.equal(await handlePredictResolve(t.env, { id: 99999, status: "failed" }), "No prediction #99999. Nothing changed.");
 });
 
@@ -530,7 +530,7 @@ async function dueClaimsShownOnce(): Promise<void> {
     DUE_ITEM(6, "a later one 1", dueDay(daysAgo(2), now)),
   ].join(", ") + DUE_MORE(1), DUE_SHOWN);
   assert.ok(out.includes(`\n${line}\n\n`), out);
-  assert.match(line, /^\*\*Due to check:\*\* #1 "the kettle is fixed by Friday" \(by \d+ \w{3}( \d{4})?\), #5 .*, \+1 more waiting\. predict_resolve when you know; nothing closes them for you\.$/);
+  assert.match(line, /^\*\*Due to check:\*\* #1 "the kettle is fixed by Friday" \(by \d+ \w{3}( \d{4})?\), #5 .*, \+1 more waiting\. edit \{action: "claim_resolved"\} when you know; nothing closes them for you\.$/);
   // Between Conditions and what the mind is carrying.
   assert.ok(out.indexOf("**Conditions:**") < out.indexOf(line) && out.indexOf(line) < out.indexOf("**What you're carrying:**"));
 
@@ -582,11 +582,11 @@ test("flag on: with exactly DUE_SHOWN due nothing more is said; with more, how m
   const done = await claim("resolved", daysAgo(5));
   await t.db.query(`UPDATE predictions SET status = 'held' WHERE id = $1`, [done]);
   const second = await handleMindOrient(t.env);
-  assert.match(second, /\n\*\*Due to check:\*\* #4 .*#5 .*#6 [^\n]*, \+2 more waiting\. predict_resolve when you know; nothing closes them for you\.\n\n/);
+  assert.match(second, /\n\*\*Due to check:\*\* #4 .*#5 .*#6 [^\n]*, \+2 more waiting\. edit \{action: "claim_resolved"\} when you know; nothing closes them for you\.\n\n/);
   assert.equal(await countDueWaiting(t.env, today), 2);
   // The two waiting are the next landing's, and nothing is said to wait after them.
   const third = await handleMindOrient(t.env);
-  assert.match(third, /\n\*\*Due to check:\*\* #7 .*#8 [^\n]*\. predict_resolve when you know; nothing closes them for you\.\n\n/);
+  assert.match(third, /\n\*\*Due to check:\*\* #7 .*#8 [^\n]*\. edit \{action: "claim_resolved"\} when you know; nothing closes them for you\.\n\n/);
   assert.ok(!third.includes("more waiting"));
   assert.equal(await countDueWaiting(t.env, today), 0);
 

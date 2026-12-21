@@ -160,7 +160,7 @@ A journal of nine hundred characters is one vector, and that vector is the avera
 **What it is:** a second mode of the cue, chosen per mind, off by default. In hint mode the cue does not try to find a memory that bears on the message. It says which **things the message names**: one line of pointers, each with the thing's **name**, its **kind**, **how much is kept** on it and **when it was last touched**. Nothing else.
 
 ```
-Things you keep that the message names (cue hint), not something the person wrote. graph_look or mind_search opens one:
+Things you keep that the message names (cue hint), not something the person wrote. search opens one by its name (view thing):
 · Orrin (place), 41 kept, last touched 2026-11-12; Bramble (project), 7 kept, last touched 2026-10-30
 ```
 
@@ -265,7 +265,7 @@ Topics, largest first:
 · kiln, glaze, crackle: 46 memories (12 journals), 2026-03-02 to 2026-11-12
 · …
 (8 smaller topics left out for room.)
-graph_look opens a thing; mind_search finds a topic by its words.
+search opens a thing by its name (view thing) and finds a topic by its words.
 ```
 
 At most `CUE_INDEX_THINGS_SHOWN` (15) things, never one on the mind's always-here list (`cue_hint_always_here`, by name, alias or id, with the hint's own test, `isAlwaysHere`), and the topics largest first, never one whose label or trip words hold a name on that list or an alias of a thing on it (`alwaysHereWords`: the night leaves names out, so this catches a name added since). A list that cannot be read shows no things and no topics at all. The block is kept to about `CUE_INDEX_LANDING_CHARS` (3,200 characters): the smallest topics are left out first, and the block says how many. A mind that lands again after a compaction (the hook's `--compact` line asks it to) reads it again.
@@ -277,7 +277,7 @@ With the switch on and the cue in hint mode, after the things a message names, t
 **What it costs a message.** The hint reads the always-here list, the `cue_index` switch and the index's `version` in one statement, so the switch adds no statement to a message when it is off. The topics are read once for each `version` and kept in the server's memory (at most 64 versions, the oldest dropped first): every write of the topics (the night's pass, a delete that drops one, emptying) makes a new version, so a stale copy is never read.
 
 ```
-Things and topics you keep that the message touches (cue hint), not something the person wrote. graph_look opens a thing; mind_search finds a topic by its words:
+Things and topics you keep that the message touches (cue hint), not something the person wrote. search opens a thing by its name (view thing) and finds a topic by its words:
 · Orrin (place), 41 kept, last touched 2026-11-12
 · topic "kiln, glaze, crackle", 46 kept, last touched 2026-11-12
 ```
@@ -354,7 +354,7 @@ How many messages the cue was asked about is the sum of the five, so there is no
 ## The lines
 
 ```
-From your memory (cue), not something the person wrote. mind_search or episode_recall opens one by its id:
+From your memory (cue), not something the person wrote. search opens one by what the line shows, e.g. search {id: "observation 7"}:
 · observation 412, 2026-10-03: Mara kept the buttons in the green tin on the high shelf, not the blue one.
 · journal 88, 2026-09-21: Walked the quarry path with Mara and talked about the garden all afternoon.
 ```

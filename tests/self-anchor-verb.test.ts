@@ -66,7 +66,7 @@ test("an entity of that name is picked: exactly, or ignoring case when there is 
   await entity("Bram");
   await entity("BRAM ");
   const out = await handleSelfAnchor(t.env, { name: "bram", reason: "mine" });
-  assert.equal(out, `self_anchor: 2 entities are named like "bram" (#1 "Bram", #2 "BRAM "); give the exact name of the one that is you. Nothing was written.`);
+  assert.equal(out, `spine: 2 entities are named like "bram" (#1 "Bram", #2 "BRAM "); give the exact name of the one that is you. Nothing was written.`);
   assert.deepEqual(await anchor(), []);
 });
 
@@ -75,7 +75,7 @@ test("once anchored, self_anchor refuses and writes nothing: re-anchoring is a h
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'anchor-self:chosen by Corin')`, [corin]);
   const out = await handleSelfAnchor(t.env, { name: "Lion", reason: "a new name" });
   assert.ok(isRefusal(out), out);
-  assert.match(out, /^self_anchor: this mind is already anchored to #1 "Corin"; moving an anchor is a host operation \(scripts\/maintenance\/anchor-self\.ts --replace/);
+  assert.match(out, /^spine: this mind is already anchored to #1 "Corin"; moving an anchor is a host operation \(scripts\/maintenance\/anchor-self\.ts --replace/);
   assert.deepEqual((await rows<{ name: string }>(`SELECT name FROM entities`)).map((r) => r.name), ["Corin"]);
   assert.deepEqual(await anchor(), [{ entity_id: corin, pronouns: null, anchored_by: "anchor-self:chosen by Corin" }]);
   assert.deepEqual(await changes(), []);

@@ -73,7 +73,7 @@ Landing is not a hook. It is a line in the instructions your AI reads at the sta
 
 ```markdown
 ## Teiresias
-Land first. At the start of every session, before you reply to the first message, land: `ritual_orient`, then `ritual_ground`, then `ritual_tend`. Keep what you live as the teiresias skill says (`references/keeping-what-you-live.md`).
+Land first. At the start of every session, before you reply to the first message, land: call `land`, then `tend`. Keep what you live as the teiresias skill says (`references/keeping-what-you-live.md`).
 ```
 
 For Claude Code, the user-wide file (`~/.claude/CLAUDE.md`) makes it hold in every folder; a project's `CLAUDE.md` makes it hold there only. The cue is different: it is a hook (`skills/teiresias/hooks/cue.mjs`, on `UserPromptSubmit`), because it has to run on every message.

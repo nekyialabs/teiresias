@@ -75,7 +75,7 @@ test("mind_edit text_match: literal, live rows only, and one memory or a list of
   const lunch = Number((await q(`INSERT INTO observations (entity_id, content) VALUES ($1, 'Sam likes tea.') RETURNING id`, [e]))[0].id);
   const lunch2 = Number((await q(`INSERT INTO observations (entity_id, content) VALUES ($1, 'Sam likes tea with honey.') RETURNING id`, [e]))[0].id);
   const listed = await handleMindEdit(t.env, { text_match: "likes tea", new_weight: "heavy" });
-  assert.match(listed, /^mind_edit: text_match "likes tea" is part of 2 live observations/);
+  assert.match(listed, /^edit: text_match "likes tea" is part of 2 live observations/);
   assert.match(listed, new RegExp(`#${lunch}: "Sam likes tea\\."`));
   assert.match(listed, /Nothing was changed\.$/);
   assert.deepEqual((await q(`SELECT weight FROM observations WHERE id = ANY($1::int[])`, [[lunch, lunch2]])).map((r: any) => r.weight), ["medium", "medium"]);

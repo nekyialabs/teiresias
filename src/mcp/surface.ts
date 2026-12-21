@@ -77,6 +77,12 @@
  *             Every other mind is listed exactly what it was; tend answers a
  *             gist for any mind that has one waiting, listed or not.
  *
+ * TOOL SHAPE  everything above is the VERBS a mind's switches allow (listTools), and no longer what it is listed.
+ *             tools/list sends the twelve tools of the shape, the six pinned with Claude Code's alwaysLoad, and each
+ *             grown organ as one tool (toolList; mcp/shape.ts, docs/tool-shape.md). A call of one is turned into the
+ *             verbs' calls before it runs (routeToolCall), and each verb is checked against its definition here. A
+ *             call by a verb's own name is refused with the call that replaced it (retiredTool).
+ *
  * The surface is read once per tenant per 60 s (the flags, the grown organs,
  * whether drives exist) and kept; accepting or retiring an organ forgets it
  * at once in this process. A client that cached tools/list sees a new verb
@@ -120,6 +126,10 @@ import { GRAPH_CLOSE_DESCRIPTION, GRAPH_CLOSE_REASON_PARAM } from "../voice/grap
 import { LESSON_TRIGGER_KNOWN_MAX, LESSON_TRIGGER_KNOWN_VALUE_MAX, LESSON_TRIGGER_PATTERN_MAX } from "../shared/lesson-trigger-limits";
 import { LESSON_TRIGGER_PARAMS } from "../voice/lesson-triggers";
 import { dbOf } from "../db";
+import { organSpecs, organVerbSaid, shapedList, specFor } from "./shape";
+import { routeShape, type Routed, type ShapeFlags } from "../tools/shape/kit";
+import { SHAPE_TOOL_NAMES } from "../tools/shape/index";
+import { OLD_NAME_SAID, SHAPE_INSTRUCTIONS, TOOL_RETIRED } from "../voice/shape";
 
 const SURFACE_CACHE_MS = 60 * 1000;
 
@@ -559,7 +569,10 @@ export function gistTools(tools: MCPToolDefinition[], on: boolean): MCPToolDefin
 // tools/list and tools/call
 // ---------------------------------------------------------------------------
 
-/** What tools/list shows this mind. */
+/**
+ * The verbs this mind's switches allow, with the fields they allow: what a call of the shape becomes, and what each
+ * verb's own parameter check reads. Not what tools/list sends: that is toolList.
+ */
 export async function listTools(env: Env): Promise<MCPToolDefinition[]> {
   const s = await surfaceOf(env);
   let registry = forgettingTools(TOOLS, s.forgetting);
@@ -604,6 +617,65 @@ export async function listTools(env: Env): Promise<MCPToolDefinition[]> {
   return modelStampTools(gistTools(aboutTools(lessonTriggerTools(tools, s.lessonTriggers), s.links), s.gists), s.modelStamp).map(limitInput);
 }
 
+/** What tools/list shows this mind: the twelve tools of the shape and its organs, each as one tool (mcp/shape.ts). */
+export async function toolList(env: Env): Promise<MCPToolDefinition[]> {
+  const s = await surfaceOf(env);
+  return shapedList(shapeFlagsOf(s), s.grown, await listTools(env));
+}
+
+/** The switches the new shape lists by. */
+function shapeFlagsOf(s: Surface): ShapeFlags {
+  return {
+    links: s.links, lessons: s.lessons, lessonTriggers: s.lessonTriggers, threadAreas: s.threadAreas, forgetting: s.forgetting,
+    landingQuestion: s.landingQuestion, identityDiff: s.identityDiff, modelStamp: s.modelStamp,
+  };
+}
+
+/**
+ * A call of a tool of the shape, as the verbs it is (mcp/shape.ts), or null when `name` is not one of this mind's.
+ * The arguments have already passed the shape's own check.
+ */
+export async function routeToolCall(env: Env, name: string, args: Record<string, unknown>): Promise<Routed | null> {
+  const s = await surfaceOf(env);
+  const spec = specFor(name, s.grown, await listTools(env));
+  if (!spec) return null;
+  return routeShape(spec, args, shapeFlagsOf(s), env);
+}
+
+/** Whether `name` is a tool of the shape for this mind: one of the twelve, or one of its organs as one tool. */
+export async function isShapedTool(env: Env, name: string): Promise<boolean> {
+  const s = await surfaceOf(env);
+  return specFor(name, s.grown, await listTools(env)) !== undefined;
+}
+
+/** A verb's definition as this mind's switches shape it: what its parameter check reads when a call of the shape becomes it. */
+export async function definitionToday(env: Env, name: string): Promise<MCPToolDefinition | undefined> {
+  return (await listTools(env)).find((t) => t.name === name);
+}
+
+/** The server's instructions at initialize: the map of the tools (voice/shape.ts). */
+export async function toolInstructions(_env: Env): Promise<string | null> {
+  return SHAPE_INSTRUCTIONS;
+}
+
+/** The organs this mind is listed as one tool each: a call by one of their verbs' names is refused with the organ's tool. */
+async function organsAsOne(env: Env, s: Surface): Promise<GrownOrgan[]> {
+  const names = new Set(organSpecs(s.grown, await listTools(env)).map((spec) => spec.name));
+  return s.grown.filter((o) => names.has(o.name));
+}
+
+/**
+ * A call by a name this mind is not listed, that a verb or a grown verb answers to: refused, with the call that
+ * replaced it, so a prompt or a script that still names it learns the new one. Null for a listed name and for a name
+ * nothing answers (the unknown tool it always was).
+ */
+export async function retiredTool(env: Env, name: string): Promise<string | null> {
+  if ((await toolList(env)).some((t) => t.name === name)) return null;
+  if (!(await resolveTool(env, name))) return null;
+  const s = await surfaceOf(env);
+  return TOOL_RETIRED(name, OLD_NAME_SAID[name] ?? organVerbSaid(name, await organsAsOne(env, s)));
+}
+
 /**
  * Every name tools/call answers to, hidden ones too: the registry,
  * organ_grow and every grown verb. A new organ's verbs must not take one.
@@ -620,6 +692,8 @@ export async function knownToolNames(env: Env): Promise<ReadonlySet<string>> {
   // The same for n5's, whatever this mind's flags.
   names.add(LANDING_ANSWER_TOOL.name);
   names.add(GROWTH_READ_TOOL.name);
+  // The twelve tools of the shape: an organ is listed by its own name, so no organ may take one of theirs.
+  for (const name of SHAPE_TOOL_NAMES) names.add(name);
   for (const organ of s.grown) for (const t of grownToolDefinitions(organ)) names.add(t.name);
   return names;
 }

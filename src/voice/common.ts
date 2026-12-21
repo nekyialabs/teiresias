@@ -25,7 +25,7 @@ export const MEANING_SEARCH_KEPT_HOME =
 
 // worded: Simon, 11 Oct 2026
 export const MEANING_LOOKUP_KEPT_HOME =
-  "meaning-search is off for this mind (nothing is sent out to be embedded), and this lookup works by meaning only, so it has nothing to show. mind_search still finds words.";
+  "meaning-search is off for this mind (nothing is sent out to be embedded), and this lookup works by meaning only, so it has nothing to show. search still finds words.";
 
 // worded: Simon, 11 Oct 2026
 export const SURFACE_KEPT_HOME =
@@ -147,8 +147,9 @@ export const PARAM_STRING = (name: string, required: string[]): string =>
 export const PARAM_MUST_BE = (path: string, type: string): string =>
   `${path} must be ${type}`;
 
-export const PARAM_ONE_OF = (path: string): string =>
-  `${path} must be one of its declared choices`;
+// The choices said (house rule, 18 Dec 2026: a wrong choice returns the list of right ones). worded: DRAFT (Claude), awaiting Simon
+export const PARAM_ONE_OF = (path: string, choices: readonly unknown[] = []): string =>
+  `${path} must be one of its declared choices${choices.length ? `: ${choices.map((c) => typeof c === "string" ? c : JSON.stringify(c)).join(", ")}` : ""}`;
 
 // worded: Simon, 26 Oct 2026
 export const PARAM_SCHEMA_TOO_LONG = (path: string, max: string): string =>

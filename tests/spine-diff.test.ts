@@ -233,7 +233,7 @@ test("the reply: says words alone in one line, names what supports and pulls aga
   assert.match(reply, /no distinctive word to look for/);
   assert.match(reply, /too new to call/);
   assert.match(reply, /a comparison, not a verdict/);
-  assert.match(reply, /spine_amend is the way/);
+  assert.match(reply, /spine is the way/);
   assert.ok(reply.length < 6000, `bounded: ${reply.length}`);
   assert.equal(embedCalls, 0);
 });

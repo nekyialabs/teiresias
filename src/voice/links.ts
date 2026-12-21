@@ -1,5 +1,6 @@
 import type { Endpoint, LinkKind, MemoryLink, FromTable } from "../memory/links";
 import { snippet } from "../shared/text";
+import { toolSaid } from "./shape";
 import { formatDay } from "../shared/time";
 import { LINK_WHY_CHARS, KEPT_DESPITE, ALL_LINK_KINDS, BECAUSE_MAX, LINK_TABLES } from "../shared/constants";
 
@@ -92,7 +93,7 @@ export const RETRACTED = (l: MemoryLink): string =>
   `${l.resolutionNote ? ` Why: "${l.resolutionNote}".` : ""} It stays in the history; link the pair again if it holds after all.`;
 
 // worded: Simon, 5 Oct 2026
-export const LINK_REFUSED = (why: string): string => `mind_link: ${why}. Nothing was written.`;
+export const LINK_REFUSED = (why: string): string => `edit: ${why}. Nothing was written.`;
 
 // worded: Simon, 5 Oct 2026
 export const LINK_FROM_PROBLEM = (why: string): string => `from: ${why}`;
@@ -107,11 +108,11 @@ export const LINK_NEEDS_TO = "to needs {t, id}, or {date: YYYY-MM-DD} to see tha
 export const LINK_NOT_A_DAY = (day: string): string => `${day} is not a day; give it as {date: YYYY-MM-DD}`;
 
 // worded: Simon, 5 Oct 2026
-export const LINK_NEEDS_ID = (action: string): string => `${action} needs link_id, the link's number (mind_link list shows them)`;
+export const LINK_NEEDS_ID = (action: string): string => `${action} needs link_id, the link's number (search {view: "links"} shows them)`;
 
 // worded: Simon, 5 Oct 2026
 export const LINK_UNKNOWN_ACTION = (action: string): string =>
-  `mind_link: unknown action ${action}. Use link, confirm, decline, retract or list. Nothing was written.`;
+  `edit: unknown action ${action}. Use link, confirm, decline, retract or list. Nothing was written.`;
 
 // worded: Simon, 5 Oct 2026
 export const DAY_LIST = (day: string, rows: Array<{ e: Endpoint; words: string }>): string => rows.length
@@ -182,7 +183,7 @@ export const BECAUSE_DESCRIPTION_ACCEPTED =
   `Optional: the memories this rests on or cites, [{t, id, kind?}], t one of ${LINK_TABLES.join(", ")}. ` +
   "Each is kept as a link from what this writes or acts on; a kind (continues, resolves, overturned, restates, resonates, " +
   "changed_mind; or taught, when the memory named is a lesson this taught; or part_of, when this belongs to the memory named) says how. " +
-  "A memory you cite counts as touched, if your forgetting numbers count links. mind_link shows and retracts them.";
+  "A memory you cite counts as touched, if your forgetting numbers count links. search {view: \"links\"} shows them, and edit {action: \"link_retract\"} takes one back.";
 
 // worded: Simon, 11 Oct 2026
 export const BECAUSE_KEPT_DESPITE =
@@ -290,7 +291,7 @@ export const LINK_NOT_STANDING = (id: number, status: string): string =>
   `link #${id} is ${status}; only a confirmed link can be retracted (decline answers a proposed one)`;
 
 // worded: Simon, 5 Oct 2026
-export const BECAUSE_REFUSED = (tool: string, problem: string): string => `${tool}: because ${problem}. Nothing was written.`;
+export const BECAUSE_REFUSED = (tool: string, problem: string): string => `${toolSaid(tool)}: because ${problem}. Nothing was written.`;
 
 // worded: Simon, 5 Oct 2026
 export const BECAUSE_KEPT = (names: string[]): string => `Because: ${names.join(", ")}.`;

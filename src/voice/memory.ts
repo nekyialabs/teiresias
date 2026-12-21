@@ -2,6 +2,7 @@ import type { MergedName } from "../memory/aliases";
 import { MIND_WRITE_HOW_KNOWN, HOW_KNOWN_FILTER, type ClosestKind } from "../shared/constants";
 import { readLabel, KEPT_HOME_NO_VECTOR } from "./common";
 import { WORDS } from "./orient";
+import { toolSaid } from "./shape";
 
 /**
  * Voice: mind_write, mind_search, mind_sit. Writing to the mind and finding what it holds.
@@ -39,7 +40,7 @@ export const ARCHIVED_RANKED_DOWN_TAG = " [archived, ranked down]";
 
 // worded: Simon, 11 Oct 2026
 export const SIT_KEPT_HOME =
-  "mind_sit: finding by meaning needs the query embedded, and this mind keeps that home (external_embedding off). Use observation_id or text_match instead. Nothing was written.";
+  "remember: finding by meaning needs the query embedded, and this mind keeps that home (external_embedding off). Use observation_id or text_match instead. Nothing was written.";
 
 // --- mind_write ---
 
@@ -53,7 +54,7 @@ export const SIT_KEPT_HOME =
 export const SAME_NAME_ATTACHED = (written: string): string => ` (you wrote '${written}'; same name apart from case or spacing)`;
 
 // worded: Simon, 11 Oct 2026
-export const READ_NO_SOURCE_REPLY = ". Kept as read, with no source named: say what you read in told_by next time, or add it with mind_edit.";
+export const READ_NO_SOURCE_REPLY = ". Kept as read, with no source named: say what you read in told_by next time, or add it with edit {action: \"fix\"}.";
 
 // worded: Simon, 5 Oct 2026
 export const BECAUSE_NOT_A_MEMORY = (type: string): string =>
@@ -254,7 +255,7 @@ export const WRITE_SUPERSEDED = (totalSuperseded: number): string =>
 // worded: DRAFT (Fable), awaiting Simon
 /** A long pair that looks alike is not retired on its own; it is offered in ritual_tend (memory/supersede.ts). */
 export const WRITE_SUPERSEDE_PROPOSED = (n: number, afterSuperseded: boolean): string =>
-  `${afterSuperseded ? " " : ". "}${n} older observation${n > 1 ? "s" : ""} may be replaced by what you wrote. Nothing was retired; see ritual_tend to decide.`;
+  `${afterSuperseded ? " " : ". "}${n} older observation${n > 1 ? "s" : ""} may be replaced by what you wrote. Nothing was retired; see tend to decide.`;
 
 export const WRITE_NEW_ENTITY_NEAR =(totalSuperseded: number, entity_name: string, nearNames: string[]): string =>
   `${totalSuperseded > 0 ? "" : "."} '${entity_name}' is a new entity; did you mean ${nearNames.map((n) => `'${n}'`).join(" or ")}?`;
@@ -263,7 +264,7 @@ export const WRITE_RELATION_NEEDS = (missing: string): string =>
   `Error: relation requires ${missing}`;
 
 export const WRITE_RELATION_NO_ENTITY = (names: string, absent: string[]): string =>
-  `Error: no entity named ${names} — relation not created. Create ${absent.length > 1 ? "them" : "it"} first (mind_write type='entity'), or check the exact name.`;
+  `Error: no entity named ${names} — relation not created. Create ${absent.length > 1 ? "them" : "it"} first (remember {as: "thing"}), or check the exact name.`;
 
 export const WRITE_RELATION_CREATED = (from: string, relation_type: string, to: string, mergedNames: string, when = ""): string =>
   `Relation created: ${from} --[${relation_type}]--> ${to}` +
@@ -368,7 +369,7 @@ export const SEARCH_TAG_SUPERSEDED = " [superseded]";
 // worded: DRAFT (Fable), awaiting Simon
 /** model_stamp: the optional `model` on a write verb. Listed only with the switch on. */
 export const MODEL_STAMP_PARAM =
-  "The model you are on, for this write only (for example 'Opus 5.5'). Optional. Without it the line carries the model you named at your last ritual_orient in this session, or none if you named none.";
+  "The model you are on, for this write only (for example 'Opus 5.5'). Optional. Without it the line carries the model you named at your last land in this session, or none if you named none.";
 
 // worded: DRAFT (Fable), awaiting Simon
 /** model_stamp: beside a line written under a model other than the one searching. Never shown for the same model, or for an unsigned line. */
@@ -518,7 +519,7 @@ export const DELETE_MORE = (more: number): string =>
   `\n(and ${more} more)`;
 
 export const DELETE_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
-  `mind_delete: text_match "${textMatch}" is part of ${total} observations and the whole of none or several, and it deletes only one it matches exactly. ` +
+  `delete: text_match "${textMatch}" is part of ${total} observations and the whole of none or several, and it deletes only one it matches exactly. ` +
   `Delete the one you mean by observation_id:\n${list}${more}\nNothing was written.`;
 
 export const DELETE_OBS_DONE_TEXT = (id: number, words: string): string =>
@@ -557,7 +558,7 @@ export const DELETE_TENSION_DONE = (tensionId: string, a: unknown, b: unknown): 
 export const DELETE_NEEDS_TARGET = "Must provide observation_id, text_match, entity_name, journal_id, relation_id, thread_id, or tension_id";
 
 export const DELETE_ENTITY_CONFIRM = (name: string, n: number, rels: number, list: string, rest: number): string =>
-  `mind_delete: '${name}' holds ${n} observations${rels ? ` and ${rels} relation${rels === 1 ? "" : "s"}` : ""}, ` +
+  `delete: '${name}' holds ${n} observations${rels ? ` and ${rels} relation${rels === 1 ? "" : "s"}` : ""}, ` +
   `and deleting it deletes all of them. The newest:\n${list}\n(and ${rest} more)\n` +
   `To delete them all, call again with confirm: true. Nothing was written.`;
 
@@ -585,7 +586,7 @@ export const EDIT_OBS_NOT_FOUND = "Observation not found";
 
 // worded: DRAFT (Fable), awaiting Simon (audit 6, 27 Nov 2026: text_match edits only the one it means)
 export const EDIT_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
-  `mind_edit: text_match "${textMatch}" is part of ${total} live observations and the whole of none or several, and it edits only one it matches exactly. ` +
+  `edit: text_match "${textMatch}" is part of ${total} live observations and the whole of none or several, and it edits only one it matches exactly. ` +
   `Edit the one you mean by observation_id:\n${list}${more}\nNothing was changed.`;
 
 // worded: DRAFT (Fable), awaiting Simon (audit 6: the edit reply, moved here from tools/mind/edit.ts, words as they were)
@@ -603,8 +604,8 @@ export const SIT_NOT_FOUND = `Observation not found`;
 
 // worded: Simon, 30 Nov 2026 (from Fable's draft) (round 2 reads H1: sit finds by text as mind_edit does)
 export const SIT_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
-  `mind_sit: text_match "${textMatch}" is found inside ${total} observations that are still true, and is the whole text of none of them or of more than one. ` +
-  `mind_sit only sits with a single observation the text matches exactly, so choose the one you mean by observation_id:\n${list}${more}\nNothing was written.`;
+  `remember: text_match "${textMatch}" is found inside ${total} observations that are still true, and is the whole text of none of them or of more than one. ` +
+  `remember {as: "feeling", id} only sits with a single observation the text matches exactly, so choose the one you mean by observation_id:\n${list}${more}\nNothing was written.`;
 
 export const SIT_FOUND_VIA = (query: string): string =>
   ` *(found via "${query}")*`;
@@ -615,21 +616,21 @@ export const SIT_DONE = (id: unknown, entity: unknown, weight: unknown, newCharg
 // --- write vocabulary ---
 
 export const VOCAB_NOT_KEPT = (tool: string, field: string, shown: string, allowed: string): string =>
-  `${tool}: ${field} ${shown} is not one I keep. Use one of: ${allowed} (or leave it out). Nothing was written.`;
+  `${toolSaid(tool)}: ${field} ${shown} is not one I keep. Use one of: ${allowed} (or leave it out). Nothing was written.`;
 
 export const VOCAB_EMOTION_WORDS = (tool: string): string =>
-  `${tool}: emotion is words: a string, or a list of strings. Nothing was written.`;
+  `${toolSaid(tool)}: emotion is words: a string, or a list of strings. Nothing was written.`;
 
 export const VOCAB_CONSOLIDATED_IS_DAEMONS = (tool: string): string =>
-  `${tool}: source 'consolidated' is the daemon's, for the summaries it makes; your own words written with it would be shown back to you as its reading. If you drew this together yourself, use realization (an insight) or inferred (a conclusion). Nothing was written.`;
+  `${toolSaid(tool)}: source 'consolidated' is the daemon's, for the summaries it makes; your own words written with it would be shown back to you as its reading. If you drew this together yourself, use realization (an insight) or inferred (a conclusion). Nothing was written.`;
 
 export const VOCAB_NOTHING_WRITTEN = "Nothing was written.";
 
 export const VOCAB_DB_WOULD_NOT_KEEP_COLUMN = (tool: string, column: string, allowed: string, ending: string): string =>
-  `${tool}: the database would not keep that ${column}. Use one of: ${allowed} (or leave it out). ${ending}`;
+  `${toolSaid(tool)}: the database would not keep that ${column}. Use one of: ${allowed} (or leave it out). ${ending}`;
 
 export const VOCAB_DB_WOULD_NOT_KEEP = (tool: string, what: string, message: string, ending: string): string =>
-  `${tool}: the database would not keep this${what}: ${message}. ${ending}`;
+  `${toolSaid(tool)}: the database would not keep this${what}: ${message}. ${ending}`;
 
 export const VOCAB_KEPT_ENDING = (v: string, list: string, n: number): string =>
   `Observation id${v} ${list} ${n > 1 ? "were" : "was"} kept before it; nothing after ${n > 1 ? "them" : "it"} was written.`;

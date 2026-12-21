@@ -18,7 +18,7 @@ This page is for the part of the code that writes your memory: `src/memory/`. Ev
 
 | Both at most `AUTO_SUPERSEDE_MAX_CHARS` (280) | the older is retired in the write's own transaction ("lives in X", then "moved to Y") |
 |---|---|
-| Either is longer | nothing is retired; the pair becomes a `daemon_proposals` row of kind `supersede`, answered in `ritual_tend` (reject keeps both and is never offered again) |
+| Either is longer | nothing is retired; the pair becomes a `daemon_proposals` row of kind `supersede`, answered in `tend` (reject keeps both and is never offered again) |
 
 The mind's `auto_supersede` setting changes the bar (a number above 0 up to 1) or turns the automatic retiring off (`"off"`: every pair at the bar is offered). A value that cannot be read counts as `"off"`. `scripts/maintenance/check-supersede.ts` lists what supersede has retired, read-only (`docs/supersede-check.md`). Search skips superseded rows, so a wrong bar hides memories: that is why the bar is strict and why long pairs are offered, not decided.
 

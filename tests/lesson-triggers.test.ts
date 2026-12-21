@@ -243,7 +243,7 @@ test("a trigger added to a lesson already kept, replaced, and removed; the lesso
   assert.equal((await rows(`SELECT 1 FROM lessons WHERE status = 'kept'`)).length, 1);
   // The words for the other mistakes.
   assert.equal(await keep({ trigger: STASH }), "Not kept: a trigger goes with a new lesson (give text) or with a lesson you keep (give id and no text). Nothing changed.");
-  assert.equal(await keep({ id: "one", trigger: STASH }), "Not kept: id is the lesson's number (from lesson_keep). Nothing changed.");
+  assert.equal(await keep({ id: "one", trigger: STASH }), "Not kept: id is the lesson's number (from remember {as: \"lesson\"}). Nothing changed.");
   assert.equal(await keep({ id: 99, trigger: STASH }), "There is no lesson #99. Nothing was changed.");
   assert.equal(await keep({ id: 99, trigger: "remove" }), "There is no lesson #99. Nothing was changed.");
 });

@@ -652,7 +652,7 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
   trace.close(output, {
     key: "identity", name: "Who you are", from: "The spine row core.identity.",
     shown: coreIdentity ? 1 : 0, available: identity?.length ?? 0,
-    left_out: coreIdentity ? "Only the first three sentences of core.identity are shown here; the rest of the spine is read with spine_read." : null,
+    left_out: coreIdentity ? "Only the first three sentences of core.identity are shown here; the rest of the spine is read with search {view: \"spine\"}." : null,
   });
   if (!coreIdentity) trace.absent("Who you are", "The spine has no core.identity row yet.");
 
@@ -1083,7 +1083,7 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
   if (d.gistsWaiting > 0) output += `${resting ? "" : "\n"}${GISTS_WAITING(d.gistsWaiting)}\n`;
 
   trace.close(output, {
-    key: "deep", name: "The deep", from: "How many memories rest in the archive, and how many gists wait in ritual_tend.",
+    key: "deep", name: "The deep", from: "How many memories rest in the archive, and how many gists wait in tend.",
   });
 
   // Last night's dream — fetched (with .catch) in the parallel batch above.

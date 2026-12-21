@@ -11,7 +11,7 @@ import {
 // --- thread areas ---
 
 // worded: Simon, 20 Oct 2026
-export const AREA_MISSING = (ref: string): string => `There is no area "${ref}". Nothing was changed. (active_area lists your areas.)`;
+export const AREA_MISSING = (ref: string): string => `There is no area "${ref}". Nothing was changed. (carry {action: "area_list"} lists your areas.)`;
 
 // worded: Simon, 20 Oct 2026
 export const AREA_AMBIGUOUS = (ref: string, matches: AreaRow[]): string =>
@@ -38,11 +38,11 @@ export const THREAD_PRIORITY_DECAY_NOTE = (stored: string, days: number): string
 
 // worded: Simon, 11 Oct 2026
 export const THREAD_DEDUPE_LOOKS_LIKE = (id: string, preview: string, pct: number): string =>
-  `This looks like thread ${id} (${preview}, ${pct}%). Add to it with active_append, or open anyway with force: true.`;
+  `This looks like thread ${id} (${preview}, ${pct}%). Add to it with carry {action: "add"}, or open anyway with force: true.`;
 
 // worded: Simon, 20 Oct 2026
 export const THREAD_DEDUPE_SAME_SOURCE = (id: string, preview: string, pct: number, hours: number): string =>
-  `This looks like thread ${id} (${preview}, ${pct}%), opened by the same source ${hours} hour${hours === 1 ? "" : "s"} ago. Add to it with active_append, or open anyway with force: true.`;
+  `This looks like thread ${id} (${preview}, ${pct}%), opened by the same source ${hours} hour${hours === 1 ? "" : "s"} ago. Add to it with carry {action: "add"}, or open anyway with force: true.`;
 
 // worded: Simon, 11 Oct 2026
 export const THREAD_FORCE_DESCRIPTION = "Open the thread even if it looks like one you already carry";
@@ -57,15 +57,15 @@ export const THREAD_DEDUPE_KEPT_HOME =
 // --- active_* ---
 
 // worded: Simon, 11 Oct 2026
-export const THREAD_APPEND_NEEDS = "active_append needs `thread_id` and `text` (the line to add).";
+export const THREAD_APPEND_NEEDS = "carry {action: \"add\"} needs `thread_id` and `text` (the line to add).";
 
 // worded: Simon, 11 Oct 2026
 export const THREAD_APPEND_MISSING = (id: string): string =>
-  `There is no thread ${id}. Nothing was added. (active_open lists your open threads.)`;
+  `There is no thread ${id}. Nothing was added. (search {view: "threads"} lists your open threads.)`;
 
 // worded: Simon, 11 Oct 2026
 export const THREAD_APPEND_RESOLVED = (id: string): string =>
-  `Thread ${id} is resolved, so nothing was added to it. If this is something new, open it with active_carry.`;
+  `Thread ${id} is resolved, so nothing was added to it. If this is something new, open it with carry {action: "open"}.`;
 
 // worded: Simon, 11 Oct 2026
 export const THREAD_APPEND_LINE_TOO_LONG = (n: number): string =>
@@ -91,14 +91,14 @@ export const THREAD_FILED = (id: string, area: string): string => `Thread ${id} 
 export const THREAD_NONE = (id: string): string => `There is no thread ${id}. Nothing was changed.`;
 
 // worded: Simon, 20 Oct 2026
-export const THREAD_AMEND_NEEDS = "active_amend needs `thread_id` and at least one thing to change. Nothing was changed.";
+export const THREAD_AMEND_NEEDS = "carry {action: \"amend\"} needs `thread_id` and at least one thing to change. Nothing was changed.";
 
 // worded: Simon, 20 Oct 2026
 export const THREAD_AMEND_RESOLVED = (id: string): string =>
-  `Thread ${id} is resolved, so nothing was changed. If this is something new, open it with active_carry.`;
+  `Thread ${id} is resolved, so nothing was changed. If this is something new, open it with carry {action: "open"}.`;
 
 // worded: Simon, 20 Oct 2026
-export const THREAD_MERGE_NEEDS = "active_merge needs `from_id` and `into_id`. Nothing was changed.";
+export const THREAD_MERGE_NEEDS = "carry {action: \"merge\"} needs `from_id` and `into_id`. Nothing was changed.";
 
 // worded: Simon, 20 Oct 2026
 export const THREAD_MERGE_SELF = (id: string): string => `Thread ${id} cannot be folded into itself. Nothing was changed.`;
@@ -112,7 +112,7 @@ export const THREAD_MERGE_INTO_RESOLVED = (id: string): string =>
 
 // worded: Simon, 20 Oct 2026
 export const THREAD_MERGE_FULL = (into: string, from: string): string =>
-  `Thread ${into} is too long to take thread ${from}'s words (${THREAD_CONTENT_MAX} characters is the most a thread may grow to). Nothing was changed. Shorten one with active_amend first, or carry them as two.`;
+  `Thread ${into} is too long to take thread ${from}'s words (${THREAD_CONTENT_MAX} characters is the most a thread may grow to). Nothing was changed. Shorten one with carry {action: "amend"} first, or carry them as two.`;
 
 // worded: Simon, 5 Oct 2026
 export const BECAUSE_TENSE_ACTIONS = "goes with add, sit or resolve: the tension written or acted on is what it links from";
@@ -128,16 +128,16 @@ export const AREA_NESTED = (name: string, parent: string | null): string =>
   parent ? `Area "${name}" is now under "${parent}".` : `Area "${name}" is now top level.`;
 
 // worded: Simon, 20 Oct 2026
-export const AREA_NEEDS = (action: string, what: string): string => `active_area ${action} needs ${what}. Nothing was changed.`;
+export const AREA_NEEDS = (action: string, what: string): string => `carry {action: "area_${action}"} needs ${what}. Nothing was changed.`;
 
 // worded: Simon, 20 Oct 2026
-export const AREA_NONE_YET = "You have no areas yet. active_area create makes one.";
+export const AREA_NONE_YET = "You have no areas yet. carry {action: \"area_create\"} makes one.";
 
 // worded: Simon, 20 Oct 2026
 export const AREA_LIST_HEADING = "Your areas for threads:";
 
 // worded: Simon, 20 Oct 2026
-export const AREA_UNKNOWN_ACTION = (action: string): string => `active_area does not know "${action}"; it takes list, create, rename, nest or file.`;
+export const AREA_UNKNOWN_ACTION = (action: string): string => `carry does not know "${action}"; for areas it takes area_list, area_create, area_rename, area_nest or area_file.`;
 
 // --- active_open ---
 
@@ -168,7 +168,7 @@ export const ACTIVE_RESOLVE_DESCRIPTION = "Resolve a thread (by thread_id + reso
 
 // --- active_context ---
 
-export const ACTIVE_CONTEXT_DESCRIPTION = "The third duration of carry (Gate C, Mind Reshape 2) — short-lived, situational scratch layer. Context = this session/these constraints; threads (active_carry) = long-lived carry; tensions (active_tense) = contradictions carried. action: read (optional scope filter) / set (scope + content, optional links) / update (id + content) / clear (by id, by scope, or bare = full wipe). Absorbs mind_context, now retired from the MCP surface.";
+export const ACTIVE_CONTEXT_DESCRIPTION = "The third duration of carry (Gate C, Mind Reshape 2) — short-lived, situational scratch layer. Context = this session/these constraints; threads (carry {action: \"open\"}) = long-lived carry; tensions (carry {action: \"tension_list\"}) = contradictions carried. action: read (optional scope filter) / set (scope + content, optional links) / update (id + content) / clear (by id, by scope, or bare = full wipe). Absorbs mind_context, now retired from the MCP surface.";
 
 /** active_context: what each parameter says. */
 export const ACTIVE_CONTEXT_PARAMS = {
@@ -182,7 +182,7 @@ export const ACTIVE_APPEND_DESCRIPTION = "Add a line to a thread you are already
 
 /** active_append: what each parameter says. */
 export const ACTIVE_APPEND_PARAMS = {
-  thread_id: "The thread to add to (from active_open)",
+  thread_id: "The thread to add to (from search {view: \"threads\"})",
   text: "The line to add, one or two sentences",
 };
 
@@ -195,10 +195,10 @@ export const ACTIVE_AMEND_DESCRIPTION = "Change a thread you carry: its title, w
 
 /** active_amend: what each parameter says. */
 export const ACTIVE_AMEND_PARAMS = {
-  thread_id: "The thread to change (from active_open)",
+  thread_id: "The thread to change (from search {view: \"threads\"})",
   title: "A short name, up to 80 characters",
   content: "The thread's words, as they should now read",
-  area: "The area to file it under (name or id; see active_area)",
+  area: "The area to file it under (name or id; see carry {action: \"area_list\"})",
   waiting_on: "Who or what you are waiting on",
   waiting_until: "Until when (YYYY-MM-DD)",
   resurface_at: "The day it should come back (YYYY-MM-DD)",
@@ -301,6 +301,10 @@ export const CONTEXT_HEADING = "## Context Layer\n\n";
 export const CONTEXT_LINKS = (links: unknown): string =>
   `Links: ${links}\n`;
 
+/** set with no scope or no content: the row needs both, and the call used to fail with a database error (tool shape drill, 18 Dec 2026). */
+// worded: DRAFT (Claude), awaiting Simon
+export const CONTEXT_SET_NEEDS = "carry: note_set needs a scope (which note: work, personal ...) and its content. Nothing was written.";
+
 export const CONTEXT_CREATED = (id: string): string =>
   `Context entry created: ${id}`;
 
@@ -345,11 +349,11 @@ export const TENSION_NOT_FOUND = (tensionId: string): string =>
 
 // worded: DRAFT (Fable), awaiting Simon
 export const TENSION_ID_TOO_SHORT = (tensionId: string): string =>
-  `'${tensionId}' is too short to name one tension. Use its full id from active_tense {action: "list"}. Nothing changed.`;
+  `'${tensionId}' is too short to name one tension. Use its full id from carry {action: "tension_list"}. Nothing changed.`;
 
 // worded: DRAFT (Fable), awaiting Simon
 export const TENSION_ID_AMBIGUOUS = (tensionId: string, n: number): string =>
-  `'${tensionId}' starts ${n} tensions. Use the full id from active_tense {action: "list"}. Nothing changed.`;
+  `'${tensionId}' starts ${n} tensions. Use the full id from carry {action: "tension_list"}. Nothing changed.`;
 
 export const TENSION_SIT_PROMPT = "Sit with this. What does holding both poles feel like?";
 
@@ -424,7 +428,7 @@ export const THREAD_RESURFACE_BACK = (v: string): string =>
 export const ACTIVE_STALE_SIGNAL = (list: string, cooling: number, stale: number, graveyard: number): string =>
   `${list}\n---\nStale signal: ${cooling} cooling (7-14d), ${stale} stale (14-30d), ${graveyard} graveyard (30d+).`;
 
-export const ACTIVE_CARRY_NEEDS_CONTENT = "active_carry needs `content`.";
+export const ACTIVE_CARRY_NEEDS_CONTENT = "carry {action: \"open\"} needs `content`.";
 
 export const THREAD_NOTHING_OPENED = "Nothing was opened.";
 

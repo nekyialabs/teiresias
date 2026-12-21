@@ -424,6 +424,13 @@ export const EVENT_WEIGHTS = ["light", "medium", "heavy"] as const;
  */
 export const HOW_KNOWN = ["lived", "told", "read", "inferred"] as const;
 
+/**
+ * How a happening (and each of its facets) may be declared: HOW_KNOWN, or unknown, which says the mind did not mark
+ * it. The events and observations CHECKs have always allowed unknown; the code refused it, so a mind that could not
+ * say had to guess (house, 7 Dec 2026: how I know is never guessed). A bug fix, so on for every mind.
+ */
+export const EVENT_HOW_KNOWN = [...HOW_KNOWN, "unknown"] as const;
+
 export const CHANNELS = ["conversation", "photo", "voice", "text", "tool", "sensor", "archive"] as const;
 
 export const PARTICIPANT_ROLES = ["with", "present", "spoken_of"] as const;
@@ -488,7 +495,8 @@ export const VALID_KINDS = ["value", "belief", "ideology", "boundary", "commitme
 export const PROVENANCE_SOURCES = ["observation", "journal", "image", "thread", "event"];
 
 // read (0035): you read it about yourself (a paper, a document); what, in told_by.
-export const SELF_HOW_KNOWN = ["lived", "told", "read", "inferred"] as const;
+// unknown: the mind did not mark it (house, 7 Dec 2026: never guessed); self_changes has always allowed it.
+export const SELF_HOW_KNOWN = ["lived", "told", "read", "inferred", "unknown"] as const;
 
 export const GROWN_ORGAN_CAP = 4;
 

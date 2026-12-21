@@ -67,8 +67,8 @@ export const ROUTE_TABLE: readonly RouteRow[] = [
   { methods: GET, path: "/subconscious", auth: "mind", handler: "router", purpose: "The snapshot the last tick left (the `subconscious` row), as JSON." },
 
   // --- A mind's own routes: its key, or (for reads) its own session ---------------------------------------
-  { methods: GET, path: "/api/search", auth: "mind", handler: "handleApiSearch", purpose: "Search the mind's memories with the same ranking as `mind_search`, as JSON." },
-  { methods: GET, path: "/api/health", auth: "mind", handler: "handleApiHealth", purpose: "`mind_health` as text, wrapped in JSON." },
+  { methods: GET, path: "/api/search", auth: "mind", handler: "handleApiSearch", purpose: "Search the mind's memories with the same ranking as `search`, as JSON." },
+  { methods: GET, path: "/api/health", auth: "mind", handler: "handleApiHealth", purpose: "`health` as text, wrapped in JSON." },
   { methods: GET, path: "/api/telemetry", auth: "mind", handler: "handleApiTelemetry", purpose: "The same diagnostics as structured JSON, for the dashboard's health page." },
   { methods: POST, path: "/api/process", auth: "mind", handler: "handleApiProcess", purpose: "Run one daemon tick for this mind now (the HTTP form of `/process`)." },
   { methods: POST, path: "/api/cue", auth: "mind", handler: "handleApiCue", purpose: "The cue (docs/cue.md): body `{ message, session }`, answers `{ reason, text, lines }` with zero to two lines of the mind's own memory to put under the person's message. Empty with the `cue` switch off, past a deadline (about 0.8 s) and on any error. Writes nothing and keeps no message. A Claude Code hook calls it (`skills/teiresias/hooks/cue.mjs`). With `dry: true` (and optionally `as_of`, `hub`, `cue_journals`, `rare_uncommon`, `lowers_only`, `passages`) it is a test of the mind's own cue: the candidates before the gate, with the gate's verdict on each; it needs no `cue` switch, marks nothing seen and counts nothing." },
@@ -131,7 +131,7 @@ export const ROUTE_TABLE: readonly RouteRow[] = [
   { methods: GET, path: "/api/weather", auth: "mind", handler: "handleApiInnerWeather", purpose: "The inner weather now." },
   { methods: GET, path: "/api/weather/trend", auth: "mind", handler: "handleApiWeatherTrend", purpose: "Mood by day over `?days=` (default 7)." },
   { methods: GET, path: "/api/weather/cloud", auth: "mind", handler: "handleApiMoodCloud", purpose: "The mood cloud's weighted words (empty unless the `mood_cloud` switch is on)." },
-  { methods: GET, path: "/api/predictions", auth: "mind", handler: "handleApiPredictions", purpose: "The predictions ledger, newest first. Read-only: claims are made only through the `predict` tools." },
+  { methods: GET, path: "/api/predictions", auth: "mind", handler: "handleApiPredictions", purpose: "The predictions ledger, newest first. Read-only: claims are made only through `remember {as: \"claim\"}` and `edit {action: \"claim_resolved\"}`." },
   { methods: POST, path: "/api/drives/env", auth: "mind", handler: "handleApiDrivesEnv", purpose: "A device or house pushes an environment reading to the drive layer (one `drive_states` row; nothing else is written)." },
 
   { methods: GET, path: "/api/self", auth: "mind", handler: "screens", purpose: "The names of the views a mind can read about itself." },
@@ -139,7 +139,7 @@ export const ROUTE_TABLE: readonly RouteRow[] = [
 
   { methods: GET, path: "/api/dreams/living-surface", auth: "mind", handler: "handleApiLivingSurface", purpose: "The full structured snapshot of the last tick." },
   { methods: GET, path: "/api/dreams/last", auth: "mind", handler: "handleApiDreamLast", purpose: "The most recent dream, whole." },
-  { methods: GET, path: "/api/dreams/proposals", auth: "mind", handler: "handleApiProposals", purpose: "What the daemon has proposed and is waiting on (the same queue as `ritual_tend`)." },
+  { methods: GET, path: "/api/dreams/proposals", auth: "mind", handler: "handleApiProposals", purpose: "What the daemon has proposed and is waiting on (the same queue as `tend`)." },
   { methods: POST, path: "/api/dreams/proposals/:id/accept", auth: "mind", handler: "handleApiProposals", purpose: "Accept a proposal." },
   { methods: POST, path: "/api/dreams/proposals/:id/reject", auth: "mind", handler: "handleApiProposals", purpose: "Reject a proposal." },
   { methods: GET, path: "/api/dreams/orphans", auth: "mind", handler: "handleApiOrphans", purpose: "Memories nothing has surfaced for a long time." },

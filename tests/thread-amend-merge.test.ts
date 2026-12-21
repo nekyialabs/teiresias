@@ -113,19 +113,19 @@ test("active_amend refuses without changing anything: missing, resolved, nothing
   const snapshot = async () => JSON.stringify([await row(id), await readThreadVersions(t.env, id)]);
   const start = await snapshot();
   assert.equal(await amend({ thread_id: "thread-nope", title: "x" }), "There is no thread thread-nope. Nothing was changed.");
-  assert.equal(await amend({ thread_id: id }), "active_amend needs `thread_id` and at least one thing to change. Nothing was changed.");
-  assert.equal(await amend({ title: "x" }), "active_amend needs `thread_id` and at least one thing to change. Nothing was changed.");
+  assert.equal(await amend({ thread_id: id }), "carry {action: \"amend\"} needs `thread_id` and at least one thing to change. Nothing was changed.");
+  assert.equal(await amend({ title: "x" }), "carry {action: \"amend\"} needs `thread_id` and at least one thing to change. Nothing was changed.");
   assert.equal(await amend({ thread_id: id, title: "t".repeat(81) }), "A title is at most 80 characters; that one is 81. Nothing was changed.");
   assert.equal(await amend({ thread_id: id, priority: "huge" }), '"huge" is not a priority; use low, medium, high, urgent, critical. Nothing was changed.');
   assert.equal(await amend({ thread_id: id, waiting_until: "tomorrow" }), '"tomorrow" is not a day; use YYYY-MM-DD. Nothing was changed.');
-  assert.equal(await amend({ thread_id: id, area: "nowhere" }), 'There is no area "nowhere". Nothing was changed. (active_area lists your areas.)');
+  assert.equal(await amend({ thread_id: id, area: "nowhere" }), 'There is no area "nowhere". Nothing was changed. (carry {action: "area_list"} lists your areas.)');
   assert.equal(await amend({ thread_id: id, people: ["Nobody"] }), 'No one called "Nobody" is in your entities. Nothing was changed.');
   assert.equal(await amend({ thread_id: id, content: "   " }), "A thread needs words; that one is empty. Nothing was changed.");
   assert.match(await amend({ thread_id: id, content: "x".repeat(THREAD_CONTENT_MAX + 1) }), /a thread holds at most 8000\. Nothing was changed\.$/);
   assert.equal(await snapshot(), start);
   await t.db.query(`UPDATE threads SET status = 'resolved' WHERE id = $1`, [id]);
   const resolved = JSON.stringify([await row(id), await readThreadVersions(t.env, id)]);
-  assert.equal(await amend({ thread_id: id, title: "x" }), `Thread ${id} is resolved, so nothing was changed. If this is something new, open it with active_carry.`);
+  assert.equal(await amend({ thread_id: id, title: "x" }), `Thread ${id} is resolved, so nothing was changed. If this is something new, open it with carry {action: "open"}.`);
   assert.equal(JSON.stringify([await row(id), await readThreadVersions(t.env, id)]), resolved);
 });
 
@@ -186,12 +186,12 @@ test("active_merge refuses without changing anything: itself, missing, resolved 
   assert.equal(await merge({ from_id: a, into_id: "thread-nope" }), "There is no thread thread-nope. Nothing was changed.");
   assert.equal(await merge({ from_id: gone, into_id: a }), `Thread ${gone} is resolved, so it was not folded in. Nothing was changed.`);
   assert.equal(await merge({ from_id: a, into_id: gone }), `Thread ${gone} is resolved, so nothing was folded into it. Nothing was changed.`);
-  assert.equal(await merge({ from_id: a }), "active_merge needs `from_id` and `into_id`. Nothing was changed.");
+  assert.equal(await merge({ from_id: a }), "carry {action: \"merge\"} needs `from_id` and `into_id`. Nothing was changed.");
   assert.equal(await state(), start);
   // A target that cannot take B's words.
   await t.db.query(`UPDATE threads SET content = $1 WHERE id = $2`, ["x".repeat(THREAD_CONTENT_MAX - 5), a]);
   const full = await state();
-  assert.equal(await merge({ from_id: b, into_id: a }), `Thread ${a} is too long to take thread ${b}'s words (8000 characters is the most a thread may grow to). Nothing was changed. Shorten one with active_amend first, or carry them as two.`);
+  assert.equal(await merge({ from_id: b, into_id: a }), `Thread ${a} is too long to take thread ${b}'s words (8000 characters is the most a thread may grow to). Nothing was changed. Shorten one with carry {action: "amend"} first, or carry them as two.`);
   assert.equal(await state(), full);
   assert.equal((await row(b)).status, "active");
   assert.equal((await readThreadVersions(t.env, a)).length, 0);

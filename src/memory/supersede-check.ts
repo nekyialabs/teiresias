@@ -176,7 +176,7 @@ export function renderSupersedeReport(mind: string, report: SupersedeReport): st
     `== ${mind} ==`,
     `Superseded observations:                ${s.superseded_total}`,
     `  retired in the last 7 days:           ${s.retired_last_7_days}`,
-    `  either side over ${s.short_max_chars} characters:    ${s.pairs_either_side_over_short_max}  (no longer retired on its own: offered in ritual_tend)`,
+    `  either side over ${s.short_max_chars} characters:    ${s.pairs_either_side_over_short_max}  (no longer retired on its own: offered in tend)`,
     `  both sides ${s.short_max_chars} characters or less:  ${s.pairs_both_short}`,
   ];
   if (s.pairs_with_missing_superseder) lines.push(`  superseder row missing:               ${s.pairs_with_missing_superseder}`);
@@ -193,7 +193,7 @@ export function renderSupersedeReport(mind: string, report: SupersedeReport): st
     }
   }
   lines.push(s.superseded_total > 0
-    ? "\nA superseded observation is hidden from mind_search unless include_expired is set. Nothing was changed. Do not change anything yet: take a backup, read docs/supersede-check.md, and let the mind choose which to bring back."
+    ? "\nA superseded observation is hidden from search unless include_expired is set. Nothing was changed. Do not change anything yet: take a backup, read docs/supersede-check.md, and let the mind choose which to bring back."
     : "\nNothing has been superseded.");
   return lines.join("\n");
 }

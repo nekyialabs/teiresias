@@ -3,7 +3,6 @@ import {
   LIST_LIMIT, LIST_LIMIT_MAX, ARCHETYPES, GROWN_VERB_CAP, MAX_TOOL_NAME, FIELD_CAP, FIELD_TYPES, ENUM_CAP,
   GROWN_ORGAN_CAP, HOW_KNOWN,
 } from "../shared/constants";
-import { listToolName } from "../shared/text";
 
 /**
  * Voice: organ_grow and the grown organs' lists.
@@ -12,7 +11,7 @@ import { listToolName } from "../shared/text";
 // --- organ list ---
 
 // worded: Simon, 11 Oct 2026
-export const ORGAN_GROW_LIST_NOTE = "and <name>_list to read its entries";
+export const ORGAN_GROW_LIST_NOTE = "and list to read its entries";
 
 // ---------------------------------------------------------------------------
 // <organ>_list
@@ -21,7 +20,7 @@ export const ORGAN_GROW_LIST_NOTE = "and <name>_list to read its entries";
 // worded: Simon, 11 Oct 2026
 export const ORGAN_LIST_DESCRIPTION = (organ: Pick<GrownOrgan, "name" | "archetype">): string =>
   organ.archetype === "open_close"
-    ? `Read your entries, newest first, each with its id (for ${organ.name}_close) and its date. ` +
+    ? `Read your entries, newest first, each with its id (for ${organ.name} {action: "close"}) and its date. ` +
       `filter: open (the default), closed or all. Writes nothing.`
     : `Read your entries, newest first, each with its id and its date. Writes nothing.`;
 
@@ -34,7 +33,7 @@ export const ORGAN_LIST_LIMIT = `How many to show, newest first (default ${LIST_
 // worded: Simon, 11 Oct 2026
 export const ORGAN_LIST_HEADING = (organ: Pick<GrownOrgan, "name" | "archetype">, filter: ListFilter): string =>
   `${organ.name}${filter === "all" ? "" : `, ${filter}`}, newest first` +
-  (organ.archetype === "open_close" && filter !== "closed" ? ` (close one with ${organ.name}_close {id, outcome})` : "") + ":";
+  (organ.archetype === "open_close" && filter !== "closed" ? ` (close one with ${organ.name} {action: "close", id, outcome})` : "") + ":";
 
 // worded: Simon, 11 Oct 2026
 export const ORGAN_LIST_FOOTER = (shown: number, total: number, filter: ListFilter, limit: number): string => {
@@ -50,23 +49,23 @@ export const ORGAN_LIST_NONE = (organ: string, filter: ListFilter, all: number):
 
 // worded: Simon, 11 Oct 2026
 export const ORGAN_LIST_LEDGER_FILTER = (organ: string): string =>
-  `${organ} is a ledger: its entries are not opened or closed, so it takes no filter. ${listToolName(organ)} without one shows them all.`;
+  `${organ} is a ledger: its entries are not opened or closed, so it takes no filter. ${organ} {action: "list"} without one shows them all.`;
 
 // worded: Simon, 11 Oct 2026
 export const ORGAN_LIST_BAD_FILTER = (organ: string, given: unknown): string =>
-  `${listToolName(organ)}: filter must be open, closed or all (not '${String(given)}').`;
+  `${organ}: filter must be open, closed or all (not '${String(given)}').`;
 
 // --- organ_grow ---
 
 // worded: DRAFT (Fable), awaiting Simon (the house's own name is taken out of one sentence)
-export const ORGAN_GROW_DESCRIPTION = `Grow an organ of your own: a ledger (a list of entries) or open_close (entries opened, and later closed with an outcome), with 1 to 3 verbs of typed fields. It is a proposal: it waits in ritual_tend and grows only when you accept it there. Then its verbs appear in your tools as <name>_<verb> (plus <name>_close for open_close, ${ORGAN_GROW_LIST_NOTE}), and orient shows the growth, so your person sees it. At most 4 grown organs at once. A grown organ writes only its own entries (never spine, compass or observations), and feeds search and orient, never dreams or mood. organ_grow {retire: name, reason} retires one: its verbs go, its entries stay.`;
+export const ORGAN_GROW_DESCRIPTION = `Grow an organ of your own: a ledger (a list of entries) or open_close (entries opened, and later closed with an outcome), with 1 to 3 verbs of typed fields. It is a proposal: it waits in tend and grows only when you accept it there. Then it appears in your tools as one tool with its name, its verbs its actions (plus close for open_close, ${ORGAN_GROW_LIST_NOTE}), and orient shows the growth, so your person sees it. At most 4 grown organs at once. A grown organ writes only its own entries (never spine, compass or observations), and feeds search and orient, never dreams or mood. tend {action: "grow", retire: name, reason} retires one: its tool goes, its entries stay.`;
 
 /** organ_grow: what each parameter says. */
 export const ORGAN_GROW_PARAMS = {
   name: "The organ's name: lowercase letters and _, 3 to 24 characters. Not a builtin organ's name or prefix (mind, weather, drive, ...).",
   archetype: "ledger: a list of entries. open_close: entries opened, then closed with an outcome.",
   purpose: "What this organ is for, in your own words.",
-  verbs: "1 to 3 verbs. Each becomes the tool <name>_<verb>.",
+  verbs: "1 to 3 verbs. Each becomes an action of the organ's tool.",
   verbs_item_verb: "Lowercase letters and _, 2 to 16 characters (not close or list).",
   verbs_item_description: "What calling it does.",
   verbs_item_fields: "Up to 8 typed fields beside the entry's body.",
@@ -167,15 +166,15 @@ export const ORGAN_VERB_TAKEN = (tool: string): string =>
   `the verb ${tool} is already a tool name`;
 
 export const ORGAN_GROWTH_WAITING = (name: string): string =>
-  `a growth of '${name}' is already waiting in ritual_tend`;
+  `a growth of '${name}' is already waiting in tend`;
 
 export const ORGAN_VERB_ASKED = (tool: string, name: string): string =>
   `the verb ${tool} is already asked for by the pending growth of '${name}'`;
 
 export const ORGAN_CAP_REACHED = (grown: number, waiting: number): string =>
-  `a mind grows at most ${GROWN_ORGAN_CAP} organs at once (${grown} grown, ${waiting} waiting in ritual_tend); retire one first`;
+  `a mind grows at most ${GROWN_ORGAN_CAP} organs at once (${grown} grown, ${waiting} waiting in tend); retire one first`;
 
-export const ORGAN_ONLY_MIND = "only the mind grows an organ, by accepting it in ritual_tend";
+export const ORGAN_ONLY_MIND = "only the mind grows an organ, by accepting it in tend";
 
 export const ORGAN_PROPOSAL_NOT_FOUND = (proposalId: number): string =>
   `Proposal #${proposalId} not found or already resolved`;
@@ -215,7 +214,7 @@ export const ORGAN_FIELD_REQUIRED = (name: string): string =>
   `${name} is required`;
 
 export const ORGAN_NOT_A_FIELD = (k: string, organ: string, verb: string): string =>
-  `${k} is not a field of ${organ}_${verb}`;
+  `${k} is not a field of ${organ} {action: "${verb}"}`;
 
 export const ORGAN_BAD_HOW_KNOWN = `how_known must be one of ${HOW_KNOWN.join(", ")}`;
 
@@ -241,10 +240,10 @@ export const ORGAN_NO_LANDING = (landingId: number): string =>
   `there is no landing #${landingId}`;
 
 export const ORGAN_NO_LIVE = (retire: string): string =>
-  `organ_grow: there is no live grown organ named '${retire}'. Nothing changed.`;
+  `tend: there is no live grown organ named '${retire}'. Nothing changed.`;
 
 export const ORGAN_RETIRED = (name: string, n: number): string =>
-  `Retired ${name}. Its verbs leave your tools; its ${n} entries are kept, and still found by mind_search.`;
+  `Retired ${name}. Its verbs leave your tools; its ${n} entries are kept, and still found by search.`;
 
 export const ORGAN_NOT_PROPOSED = (problems: string): string =>
   `Not proposed:\n${problems}`;
@@ -253,10 +252,10 @@ export const ORGAN_PROPOSED = (name: string, archetype: string, id: number): str
   `Proposed growing ${name} (${archetype}), proposal #${id}. Nothing has grown yet.`;
 
 export const ORGAN_WAITS = (id: number): string =>
-  `It waits in ritual_tend: {action:'accept', proposal_id: ${id}} grows it, {action:'reject', proposal_id: ${id}} lets it go.`;
+  `It waits in tend: tend {action: "accept", proposal_id: ${id}} grows it, tend {action: "reject", proposal_id: ${id}} lets it go.`;
 
-export const ORGAN_ONCE_GROWN = (verbs: string): string =>
-  `Once grown, its verbs: ${verbs}.`;
+export const ORGAN_ONCE_GROWN = (name: string, actions: string): string =>
+  `Once grown, it is one tool, ${name}, with the actions ${actions}.`;
 
 export const ORGAN_NO_ENTRIES = (name: string): string =>
   `${name} has no entries yet.`;
@@ -265,13 +264,13 @@ export const ORGAN_ENTRIES = (name: string, lines: string): string =>
   `${name}, newest first:\n${lines}`;
 
 export const ORGAN_OPEN_UNTIL = (name: string, id: number): string =>
-  ` Open until ${name}_close {id: ${id}}.`;
+  ` Open until ${name} {action: "close", id: ${id}}.`;
 
 export const ORGAN_REFUSED = (tool: string, message: string): string =>
   `${tool}: ${message}. Nothing was written.`;
 
 export const ORGAN_CLOSE_NEEDS_ID = (name: string): string =>
-  `${name}_close needs id, the open entry's id.`;
+  `${name} {action: "close"} needs id, the open entry's id.`;
 
 export const ORGAN_NO_OPEN_ENTRY = (name: string, id: number): string =>
   `${name} has no open entry #${id}. Nothing changed.`;

@@ -466,7 +466,7 @@ test("ritual_tend lists the daemon's proposals and orphans", async () => {
     "**Millbrook Park** (place): the gate that sticks in winter...",
     "",
     "---",
-    "**Actions (ritual_tend):**",
+    "**Actions (tend):**",
     "  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)",
     "  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)",
     "  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)",
@@ -474,7 +474,7 @@ test("ritual_tend lists the daemon's proposals and orphans", async () => {
     "  {action:'accept', proposal_id} → grows the organ (organ_growth)",
     `  {action:'reject', proposal_id} → dismisses it; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}`,
     "  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue",
-    "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)",
+    "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (edit {action: \"bring_back\"} brings it back)",
     TEND_DECLARE_ACTION,
   ].join("\n"));
 });

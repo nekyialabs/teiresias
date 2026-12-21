@@ -193,6 +193,6 @@ export async function graphLookVerb(env: Env, params: Record<string, unknown>): 
   const mode = (params.mode as string | undefined) ?? "look";
   if (mode === "walk") return handleGraphWalk(env, params);
   if (mode === "survey") return handleGraphSurvey(env, params);
-  if (mode !== "look") return `graph_look: mode must be look, walk or survey (not '${mode}').`;
+  if (mode !== "look") return `search: mode must be look, walk or survey (not '${mode}').`;
   return handleGraphLook(env, params);
 }

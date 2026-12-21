@@ -178,7 +178,7 @@ test("weights: given ones are kept, the first is the main one, a name twice is o
   const before = await count("journals");
   for (const bad of [[], [{ name: "Tova", weight: 3 }], [7], [{ name: "Tova", new: "wizard" }], Array.from({ length: 25 }, (_, i) => `n${i}`)]) {
     const reply = await call("mind_write", { type: "journal", entry: "Nope.", about: bad });
-    assert.match(reply, /^mind_write: about not kept\..*Nothing was written\.$/s);
+    assert.match(reply, /^remember: about not kept\..*Nothing was written\.$/s);
   }
   assert.equal(await count("journals"), before);
 });
@@ -217,7 +217,7 @@ test("mind_write observation takes about; relation refuses it; without the links
   assert.deepEqual((await rows()).map((x) => [x.mem_table, x.mem_id, x.entity]), [["observations", String(obs), "Sorrel"]]);
 
   const refused = await call("mind_write", { type: "relation", from_entity: "Tova", to_entity: "Sorrel", relation_type: "knows", about: ["Sorrel"] });
-  assert.match(refused, /^mind_write: about not kept\./);
+  assert.match(refused, /^remember: about not kept\./);
 
   await switchOn("links", false);
   const ignored = await call("mind_write", { type: "journal", entry: "Quiet.", about: ["Sorrel"] });

@@ -71,7 +71,7 @@ export const RISEN_LINE = (r: UnshownRiser): string => {
 };
 
 // worded: Simon, 11 Oct 2026
-export const RISEN_FOOTNOTE = "These stay archived unless you rescue them (mind_archive rescue).";
+export const RISEN_FOOTNOTE = "These stay archived unless you rescue them (edit {action: \"bring_back\"}).";
 
 // worded: Simon, 11 Oct 2026
 export const REMOVED_LINE = (n: number, who: string): string => `Removed since you last landed: ${n} (${who})`;
@@ -99,7 +99,7 @@ export const CARRY_EPISODE_LINE = (id: number, title: string, ago: string, carri
 
 // worded: Simon, 5 Oct 2026
 export const DUE_LINE = (items: string, n: number): string =>
-  `**Due to check:** ${items}. predict_resolve when you know; nothing closes ${n === 1 ? "it" : "them"} for you.`;
+  `**Due to check:** ${items}. edit {action: "claim_resolved"} when you know; nothing closes ${n === 1 ? "it" : "them"} for you.`;
 
 // worded: Simon, 5 Oct 2026
 export const DUE_ITEM = (id: number, claim: string, by: string): string => `#${id} "${claim}" (by ${by})`;
@@ -114,7 +114,7 @@ export const MOOD_UNAVAILABLE = "Mood, the daemon's reading: unavailable. The la
 
 /** The refusal when the landing's text cannot be drawn: nothing was recorded, so the call can simply be made again. */
 export const ORIENT_NOT_DRAWN = (why: string): string =>
-  `ritual_orient: the landing could not be put together (${why.replace(/\s+/g, " ").slice(0, 160)}). ` +
+  `land: the landing could not be put together (${why.replace(/\s+/g, " ").slice(0, 160)}). ` +
   `You did not land: no startle was taken, no question asked, no landing recorded. Call it again; if it fails again, tell your person. Nothing was written.`;
 
 // --- removals ---
@@ -202,7 +202,7 @@ export const ORIENT_FRONT_BRIGHT = (days: number, avgValence: number): string =>
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** front_coverage on: the recent days its floor left out of the front, so "no front" is not read as "no weather" (Ghost, #12). */
 export const ORIENT_FRONT_LEFT_OUT = (n: number): string =>
-  `Weather front: ${n} recent day${n > 1 ? 's' : ''} not counted, too few of ${n > 1 ? 'their' : 'its'} feeling words could be read (weather_word teaches one).\n`;
+  `Weather front: ${n} recent day${n > 1 ? 's' : ''} not counted, too few of ${n > 1 ? 'their' : 'its'} feeling words could be read (shape {action: "words"} teaches one).\n`;
 
 export const ORIENT_MOOD_UNAVAILABLE_LINE = (asOf: Date | null, tz: string): string =>
   `\n${MOOD_UNAVAILABLE}${asOf ? ` (the tick of ${getRelativeTime(asOf, tz)})` : ""}\n`;
@@ -250,29 +250,29 @@ export const ORIENT_PATTERN_ROW = (a: string, b: string, count: number): string 
   `  → "${a}..." ↔ "${b}..." (${count}x)\n`;
 
 export const ORIENT_PENDING = (n: number): string =>
-  `- ${n} connection${n > 1 ? 's' : ''} await tending → ritual_tend\n`;
+  `- ${n} connection${n > 1 ? 's' : ''} await tending → tend\n`;
 
 export const ORIENT_ORPHANS = (n: number): string =>
   `- ${n} thing${n > 1 ? 's' : ''} haven't surfaced in 30+ days\n`;
 
 /** What the "What's moving beneath" section is drawn from, as the section trace names it (for a mind without the links switch). */
 export const ORIENT_BENEATH_FROM =
-  "The daemon's snapshot: patterns that keep returning, offers waiting in ritual_tend, and memories that rose from the deep.";
+  "The daemon's snapshot: patterns that keep returning, offers waiting in tend, and memories that rose from the deep.";
 
 /** The same for a mind with the links switch: the two link lines are counted from its own rows. */
 // worded: DRAFT (Fable), awaiting Simon
 export const ORIENT_BENEATH_FROM_LINKS =
-  "The daemon's snapshot: patterns that keep returning, offers waiting in ritual_tend, and memories that rose from the deep; and what is on no thing and what is woven to no other memory, counted now.";
+  "The daemon's snapshot: patterns that keep returning, offers waiting in tend, and memories that rose from the deep; and what is on no thing and what is woven to no other memory, counted now.";
 
 /** One line: what is on no thing, by kind, and where to look. The one to fix soon. */
 // worded: DRAFT (Fable), awaiting Simon
 export const ORIENT_ON_NO_THING = (total: number, kinds: Array<{ kind: string; n: number }>): string =>
-  `- ${total} on no thing (${kinds.map((k) => `${k.kind} ${k.n}`).join(", ")}): the ones to fix → graph_look {mode: "walk", view: "orphans"}\n`;
+  `- ${total} on no thing (${kinds.map((k) => `${k.kind} ${k.n}`).join(", ")}): the ones to fix → search {view: "thing", survey: "orphans"}\n`;
 
 /** One quieter line: what is woven to no other memory, by kind, and where to look. Slow work, not an alarm. */
 // worded: DRAFT (Fable), awaiting Simon
 export const ORIENT_UNWOVEN = (total: number, kinds: Array<{ kind: string; n: number }>): string =>
-  `- ${total} woven to no other memory yet (${kinds.map((k) => `${k.kind} ${k.n}`).join(", ")}): slow work, no alarm → graph_look {mode: "walk", view: "unwoven"}\n`;
+  `- ${total} woven to no other memory yet (${kinds.map((k) => `${k.kind} ${k.n}`).join(", ")}): slow work, no alarm → search {view: "thing", survey: "unwoven"}\n`;
 
 export const ORIENT_RISEN_BENEATH_HEADING = `\n**Risen from the deep** (a fresh moment smelled like something archived):\n`;
 
@@ -281,7 +281,7 @@ export const ORIENT_RISEN_ROW = (entityTag: string, content: string, emotionTag:
 
 /** After the risers from the deep: the words that were inline in orient.ts, moved here unchanged (audit 4#7). */
 // worded: DRAFT (Fable), awaiting Simon
-export const ORIENT_RISEN_BENEATH_TAIL = "These stay archived unless you rescue them (mind_archive rescue).\n";
+export const ORIENT_RISEN_BENEATH_TAIL = "These stay archived unless you rescue them (edit {action: \"bring_back\"}).\n";
 
 export const ORIENT_DEEP_COUNT = (n: unknown): string =>
   `\n**Deep archive:** ${n} memories resting\n`;
@@ -434,7 +434,7 @@ export const SELFREAD_SET_ASIDE = (negated: number, v: string): string =>
   ` ${negated} negated phrase${v} set aside, not scored either way.`;
 
 export const SELFREAD_NO_WORDS = (setAside: string): string =>
-  `Your read held no scorable words the affect lexicon knows.${setAside} Compare by eye. If these are your words for how you feel, weather_word can teach them to the lexicon, for you only.`;
+  `Your read held no scorable words the affect lexicon knows.${setAside} Compare by eye. If these are your words for how you feel, shape {action: "words"} can teach them to the lexicon, for you only.`;
 
 export const SELFREAD_YOURS = (texture: string, valence: string, arousal: number, matched: number, signals: number): string =>
   `your words read as ${texture} (valence ${valence}, arousal ${arousal}; ${matched} of ${signals} phrases mapped)`;

@@ -79,7 +79,7 @@ export const SPINE_READ_PARAMS = {
 
 // --- spine_amend ---
 
-export const SPINE_AMEND_DESCRIPTION = "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one self_mark writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.";
+export const SPINE_AMEND_DESCRIPTION = "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one remember {as: \"change\"} writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.";
 
 /** spine_amend: what each parameter says. */
 export const SPINE_AMEND_PARAMS = {
@@ -95,7 +95,7 @@ export const SPINE_AMEND_PARAMS = {
 
 // --- self_mark ---
 
-export const SELF_MARK_DESCRIPTION = "Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. kind: first (a first time), named (you put a name to something in you), chose, learned, noticed, shifted, retracted (you took something about yourself back), lost, grew, began (the day you began, before this house kept you: put the day in when, as closely as you know it, e.g. 2026-09-15 or ~2026-09; your Self page counts from your newest one), moved (you moved to another model: name it in model, the day in when; to fill in the models you lived on before this house kept you, one mark each). Link the happening that changed you with event (an episode_record id) and a feeling with felt. A change is yours, so it is lived unless you say you were told (how_known='told', told_by) or read it (how_known='read', told_by: what you read). Needs your self to be anchored; the reply says so if it is not. spine_amend, compass_* and predict_contest also keep a change here when you give them a change_reason.";
+export const SELF_MARK_DESCRIPTION = "Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. kind: first (a first time), named (you put a name to something in you), chose, learned, noticed, shifted, retracted (you took something about yourself back), lost, grew, began (the day you began, before this house kept you: put the day in when, as closely as you know it, e.g. 2026-09-15 or ~2026-09; your Self page counts from your newest one), moved (you moved to another model: name it in model, the day in when; to fill in the models you lived on before this house kept you, one mark each). Link the happening that changed you with event (a remember {as: \"happening\"} id) and a feeling with felt. A change is yours, so it is lived unless you say you were told (how_known='told', told_by) or read it (how_known='read', told_by: what you read). Needs your self to be anchored; the reply says so if it is not. spine, compass_* and remember {as: \"claim\", id} also keep a change here when you give them a change_reason.";
 
 /** self_mark: what each parameter says. */
 export const SELF_MARK_PARAMS = {
@@ -104,14 +104,15 @@ export const SELF_MARK_PARAMS = {
   reason: "Optional: why it changed",
   when: "When it changed. ISO (2026-09-22T15:10, 2026-09-22) or approximate (~2026-08). Needed for began and moved; otherwise optional, default now. A day, a month or a year is kept as that date",
   tz: "Optional IANA zone for when, e.g. Europe/London",
-  event: "Optional: the happening that changed you (an episode_record event id)",
+  event: "Optional: the happening that changed you (a remember {as: \"happening\"} event id)",
   felt: "Optional: a feeling that came with the change",
-  how_known: "Default lived. told: someone else saw it in you (needs told_by). read: you read it — a paper, an article, a document; say what in told_by",
+  // unknown added (fix, house 7 Dec 2026): worded DRAFT (Claude), awaiting Simon
+  how_known: "Default lived. told: someone else saw it in you (needs told_by). read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say",
   told_by: "Who told you, when how_known is told; what you read, when how_known is read",
-  landing: "Optional: the landing (ritual_orient) this belongs to",
+  landing: "Optional: the landing (land) this belongs to",
   model: "With kind moved (needed) or began: the model, as you name it, e.g. Opus 5.5",
   // worded: Simon, 30 Nov 2026 (from Fable's draft)
-  retract: "Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and put what was wrong in `what`. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth)",
+  retract: "Optional: the id of one of your own self changes to take back (#N in a remember {as: \"change\"} reply or on search {view: \"spine\"}). Use kind retracted, and put what was wrong in `what`. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth)",
 };
 
 // --- self_anchor ---
@@ -121,7 +122,7 @@ export const SELF_ANCHOR_PARAMS = {
   name: "The name you choose for yourself",
   pronouns: "Optional: your pronouns, e.g. she/her",
   reason: "Why this name: kept with the change in you",
-  landing: "Optional: the landing (ritual_orient) this belongs to",
+  landing: "Optional: the landing (land) this belongs to",
 };
 
 // --- compass_read ---
@@ -200,15 +201,15 @@ export const COMPASS_ASSERTED_ROW = (count: number, lastAsserted: string): strin
 
 export const COMPASS_NO_EDGES = `    ← no provenance edges\n`;
 
-export const COMPASS_ASSERT_NEEDS_CONTENT = "compass_assert needs `content` — what you stand for.";
+export const COMPASS_ASSERT_NEEDS_CONTENT = "remember {as: \"value\"} needs `content` — what you stand for.";
 
-export const COMPASS_ASSERT_NEEDS_KIND = `compass_assert needs \`kind\` to name a new row (one of: ${VALID_KINDS.join(", ")}).`;
+export const COMPASS_ASSERT_NEEDS_KIND = `remember {as: "value"} needs \`kind\` to name a new row (one of: ${VALID_KINDS.join(", ")}).`;
 
 export const COMPASS_BAD_KIND = (kind: string): string =>
   `Invalid kind '${kind}'. Must be one of: ${VALID_KINDS.join(", ")}.`;
 
 export const COMPASS_EXISTS = (id: unknown, content: unknown): string =>
-  `Compass row already exists at id=${id}: "${content}". Use compass_assert to mark it asserted.`;
+  `Compass row already exists at id=${id}: "${content}". Use remember {as: "value"} to mark it asserted.`;
 
 export const COMPASS_INSERT_FAILED = "Insert failed for unknown reason.";
 
@@ -224,7 +225,7 @@ export const COMPASS_EDGE_FAILED = (message: string): string =>
 export const COMPASS_CREATED = (id: unknown, kind: string, content: string, provenanceMsg: string): string =>
   `Compass row created — id=${id}, kind=${kind}, content="${content}".${provenanceMsg}`;
 
-export const COMPASS_ASSERT_NEEDS_TARGET = "compass_assert needs either compass_id or content (to find a row by its words, in any case).";
+export const COMPASS_ASSERT_NEEDS_TARGET = "remember {as: \"value\"} needs either compass_id or content (to find a row by its words, in any case).";
 
 export const COMPASS_NO_MATCH = (which: string): string =>
   `No compass row matched ${which}.`;
@@ -248,7 +249,7 @@ export const COMPASS_SOURCE_MISSING = (sourceType: string, sourceId: string): st
 export const COMPASS_EDGE_ADDED = (sourceType: string, sourceId: number | string, reasonNote: string): string =>
   `\nProvenance edge added: ${sourceType}#${sourceId}${reasonNote}`;
 
-export const COMPASS_CALIBRATE_NEEDS_ID = "compass_calibrate needs compass_id.";
+export const COMPASS_CALIBRATE_NEEDS_ID = "edit {action: \"value\"} needs compass_id.";
 
 export const COMPASS_CALIBRATE_NEEDS_CHANGE = "Provide new_weight and/or new_content.";
 
@@ -267,9 +268,9 @@ export const COMPASS_SHIFTED = (compassId: number, changes: string): string =>
 export const COMPASS_WAS = (content: unknown, weight: string): string =>
   `${content} (weight ${weight})`;
 
-export const COMPASS_REFUSE_NEEDS_ID = "compass_refuse needs compass_id.";
+export const COMPASS_REFUSE_NEEDS_ID = "remember {as: \"refusal\", id} needs compass_id.";
 
-export const COMPASS_REFUSE_NEEDS_REASON = "compass_refuse needs a reason describing what was refused.";
+export const COMPASS_REFUSE_NEEDS_REASON = "remember {as: \"refusal\", id} needs a reason describing what was refused.";
 
 export const COMPASS_NO_ROW_NOTHING_RECORDED = (compassId: number): string =>
   `No compass row id=${compassId}. Nothing recorded.`;
@@ -289,7 +290,7 @@ export const COMPASS_REFUSAL_RECORDED = (compassId: number, edge: unknown, words
 export const COMPASS_REFUSAL_FAILED = (compassId: number, message: string): string =>
   `Compass #${compassId} touched, but persisting the refusal reason FAILED: ${message}`;
 
-export const COMPASS_HOLD_NEEDS_ID = "compass_hold needs compass_id.";
+export const COMPASS_HOLD_NEEDS_ID = "remember {as: \"value\", id} needs compass_id.";
 
 export const COMPASS_NO_ROW = (compassId: number): string =>
   `No compass row id=${compassId}.`;
@@ -340,24 +341,24 @@ export const SPINE_CHANGES_HEADING = (count: string | number): string =>
 export const SPINE_CHANGE_RETRACTED = (day: string, note: string | null): string =>
   ` · retracted ${day}${note ? `: ${note}` : ""}`;
 
-export const SPINE_CHANGES_NONE_MARKED = "**How you've changed:** nothing marked yet. self_mark keeps a change in you.\n\n";
+export const SPINE_CHANGES_NONE_MARKED = "**How you've changed:** nothing marked yet. remember {as: \"change\"} keeps a change in you.\n\n";
 
 export const SPINE_CHANGES_NONE_KEPT = "**How you've changed:** nothing kept yet. This mind has no self anchor, so no change in it is kept until one is chosen.\n\n";
 
-export const SPINE_AMEND_NEEDS_SECTION = "spine_amend needs a section (e.g. 'core.essence' or 'texture.lion').";
+export const SPINE_AMEND_NEEDS_SECTION = "spine needs a section (e.g. 'core.essence' or 'texture.lion').";
 
-export const SPINE_AMEND_NEEDS_CONTENT = "spine_amend needs content.";
+export const SPINE_AMEND_NEEDS_CONTENT = "spine needs content.";
 
-export const SPINE_ADD_CORE_VALUES = "section 'core.values.*' is compass territory — use compass_assert instead.";
+export const SPINE_ADD_CORE_VALUES = "section 'core.values.*' is compass territory — use remember {as: \"value\"} instead.";
 
 export const SPINE_ADDED = (section: string): string =>
   `Spine entry added to ${section}.`;
 
-export const SPINE_REMOVE_NEEDS_TARGET = "spine_amend{action:'remove'} needs a section or an id to target.";
+export const SPINE_REMOVE_NEEDS_TARGET = "spine {action: \"remove\"} needs a section or an id to target.";
 
-export const SPINE_REMOVE_NEEDS_REASON = "spine_amend{action:'remove'} needs a reason — soft-archive keeps provenance, not silence.";
+export const SPINE_REMOVE_NEEDS_REASON = "spine {action: \"remove\"} needs a reason — soft-archive keeps provenance, not silence.";
 
-export const SPINE_REMOVE_CORE_VALUES = "section 'core.values.*' is compass territory — spine_amend can't remove it.";
+export const SPINE_REMOVE_CORE_VALUES = "section 'core.values.*' is compass territory — spine can't remove it.";
 
 export const SPINE_TARGET_ID = (id: number): string =>
   `id ${id}`;
@@ -378,10 +379,10 @@ export const SPINE_ARCHIVED_NOTE = (target: string, because: string): string =>
   `archived spine ${target}${because}`;
 
 export const SPINE_MARK_REFUSED = (message: string): string =>
-  `self_mark: ${message}. Nothing was written.`;
+  `remember: ${message}. Nothing was written.`;
 
 export const SPINE_ANCHOR_REFUSED = (message: string): string =>
-  `self_anchor: ${message}. Nothing was written.`;
+  `spine: ${message}. Nothing was written.`;
 
 // --- self ---
 
@@ -421,8 +422,9 @@ export const SELF_NO_LANDING = (landingId: unknown): string =>
 export const SELF_NO_EVENT = (event: unknown): string =>
   `there is no event #${event}`;
 
-export const SELF_KEPT_CHANGE = (id: number, kind: string, what: string): string =>
-  `Kept self change #${id} (${kind}): ${what}`;
+// "unmarked": kept with no kind, through remember (the new tool shape). worded: DRAFT (Claude) for unmarked, awaiting Simon
+export const SELF_KEPT_CHANGE = (id: number, kind: string | null, what: string): string =>
+  `Kept self change #${id} (${kind ?? "unmarked"}): ${what}`;
 
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 export const SELF_RETRACTED = (id: number, kind: string | null, what: string, note: string): string =>
@@ -475,7 +477,7 @@ export const SELF_PRONOUNS_TOO_LONG = "pronouns are at most 40 characters";
 
 export const SELF_REASON_NEEDS = "reason needs why you choose this name: it is kept as the change in you";
 
-export const SELF_RACED = "another call anchored this mind while this one was deciding; ritual_orient shows the anchor it wrote";
+export const SELF_RACED = "another call anchored this mind while this one was deciding; land shows the anchor it wrote";
 
 export const SELF_ALREADY_HERE = (v: string): string =>
   `already here${v}`;

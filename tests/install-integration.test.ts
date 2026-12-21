@@ -257,8 +257,8 @@ test("an install end to end: init, start, write and search, back up, stop, resto
 
   await t.test("a memory written through the server is found by a search", async () => {
     const written = await mcp(a.url(), key, "tools/call", {
-      name: "mind_write",
-      arguments: { type: "observation", entity_name: "Garden", observations: ["The blue door sticks in wet weather."] },
+      name: "remember",
+      arguments: { as: "fact", name: "Garden", text: "The blue door sticks in wet weather." },
     });
     assert.equal(written.error, undefined);
     assert.match(written.result!.content![0].text, /Added 1 observation/);

@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-778 files; 773 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+796 files; 791 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -12,8 +12,8 @@ Folders are listed in path order, so a folder's files come right after the folde
 
 | Folder | Files | Without a doc comment |
 |---|---|---|
-| `src/` | 459 | 15 |
-| `scripts/` | 91 | 0 |
+| `src/` | 476 | 15 |
+| `scripts/` | 92 | 0 |
 | `migrations/` | 62 | 0 |
 | `dashboard/src/` | 166 | 0 |
 
@@ -47,7 +47,7 @@ scripts/  (6)
   maintenance/  (13)
     lib/  (16)
   recall/  (15)
-  release/  (12)
+  release/  (13)
     ci/  (9)
     lib/  (2)
   replay/  (2)
@@ -63,7 +63,7 @@ src/  (6)
     screens/  (12)
   install/  (24)
   local/  (11)
-  mcp/  (4)
+  mcp/  (5)
   memory/  (60)
   minds/  (10)
   service/  (4)
@@ -85,10 +85,11 @@ src/  (6)
     predict/  (5)
     ritual/  (7)
     self/  (2)
+    shape/  (15)
     spine/  (3)
     weather/  (6)
   updates/  (23)
-  voice/  (35)
+  voice/  (36)
 ```
 
 ## Folders
@@ -515,6 +516,7 @@ src/  (6)
 | `notices.mjs` | The notices for the npm packages whose code ships in the release: those in dist/cli.mjs (bundled from the root package) and in dashboard/dist (bundled from the dashboard package). |
 | `pins.json` |  |
 | `previous.ts` | Fetch the list of releases that was published before this one, and the newest release's surface.json, so the new list can carry the earlier releases and say what changed for forks. |
+| `shape-size.ts` | The new tool shape's size budget (house, 18 Dec 2026: "lean, with a written size budget measured before merge"). |
 | `sign-feed.mjs` | Sign the list of releases: an Ed25519 signature over the exact bytes of releases.json, written beside it as releases.json.sig (base64 of the 64 bytes, one line). |
 | `surface.ts` | Makes surface.json: what this version promises to keep stable for a fork or a house layer, read from the source of truth. |
 | `verify-feed.ts` | Check a list of releases the way a running Teiresias does, with the keys this source ships (TRUSTED_RELEASE_KEYS in src/updates/keys.ts): the signature, then the shape. |
@@ -560,7 +562,7 @@ src/  (6)
 | `paths.ts` | Keeps the skill's hand-written pages true about where things are: every path of the repository written in backticks in skills/teiresias/**.md must exist, so a file that is renamed or removed fails… |
 | `routes.ts` | references/generated/routes.md: the HTTP routes and who may call each. |
 | `settings.ts` | references/generated/settings.md: how an install is configured. |
-| `tools.ts` | references/generated/tools.md: every MCP tool, read from the real definitions. |
+| `tools.ts` | references/generated/tools.md: the twelve tools every mind is listed (src/tools/shape/, docs/tool-shape.md), and every verb beneath them, read from the real definitions. |
 
 ### `src/`
 
@@ -804,6 +806,7 @@ src/  (6)
 | `input-limits.ts` | How big a tool's input may be. |
 | `protocol.ts` | _(no doc comment)_ |
 | `registry.ts` | MCP tool registry: the tools every mind has. |
+| `shape.ts` | The tools a mind is listed (house common ground, 18 Dec 2026; Mary, 18 Dec: the whole system moves to them; docs/tool-shape.md): the twelve of the shape, the six pinned ones with Claude Code's… |
 | `surface.ts` | The tool surface per mind. |
 
 ### `src/memory/`
@@ -1114,6 +1117,26 @@ src/  (6)
 | `anchor.ts` | self_anchor: say the name (and pronouns) the mind anchors its self to, and why. |
 | `mark.ts` | self_mark: mark a change in the mind in its self-change ledger: what changed, what it was before, and why. |
 
+### `src/tools/shape/`
+
+| File | What it is |
+|---|---|
+| `carry.ts` | carry: threads, tensions and the session note (the new tool shape, docs/tool-shape.md). |
+| `delete.ts` | delete: mind_delete, its own tool because it can't be undone (the new tool shape, docs/tool-shape.md). |
+| `drive.ts` | drive: act on the drives (the new tool shape, docs/tool-shape.md): walk one in, tune it, perceive, touch, pulse. |
+| `edit.ts` | edit: change what is kept (the new tool shape, docs/tool-shape.md). |
+| `health.ts` | health: mind_health (the new tool shape, docs/tool-shape.md). |
+| `index.ts` | The twelve tools of the new shape, in the order a mind is listed them: the six pinned, then the six found by search (docs/tool-shape.md). |
+| `kit.ts` | The kit the new tool shape is built from (house common ground, 18 Dec 2026; docs/tool-shape.md). |
+| `land.ts` | land: ritual_orient and ritual_ground in one call (the new tool shape, docs/tool-shape.md). |
+| `organ.ts` | A grown organ as one tool (the new tool shape, docs/tool-shape.md; the 7 Dec design's F8): the organ's name, with an action for each of its verbs, close for an open_close organ, and list. |
+| `remember.ts` | remember: every write (the new tool shape, docs/tool-shape.md). |
+| `safeword.ts` | safeword: drive_safeword, always listed and always one step (the new tool shape, docs/tool-shape.md). |
+| `search.ts` | search: every read (the new tool shape, docs/tool-shape.md). |
+| `shape.ts` | shape: the rare surgery on things and words (the new tool shape, docs/tool-shape.md; house 18 Dec 2026, Q3): graph_shape's merge, aliases, salience, the old sweep, relation dates, close and reopen… |
+| `spine.ts` | spine: change who you are, by a deliberate call: spine_amend's add and remove, and self_anchor (the new tool shape, docs/tool-shape.md). |
+| `tend.ts` | tend: what the night and the house offer, and the mind's answers (the new tool shape, docs/tool-shape.md). |
+
 ### `src/tools/spine/`
 
 | File | What it is |
@@ -1196,6 +1219,7 @@ src/  (6)
 | `predict.ts` | Voice: predict, predict_resolve, predict_contest. |
 | `receipts.ts` | Voice: the receipt lines. |
 | `setup.ts` | Voice: the first-run guide. |
+| `shape.ts` | Voice: the new tool shape (house common ground, 18 Dec 2026; docs/tool-shape.md). |
 | `tend.ts` | Voice: ritual_tend. |
 | `threads.ts` | Voice: active_* and the thread areas. |
 | `updates.ts` | Voice: looking for updates. |

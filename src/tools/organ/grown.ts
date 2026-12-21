@@ -143,7 +143,6 @@ export async function handleGrownList(env: Env, organ: GrownOrgan, params: Recor
 
 /** The handler for <organ>_<verb>. */
 export async function handleGrownVerb(env: Env, organ: GrownOrgan, verb: OrganVerb, params: Record<string, unknown>): Promise<string> {
-  const tool = `${organ.name}_${verb.verb}`;
   if (params.list === true) {
     const entries = await listOrganEntries(env, organ.name);
     if (!entries.length) return ORGAN_NO_ENTRIES(organ.name);
@@ -156,8 +155,8 @@ export async function handleGrownVerb(env: Env, organ: GrownOrgan, verb: OrganVe
     const unresolved = r.unresolved.length ? ORGAN_UNRESOLVED(r.unresolved.map((n) => `'${n}'`).join(", ")) : "";
     return ORGAN_KEPT(organ.name, r.id, r.knownAs, open, unresolved);
   } catch (e) {
-    if (e instanceof OrganRefused) return ORGAN_REFUSED(tool, e.message);
-    if ((e as { code?: string })?.code === "23514") return ORGAN_REFUSED(tool, e instanceof Error ? e.message : String(e));
+    if (e instanceof OrganRefused) return ORGAN_REFUSED(organ.name, e.message);
+    if ((e as { code?: string })?.code === "23514") return ORGAN_REFUSED(organ.name, e instanceof Error ? e.message : String(e));
     throw e;
   }
 }

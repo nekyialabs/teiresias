@@ -14,7 +14,9 @@ The HTTP routes reach the same code from a different door (`references/http-laye
 
 ## Which tools you are shown: the surface
 
-`TOOLS` (`src/mcp/registry.ts`) is what every mind has, in the order `tools/list` shows. Everything else is layered on per call, from the mind's own switches, in `src/mcp/surface.ts`:
+`tools/list` sends every mind the twelve tools of the shape (`land`, `remember`, `search`, `edit`, `carry`, `safeword` pinned; `tend`, `spine`, `drive`, `delete`, `health`, `shape` searched) and each grown organ as one tool (`toolList`, `docs/tool-shape.md`). A call of one becomes a call of one or more verbs, which run as they always did. A call by a verb's own name is refused with the call that replaced it.
+
+`TOOLS` (`src/mcp/registry.ts`) is every verb a mind has. Everything else is layered on per call, from the mind's own switches, in `src/mcp/surface.ts` (`listTools`); the twelve list an action only when the verb beneath it is allowed:
 
 - a function per layer (`linksTools`, `forgettingTools`, `lessonTriggerTools`, `modelStampTools`, ...) takes the registry and a boolean and returns the list, with fields or descriptions added when the switch is on and the list unchanged when it is off;
 - a few tools exist only with a switch (`lesson_keep` and `lesson_outcome` with `lessons`, the thread three with `thread_areas`, `spine_diff` with `identity_diff`, `mind_link` with `links`, `landing_answer` and `growth_read` with `landing_question`): they are not in `TOOLS`, they are added in `listTools` and answered in `resolveTool`, and named in `knownToolNames` so a grown organ cannot take the name;
@@ -36,6 +38,8 @@ Follow the recipe in `references/building-on-it.md`. The reasons:
 ## The voice convention
 
 Every sentence a mind reads (a reply, a refusal, a heading, a line of the landing, a tool description, each parameter's description) lives in `src/voice/`, one file per tool area (`orient`, `memory`, `tend`, `links`, `lessons`, `threads`, `drives`, `compass`, `predict`, `weather`, `dreams`, `night`, `health`, `receipts`, and more; `common` for what several tools share; `cli` and `house` for the command line and the dashboard's doors). The tool imports what to say and decides when.
+
+A sentence names the tools a mind is listed (`remember {as: "joy"}`, `edit {action: "keep"}`), never a verb beneath them: a mind can call only what it is listed, and replies are sent as written. A refusal starts with the bare name of the tool (`remember: ...`); `toolSaid` in `src/voice/shape.ts` gives it for a verb.
 
 - A sentence with nothing in it is a constant (`AREA_VERB_DESCRIPTION`); one with values is a function of them. A parameter's description is `X_PARAMS.key`.
 - The line above each sentence says whose words it is (`// worded: <name>, <date>`, or `// worded: DRAFT (<who>), awaiting <whom>`). `AUTHORSHIP.md` explains it. If you reword a sentence on purpose, change the marker to say whose words the new ones are, or remove it. A sentence you draft yourself is a `DRAFT` with your name until the person it is for has read it; never leave someone else's name over words they did not say.

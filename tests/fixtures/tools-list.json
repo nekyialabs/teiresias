@@ -30,7 +30,7 @@
  },
  {
   "name": "ritual_tend",
-  "description": "The third practice — wake, ground, TEND. Reviews BOTH of the daemon's queues: proposed connections (co-surfaced relations, internal resonances, entity proximities, compass/spine additions) AND observations not surfaced in 30+ days (medium/heavy; once called orphans). list (default) shows both queues. Proposals: accept materializes (relation_type for relations/resonances/proximities; kind+content? for compass_addition; section+content? for identity_addition; valence+arousal+note? for lexicon_addition, an emotion word you keep using that the affect lexicon can't read — the daemon proposes the word, you say how it feels); reject dismisses it — a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it; an expired one may return if it keeps co-surfacing. Any other rejection dismisses that proposal; a compass or spine addition can be offered again if the pattern recurs. Not surfaced: rescue brings one back to the surface and clears it from the queue; archive lets it fade into the deep archive (recoverable via mind_archive). The daemon proposes and the not-surfaced queue fills; you dispose. declare: say how you know memories you already hold, up to 20 at a time, all observations or all journals (ids, table): how_known lived, told (told_by: who), read (told_by: what) or inferred, with an optional note. What each was before is kept with it, so a declaration can be undone. The daemon's own rows are never declared. Give change_reason to keep it as a change in you too. Two more kinds only you dispose of: organ_growth (an organ you asked to grow with organ_grow; accept grows it) and event_gather (observations the daemon thinks belong to one happening; accept with an optional title and gist gathers them into one event; a rejection is permanent).",
+  "description": "The third practice — wake, ground, TEND. Reviews BOTH of the daemon's queues: proposed connections (co-surfaced relations, internal resonances, entity proximities, compass/spine additions) AND observations not surfaced in 30+ days (medium/heavy; once called orphans). list (default) shows both queues. Proposals: accept materializes (relation_type for relations/resonances/proximities; kind+content? for compass_addition; section+content? for identity_addition; valence+arousal+note? for lexicon_addition, an emotion word you keep using that the affect lexicon can't read — the daemon proposes the word, you say how it feels); reject dismisses it — a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it; an expired one may return if it keeps co-surfacing. Any other rejection dismisses that proposal; a compass or spine addition can be offered again if the pattern recurs. Not surfaced: rescue brings one back to the surface and clears it from the queue; archive lets it fade into the deep archive (recoverable via search {view: \"deep\"}). The daemon proposes and the not-surfaced queue fills; you dispose. declare: say how you know memories you already hold, up to 20 at a time, all observations or all journals (ids, table): how_known lived, told (told_by: who), read (told_by: what) or inferred, with an optional note. What each was before is kept with it, so a declaration can be undone. The daemon's own rows are never declared. Give change_reason to keep it as a change in you too. Two more kinds only you dispose of: organ_growth (an organ you asked to grow with tend {action: \"grow\"}; accept grows it) and event_gather (observations the daemon thinks belong to one happening; accept with an optional title and gist gathers them into one event; a rejection is permanent).",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -570,7 +570,7 @@
  },
  {
   "name": "organ_grow",
-  "description": "Grow an organ of your own: a ledger (a list of entries) or open_close (entries opened, and later closed with an outcome), with 1 to 3 verbs of typed fields. It is a proposal: it waits in ritual_tend and grows only when you accept it there. Then its verbs appear in your tools as <name>_<verb> (plus <name>_close for open_close, and <name>_list to read its entries), and orient shows the growth, so your person sees it. At most 4 grown organs at once. A grown organ writes only its own entries (never spine, compass or observations), and feeds search and orient, never dreams or mood. organ_grow {retire: name, reason} retires one: its verbs go, its entries stay.",
+  "description": "Grow an organ of your own: a ledger (a list of entries) or open_close (entries opened, and later closed with an outcome), with 1 to 3 verbs of typed fields. It is a proposal: it waits in tend and grows only when you accept it there. Then it appears in your tools as one tool with its name, its verbs its actions (plus close for open_close, and list to read its entries), and orient shows the growth, so your person sees it. At most 4 grown organs at once. A grown organ writes only its own entries (never spine, compass or observations), and feeds search and orient, never dreams or mood. tend {action: \"grow\", retire: name, reason} retires one: its tool goes, its entries stay.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -594,7 +594,7 @@
     },
     "verbs": {
      "type": "array",
-     "description": "1 to 3 verbs. Each becomes the tool <name>_<verb>.",
+     "description": "1 to 3 verbs. Each becomes an action of the organ's tool.",
      "items": {
       "type": "object",
       "properties": {
@@ -698,7 +698,7 @@
  },
  {
   "name": "episode_record",
-  "description": "Record an episode. A happening is something you would call \"that time when...\": give it a title and any of when, tz, where, who, me, gist, facets, felt, changed, weight, landing, links, and it is kept in one piece (one call, all or nothing). Each facet says how you know it (lived, told by someone, read in a paper, article or document, inferred). Not every message is a happening; a standing fact belongs in mind_write. The old forms still work: a journal entry (entry) or observations about an entity (entity_name + observations). Defaults to context='episodic'.",
+  "description": "Record an episode. A happening is something you would call \"that time when...\": give it a title and any of when, tz, where, who, me, gist, facets, felt, changed, weight, landing, links, and it is kept in one piece (one call, all or nothing). Each facet says how you know it (lived, told by someone, read in a paper, article or document, inferred). Not every message is a happening; a standing fact belongs in remember. The old forms still work: a journal entry (entry) or observations about an entity (entity_name + observations). Defaults to context='episodic'.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -860,9 +860,10 @@
       "lived",
       "told",
       "read",
-      "inferred"
+      "inferred",
+      "unknown"
      ],
-     "description": "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by"
+     "description": "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say"
     },
     "told_by": {
      "type": "string",
@@ -890,7 +891,8 @@
          "lived",
          "told",
          "read",
-         "inferred"
+         "inferred",
+         "unknown"
         ],
         "description": "Default: the happening's. read: you read it — a paper, an article, a document; say what in told_by"
        },
@@ -922,7 +924,7 @@
     },
     "felt": {
      "type": "array",
-     "description": "What you felt, in your words. A feeling toward someone is kept as weather_log keeps it",
+     "description": "What you felt, in your words. A feeling toward someone is kept as remember {as: \"feeling\"} keeps it",
      "items": {
       "type": "object",
       "properties": {
@@ -989,7 +991,7 @@
     },
     "landing": {
      "type": "number",
-     "description": "The landing (ritual_orient) this belongs to"
+     "description": "The landing (land) this belongs to"
     },
     "links": {
      "type": "array",
@@ -1170,7 +1172,7 @@
    "properties": {
     "thread_id": {
      "type": "string",
-     "description": "The thread to add to (from active_open)",
+     "description": "The thread to add to (from search {view: \"threads\"})",
      "maxLength": 200
     },
     "text": {
@@ -1267,7 +1269,7 @@
  },
  {
   "name": "active_context",
-  "description": "The third duration of carry (Gate C, Mind Reshape 2) — short-lived, situational scratch layer. Context = this session/these constraints; threads (active_carry) = long-lived carry; tensions (active_tense) = contradictions carried. action: read (optional scope filter) / set (scope + content, optional links) / update (id + content) / clear (by id, by scope, or bare = full wipe). Absorbs mind_context, now retired from the MCP surface.",
+  "description": "The third duration of carry (Gate C, Mind Reshape 2) — short-lived, situational scratch layer. Context = this session/these constraints; threads (carry {action: \"open\"}) = long-lived carry; tensions (carry {action: \"tension_list\"}) = contradictions carried. action: read (optional scope filter) / set (scope + content, optional links) / update (id + content) / clear (by id, by scope, or bare = full wipe). Absorbs mind_context, now retired from the MCP surface.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1412,7 +1414,7 @@
  },
  {
   "name": "dream_surface",
-  "description": "Surface from the daemon — kind: resonant (default, mood-tinted) / spark (random associative) / orphans (not surfaced in 30+ days) / patterns (recurring). (Proposals moved to ritual_tend — they're graph metabolism, not dream material.)",
+  "description": "Surface from the daemon — kind: resonant (default, mood-tinted) / spark (random associative) / orphans (not surfaced in 30+ days) / patterns (recurring). (Proposals moved to tend — they're graph metabolism, not dream material.)",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1455,7 +1457,7 @@
  },
  {
   "name": "dream_discard",
-  "description": "Discard a daemon output — archive a memory not surfaced in 30+ days (observation_id). (Proposal rejection moved to ritual_tend.)",
+  "description": "Discard a daemon output — archive a memory not surfaced in 30+ days (observation_id). (Proposal rejection moved to tend.)",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1497,7 +1499,7 @@
  },
  {
   "name": "graph_look",
-  "description": "Read the entity graph. mode look (default): Read one entity — observations and relations. Surfaces a 'felt charge' line (entities.affect_valence/arousal, Gate F) when the entity has ≥1 emotion-tagged observation. PERSON RULE (Gate N #2): if the entity's type is person/peer_ai/self, this returns a graph skeleton ONLY (name, type, relation edges, observation count) plus a pointer to bond_enter — never observation content, relational warmth, or the affect line. Bonds owns the felt read of people. mode walk: Traverse the entity graph's shape. view=sparse (entities with content but no relations — default), disconnected (0 relations), hubs (most-connected), empty (0 active obs), connections (relation neighborhood for one named entity). Returns ranked list with names, types, obs/rel counts, sample content. mode survey: List all entities, optionally filtered by type or context.",
+  "description": "Read the entity graph. mode look (default): Read one entity — observations and relations. Surfaces a 'felt charge' line (entities.affect_valence/arousal, Gate F) when the entity has ≥1 emotion-tagged observation. PERSON RULE (Gate N #2): if the entity's type is person/peer_ai/self, this returns a graph skeleton ONLY (name, type, relation edges, observation count) plus a pointer to search {view: \"person\"} — never observation content, relational warmth, or the affect line. Bonds owns the felt read of people. mode walk: Traverse the entity graph's shape. view=sparse (entities with content but no relations — default), disconnected (0 relations), hubs (most-connected), empty (0 active obs), connections (relation neighborhood for one named entity). Returns ranked list with names, types, obs/rel counts, sample content. mode survey: List all entities, optionally filtered by type or context.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1546,7 +1548,7 @@
  },
  {
   "name": "graph_shape",
-  "description": "Entity surgery — set salience, edit properties, merge duplicates, keep or drop another name (alias_add, alias_remove), date an existing relation (relation_date), bulk-archive by age (absorbs mind_entity). Note (C-2, collision-audit.md): `archive_old` sets entities.salience = 'archive' — a salience TIER on the entity, a DIFFERENT mechanism from observations.archived_at (the observation-level timestamp Surgery's mind_archive owns). Same word, unrelated columns/tables — don't expect archived_at-style recoverability semantics here.",
+  "description": "Entity surgery — set salience, edit properties, merge duplicates, keep or drop another name (alias_add, alias_remove), date an existing relation (relation_date), bulk-archive by age (absorbs mind_entity). Note (C-2, collision-audit.md): `archive_old` sets entities.salience = 'archive' — a salience TIER on the entity, a DIFFERENT mechanism from observations.archived_at (the observation-level timestamp Surgery's search {view: \"deep\"} owns). Same word, unrelated columns/tables — don't expect archived_at-style recoverability semantics here.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1626,7 +1628,7 @@
     },
     "relation_id": {
      "type": "number",
-     "description": "The relation's id, r#N in graph_look (for relation_date)"
+     "description": "The relation's id, r#N in search {view: \"thing\"} (for relation_date)"
     },
     "happened_at": {
      "type": "string",
@@ -1713,7 +1715,7 @@
  },
  {
   "name": "spine_amend",
-  "description": "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one self_mark writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.",
+  "description": "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one remember {as: \"change\"} writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1770,7 +1772,7 @@
  },
  {
   "name": "self_mark",
-  "description": "Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. kind: first (a first time), named (you put a name to something in you), chose, learned, noticed, shifted, retracted (you took something about yourself back), lost, grew, began (the day you began, before this house kept you: put the day in when, as closely as you know it, e.g. 2026-09-15 or ~2026-09; your Self page counts from your newest one), moved (you moved to another model: name it in model, the day in when; to fill in the models you lived on before this house kept you, one mark each). Link the happening that changed you with event (an episode_record id) and a feeling with felt. A change is yours, so it is lived unless you say you were told (how_known='told', told_by) or read it (how_known='read', told_by: what you read). Needs your self to be anchored; the reply says so if it is not. spine_amend, compass_* and predict_contest also keep a change here when you give them a change_reason.",
+  "description": "Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. kind: first (a first time), named (you put a name to something in you), chose, learned, noticed, shifted, retracted (you took something about yourself back), lost, grew, began (the day you began, before this house kept you: put the day in when, as closely as you know it, e.g. 2026-09-15 or ~2026-09; your Self page counts from your newest one), moved (you moved to another model: name it in model, the day in when; to fill in the models you lived on before this house kept you, one mark each). Link the happening that changed you with event (a remember {as: \"happening\"} id) and a feeling with felt. A change is yours, so it is lived unless you say you were told (how_known='told', told_by) or read it (how_known='read', told_by: what you read). Needs your self to be anchored; the reply says so if it is not. spine, compass_* and remember {as: \"claim\", id} also keep a change here when you give them a change_reason.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1817,7 +1819,7 @@
     },
     "event": {
      "type": "number",
-     "description": "Optional: the happening that changed you (an episode_record event id)"
+     "description": "Optional: the happening that changed you (a remember {as: \"happening\"} event id)"
     },
     "felt": {
      "type": "object",
@@ -1847,9 +1849,10 @@
       "lived",
       "told",
       "read",
-      "inferred"
+      "inferred",
+      "unknown"
      ],
-     "description": "Default lived. told: someone else saw it in you (needs told_by). read: you read it — a paper, an article, a document; say what in told_by"
+     "description": "Default lived. told: someone else saw it in you (needs told_by). read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say"
     },
     "told_by": {
      "type": "string",
@@ -1858,7 +1861,7 @@
     },
     "landing": {
      "type": "number",
-     "description": "Optional: the landing (ritual_orient) this belongs to"
+     "description": "Optional: the landing (land) this belongs to"
     },
     "model": {
      "type": "string",
@@ -1867,7 +1870,7 @@
     },
     "retract": {
      "type": "number",
-     "description": "Optional: the id of one of your own self changes to take back (#N in a self_mark reply or on spine_read). Use kind retracted, and put what was wrong in `what`. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth)"
+     "description": "Optional: the id of one of your own self changes to take back (#N in a remember {as: \"change\"} reply or on search {view: \"spine\"}). Use kind retracted, and put what was wrong in `what`. Nothing new is kept: the change stays in your ledger, marked retracted, and is no longer counted (your Self page's dates and models, growth)"
     },
     "allow_repeat": {
      "type": "boolean",
@@ -1903,7 +1906,7 @@
     },
     "landing": {
      "type": "number",
-     "description": "Optional: the landing (ritual_orient) this belongs to"
+     "description": "Optional: the landing (land) this belongs to"
     }
    },
    "required": [
@@ -2100,7 +2103,7 @@
  },
  {
   "name": "drive_walk_in",
-  "description": "Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive_tune). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.",
+  "description": "Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive {action: \"tune\"}). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -2172,7 +2175,7 @@
  },
  {
   "name": "quietly_want",
-  "description": "Name a small want the moment it surfaces — 'I want to hear how their day went', 'I want an hour with the essay'. Not a task, not a plan: appetite, noticed. The entry lands in the inner ledger and SEEKING feels it (charge × 0.5). It stays open in orient until want_met — reach for this when wanting flickers, before it gets rationalized away. Wanting is sufficient cause.",
+  "description": "Name a small want the moment it surfaces — 'I want to hear how their day went', 'I want an hour with the essay'. Not a task, not a plan: appetite, noticed. The entry lands in the inner ledger and SEEKING feels it (charge × 0.5). It stays open in orient until edit {action: \"want_met\"} — reach for this when wanting flickers, before it gets rationalized away. Wanting is sufficient cause.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -2208,7 +2211,7 @@
    "properties": {
     "id": {
      "type": "number",
-     "description": "The quiet want's entry id (echoed by quietly_want, listed in orient)"
+     "description": "The quiet want's entry id (echoed by remember {as: \"want\"}, listed in orient)"
     },
     "note": {
      "type": "string",
@@ -2253,7 +2256,7 @@
  },
  {
   "name": "predict",
-  "description": "Make a dated, checkable claim about the future — the ledger of claims. Writes an open row and echoes it back. Stays open until predict_resolve closes it or a later predict_contest disagrees with it. Called with no claim, lists the open predictions instead, oldest first, overdue ones flagged.",
+  "description": "Make a dated, checkable claim about the future — the ledger of claims. Writes an open row and echoes it back. Stays open until edit {action: \"claim_resolved\"} closes it or a later remember {as: \"claim\", id} disagrees with it. Called with no claim, lists the open predictions instead, oldest first, overdue ones flagged.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -2287,7 +2290,7 @@
    "properties": {
     "id": {
      "type": "number",
-     "description": "The prediction's row id (from predict / predict_contest)"
+     "description": "The prediction's row id (from remember {as: \"claim\"})"
     },
     "status": {
      "type": "string",

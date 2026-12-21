@@ -169,7 +169,7 @@ test("a thread the mind holds back from ground is counted, not hidden", async ()
     assert.equal(holding.available, 3);
     assert.equal(holding.shown, 2, "the thread opened 20 days ago is held back");
     assert.match(holding.left_out!, /1 are held back by the mind's own ground_holding choice/);
-    assert.match(holding.left_out!, /active_open lists every thread/);
+    assert.match(holding.left_out!, /search \{view: "threads"\} lists every thread/);
   } finally {
     await q(`DELETE FROM mind_settings WHERE key = 'ground_holding'`);
   }
@@ -185,7 +185,7 @@ test("a landing that cannot be drawn is previewed as the real one answers it, an
     await wakeful();
     const before = await snapshot(w.base);
     const preview = await previewOrient(w.env);
-    assert.match(preview.text, /^ritual_orient: the landing could not be put together/);
+    assert.match(preview.text, /^land: the landing could not be put together/);
     assert.deepEqual(preview.sections, []);
     assert.deepEqual(await snapshot(w.base), before);
   } finally {

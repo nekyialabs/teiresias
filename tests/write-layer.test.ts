@@ -239,7 +239,7 @@ test("a consolidated observation written by the mind is still derived", async ()
   // mind_write no longer offers 'consolidated' to the mind (review 2026-09-29
   // item 6): it refuses. The write layer still files one as derived.
   const refused = await handleMindWrite(t.env, { type: "observation", entity_name: "gist", observations: ["the gist"], source: "consolidated" });
-  assert.match(refused, /^mind_write: source 'consolidated' is the daemon's/);
+  assert.match(refused, /^remember: source 'consolidated' is the daemon's/);
   assert.equal((await rows(`SELECT 1 FROM observations`)).length, 0);
   await addObservations(t.env, mcpContext(), "gist", ["the gist"], { source: "consolidated", context: "default" });
   assert.deepEqual(await rows(`SELECT source, known_as, written_by FROM observations`), [

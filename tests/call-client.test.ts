@@ -43,18 +43,23 @@ async function call(tool: string, headers: Record<string, string>) {
 
 test("a tool call through /mcp names its client on tool_log, and a landing on the landing log", async () => {
   await w.base.db.exec(`DELETE FROM tool_log; DELETE FROM landing_log`);
-  await call("ritual_ground", { "User-Agent": "claude-code/2.1.0 (cli)" });
-  await call("ritual_ground", { "X-Mind-Client": "Claude Desktop" });
-  await call("ritual_ground", {});
+  await call("land", { "User-Agent": "claude-code/2.1.0 (cli)" });
+  await call("land", { "X-Mind-Client": "Claude Desktop" });
+  await call("land", {});
   const logged = (await w.base.db.query<{ tool: string; client: string | null; ok: boolean }>(`SELECT tool, client, ok FROM tool_log ORDER BY id`)).rows;
-  assert.deepEqual(logged.map((r) => r.client), ["claude-code", "Claude Desktop", null]);
+  // land is ritual_orient then ritual_ground (docs/tool-shape.md): each is logged under its own name, with the client.
+  assert.deepEqual(logged.map((r) => [r.tool, r.client]), [
+    ["ritual_orient", "claude-code"], ["ritual_ground", "claude-code"],
+    ["ritual_orient", "Claude Desktop"], ["ritual_ground", "Claude Desktop"],
+    ["ritual_orient", null], ["ritual_ground", null],
+  ]);
   const kept = (await w.base.db.query<{ tool: string; client: string | null }>(`SELECT tool, client FROM landing_log ORDER BY id`)).rows;
-  assert.deepEqual(kept.map((r) => r.client), ["claude-code", "Claude Desktop", null]);
+  assert.deepEqual(kept.map((r) => r.client), ["claude-code", "claude-code", "Claude Desktop", "Claude Desktop", null, null]);
   // And the dashboard reads them back.
   const view = (await w.get("/api/self/landing", "base-key")).body;
-  assert.deepEqual(view.recent.map((r: { client: string | null }) => r.client), [null, "Claude Desktop", "claude-code"]);
+  assert.deepEqual(view.recent.map((r: { client: string | null }) => r.client), [null, null, "Claude Desktop", "Claude Desktop", "claude-code", "claude-code"]);
   const logs = (await w.get("/api/self/logs", "base-key")).body;
-  assert.deepEqual(logs.calls.rows.slice(0, 3).map((r: { client: string | null }) => r.client), [null, "Claude Desktop", "claude-code"]);
+  assert.deepEqual(logs.calls.rows.slice(0, 6).map((r: { client: string | null }) => r.client), [null, null, "Claude Desktop", "Claude Desktop", "claude-code", "claude-code"]);
 });
 
 test("a refused call is logged with its client too, and with no argument or message", async () => {

@@ -19,7 +19,7 @@ import { deleteRecorded } from "../../memory/removals";
 import { receiptedWrite } from "../../memory/receipts";
 import {
   CONTEXT_NONE, CONTEXT_HEADING, CONTEXT_LINKS, CONTEXT_CREATED, CONTEXT_UPDATED, CONTEXT_DELETED,
-  CONTEXT_SCOPE_DELETED, CONTEXT_CLEARED, CONTEXT_UNKNOWN_ACTION, ACTIVE_CONTEXT_DESCRIPTION, ACTIVE_CONTEXT_PARAMS,
+  CONTEXT_SCOPE_DELETED, CONTEXT_CLEARED, CONTEXT_UNKNOWN_ACTION, ACTIVE_CONTEXT_DESCRIPTION, ACTIVE_CONTEXT_PARAMS, CONTEXT_SET_NEEDS,
 } from "../../voice/threads";
 import { dbOf } from "../../db";
 
@@ -51,6 +51,8 @@ export async function handleMindContext(env: Env, params: Record<string, unknown
       const id = generateId("ctx");
       const scope = params.scope as string;
       const content = params.content as string;
+      // Both are NOT NULL: said, rather than failing with the database's error.
+      if (typeof scope !== "string" || !scope.trim() || typeof content !== "string" || !content.trim()) return CONTEXT_SET_NEEDS;
       const links = params.links || "[]";
 
       const prov = await provenanceSql(env, mcpContext());

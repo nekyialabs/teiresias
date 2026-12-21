@@ -36,7 +36,7 @@ test("the rarer sentences of the voice are what they were", () => {
   assert.equal(SELF_ALREADY_HERE(", a person"), "already here, a person");
   assert.equal(
     DREAM_DISCARD_NEEDS,
-    "dream_discard needs `observation_id`. Orphan archive and proposal rejection both moved to ritual_tend.",
+    "tend {action: \"reject\"} needs `observation_id`. Orphan archive and proposal rejection both moved to tend.",
   );
   assert.equal(DRIVES_NOTE_NL("held for the night"), "\n  note: held for the night");
   assert.equal(RECALL_TELLER_UNKNOWN, "someone not recorded");
@@ -89,6 +89,6 @@ test("the rarer sentences of the voice are what they were", () => {
   assert.equal(THREAD_DEDUPE_LIKE("t-1"), "This looks like thread t-1");
   assert.equal(
     WEATHER_WORDS_NONE("=== YOUR WORDS (0) ===\n"),
-    "=== YOUR WORDS (0) ===\nNone yet. weather_word {action:'add', term, valence, arousal} teaches one.",
+    "=== YOUR WORDS (0) ===\nNone yet. shape {action: \"word_add\", term, valence, arousal} teaches one.",
   );
 });

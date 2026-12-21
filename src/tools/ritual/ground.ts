@@ -411,7 +411,7 @@ function renderGround(d: GroundData, v2: GroundMarks, trace: SectionTrace = new 
     const notes: string[] = [];
     if (heldBack > 0 && d.holding) notes.push(`${heldBack} are held back by the mind's own ground_holding choice (opened ${d.holding.days} days ago or more, or over ${d.holding.max}).`);
     if (folded > 0) notes.push(`${folded} ordinary threads are counted under their headings but not listed.`);
-    if (notes.length) notes.push("active_open lists every thread.");
+    if (notes.length) notes.push("search {view: \"threads\"} lists every thread.");
     trace.close(output, {
       key: "holding", name: "What you're holding",
       from: d.areaData ? "Open threads, grouped by the mind's areas, with those due to come back first." : "Open threads, grouped by their kind, highest priority first.",

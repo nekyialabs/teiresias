@@ -258,7 +258,7 @@ const GATHER_LINE = "  {action:'accept', proposal_id, title?, gist?} → gathers
 /** The Actions footer of ritual_tend's list, line by line. */
 async function footer(): Promise<string[]> {
   const list = await handleMindProposals(t.env, {});
-  return list.slice(list.indexOf("---\n**Actions (ritual_tend):**")).split("\n").slice(2);
+  return list.slice(list.indexOf("---\n**Actions (tend):**")).split("\n").slice(2);
 }
 
 const flag = (key: string, on: boolean) =>
@@ -284,7 +284,7 @@ test("ritual_tend's footer has a line for declare for every mind, and for accept
       GATHER_LINE,
       "  {action:'reject', proposal_id} → dismisses it; a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it. Any other rejection dismisses that proposal; a compass or spine addition can be offered again if the pattern recurs.",
       "  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue",
-      "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)",
+      "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (edit {action: \"bring_back\"} brings it back)",
       TEND_DECLARE_ACTION,
     ]);
     // A gathering's line goes with event_gather off, and a growth's stays.

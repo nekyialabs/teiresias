@@ -91,7 +91,7 @@ test("a pair with a long side retires nothing: it is offered, with the figures a
   assert.deepEqual(o[0].detail, { similarity: o[0].detail.similarity, old_length: AUTO_SUPERSEDE_MAX_CHARS + 20, new_length: "B moved to York".length });
   assert.ok(o[0].detail.similarity >= 0.98);
   assert.doesNotMatch(JSON.stringify(o[0].detail), /moved to York|day went on/, "no words are kept in the offer");
-  assert.match(reply, /1 older observation may be replaced by what you wrote\. Nothing was retired; see ritual_tend/);
+  assert.match(reply, /1 older observation may be replaced by what you wrote\. Nothing was retired; see tend/);
   assert.doesNotMatch(reply, /Superseded/);
 });
 

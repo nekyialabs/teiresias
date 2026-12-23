@@ -207,7 +207,9 @@ class House:
         if "error" in answer:
             error = answer["error"]
             said = error.get("message") if isinstance(error, dict) else None
-            return (said if isinstance(said, str) and said else "The house refused that call and gave no reason."), True
+            if not isinstance(said, str) or not said:
+                raise HouseError("odd", "an error with no reason given")
+            return said, True
         result = answer["result"]
         parts = result.get("content") if isinstance(result, dict) else None
         if not isinstance(parts, list):

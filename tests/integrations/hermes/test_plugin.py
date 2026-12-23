@@ -99,6 +99,8 @@ class PretendHouse:
                 if house.mode == "hangs up":
                     self.close_connection = True
                     return self.connection.shutdown(socket.SHUT_RDWR)
+                if house.mode == "wordless":
+                    return self.answer({"id": 1, "error": {"code": -32000}})
                 if house.mode == "broken":
                     return self.answer(b"<html>", 502)
                 if house.mode == "paused":
@@ -219,7 +221,8 @@ class Failures(PluginTest):
 
     def test_an_answer_that_never_came_may_have_been_kept_and_is_not_sent_twice(self):
         provider = self.agent()
-        for mode, said in (("hangs up", words.LOST), ("broken", words.odd("HTTP 502"))):
+        for mode, said in (("hangs up", words.LOST), ("broken", words.odd("HTTP 502")),
+                           ("wordless", words.odd("an error with no reason given"))):
             self.house.mode, before = mode, len(self.house.calls("tools/call"))
             with self.assertLogs(plugin.logger, "WARNING"):
                 self.assertEqual(self.ask(provider, "teiresias_remember", text="x"), {"error": said})

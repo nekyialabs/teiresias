@@ -175,7 +175,7 @@ test("an empty mind's orient is the header and the empty sections; ground ends t
   assert.equal(steady(await handleMindOrient(t.env)), [
     "=== LANDING — <date>, <hh:mm> — landing #1 — first landing on record ===",
     "",
-    "**Conditions:** clear, midday - active",
+    "**Conditions:** midday - active",
     "",
     "**Since you last landed** (none on record; the last 24h): nothing new recorded.",
     "",

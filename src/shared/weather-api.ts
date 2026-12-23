@@ -6,13 +6,15 @@
  *
  * The weather comes from Open-Meteo (https://open-meteo.com), which needs no account and no key. The place is the house's
  * setting WEATHER_LOCATION: "latitude,longitude", or a city name; there is no default. With no WEATHER_LOCATION nothing is
- * asked and the weather reads as clear, with no temperature and no place. WEATHER_API_KEY, the key the old weather service
+ * asked and there is no weather: no condition, no temperature and no place. WEATHER_API_KEY, the key the old weather service
  * wanted, is no longer read: a settings file that still has it starts as before. WEATHER_UNITS ("celsius" or "fahrenheit";
  * unset is fahrenheit) says which degrees are asked for.
  *
  * What goes out: a city name goes to Open-Meteo's geocoding service once (the answer is kept for as long as the setting
  * does not change); current conditions are asked for by coordinates alone. Nothing about a mind is in either request.
- * A request that fails or is slow means no weather this time: the answer says so (`error`) and has no temperature.
+ * A request that fails or is slow means no weather this time: the answer says so (`error`) and has no condition and no
+ * temperature. Weather nobody read is never given a condition: until 23 Dec 2026 all of these read as "clear", so every
+ * landing of a house with no place set said it was.
  */
 
 import type { Env } from "../types";
@@ -92,7 +94,8 @@ export function atmosphereOfWmo(code: unknown): string | null {
 }
 
 export interface WeatherData {
-  atmosphere: string;
+  /** One of the six atmospheres (the keys of WEATHER_MOODS), or null when no weather was read: no place set, or the lookup failed. */
+  atmosphere: string | null;
   /** The temperature as asked for: degrees F, or degrees C when `unit` is "C" (the name is older than the setting). */
   temp_f: number | null;
   /** "C" when the house set WEATHER_UNITS to celsius. Left out otherwise, so a Fahrenheit reading looks as it always did. */
@@ -163,7 +166,7 @@ export async function getCurrentWeather(env?: Env): Promise<WeatherData> {
   const place = weatherLocation(env);
   // No place set: nothing is asked.
   if (!place) {
-    return { atmosphere: "clear", temp_f: null, location: null };
+    return { atmosphere: null, temp_f: null, location: null };
   }
   const units = weatherUnits(env);
   const controller = new AbortController();
@@ -180,13 +183,13 @@ export async function getCurrentWeather(env?: Env): Promise<WeatherData> {
       }
       where = await pending;
       // The geocoder knows no such place: no place, so nothing more is asked.
-      if (!where) return { atmosphere: "clear", temp_f: null, location: place, error: "place not found" };
+      if (!where) return { atmosphere: null, temp_f: null, location: place, error: "place not found" };
     }
 
     const url = `${FORECAST_URL}?latitude=${where.latitude}&longitude=${where.longitude}&current=temperature_2m,weather_code&temperature_unit=${units}`;
     const got = await getJson(url, controller.signal);
     if (!got.ok) {
-      return { atmosphere: "clear", temp_f: null, location: place, error: `API status ${got.status}` };
+      return { atmosphere: null, temp_f: null, location: place, error: `API status ${got.status}` };
     }
 
     const current = got.data?.current;
@@ -194,7 +197,7 @@ export async function getCurrentWeather(env?: Env): Promise<WeatherData> {
     const atmosphere = atmosphereOfWmo(code);
     // An answer without a condition we know is no weather this time; no condition is made up for it.
     if (atmosphere === null) {
-      return { atmosphere: "clear", temp_f: null, location: place, error: "Unreadable answer: no known weather code" };
+      return { atmosphere: null, temp_f: null, location: place, error: "Unreadable answer: no known weather code" };
     }
     const temp = current?.temperature_2m;
     return {
@@ -206,7 +209,7 @@ export async function getCurrentWeather(env?: Env): Promise<WeatherData> {
     };
   } catch (e) {
     // The class of the error only (a timeout is an AbortError), never its message.
-    return { atmosphere: "clear", temp_f: null, location: place, error: `Fetch error: ${e instanceof Error ? e.name : "exception"}` };
+    return { atmosphere: null, temp_f: null, location: place, error: `Fetch error: ${e instanceof Error ? e.name : "exception"}` };
   } finally {
     clearTimeout(timer);
   }

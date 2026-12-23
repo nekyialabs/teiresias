@@ -21,7 +21,8 @@ test("dominant_emotion is the inner mood, not the sky", async () => {
   );
   const out = JSON.parse(await handleWeatherNotice(t.env));
   assert.equal(out.conditions.dominant_emotion, "tender");
-  assert.ok(out.weather_energy, "the sky's energy is still reported, separately");
+  assert.equal(out.conditions.weather, null, "no place is set, so no weather is said");
+  assert.equal(out.weather_energy, null, "nor an energy for it");
 });
 
 test("with no confident mood, dominant_emotion is null rather than borrowed", async () => {

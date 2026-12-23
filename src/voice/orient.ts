@@ -156,8 +156,9 @@ export const ORIENT_SELF_READ = (selfRead: string): string =>
   `**Your read, before this:** ${selfRead}\n\n`;
 
 // worded: Simon, 23 Dec 2026
-export const ORIENT_CONDITIONS = (atmosphere: string, tempStr: string, period: string, energy: string): string =>
-  `**Conditions:** ${atmosphere}${tempStr}, ${period} - ${energy}\n\n`;
+/** With no weather read (no place set, or the lookup failed) the line keeps only the time of day: a condition nobody read is not said. */
+export const ORIENT_CONDITIONS = (atmosphere: string | null, tempStr: string, period: string, energy: string): string =>
+  `**Conditions:** ${atmosphere === null ? "" : `${atmosphere}${tempStr}, `}${period} - ${energy}\n\n`;
 
 // worded: Simon, 23 Dec 2026
 export const ORIENT_NOTES_HEADING = "**From your person:**\n";

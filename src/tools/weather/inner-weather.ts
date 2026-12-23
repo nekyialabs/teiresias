@@ -38,7 +38,8 @@ export async function innerWeatherResult(env: Env): Promise<Record<string, any>>
   const timeCtx = getTimeOfDayContext(mindTimeZone(env));
 
   const atmosphere = weather.atmosphere;
-  const weatherMood = WEATHER_MOODS[atmosphere] || WEATHER_MOODS["clear"];
+  // No weather read (no place set, or the lookup failed): it lends the palette nothing, and is not said as one.
+  const weatherMood = atmosphere === null ? null : WEATHER_MOODS[atmosphere] ?? null;
 
   // Get threads for workload context
   const threads = await dbOf(env).many(`SELECT priority, COUNT(*) as count FROM threads
@@ -75,7 +76,7 @@ export async function innerWeatherResult(env: Env): Promise<Record<string, any>>
 
   // Build mood palette
   const palette = new Set<string>();
-  weatherMood.textures.slice(0, 2).forEach(t => palette.add(t));
+  weatherMood?.textures.slice(0, 2).forEach(t => palette.add(t));
   timeCtx.textures.slice(0, 1).forEach(t => palette.add(t));
 
   if (highPriority > 0) palette.add("weighted");
@@ -113,7 +114,7 @@ export async function innerWeatherResult(env: Env): Promise<Record<string, any>>
       ...(noMoodNote ? { mood_note: noMoodNote } : {}),
     },
     mood_palette: Array.from(palette),
-    weather_energy: weatherMood.energy,
+    weather_energy: weatherMood?.energy ?? null,
     guidance: `Textures present: ${Array.from(palette).join(", ")}`
   };
 

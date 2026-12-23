@@ -1,8 +1,10 @@
 // The ready-made connection for each app (src/minds/connectors.ts `connectionFor`): the address it uses is the house's
 // own, whatever name the request came to, and the secret travels the way that app takes it: in a header, or in the path.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 
+import { CHATGPT_GUIDE_URL } from "../dashboard/src/lib/setup/connect";
 import { connectionFor, hashSecret, matchOwnSecret, newConnectorId, newSecret } from "../src/minds/connectors";
 import { CONNECTOR_APPS, type ConnectorApp } from "../src/minds/names";
 import type { StoredConnector } from "../src/minds/registry";
@@ -11,10 +13,10 @@ const ORIGINS = ["http://localhost:8797", "http://127.0.0.1:8797", "https://mind
 const SECRET = "s3cret-for-the-snippet-tests-0123456789abcdef";
 
 const HEADER_APPS: ConnectorApp[] = ["claude-code", "codex", "cursor", "other"];
-const ADDRESS_APPS: ConnectorApp[] = ["claude-desktop", "claude-ai", "chatgpt"];
+const ADDRESS_APPS: ConnectorApp[] = ["claude-desktop", "claude-ai"];
 
 test("every app the guide offers has a connection (and so does every other app a connector can be for)", () => {
-  assert.deepEqual([...HEADER_APPS, ...ADDRESS_APPS].sort(), [...CONNECTOR_APPS].sort());
+  assert.deepEqual([...HEADER_APPS, ...ADDRESS_APPS, "chatgpt"].sort(), [...CONNECTOR_APPS].sort(), "ChatGPT has its own test: its tunnel sends the header");
   for (const app of CONNECTOR_APPS) {
     const c = connectionFor(app, ORIGINS[0], "CORIN", SECRET);
     assert.ok(c.snippet.length > 20 && c.where.length > 10, app);
@@ -52,19 +54,24 @@ test("Claude Code: one command to paste, the server named for the mind, over HTT
   assert.equal(c.snippet, `claude mcp add --transport http mind-wren https://mind.example.ts.net/mcp --header "Authorization: Bearer ${SECRET}"`);
 });
 
-test("Claude Desktop, claude.ai and ChatGPT: where in the app to go, the name, and the address", () => {
+test("Claude Desktop and claude.ai: where in the app to go, and that they cannot reach an address that is only on this computer", () => {
   const desktop = connectionFor("claude-desktop", "https://mind.example.ts.net", "WREN", SECRET);
   const web = connectionFor("claude-ai", "https://mind.example.ts.net", "WREN", SECRET);
-  const gpt = connectionFor("chatgpt", "https://mind.example.ts.net", "WREN", SECRET);
-  for (const c of [desktop, web, gpt]) {
+  for (const c of [desktop, web]) {
     assert.equal(c.snippetKind, "steps");
-    assert.match(c.snippet, /^Settings > Connectors > /);
+    assert.match(c.snippet, /^Settings > Connectors > Add custom connector/);
     assert.ok(c.snippet.includes("mind-wren"));
+    assert.match(c.where, /cannot reach 127\.0\.0\.1 or a Tailscale name/);
   }
-  assert.match(desktop.snippet, /Add custom connector/);
-  assert.match(web.snippet, /Add custom connector/);
-  assert.match(gpt.snippet, /Create/);
-  assert.equal(web.url.startsWith("https://"), true, "claude.ai needs an https address, and gets the one the house was reached at");
+});
+
+test("ChatGPT: the guide to OpenAI's tunnel, which is in the repository, and the secret and address it asks for", () => {
+  const c = connectionFor("chatgpt", "http://127.0.0.1:8797", "WREN", SECRET);
+  assert.equal(c.snippetKind, "steps");
+  assert.ok(c.snippet.includes(CHATGPT_GUIDE_URL), "the server and the dashboard name the same guide");
+  assert.ok(existsSync(CHATGPT_GUIDE_URL.split("/blob/main/")[1]));
+  assert.ok(c.snippet.includes(SECRET));
+  assert.equal(c.url, "http://127.0.0.1:8797/mcp", "the secret goes in a header, not in the address");
 });
 
 test("the generic block is JSON any HTTP MCP client takes, with the address-only form below it for one that cannot send a header", () => {

@@ -20,7 +20,7 @@ This was done with `tunnel-client` 0.0.23 on Linux in December 2026. Both progra
 
 ## 1. Make the connector
 
-In the mind's settings, make a connector for ChatGPT. The address it shows, once, ends in `/mcp/<secret>`. You need only the part after `/mcp/`. Do not paste the address into ChatGPT.
+In the first-run guide or the mind's settings, make a connector for ChatGPT. It shows the connector's secret, once. Copy it for step 4. Do not paste it into ChatGPT.
 
 ## 2. Make the tunnel and its key
 

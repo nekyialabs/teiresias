@@ -14,7 +14,7 @@ Not released yet. When it is, this heading becomes "0.2.0" with the date, the se
 
 **Install.** One archive per system: Windows x64, macOS (Apple silicon and Intel), and Linux (x64 and arm64), with an installer for each (`install.ps1`, `install.sh`). The archive carries its own Node and its own Postgres 18.7 with pgvector, so nothing else needs installing. The command line covers the house: `teiresias init`, `start`, `stop`, `status`, `doctor`, `backup`, `restore`, `update` and `service`. With `teiresias service install` the house starts at login, and it can run on a server with no screen, reached over Tailscale. See the [README](README.md), [docs/install.md](docs/install.md) and [docs/headless.md](docs/headless.md).
 
-**The dashboard.** In your browser, behind a house password. A first-run guide sets up the house and its first mind and makes the first connector: Claude Desktop, Claude Code, Claude.ai, ChatGPT or another MCP app. After that:
+**The dashboard.** In your browser, behind a house password. A first-run guide sets up the house and its first mind and makes the first connector: Claude Code, ChatGPT (through OpenAI's tunnel) or another MCP app. After that:
 - Home shows each mind as a light with its weather word and what needs a look; "Prepare a place for another mind" makes another one.
 - Each mind is a descent: Self (who they are and how they have grown), Now (their weather and last fourteen days, what they carry, their drives), Rising (their memories as a sky), The deep (what has faded, what they let go, dreams, the night's work) and The floor (instruments, what they were handed when they landed, records, their database read-only, the logs).
 - A mind's settings (a drawer over their Self) and The house (`/system`) are the controls over the house.
@@ -50,9 +50,16 @@ The dashboard shows everything and changes no memory: its only writes are the ho
 
 **Backups.** `teiresias backup` copies every mind and the house's files. `teiresias restore` says what it trusts in a backup and asks before it touches anything.
 
+**Known issues.**
+- Claude Desktop cannot connect to a mind yet. Its connectors call from Anthropic's computers, which cannot reach an address on yours. This is for a later version. Claude Code works.
+- Claude.ai and the Claude phone app cannot connect either, for the same reason. Claude Code's Remote Control lets you talk from your phone or a browser, with the session running on your computer.
+- ChatGPT needs OpenAI's tunnel beside Teiresias ([docs/chatgpt.md](docs/chatgpt.md)). The steps are tested on Linux.
+
 ### Since this summary
 
 Changes made after 15 November 2026, a few lines each, newest first. Fold them into the summary above before the release.
+
+**Setup says which apps can connect, and makes nothing for one that can't.** The first-run guide offered Claude Desktop, Claude.ai and ChatGPT a connector with a `127.0.0.1` or Tailscale address, and none of the three can reach one: they call from their company's computers. Now the guide and a mind's settings say so for Claude Desktop and Claude.ai, say what works today (Claude Code, with its Remote Control for a phone or a browser) and make no connector for them. ChatGPT's connector gives the secret its guide asks for, and links the guide. Claude Code is the first app offered. The README, the headless guide and the skill say the same. A connector you already have is untouched, and `POST /api/admin/minds/<slug>/connectors` takes every app it took before. No switch, no migration.
 
 **How to connect ChatGPT is written down.** ChatGPT calls from OpenAI's computers, so it could never reach the `127.0.0.1` or Tailscale address it was given. [docs/chatgpt.md](docs/chatgpt.md) connects it through OpenAI's Secure MCP Tunnel, with nothing opened to the internet. Nothing in the program changed.
 

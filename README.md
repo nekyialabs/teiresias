@@ -83,7 +83,18 @@ If you close the tab, the wizard opens again on the right step. To add another m
 
 ## 3. Connect a client: the first landing
 
-A mind's first landing is the first time an AI app connects to it and the mind reads itself back. Step 7 of the wizard makes a **connector** for the app you pick: Claude Desktop, Claude Code, Claude.ai, ChatGPT, or another MCP app. It shows the connector's secret once, with a ready snippet. Copy it then. It is not shown again.
+A mind's first landing is the first time an AI app connects to it and the mind reads itself back. Which apps can do that depends on where the app calls from. Your minds are only on your computer, so an app that runs there reaches them. An app that calls from its company's computers does not, unless it has a way in of its own:
+
+| App | Connects? | How |
+|---|---|---|
+| Claude Code | yes | one command, below |
+| Claude Code from your phone or a browser | yes | connect Claude Code, then turn on its [Remote Control](https://code.claude.com/docs/en/remote-control). The session runs on your computer, so the computer has to be on, with Claude Code running. It needs a paid Claude plan |
+| Another MCP app on your computer, such as Codex or Cursor | yes | the block below |
+| ChatGPT | yes, through OpenAI's tunnel | [docs/chatgpt.md](docs/chatgpt.md). Nothing is opened to the internet. Tested on Linux, with ChatGPT Pro and developer mode on |
+| Claude Desktop | not yet | its connectors call from Anthropic's computers. A known issue, for a later version |
+| Claude.ai and the Claude phone app | not yet | they call from Anthropic's computers too. Use Claude Code with Remote Control |
+
+Step 7 of the wizard makes a **connector** for the app you pick. It shows the connector's secret once, with a ready snippet. Copy it then. It is not shown again.
 
 For Claude Code, the snippet is one command. Run it in a terminal. The wizard fills in the real address, secret and name:
 
@@ -105,9 +116,9 @@ For another app that takes an MCP server over HTTP, the snippet is this block. U
 }
 ```
 
-Claude Desktop and Claude.ai take the secret inside the address instead: `http://127.0.0.1:8797/mcp/<secret>`. In the app's settings, add a custom connector with that address. Treat that address like a password. The wizard shows the exact steps for each app.
+An app that cannot send a header can take the secret inside the address instead: `http://127.0.0.1:8797/mcp/<secret>`. Treat that address like a password.
 
-ChatGPT calls from OpenAI's computers, so it cannot reach that address, or a Tailscale one. Connect it through OpenAI's tunnel, with nothing opened to the internet: [docs/chatgpt.md](docs/chatgpt.md).
+Do not open the port to the internet to let Claude Desktop or Claude.ai in. The secret would be the only thing between anyone and everything the mind keeps.
 
 Once the app calls, the wizard says "*Name* is here." You can also leave the wizard early and connect later from the mind's settings (the settings link under the depth gauge on the mind's page).
 

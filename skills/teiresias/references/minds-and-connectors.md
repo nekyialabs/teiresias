@@ -27,12 +27,28 @@ The pronouns the mind's night-time writing uses are the first word of what you s
 
 A mind added from the dashboard has **zero or more connectors**, one for each app, so that one can be taken away without touching the others. `POST /api/admin/minds/<slug>/connectors` with `app` (`claude-code`, `claude-desktop`, `claude-ai`, `chatgpt`, `codex`, `cursor` or `other`) and, if they like, a `label` ("my laptop").
 
+### Which apps can connect
+
+What decides it is where the app calls from. The mind is only on the person's computer (and their tailnet), so an app that runs there reaches it, and an app that calls from its company's computers does not.
+
+| App | Today |
+|---|---|
+| Claude Code, Codex, Cursor, another MCP app on their own computer | connects |
+| Claude Code from their phone or a browser | connects: Claude Code's Remote Control drives the session on their computer, which has to be on with Claude Code running. It needs a paid Claude plan |
+| ChatGPT | connects through OpenAI's tunnel, with nothing opened: `docs/chatgpt.md`, on the web at https://github.com/nekyialabs/teiresias/blob/main/docs/chatgpt.md. Tested on Linux, with ChatGPT Pro and developer mode on |
+| Claude Desktop | not yet: its connectors call from Anthropic's computers. A known issue, for a later version |
+| Claude.ai and the Claude phone app | not yet, for the same reason |
+
+The server still makes a `claude-desktop` or `claude-ai` connector if you ask it to, and it will not work at `127.0.0.1` or a Tailscale name. Do not make one, and do not offer to open a port for it: say plainly that it cannot connect yet, that nothing is wrong with their setup, and that Claude Code works.
+
+### The secret
+
 The answer holds **the secret, once.** Nothing, anywhere, can show it again. Put it straight in front of the person with the ready connection for their app (it is in `connection`), and tell them to put it in the app now. Do not write it into a file, a note, a message, a log or a memory. If they lose it, make another connector; a lost secret cannot be recovered. After that all anyone sees is the last four characters (the hint) and when it was last used.
 
 - **Rotate** (`POST …/connectors/<id>/rotate`) when a secret may have leaked or they want a fresh one. You get a new secret once, and the old one stops working at that moment. The app has to be given the new one.
 - **Revoke** (`DELETE …/connectors/<id>`) when an app should no longer reach the mind. It stops at once.
 
-**A connector is a full key for its mind**: it can read and write everything the mind's own key can. Treat it that way. For the apps whose connection carries the secret in the address (the connector screens of the Claude and ChatGPT apps), a proxy or an access log in front of the server can record the address, so if one might have leaked, rotate that connector; where an app can send a header instead, prefer it.
+**A connector is a full key for its mind**: it can read and write everything the mind's own key can. Treat it that way. For an app that carries the secret in the address, a proxy or an access log in front of the server can record the address, so if one might have leaked, rotate that connector; where an app can send a header instead, prefer it.
 
 Apps change how they take a server. The address and the secret are what do not change, so if a snippet does not fit what the app is asking for, use those two.
 

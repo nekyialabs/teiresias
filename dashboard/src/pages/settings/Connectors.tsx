@@ -8,8 +8,10 @@
  */
 
 import { useId, useState, type FormEvent } from "react";
-import { Button, Card, Chip, Confirm, ErrorNote, Field, Note } from "../../kit";
+import { Button, Card, Chip, Confirm, ErrorNote, ExternalLink, Field, Note } from "../../kit";
 import { ago, shortDate } from "../../lib/format";
+import { appGuide, appReach } from "../../lib/setup/connect";
+import { APP_NOTES } from "../../lib/setup/words";
 import { createConnector, revokeConnector, rotateConnector } from "../../lib/views/calls";
 import {
   CUE_HOOK_LEDE, CUE_HOOK_TITLE, CUE_TALLY_HIDDEN, CUE_TALLY_NOTE, CUE_TALLY_TITLE, cueHookSnippet, cueTallyWords, showsCueHook, showsCueTally,
@@ -38,6 +40,8 @@ export function Connectors({ detail, apps, onChanged }: { detail: MindDetail; ap
   const problem = labelProblem(label);
   const now = Date.now();
   const unsaved = secret.phase === "shown";
+  const guide = appGuide(app);
+  const notYet = appReach(app) === "not-yet";
 
   async function make(): Promise<void> {
     if (problem) return;
@@ -52,7 +56,7 @@ export function Connectors({ detail, apps, onChanged }: { detail: MindDetail; ap
 
   function submitMake(event: FormEvent): void {
     event.preventDefault();
-    if (problem || doing.busy !== null) return;
+    if (problem || notYet || doing.busy !== null) return;
     // A secret on screen that nobody has said they saved would be lost by making another.
     if (unsaved && !askMake) {
       setAskMake(true);
@@ -101,6 +105,13 @@ export function Connectors({ detail, apps, onChanged }: { detail: MindDetail; ap
               </div>
               <Field label="Label (optional)" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={appWords(app)} hint="Defaults to the app's name." error={problem} maxLength={120} />
             </div>
+            {/* An app that calls from its company's computers needs more than the secret, or cannot connect yet: said before anything is made. */}
+            {appReach(app) !== "here" && (
+              <Note tone={notYet ? "amber" : "blue"}>
+                {APP_NOTES[app]}
+                {guide && <> <ExternalLink href={guide.href} target="_blank">{guide.label}</ExternalLink></>}
+              </Note>
+            )}
             {askMake && (
               <Confirm label="Make another connector while a secret is unsaved" onCancel={() => setAskMake(false)} style={{ margin: 0 }}>
                 <Note tone="amber" icon="!">{MAKE_WHILE_SECRET}</Note>
@@ -112,7 +123,7 @@ export function Connectors({ detail, apps, onChanged }: { detail: MindDetail; ap
             )}
             {!askMake && (
               <div className="row">
-                <Button type="submit" variant="primary" small disabled={doing.busy !== null || problem !== null}>{doing.busy === "create" ? "Making…" : "Make connector"}</Button>
+                <Button type="submit" variant="primary" small disabled={doing.busy !== null || problem !== null || notYet}>{doing.busy === "create" ? "Making…" : "Make connector"}</Button>
                 <Button small onClick={() => setMaking(false)}>Cancel</Button>
               </div>
             )}

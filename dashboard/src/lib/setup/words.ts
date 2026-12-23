@@ -58,7 +58,7 @@ export function stepFill(at: number, total: number, label?: string): { now: numb
 /** What a mind's four outward switches say, as the start of a sentence about the mind ("She may search by meaning."). */
 export const SEND_SAYS: Record<string, string> = {
   external_embedding: "may search by meaning.",
-  external_reflection: "may reflect at night.",
+  external_reflection: "may reflect.",
   external_consolidation: "may gather small memories.",
   external_dreams: "may dream.",
 };
@@ -67,7 +67,6 @@ export const SEND_SAYS: Record<string, string> = {
 export const sendSays = (key: string, name: string): string => SEND_SAYS[key] ?? `${name} may use this.`;
 
 /** What is said about the app picked, before anything is made: under the tabs in setup, and in a mind's settings. */
-// worded: DRAFT (Claude), awaiting Simon
 export const APP_NOTES: Record<string, string> = {
   "claude-code": "Run it in a terminal on this computer. Add --scope user to have it in every project. With Remote Control on in Claude Code, you can carry on from your phone or a browser.",
   chatgpt: "ChatGPT calls from OpenAI's computers, so it cannot reach this one by its address. It gets in through OpenAI's own tunnel, with nothing opened to the internet. Make the connector here, then follow the guide. Tested on Linux, with ChatGPT Pro and developer mode on.",

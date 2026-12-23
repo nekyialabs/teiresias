@@ -120,7 +120,6 @@ export function connectionFor(app: ConnectorApp, origin: string, slug: string, s
         carries: "address",
         snippet: `Settings > Connectors > Add custom connector. Name: ${name}. URL: ${byAddress}`,
         snippetKind: "steps",
-        // worded: DRAFT (Claude), awaiting Simon
         where: "This app calls from Anthropic's computers, so it cannot reach 127.0.0.1 or a Tailscale name. Claude Code can.",
       };
     case "chatgpt":
@@ -129,7 +128,6 @@ export function connectionFor(app: ConnectorApp, origin: string, slug: string, s
       return {
         url: byHeader,
         carries: "header",
-        // worded: DRAFT (Claude), awaiting Simon
         snippet: [
           `The guide: ${CHATGPT_GUIDE_URL}`,
           `Connector secret, when the guide asks for it: ${secret}`,

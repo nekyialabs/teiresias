@@ -46,7 +46,6 @@ export const REMOTE_CONTROL_URL = "https://code.claude.com/docs/en/remote-contro
 
 /** The page to read about an app, beside its note, when there is one. */
 export function appGuide(app: string): { href: string; label: string } | null {
-  // worded: DRAFT (Claude), awaiting Simon
   if (app === "chatgpt") return { href: CHATGPT_GUIDE_URL, label: "The ChatGPT guide" };
   if (app === "claude-code" || app === "claude-ai") return { href: REMOTE_CONTROL_URL, label: "About Remote Control" };
   return null;

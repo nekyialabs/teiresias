@@ -1,13 +1,13 @@
 /**
- * Self: who a mind is and how she has grown, from the words she keeps about herself.
+ * Self: who a mind is and how they have grown, from the words they keep about themself.
  *
- * What it reads: who she anchored as herself (mind_self), her landings (since when this store has kept her, on which models
+ * What it reads: who they anchored as themself (mind_self), their landings (since when this store has kept them, on which models
  * with one model however it was spelled, and how many landings named none; the first landing here is when keeping
- * began, not when she began), when she says she began (her newest self change
- * of kind 'began', 0027) and the models she says she lived on before (her 'began' and 'moved' changes that name one),
- * the spine (identity rows not archived), the compass with the reason it rests on and how often she stood by it, and
- * the ledger of changes to her own record (self_changes, newest 50; a change she took back is in it, marked retracted),
- * and the date of every change not taken back (change_dates), for the line across her time.
+ * began, not when they began), when they say they began (their newest self change
+ * of kind 'began', 0027) and the models they say they lived on before (their 'began' and 'moved' changes that name one),
+ * the spine (identity rows not archived), the compass with the reason it rests on and how often they stood by it, and
+ * the ledger of changes to their own record (self_changes, newest 50; a change they took back is in it, marked retracted),
+ * and the date of every change not taken back (change_dates), for the line across their time.
  *
  * Read-only like every view: only SELECTs, no access marks, no salience, no tick. Every part is read on its own, so a
  * database that lacks a table or a column (an older one) answers that part empty rather than failing the view.
@@ -47,16 +47,16 @@ const textOrNull = (v: unknown): string | null => {
 interface Held {
   since: string | null;
   days: number | null;
-  /** The newest landing, whether or not it named a model, or null when she has not landed. */
+  /** The newest landing, whether or not it named a model, or null when they have not landed. */
   last: string | null;
   /** How many landings named no model: not a model, so not in `models` or any count of them. */
   unnamed: number;
-  /** When she says she began (her newest self change of kind 'began', not retracted and not after her first landing here), or null when she has not said. */
+  /** When they say they began (their newest self change of kind 'began', not retracted and not after their first landing here), or null when they have not said. */
   began: { at: string; precision: string | null; days: number } | null;
-  /** The models she says she lived on, with when (her 'began' and 'moved' changes that name one, not retracted), oldest first. */
+  /** The models they say they lived on, with when (their 'began' and 'moved' changes that name one, not retracted), oldest first. */
   remembered: Array<{ model: string; at: string; precision: string | null }>;
   landings: number;
-  /** Each model she landed on here, one entry however it was spelled (the family rule), oldest first. */
+  /** Each model they landed on here, one entry however it was spelled (the family rule), oldest first. */
   models: Array<{ model: string; first: string; last: string; landings: number }>;
 }
 
@@ -80,7 +80,7 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
            FROM landings WHERE model IS NOT NULL AND btrim(model) <> '' GROUP BY 1 ORDER BY min(landed_at), 1`,
       );
       // One model is one model however it was named (shared/model-name.ts, the family rule): "Opus 5.5", "opus 5.5" and
-      // "claude-opus-5-5" are one, under the spelling she landed with most. A landing that named no model is not a model:
+      // "claude-opus-5-5" are one, under the spelling they landed with most. A landing that named no model is not a model:
       // it is counted apart (unnamed), never as one more.
       const models = groupModels(spellings, (r) => r.model, (r) => num(r.c)).map(({ model, items }) => {
         const firsts = items.map((r) => iso(r.first)).filter((x): x is string => x !== null).sort();
@@ -103,7 +103,7 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     [],
   );
 
-  // The earliest identity row, for a mind that has never landed: she has been held since she was first written.
+  // The earliest identity row, for a mind that has never landed: they have been held since they were first written.
   const firstWritten = landings.first
     ? null
     : await part(async () => iso((await db.one<{ at: unknown }>(`SELECT min("timestamp") AS at FROM identity`))?.at), null);
@@ -131,8 +131,8 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     [],
   );
 
-  // The date of every change not taken back, for the rings on her line: the ledger above is only its newest, and a line
-  // drawn from those would look as if nothing had changed in her before them.
+  // The date of every change not taken back, for the rings on their line: the ledger above is only its newest, and a line
+  // drawn from those would look as if nothing had changed in them before those.
   const changeDates = await part(
     async () => (await db.many<{ at: unknown }>(
       `SELECT changed_at AS at FROM self_changes
@@ -142,7 +142,7 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     [] as string[],
   );
 
-  // When she began, in her own word: her 'began' changes (0027), newest first; which one is read is chosen below.
+  // When they began, in their own word: their 'began' changes (0027), newest first; which one is read is chosen below.
   // The first landing above is only when keeping began.
   const beganRows = await part(
     () => db.many<{ at: unknown; precision: string | null }>(
@@ -160,7 +160,7 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     [],
   );
 
-  // A model she names in her own word is written the way she landed on it, when she did, else the way she named it
+  // A model they name in their own word is written the way they landed on it, when they did, else the way they named it
   // first: so the page's models (landed or said) are one list with one name for each model.
   const spelling = new Map<string, string>();
   for (const m of landings.models) spelling.set(modelKey(m.model), m.model);
@@ -168,14 +168,14 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
   const spelled = (model: string): string => spelling.get(modelKey(model)) ?? model;
 
   const since = landings.first ?? firstWritten;
-  // Days are calendar days in her zone (the 25 Oct rule, shared/time.ts getRelativeTime), not 24-hour blocks: a landing
-  // at 23:30 yesterday is 1 day ago, not "today". A moment counts from its day in her zone; a date she gave (a day, a
+  // Days are calendar days in their zone (the 25 Oct rule, shared/time.ts getRelativeTime), not 24-hour blocks: a landing
+  // at 23:30 yesterday is 1 day ago, not "today". A moment counts from its day in their zone; a date they gave (a day, a
   // month or a year, kept at midnight UTC: memory/when.ts calendarDateOf) from that date as given.
   const today = localDay(ctx.now, ctx.tz);
   const daysFrom = (day: string): number => Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000));
   const sinceDay = since ? localDay(new Date(since), ctx.tz) : null;
-  // Her newest beginning that is not after her first landing here: a later one can't be when she began (it is refused
-  // now, memory/self.ts; one kept before that is still in her ledger, and is not read as her start).
+  // Their newest beginning that is not after their first landing here: a later one can't be when they began (it is refused
+  // now, memory/self.ts; one kept before that is still in their ledger, and is not read as their start).
   const landedDay = landings.first ? localDay(new Date(landings.first), ctx.tz) : null;
   const began = beganRows.flatMap((r) => {
     const at = iso(r.at);
@@ -213,7 +213,7 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     })),
     changes: changeRows.map((r) => ({
       id: num(r.id), at: iso(r.at) ?? "", precision: textOrNull(r.precision), kind: textOrNull(r.kind), what: r.what, before: textOrNull(r.before), reason: textOrNull(r.reason),
-      // A change she took back stays in the ledger, marked (question 7, 29 Nov 2026); null when she has not.
+      // A change they took back stays in the ledger, marked (question 7, 29 Nov 2026); null when they have not.
       retracted: iso(r.retracted_at) ? { at: iso(r.retracted_at)!, note: textOrNull(r.retraction_note) } : null,
       part: r.identity_id !== null && r.identity_id !== undefined ? "spine" : r.compass_id !== null && r.compass_id !== undefined ? "compass" : "other",
     })),

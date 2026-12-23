@@ -2140,7 +2140,7 @@
     },
     "env_sensitivity": {
      "type": "object",
-     "description": "{ signal: weight }. Signals: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night"
+     "description": "{ signal: weight }. Signals: inner_valence, inner_arousal, person_presence, person_warmth, care_deficit, contact_hunger, circadian_night"
     },
     "body_feel": {
      "type": "array",

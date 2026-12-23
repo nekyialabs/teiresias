@@ -40,6 +40,7 @@ import { KEPT_HOME_NO_VECTOR } from "../../voice/common";
 import { RECEIPT_ALL_ALREADY_KEPT, RECEIPT_ALREADY_KEPT } from "../../voice/receipts";
 import { MIND_WRITE_HOW_KNOWN } from "../../shared/constants";
 import { dbOf } from "../../db";
+import { refused } from "../../shared/call-trace";
 
 export async function handleMindWrite(
   env: Env,
@@ -48,7 +49,7 @@ export async function handleMindWrite(
   tool = "mind_write"
 ): Promise<string> {
   const declared = declareHowKnown(ctx, params);
-  if (typeof declared === "string") return WRITE_DECLARE_REFUSED(declared);
+  if (typeof declared === "string") return refused(WRITE_DECLARE_REFUSED(declared));
   // The database's CHECKs, said to the mind before any statement runs
   // (memory/vocabulary.ts). A journal keeps none of these columns but emotion.
   const type = params.type as string;
@@ -59,20 +60,20 @@ export async function handleMindWrite(
     const emotion = emotionWords(tool, params.emotion);
     checked = typeof emotion === "string" ? emotion : { ...params, emotion: emotion.emotion };
   }
-  if (typeof checked === "string") return checked;
+  if (typeof checked === "string") return refused(checked);
   // because (batch L): the memories this rests on, read and checked before
   // anything is written; linked from each observation or the journal written.
   const because = await becauseOf(env, params, tool);
-  if (typeof because === "string") return because;
+  if (typeof because === "string") return refused(because);
   if (because && type !== "entity" && type !== "observation" && type !== "journal") {
-    return BECAUSE_REFUSED(tool, BECAUSE_NOT_A_MEMORY(String(type)));
+    return refused(BECAUSE_REFUSED(tool, BECAUSE_NOT_A_MEMORY(String(type))));
   }
   // about (memory_entities, 0011): the things this is about, read before anything is written and kept after, from each
   // observation or the journal written. An entity write takes it for the observations it carries.
   const about = await aboutOf(env, params, tool);
-  if (typeof about === "string") return about;
+  if (typeof about === "string") return refused(about);
   if (about && type !== "entity" && type !== "observation" && type !== "journal") {
-    return ABOUT_REFUSED(tool, BECAUSE_NOT_A_MEMORY(String(type)));
+    return refused(ABOUT_REFUSED(tool, BECAUSE_NOT_A_MEMORY(String(type))));
   }
   // A reading with nothing named is kept, and said back, so the gap is the
   // mind's to fill (Ghost, 2 Oct: orient could only say "no source").
@@ -87,12 +88,12 @@ export async function handleMindWrite(
       case "observation": return (await writeObservation(env, checked, declared, from, earlier)) + unnamedRead + await linkBecause(env, declared, from, because) + await aboutLines();
       case "relation": return await writeRelation(env, checked, declared);
       case "journal": return (await writeJournal(env, checked, declared, from)) + unnamedRead + await linkBecause(env, declared, from, because) + await aboutLines();
-      default: return WRITE_UNKNOWN_TYPE(params.type);
+      default: return refused(WRITE_UNKNOWN_TYPE(params.type));
     }
   } catch (e) {
     // Backstop: a CHECK the words above missed is still a refusal, not a -32603.
-    const refused = checkViolation(tool, e);
-    if (refused) return refused;
+    const violated = checkViolation(tool, e);
+    if (violated) return refused(violated);
     // Any other failure part-way through several observations says which were kept.
     sayWhatWasKept(e);
     throw e;
@@ -128,11 +129,11 @@ function observationFields(params: Record<string, unknown>, context: string): Ob
 
 async function writeEntity(env: Env, params: Record<string, unknown>, ctx: WriteContext, from: Endpoint[] = [], earlier: Endpoint[] = []): Promise<string> {
   const name = params.name as string;
-  if (!name) return WRITE_ENTITY_NEEDS_NAME;
+  if (!name) return refused(WRITE_ENTITY_NEEDS_NAME);
 
   const entity_type = (params.entity_type as string) || "concept";
   const listed = observationList(params.observations);
-  if (typeof listed === "string") return listed;
+  if (typeof listed === "string") return refused(listed);
   // A corrected resend of a call that stopped part-way does not write again what that call kept.
   const { todo: observations, said } = await withoutKept(env, name, listed, earlier);
   if (listed.length && !observations.length) return `${RECEIPT_ALL_ALREADY_KEPT} ${said}`;
@@ -224,11 +225,11 @@ async function idsNote(env: Env, ids: number[]): Promise<string> {
 async function writeObservation(env: Env, params: Record<string, unknown>, ctx: WriteContext, from: Endpoint[] = [], earlier: Endpoint[] = []): Promise<string> {
   // Accept either 'entity_name' or 'name' — the same concept across entity/observation paths
   const entity_name = (params.entity_name || params.name) as string;
-  if (!entity_name) return WRITE_OBSERVATION_NEEDS_ENTITY;
+  if (!entity_name) return refused(WRITE_OBSERVATION_NEEDS_ENTITY);
 
   const listed = observationList(params.observations);
-  if (typeof listed === "string") return listed;
-  if (!listed.length) return WRITE_OBSERVATIONS_NEEDED;
+  if (typeof listed === "string") return refused(listed);
+  if (!listed.length) return refused(WRITE_OBSERVATIONS_NEEDED);
   // A corrected resend of a call that stopped part-way does not write again what that call kept.
   const { todo: observations, said } = await withoutKept(env, entity_name, listed, earlier);
   if (!observations.length) return `${RECEIPT_ALL_ALREADY_KEPT} ${said}`;
@@ -277,14 +278,14 @@ async function writeRelation(env: Env, params: Record<string, unknown>, ctx: Wri
   if (!to_entity) missing.push("to_entity");
   if (!relation_type) missing.push("relation_type");
   if (missing.length) {
-    return WRITE_RELATION_NEEDS(missing.join(", "));
+    return refused(WRITE_RELATION_NEEDS(missing.join(", ")));
   }
 
   // The date, read as `when` is read and refused before anything is written.
   const happened = await readHappened(env, {
     at: params.happened_at, until: params.happened_until, precision: params.happened_precision,
   });
-  if (typeof happened === "string") return happened;
+  if (typeof happened === "string") return refused(happened);
 
   const result = await writeRelationRow(env, ctx, {
     from: from_entity, to: to_entity, type: relation_type,
@@ -294,7 +295,7 @@ async function writeRelation(env: Env, params: Record<string, unknown>, ctx: Wri
   if (result.status === "missing") {
     const absent = result.absent;
     const names = absent.map((n) => `'${n}'`).join(" and ");
-    return WRITE_RELATION_NO_ENTITY(names, absent);
+    return refused(WRITE_RELATION_NO_ENTITY(names, absent));
   }
 
   // A name merged away is the entity it went into, and the reply says so (review R5B-1).
@@ -305,7 +306,7 @@ async function writeRelation(env: Env, params: Record<string, unknown>, ctx: Wri
 async function writeJournal(env: Env, params: Record<string, unknown>, ctx: WriteContext, from: Endpoint[] = []): Promise<string> {
   const entry = params.entry as string;
   if (!entry || typeof entry !== "string" || !entry.trim()) {
-    return WRITE_JOURNAL_NEEDS_ENTRY;
+    return refused(WRITE_JOURNAL_NEEDS_ENTRY);
   }
 
   const { id, entryDate, vectorized, keptHome } = await writeJournalRow(env, ctx, {

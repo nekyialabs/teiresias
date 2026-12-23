@@ -14,7 +14,7 @@ export const cx = (...parts: Array<string | false | null | undefined>): string =
 /**
  * What a button is for. `default` (a veil pill) is the second choice; `primary` (a pale pill) is the person's hand;
  * `quiet` is a hairline with no fill; `blue` is the house's lilac; `danger` is a coral outline; `offer` is blood and is
- * for the offering only (letting a mind in, giving her something): use it nowhere else.
+ * for the offering only (letting a mind in, giving them something): use it nowhere else.
  */
 export type ButtonVariant = "default" | "quiet" | "primary" | "blue" | "danger" | "offer";
 

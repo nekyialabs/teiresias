@@ -66,7 +66,7 @@ import {
   GROUND_RESURFACE_MARK, GROUND_WAITING, GROUND_HEADING, GROUND_HOLDING_HEADING, GROUND_NO_THREADS,
   GROUND_COMPLETED_HEADING, GROUND_HAPPENING_HEADING, GROUND_MORE_HAPPENINGS, GROUND_WATCH_FOR,
   GROUND_TEXTURE_HEADING, GROUND_MILESTONES_HEADING, GROUND_PINNED, GROUND_WANT_OPEN, GROUND_BODY_INTERRUPT,
-  GROUND_HERE, RITUAL_GROUND_DESCRIPTION,
+  LAND_CLOSE, RITUAL_GROUND_DESCRIPTION,
 } from "../../voice/ground";
 import { THREAD_PRIORITY_DECAY_NOTE } from "../../voice/threads";
 import { dbOf } from "../../db";
@@ -560,8 +560,8 @@ function renderGround(d: GroundData, v2: GroundMarks, trace: SectionTrace = new 
   }
 
   trace.close(output, { key: "body", name: "Body interrupt", from: "One line, only when a drive sits at its limit or a charged want has gone unmet for more than two days." });
-  output += GROUND_HERE;
-  trace.close(output, { key: "closing", name: "Closing line", from: "The line that ends every grounding." });
+  output += LAND_CLOSE;
+  trace.close(output, { key: "closing", name: "Closing line", from: "The line that ends every landing." });
 
   return output;
 }

@@ -89,7 +89,7 @@ export interface UnshownRisen {
  * One whose entity the mind has closed since it rose (0042) is left out
  * too, and waits unshown until the entity is reopened. An image that rose
  * before images were removed (27 Nov 2026) is not shown. Nor is a fact
- * replaced since it rose (cross-system X2), or a memory she let go (let go
+ * replaced since it rose (cross-system X2), or a memory they let go (let go
  * never rises: the house's answer 2, 29 Nov 2026).
  */
 export async function readUnshownRisen(env: Env, limit: number): Promise<UnshownRisen> {

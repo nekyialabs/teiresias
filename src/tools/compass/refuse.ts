@@ -7,13 +7,14 @@ import {
   COMPASS_REFUSE_DESCRIPTION, COMPASS_REFUSE_PARAMS,
 } from "../../voice/compass";
 import { compassAct, insertActEdge } from "./act";
+import { notKept, refused } from "../../shared/call-trace";
 
 export async function handleCompassRefuse(env: Env, params: Record<string, unknown>): Promise<string> {
   const compassId = params.compass_id as number | undefined;
   const reason = (params.reason as string | undefined)?.trim();
 
-  if (!compassId) return COMPASS_REFUSE_NEEDS_ID;
-  if (!reason) return COMPASS_REFUSE_NEEDS_REASON;
+  if (!compassId) return refused(COMPASS_REFUSE_NEEDS_ID);
+  if (!reason) return refused(COMPASS_REFUSE_NEEDS_REASON);
 
   return compassAct(env, params, "compass_refuse", async ({ db, recording, attempt }) => {
     // Touch last_asserted_at — a refusal is a use. The rows it changed are the truth here;
@@ -25,7 +26,7 @@ export async function handleCompassRefuse(env: Env, params: Record<string, unkno
     `, [compassId]);
 
     if (touched === 0) {
-      return { reply: COMPASS_NO_ROW_NOTHING_RECORDED(compassId), change: null };
+      return { reply: refused(COMPASS_NO_ROW_NOTHING_RECORDED(compassId)), change: null };
     }
     const held = recording
       ? ((await db.one(`SELECT content FROM compass WHERE id = $1`, [compassId])) as { content: string } | null)
@@ -48,12 +49,12 @@ export async function handleCompassRefuse(env: Env, params: Record<string, unkno
       const inserted = await insertActEdge(db, attempt, compassId, COMPASS_REFUSAL_REASON(reason), 1.0, "refused");
 
       if (!inserted) {
-        return { reply: COMPASS_REFUSAL_NOT_PERSISTED(compassId), change };
+        return { reply: notKept(COMPASS_REFUSAL_NOT_PERSISTED(compassId)), change };
       }
       return { reply: COMPASS_REFUSAL_RECORDED(compassId, inserted.id, reason.slice(0, 200)), change };
     } catch (e) {
       return {
-        reply: COMPASS_REFUSAL_FAILED(compassId, e instanceof Error ? e.message : String(e)),
+        reply: notKept(COMPASS_REFUSAL_FAILED(compassId, e instanceof Error ? e.message : String(e))),
         change,
       };
     }

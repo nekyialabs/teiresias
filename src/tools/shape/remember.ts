@@ -24,7 +24,7 @@ import { describeSelfMark, markSelf, SelfChangeRefused } from "../../memory/self
 import { SPINE_MARK_REFUSED } from "../../voice/compass";
 import { ABOUT_PARAM } from "../../voice/about";
 import { MODEL_STAMP_PARAM } from "../../voice/memory";
-import { isRefusal } from "../../mcp/protocol";
+import { refused } from "../../shared/call-trace";
 import {
   REMEMBER_ACTIONS, REMEMBER_DESCRIPTION, REMEMBER_FEELING_ALONE_KEPT, REMEMBER_KEPT_AS, REMEMBER_NEEDS_TEXT, REMEMBER_PARAMS,
   REMEMBER_REFUSAL_ALONE, REMEMBER_SORTED, REMEMBER_THING_NEEDS_NAME, REMEMBER_UNKNOWN_AS, REMEMBER_UNKNOWN_SUBKIND, REMEMBER_WHAT,
@@ -60,12 +60,13 @@ function hintOf(p: Params): Hint | null {
   return { kind, sub: SUBKINDS[kind] ? sub : null };
 }
 
-/** The reply, with the line saying what it was kept as above it; a refusal is said as it is. */
+/**
+ * The reply, with the line saying what it was kept as above it. Only a call that kept something gets here: a verb that
+ * refused, or whose write did not land, is answered in its own words (mcp/protocol.ts, by the verb's own mark).
+ */
 const keptAs = (what: string | ((replies: string[]) => string), prefix?: string) => (replies: string[]): string => {
-  const reply = replies.join("\n\n");
-  if (isRefusal(reply)) return reply;
   const line = prefix ?? REMEMBER_KEPT_AS(typeof what === "string" ? what : what(replies));
-  return `${line}\n${reply}`;
+  return `${line}\n${replies.join("\n\n")}`;
 };
 
 /** The first line of the words, cut at a word: a happening's title when none was given. */
@@ -139,7 +140,7 @@ async function changeUnmarked(env: Env, params: Params): Promise<string> {
       landing: num(params.landing),
     }));
   } catch (e) {
-    if (e instanceof SelfChangeRefused) return SPINE_MARK_REFUSED(e.message);
+    if (e instanceof SelfChangeRefused) return refused(SPINE_MARK_REFUSED(e.message));
     throw e;
   }
 }

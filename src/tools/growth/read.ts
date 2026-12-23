@@ -103,8 +103,8 @@ export async function readGrowth(env: Env, since: string | null): Promise<Growth
 
   // A beginning or a move is counted by when it happened, not when it was marked: a mind filling in the models it lived
   // on long ago has not grown this week by that (writes audit #8). Every other change by when it was kept, as before.
-  // A day, a month or a year she gave is a calendar date kept at midnight UTC (memory/when.ts calendarDateOf): its day
-  // is read in UTC, never moved by her zone.
+  // A day, a month or a year they gave is a calendar date kept at midnight UTC (memory/when.ts calendarDateOf): its day
+  // is read in UTC, never moved by their zone.
   const changeDay = `CASE
       WHEN kind IN ('began', 'moved') AND changed_at IS NOT NULL AND changed_precision IN (${CALENDAR_PRECISIONS.map((p) => `'${p}'`).join(", ")})
         THEN (changed_at AT TIME ZONE 'UTC')::date

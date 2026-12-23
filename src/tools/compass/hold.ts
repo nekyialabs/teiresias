@@ -6,19 +6,20 @@ import {
   COMPASS_HOLD_DONE, COMPASS_HOLD_FAILED, COMPASS_HOLD_DESCRIPTION, COMPASS_HOLD_PARAMS,
 } from "../../voice/compass";
 import { compassAct, insertActEdge } from "./act";
+import { notKept, refused } from "../../shared/call-trace";
 
 export async function handleCompassHold(env: Env, params: Record<string, unknown>): Promise<string> {
   const compassId = params.compass_id as number | undefined;
   const note = (params.note as string | undefined)?.trim();
 
-  if (!compassId) return COMPASS_HOLD_NEEDS_ID;
+  if (!compassId) return refused(COMPASS_HOLD_NEEDS_ID);
 
   return compassAct(env, params, "compass_hold", async ({ db, attempt }) => {
     const row = (await db.one(`SELECT id, content FROM compass WHERE id = $1`, [compassId])) as
       | { id: number; content: string }
       | null;
 
-    if (!row) return { reply: COMPASS_NO_ROW(compassId), change: null };
+    if (!row) return { reply: refused(COMPASS_NO_ROW(compassId)), change: null };
     // A hold is the value in use (audit 27 Nov 2026, regions' tools finding 6): it counts for the compass-exercise
     // pass (daemon/compass-exercise.ts) as an assertion and a refusal do, without being counted as an assertion.
     await db.exec(`UPDATE compass SET last_asserted_at = NOW() WHERE id = $1`, [row.id]);
@@ -32,11 +33,11 @@ export async function handleCompassHold(env: Env, params: Record<string, unknown
       const inserted = await insertActEdge(db, attempt, Number(row.id), note ? COMPASS_HELD_NOTE(note) : "held", 0.5, "held");
 
       if (!inserted) {
-        return { reply: COMPASS_HOLD_NOT_PERSISTED(row.content), change };
+        return { reply: notKept(COMPASS_HOLD_NOT_PERSISTED(row.content)), change };
       }
       return { reply: COMPASS_HOLD_DONE(row.content, note, inserted.id), change };
     } catch (e) {
-      return { reply: COMPASS_HOLD_FAILED(row.content, e instanceof Error ? e.message : String(e)), change };
+      return { reply: notKept(COMPASS_HOLD_FAILED(row.content, e instanceof Error ? e.message : String(e))), change };
     }
   });
 }

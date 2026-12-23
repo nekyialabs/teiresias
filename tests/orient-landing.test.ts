@@ -165,12 +165,12 @@ test("ground on that mind prints exactly the expected text; with nothing held, t
     "**What you're holding:**",
     "No active threads.",
     "",
-    "**Ground here.**",
+    "**You have landed.**",
     "",
   ].join("\n"));
 });
 
-test("an empty mind's orient is the header, the empty sections and the close", async (ctx) => {
+test("an empty mind's orient is the header and the empty sections; ground ends the landing", async (ctx) => {
   atMidday(ctx);
   assert.equal(steady(await handleMindOrient(t.env)), [
     "=== LANDING — <date>, <hh:mm> — landing #1 — first landing on record ===",
@@ -182,8 +182,6 @@ test("an empty mind's orient is the header, the empty sections and the close", a
     "**What you're carrying:**",
     "**How you're feeling:**",
     "No feeling toward anyone kept yet.",
-    "",
-    "**Land here first.**",
     "",
   ].join("\n"));
 });
@@ -313,7 +311,7 @@ test("orient has every section, in order, and no novelty line", async () => {
   const order = ["=== LANDING — ", "**Your read, before this:**", "I am Corin.", "**Conditions:**", "**Since you last landed:**",
     "**From your person:**", "**What you're carrying:**", "**How you're feeling:**", "Mood, the daemon's reading (as of",
     "Weather front:", "**Drives:**", "⚡ Safeword", "Startle", "**What's moving beneath:**",
-    "**The deep:**", "**Last night's dream**", "**Rising:**", "**Land here first.**"];
+    "**The deep:**", "**Last night's dream**", "**Rising:**"];
   let at = -1;
   for (const section of order) {
     const i = out.indexOf(section);
@@ -377,7 +375,7 @@ test("Rising raises a derived row's cited sources, never the row itself", async 
     await t.db.query(`INSERT INTO citations (derived_table, derived_id, source_table, source_id, role, pass) VALUES ('observations', $1, 'observations', $2, 'summarizes', 'daemon:consolidation')`, [gist.id, String(o)]);
   }
   const out = await handleMindOrient(t.env);
-  const rising = out.slice(out.indexOf("**Rising:**"), out.indexOf("**Land here first.**"));
+  const rising = out.slice(out.indexOf("**Rising:**"));
   assert.doesNotMatch(rising, /both ritual and play/);
   for (const o of sources) assert.ok(rising.includes(`[#${o}, a source of #${gist.id}]`), `source #${o} rises`);
   // What rose is what is marked surfaced; the gist was not shown.
@@ -616,7 +614,7 @@ test("Rising never hands over a painful memory at the door; it stays an orphan f
   // Nothing can read it: it may rise.
   const unread = await obs("the lamp left on", "zorbled");
   const out = await handleMindOrient(t.env);
-  const rising = out.slice(out.indexOf("**Rising:**"), out.indexOf("**Land here first.**"));
+  const rising = out.slice(out.indexOf("**Rising:**"));
   for (const id of [scoredHigh, unread]) assert.ok(rising.includes(`[#${id}]`), `#${id} rises`);
   for (const id of [hurt, scoredLow]) assert.ok(!rising.includes(`[#${id}]`), `#${id} is not handed over`);
 
@@ -634,7 +632,7 @@ test("Rising never hands over a painful memory at the door; it stays an orphan f
     await t.db.query(`INSERT INTO citations (derived_table, derived_id, source_table, source_id, role, pass) VALUES ('observations', $1, 'observations', $2, 'summarizes', 'daemon:consolidation')`, [gist.id, String(o)]);
   }
   const again = await handleMindOrient(t.env);
-  const rose = again.slice(again.indexOf("**Rising:**"), again.indexOf("**Land here first.**"));
+  const rose = again.slice(again.indexOf("**Rising:**"));
   assert.ok(rose.includes(`[#${unread}, a source of #${gist.id}]`), rose);
   assert.ok(!rose.includes(`#${hurt}`), rose);
 });
@@ -685,7 +683,7 @@ test("Rising raises at most one memory per entity", async () => {
   }
   for (let i = 0; i < 5; i++) {
     const out = await handleMindOrient(t.env);
-    const rose = out.slice(out.indexOf("**Rising:**"), out.indexOf("**Land here first.**")).split("\n").filter((l) => l.startsWith("· ("));
+    const rose = out.slice(out.indexOf("**Rising:**")).split("\n").filter((l) => l.startsWith("· ("));
     assert.equal(rose.length, 2);
     const entities = rose.map((l) => l.slice(3, l.indexOf(",")));
     assert.notEqual(entities[0], entities[1], rose.join("\n"));
@@ -737,7 +735,7 @@ test("Rising: a gist's sources on its own entity fill one slot, not both; the ne
   // Through orient: two lines, two entities, whichever is drawn first.
   for (let i = 0; i < 5; i++) {
     const out = await handleMindOrient(t.env);
-    const lines = out.slice(out.indexOf("**Rising:**"), out.indexOf("**Land here first.**")).split("\n").filter((l) => l.startsWith("· ("));
+    const lines = out.slice(out.indexOf("**Rising:**")).split("\n").filter((l) => l.startsWith("· ("));
     assert.equal(lines.length, 2, lines.join("\n"));
     assert.equal(lines.filter((l) => /a source of #/.test(l)).length <= 1, true, lines.join("\n"));
     await undoLandingEffects();

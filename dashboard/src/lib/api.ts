@@ -137,7 +137,7 @@ export function getMindView<T extends ScreenEnvelope = ScreenEnvelope>(
 
 export const getMindHome = (slug: string, signal?: AbortSignal): Promise<MindHomeResponse> => getMindView<MindHomeResponse>(slug, "home", undefined, signal);
 
-/** A mind's Self for the house: who she is and how she has grown (the `self` view). */
+/** A mind's Self for the house: who they are and how they have grown (the `self` view). */
 export const getMindSelf = async (slug: string, signal?: AbortSignal): Promise<SelfView> => normalizeSelf(await getMindView(slug, "self", undefined, signal));
 
 /** The Meaning picture, or null on a 404 (a server that does not have it yet). */

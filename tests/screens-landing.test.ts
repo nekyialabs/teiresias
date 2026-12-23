@@ -142,7 +142,8 @@ test("how it was built: the sections cover the text exactly, each says where it 
   const orient = await previewOrient(w.env);
   const keys = orient.sections.map((s) => s.key);
   assert.deepEqual(keys.slice(0, 4), ["arrival", "identity", "conditions", "since"]);
-  assert.equal(keys.at(-1), "closing");
+  assert.ok(!keys.includes("closing"), "the landing ends once, after what you hold");
+  assert.equal((await previewGround(w.env)).sections.at(-1)!.key, "closing");
   const since = orient.sections.find((s) => s.key === "since")!;
   assert.ok(since.shown !== null && since.available !== null && since.shown <= since.available);
   assert.deepEqual(orient.sections.find((s) => s.key === "due")!, {

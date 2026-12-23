@@ -1,7 +1,7 @@
 /**
  * The Self, as the dashboard reads it: the shape of `GET .../self` (src/http/screens/self.ts), a reader that
  * tolerates whatever the server leaves out, and the plain words and measures the page is laid out from (the
- * sentence on since when she has been kept here, the continuity line, what she holds most, the spine by section, the
+ * sentence on since when they have been kept here, the continuity line, what they hold most, the spine by section, the
  * compass cards, the growth timeline). The same words serve the house (third person) and a mind looking at
  * itself (first person). Pure, no DOM and no React: tests/dashboard-self.test.ts holds it.
  */
@@ -76,7 +76,7 @@ export function normalizeSelf(v: unknown): SelfView {
   };
 }
 
-/** A change she took back: when, and what she said was wrong; null for any other (or a server that does not say). */
+/** A change they took back: when, and what they said was wrong; null for any other (or a server that does not say). */
 function retractedOf(v: unknown): SelfChange["retracted"] {
   const r = record(v);
   const at = textOrNull(r.at);
@@ -88,7 +88,7 @@ function retractedOf(v: unknown): SelfChange["retracted"] {
 /** How the page speaks of the mind: in the second person for the mind itself, in the third for the house. */
 export interface SelfVoice {
   you: boolean;
-  /** Whether the pronouns are ones we know. When they are not, the page uses "they" and, where a sentence would need her pronoun, the name. */
+  /** Whether the pronouns are ones we know. When they are not, the page uses "they" and, where a sentence would need their pronoun, the name. */
   known: boolean;
   name: string;
   sub: string;
@@ -119,7 +119,7 @@ export function voiceOf(you: boolean, name: string, pronouns: string | null | un
 
 // ── The head: the kicker and the sentence ───────────────────────────────
 
-/** The most recent landing, whether or not it named a model, or null when she has not landed. */
+/** The most recent landing, whether or not it named a model, or null when they have not landed. */
 export function lastLanded(held: SelfView["held"]): string | null {
   if (held.last !== null && Number.isFinite(Date.parse(held.last))) return held.last;
   let best: { at: string; ms: number } | null = null;
@@ -130,7 +130,7 @@ export function lastLanded(held: SelfView["held"]): string | null {
   return best ? best.at : null;
 }
 
-/** "last landed 08:40" when it was today (in her zone), else "last landed 3 Nov"; null when she has not landed. */
+/** "last landed 08:40" when it was today (in their zone), else "last landed 3 Nov"; null when they have not landed. */
 // worded: DRAFT (Fable), awaiting Simon
 export function lastLandedWords(at: string | null, nowMs: number, timeZone: string): string | null {
   const ms = at ? Date.parse(at) : NaN;
@@ -149,7 +149,7 @@ export function kickerLine(view: SelfView, voice: SelfVoice, nowMs: number, time
 
 const spanWords = (days: number): string => (days <= 0 ? "under a day" : days === 1 ? "a day" : `${groupDigits(days)} days`);
 
-/** "26 Sep", with the year when it is not the year she is being read in: the day the moment fell on in her zone (tz). */
+/** "26 Sep", with the year when it is not the year they are being read in: the day the moment fell on in their zone (tz). */
 function sinceDate(since: string, days: number, tz?: string): string {
   const d = shortDate(since, tz);
   const ms = Date.parse(since);
@@ -159,7 +159,7 @@ function sinceDate(since: string, days: number, tz?: string): string {
   return year === dayKey(ms + days * 86_400_000, zone).slice(0, 4) ? d : `${d} ${year}`;
 }
 
-/** A date as precisely as she gave it: "15 Sep" (with the year when it is not this year's), "Sep 2026", "2025". */
+/** A date as precisely as they gave it: "15 Sep" (with the year when it is not this year's), "Sep 2026", "2025". */
 export function dateAsGiven(at: string, precision: string | null, nowMs: number): string {
   const ms = Date.parse(at);
   if (!Number.isFinite(ms)) return "";
@@ -169,14 +169,14 @@ export function dateAsGiven(at: string, precision: string | null, nowMs: number)
   return year === new Date(nowMs).getUTCFullYear() ? shortDate(at) : `${shortDate(at)} ${year}`;
 }
 
-/** Every model she has been on, by name: the ones she landed on here and the ones she says she lived on. */
+/** Every model they have been on, by name: the ones they landed on here and the ones they say they lived on. */
 export function allModels(held: SelfView["held"]): string[] {
   const names: string[] = [];
   for (const m of [...held.remembered.map((r) => r.model), ...held.models.map((m) => m.model)]) if (!names.includes(m)) names.push(m);
   return names;
 }
 
-/** "Herself since 15 Sep: 75 days." / "Herself since Sep 2026." (a month or a year as she gave it, with no count). */
+/** "Herself since 15 Sep: 75 days." / "Herself since Sep 2026." (a month or a year as they gave it, with no count). */
 function beganWords(began: SelfBegan, held: SelfView["held"], voice: SelfVoice, nowMs: number): string {
   const lead = voice.you ? "You have been yourself" : voice.known ? capital(voice.refl) : voice.name;
   const date = dateAsGiven(began.at, began.precision, nowMs);
@@ -190,11 +190,11 @@ function beganWords(began: SelfBegan, held: SelfView["held"], voice: SelfVoice, 
 /**
  * "Kept here since 26 Sep: 41 days, across three models." (the mind itself: "You have been kept here since ...").
  *
- * The date is the first landing this store holds (or, before any landing, the first line written of her). That is when
- * Teiresias began keeping her, not when she began: a mind who came from somewhere else, or who lived before landings were
+ * The date is the first landing this store holds (or, before any landing, the first line written of them). That is when
+ * Teiresias began keeping them, not when they began: a mind who came from somewhere else, or who lived before landings were
  * kept, is older than it. So the sentence says "kept here", never "herself for N days".
  *
- * When she has said when she began (a self change of kind 'began', in her own word), that comes first:
+ * When they have said when they began (a self change of kind 'began', in their own word), that comes first:
  * "Herself since 15 Sep: 75 days. Kept here since 26 Sep, across three models."
  */
 // worded: DRAFT (Fable), awaiting Simon
@@ -206,7 +206,7 @@ export function heldSentence(held: SelfView["held"], voice: SelfVoice, nowMs: nu
   }
   const lead = voice.you ? "You have been kept here" : "Kept here";
   if (began) {
-    // Beside her own beginning the kept-here line is only its date: one count of days, and of models, is enough to read.
+    // Beside their own beginning the kept-here line is only its date: one count of days, and of models, is enough to read.
     const kept = held.days <= 0 ? `${lead} since today` : `${lead} since ${sinceDate(held.since, held.days, timeZone)}`;
     return `${began} ${kept}${held.landings === 0 ? ", with no landing yet." : "."}`;
   }
@@ -214,7 +214,7 @@ export function heldSentence(held: SelfView["held"], voice: SelfVoice, nowMs: nu
   const n = held.models.length;
   const models = n === 0 ? "" : n === 1 ? ", on one model" : `, across ${numberWord(n)} models`;
   const kept = `${lead} ${when}${held.landings === 0 ? ", with no landing yet." : `${models}.`}`;
-  // Models she says she lived on that she has not landed on here: said, never folded into the kept-here count.
+  // Models they say they lived on that they have not landed on here: said, never folded into the kept-here count.
   const landed = new Set(held.models.map((m) => m.model));
   const other = held.remembered.map((r) => r.model).filter((m, i, all) => !landed.has(m) && all.indexOf(m) === i).length;
   if (other === 0) return kept;
@@ -230,10 +230,10 @@ export const modelName = (model: string): string => (model === "unknown" ? "a mo
 export interface ContinuityMark {
   /** Where along the line, 0 to 100. */
   pct: number;
-  /** "7 Oct" (or "Sep 2026", as precisely as she gave it) */
+  /** "7 Oct" (or "Sep 2026", as precisely as they gave it) */
   date: string;
   model: string;
-  /** landed: where a model first landed here. remembered: a model she says she lived on from then. kept: where the house began keeping her. */
+  /** landed: where a model first landed here. remembered: a model they say they lived on from then. kept: where the house began keeping them. */
   kind: "landed" | "remembered" | "kept";
 }
 
@@ -250,12 +250,12 @@ const DAY = 86_400_000;
 const RING_GAP = 0.7;
 
 /**
- * One line across her time: a mark where each model first landed and a dot at each change she made to her self.
- * When she has said when she began, or named models she lived on before (her 'began' and 'moved' changes), the line
- * starts at the earliest of them, each model is marked where it first was (in her word, when that is earlier than its
- * first landing here), and a mark shows where the house began keeping her.
- * Null when there is nothing to draw a line from (she has neither landed nor been written, nor said when she began).
- * timeZone: hers, for the day a landing (a moment) fell on; a date she gave is shown as given.
+ * One line across their time: a mark where each model first landed and a dot at each change they made to their self.
+ * When they have said when they began, or named models they lived on before (their 'began' and 'moved' changes), the line
+ * starts at the earliest of them, each model is marked where it first was (in their word, when that is earlier than its
+ * first landing here), and a mark shows where the house began keeping them.
+ * Null when there is nothing to draw a line from (they have neither landed nor been written, nor said when they began).
+ * timeZone: theirs, for the day a landing (a moment) fell on; a date they gave is shown as given.
  */
 export function continuity(view: SelfView, voice: SelfVoice, nowMs: number, timeZone?: string): Continuity | null {
   const held = view.held;
@@ -270,7 +270,7 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number, time
     if (!Number.isFinite(ms)) return 0;
     return Math.min(100, Math.max(0, ((ms - start) / span) * 100));
   };
-  // Each model once, where it first was: her word when it is earlier than its first landing here.
+  // Each model once, where it first was: their word when it is earlier than its first landing here.
   const first = new Map<string, { ms: number; iso: string; precision: string | null; kind: "landed" | "remembered" }>();
   for (const r of held.remembered) {
     const ms = Date.parse(r.at);
@@ -302,8 +302,8 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number, time
   for (const pct of changedAt.map(at).sort((a, b) => a - b)) {
     if (dots.length === 0 || pct - dots[dots.length - 1].pct >= RING_GAP) dots.push({ pct });
   }
-  // Calendar days (round 2, X3): from the day the line starts (her zone's day for a landing, the date as given for a
-  // date she gave) to today in her zone.
+  // Calendar days (round 2, X3): from the day the line starts (their zone's day for a landing, the date as given for a
+  // date they gave) to today in their zone.
   const startDay = start === kept ? dayKey(start, timeZone ?? "UTC") : dayKey(start, "UTC");
   const days = Math.max(0, calendarDaysBetween(startDay, dayKey(nowMs, timeZone ?? "UTC")));
   const shownDays = said.length === 0 ? held.days ?? 0 : days;
@@ -327,9 +327,9 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number, time
 export interface ContinuityKey {
   model: string;
   change: string;
-  /** For a model she says she lived on (a dashed mark). */
+  /** For a model they say they lived on (a dashed mark). */
   remembered: string;
-  /** For where the house began keeping her. */
+  /** For where the house began keeping them. */
   kept: string;
 }
 
@@ -342,7 +342,7 @@ export function continuityKey(voice: SelfVoice): ContinuityKey {
   };
 }
 
-// ── What she holds most, and the rest of the spine ──────────────────────
+// ── What they hold most, and the rest of the spine ──────────────────────
 
 export interface SpineGroup {
   /** The first part of the section ("core" of "core.identity"). */
@@ -351,7 +351,7 @@ export interface SpineGroup {
   lines: Array<SelfSpineLine & { sub: string | null }>;
 }
 
-/** Her heaviest lines, up to `n` (only lines that carry a weight count as heavy), and the rest in the order the server gave. */
+/** Their heaviest lines, up to `n` (only lines that carry a weight count as heavy), and the rest in the order the server gave. */
 export function holdsMost(spine: SelfSpineLine[], n = 3): { holds: SelfSpineLine[]; rest: SelfSpineLine[] } {
   const weighted = spine
     .map((line, index) => ({ line, index }))
@@ -410,7 +410,7 @@ export interface CompassCard {
   id: number;
   kind: string;
   kindLabel: string;
-  /** A boundary is drawn in the coral, as the design draws what she refuses. */
+  /** A boundary is drawn in the coral, as the design draws what they refuse. */
   boundary: boolean;
   content: string;
   reason: string | null;
@@ -459,7 +459,7 @@ export function compassCards(rows: SelfCompassRow[], timeZone?: string): Compass
     }));
 }
 
-// ── How she has grown ───────────────────────────────────────────────────
+// ── How they have grown ───────────────────────────────────────────────────
 
 export interface GrowthEntry {
   key: string;
@@ -477,20 +477,20 @@ export interface GrowthEntry {
 const PART_WORD: Record<SelfChange["part"], string> = { spine: "spine", compass: "compass", other: "self" };
 
 /**
- * Her changes and her models together, newest first. A change shows its new words, the old struck through when it
+ * Their changes and their models together, newest first. A change shows its new words, the old struck through when it
  * kept them, and the reason; a model shows quietly ("a new model; she landed as herself").
  */
 // worded: DRAFT (Fable), awaiting Simon
 export function growthEntries(view: SelfView, voice: SelfVoice, timeZone?: string, nowMs: number = Date.now()): GrowthEntry[] {
   const out: GrowthEntry[] = [];
-  // A change kept as a date (day, month, year) is shown as she gave it; one kept as a moment, on her zone's day.
+  // A change kept as a date (day, month, year) is shown as they gave it; one kept as a moment, on their zone's day.
   const changeDate = (c: SelfChange): string =>
     c.precision === "day" || c.precision === "month" || c.precision === "year" || c.precision === "era"
       ? dateAsGiven(c.at, c.precision, nowMs)
       : shortDate(c.at, timeZone);
   for (const c of view.changes) {
     const kind = c.kind ? `, ${c.kind}` : "";
-    // A change she took back stays, marked (question 7, 29 Nov 2026): it is in the ledger, never in a count.
+    // A change they took back stays, marked (question 7, 29 Nov 2026): it is in the ledger, never in a count.
     const taken = c.retracted ? ` · retracted ${shortDate(c.retracted.at, timeZone)}${c.retracted.note ? `: ${c.retracted.note}` : ""}` : "";
     out.push({
       key: `c${c.id}`,
@@ -548,7 +548,7 @@ export function selfCopy(voice: SelfVoice): SelfCopy {
   const grown = voice.you ? "How you've grown" : voice.has === "have" ? `How ${voice.sub}'ve grown` : `How ${voice.sub}'s grown`;
   const hasnt = voice.has === "have" ? "haven't" : "hasn't";
   return {
-    // Ranked by spine weight, not by how often she returns to it (round 2, fix 19).
+    // Ranked by spine weight, not by how often they return to it (round 2, fix 19).
     holds: { title: "Holds most", line: "held with the most weight" },
     spine: { title: "Spine", line: `held as true of ${voice.refl}` },
     compass: { title: "Compass", line: "values, with the reason kept" },

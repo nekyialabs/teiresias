@@ -9,6 +9,7 @@ import {
   DRIVE_TUNE_DESCRIPTION, DRIVE_TUNE_PARAMS,
 } from "../../voice/drives";
 import { validateDriveFields } from "./fields";
+import { signalsNow } from "../../shared/signal-names";
 import { readDriveContext, findState } from "./context";
 import { dbOf } from "../../db";
 
@@ -34,7 +35,7 @@ async function readDriveRowAnyState(env: Env, drive: string): Promise<(DriveRow 
     floor: Number(r.floor ?? 0),
     ceiling: Number(r.ceiling ?? 1),
     half_life_hours: Number(r.half_life_hours ?? DRIVE_DEFAULT_HALF_LIFE_HOURS),
-    env_sensitivity: (typeof r.env_sensitivity === "string" ? JSON.parse(r.env_sensitivity) : (r.env_sensitivity as Record<string, number>)) ?? {},
+    env_sensitivity: signalsNow((typeof r.env_sensitivity === "string" ? JSON.parse(r.env_sensitivity) : (r.env_sensitivity as Record<string, number>)) ?? {}),
     body_feel: ((typeof r.body_feel === "string" ? JSON.parse(r.body_feel) : r.body_feel) as BodyFeelBand[]) ?? [],
     action_bias: ((typeof r.action_bias === "string" ? JSON.parse(r.action_bias) : r.action_bias) as ActionBiasBand[]) ?? [],
     regulation_note: (r.regulation_note as string) ?? null,

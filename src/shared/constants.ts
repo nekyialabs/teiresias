@@ -461,8 +461,8 @@ export const AREA_NAME_MAX = 60;
 export const PULSE_KEYS = [
   "inner_valence",
   "inner_arousal",
-  "her_presence",
-  "her_warmth",
+  "person_presence",
+  "person_warmth",
   "care_deficit",
   "contact_hunger",
   "circadian_night",

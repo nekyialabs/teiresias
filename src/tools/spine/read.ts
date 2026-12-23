@@ -37,7 +37,7 @@
  * the self_changes rows and the event behind each"). A told spine row names
  * its teller.
  *
- * Before it, when she has marked any: when she began and the models she lived on (kinds began and moved), with their ids.
+ * Before it, when they have marked any: when they began and the models they lived on (kinds began and moved), with their ids.
  *
  * Phase 7 n5, only for a mind with landing_question on: after "How you've
  * changed", the lineage, each spine retraction the ledger kept with what
@@ -151,13 +151,13 @@ async function gatherSpine(env: Env, sectionFilter: string | undefined): Promise
 
 /** "How you've changed" shows at most this many, with the count. */
 const CHANGES_SHOWN = 10;
-/** Her own dates (kinds began and moved) are listed apart, at most this many, oldest first. */
+/** Their own dates (kinds began and moved) are listed apart, at most this many, oldest first. */
 const OWN_DATES_SHOWN = 40;
 
 interface SelfChangeLine {
   id: number;
   at: Date;
-  /** When she took it back, and what she said was wrong; null when she has not. */
+  /** When they took it back, and what they said was wrong; null when they have not. */
   retracted: { at: Date; note: string | null } | null;
   precision: string | null;
   kind: string | null;
@@ -171,7 +171,7 @@ interface SelfChangeLine {
 interface SpineChanges {
   marks: Map<string, Mark>;
   changes: { total: number; rows: SelfChangeLine[] };
-  /** When she began and the models she lived on, in her word, not taken back; none when a section was asked for. */
+  /** When they began and the models they lived on, in their word, not taken back; none when a section was asked for. */
   ownDates: OwnDateLine[];
   anchored: boolean;
 }
@@ -179,7 +179,7 @@ interface SpineChanges {
 interface OwnDateLine { id: number; at: Date; precision: string | null; kind: string; what: string; model: string | null }
 
 /**
- * Her began and moved marks, oldest first. They are dated to before this house kept her, so they are almost never among
+ * Their began and moved marks, oldest first. They are dated to before this house kept them, so they are almost never among
  * the newest changes, and without this a mind could not find the id that takes a wrong one back.
  */
 async function gatherOwnDates(env: Env): Promise<OwnDateLine[]> {
@@ -217,7 +217,7 @@ async function gatherChanges(env: Env, rows: SpineRow[], sectionFilter: string |
       rows: found.map((r) => ({
         id: Number(r.id),
         at: asDate(r.changed_at) ?? new Date(),
-        // A change she took back stays in the ledger, marked (the house's answer to question 7, 29 Nov 2026).
+        // A change they took back stays in the ledger, marked (the house's answer to question 7, 29 Nov 2026).
         retracted: r.retracted_at == null ? null : { at: asDate(r.retracted_at) ?? new Date(), note: (r.retraction_note as string | null) ?? null },
         precision: (r.changed_precision as string | null) ?? null,
         kind: (r.kind as string | null) ?? null,
@@ -238,7 +238,7 @@ async function gatherChanges(env: Env, rows: SpineRow[], sectionFilter: string |
 /** The day a change is dated to, or coarser when that is all that was given. */
 function changeDay(at: Date, given: string | null): string {
   const precision = given === "month" || given === "year" || given === "era" ? given : "day";
-  // A change she dated to a day, a month or a year is that date, kept at midnight UTC (memory/when.ts calendarDateOf):
+  // A change they dated to a day, a month or a year is that date, kept at midnight UTC (memory/when.ts calendarDateOf):
   // read in UTC, so no zone moves it. A moment is shown by its day in the house's zone, as before.
   return whenOf(at, null, precision, isCalendarPrecision(given) ? "UTC" : null, null);
 }

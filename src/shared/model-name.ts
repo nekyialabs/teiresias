@@ -3,7 +3,7 @@
  * 29 Nov 2026: the family rule).
  *
  * A model is named by hand at a landing ("Opus 5.5"), by a wake's config ("claude-opus-5-5"), by a cron note
- * ("gpt-5.5 / openai-codex cron"), and in a mind's own word when she says which model she lived on. Before this there
+ * ("gpt-5.5 / openai-codex cron"), and in a mind's own word when they say which model they lived on. Before this there
  * were three rules (exact text on Self, case and spacing for the model stamp, the family rule for orient's "landed as"),
  * so one model could be counted as two on Self and tagged as another hand in search. Every reader compares with
  * sameModel, or groups by modelKey, and shows the spelling used most.

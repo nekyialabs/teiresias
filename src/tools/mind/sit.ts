@@ -15,6 +15,7 @@ import {
 import { OBSERVATION_CURRENT } from "../../memory/unlinked";
 import { observationByText } from "./edit";
 import { dbOf } from "../../db";
+import { refused } from "../../shared/call-trace";
 
 export async function handleMindSit(env: Env, params: Record<string, unknown>): Promise<string> {
   const observationId = params.observation_id as number;
@@ -38,7 +39,7 @@ export async function handleMindSit(env: Env, params: Record<string, unknown>): 
     // may be sat with), and one memory or the list to choose from. Until then the newest row matching as a pattern
     // was taken, a replaced fact included, and the sit went to it.
     const found = await observationByText(env, textMatch, SIT_AMBIGUOUS, OBSERVATION_CURRENT);
-    if (found && "reply" in found) return found.reply;
+    if (found && "reply" in found) return refused(found.reply);
     obs = found ? await dbOf(env).one(`SELECT o.id, o.content, o.weight, o.charge, o.sit_count, o.emotion, e.name as entity_name
        FROM observations o
        JOIN entities e ON o.entity_id = e.id
@@ -50,7 +51,7 @@ export async function handleMindSit(env: Env, params: Record<string, unknown>): 
     try {
       embedding = await getQueryEmbedding(env, semanticQuery);
     } catch (e) {
-      if (isKeptHome(e)) return SIT_KEPT_HOME;
+      if (isKeptHome(e)) return refused(SIT_KEPT_HOME);
       throw e;
     }
     // Only what is still true: a replaced fact is not the memory meant (round 2, reads H1).
@@ -76,11 +77,11 @@ export async function handleMindSit(env: Env, params: Record<string, unknown>): 
       }
     }
   } else {
-    return SIT_NEEDS_TARGET;
+    return refused(SIT_NEEDS_TARGET);
   }
 
   if (!obs) {
-    return SIT_NOT_FOUND;
+    return refused(SIT_NOT_FOUND);
   }
 
   // The count, the charge and the note are one transaction on the locked row (the engine the HTTP door
@@ -88,7 +89,7 @@ export async function handleMindSit(env: Env, params: Record<string, unknown>): 
   // mind_sit's own rule, as it always did. The count is read again under the lock, so the number said
   // is the one kept.
   const sat = await sitObservation(env, Number(obs.id), sitNote, mindSitCharge);
-  if (!sat) return SIT_NOT_FOUND;
+  if (!sat) return refused(SIT_NOT_FOUND);
   const newSitCount = sat.sitCount;
   const newCharge = sat.charge;
 

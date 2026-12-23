@@ -516,8 +516,8 @@ function rejectedStandsSql(): string {
  *     never touches an accepted proposal (they are decisions), so it outlives
  *     the co_surfacing row retention prunes 90 days after relation_created.
  *   - a confirmed link of any kind between the two memories, either way round
- *     (keepTendPair, the mind's own mind_link, or a night link she accepted).
- *     Until round 2 (links finding 7) only 'resonates' counted, so a pair she
+ *     (keepTendPair, the mind's own mind_link, or a night link they accepted).
+ *     Until round 2 (links finding 7) only 'resonates' counted, so a pair they
  *     had linked as 'continues' was offered again and accepting it wrote a
  *     second link. A retracted or declined link is not one: the pair can be
  *     linked again. Shadow rows are the daemon measuring itself and never count.

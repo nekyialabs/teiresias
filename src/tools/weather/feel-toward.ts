@@ -33,6 +33,7 @@ import {
   FEEL_NO_CURRENT, FEEL_NONE_RECORDED, FEEL_HEADING, FEEL_RECORDED,
 } from "../../voice/bonds";
 import { dbOf } from "../../db";
+import { refused } from "../../shared/call-trace";
 
 // Which rows are "toward person": by link (0028), with the name for rows that
 // have none, the same predicate bond_enter and /api/bonds use, for read,
@@ -65,7 +66,7 @@ export async function handleMindFeelToward(env: Env, params: Record<string, unkn
   const intensity = params.intensity as string;
 
   if (!person) {
-    return FEEL_NEEDS_PERSON;
+    return refused(FEEL_NEEDS_PERSON);
   }
   // Who the replies name: the name as written, and where it went when it was merged away.
   const merged = await mergedInto(env, person);
@@ -96,7 +97,7 @@ export async function handleMindFeelToward(env: Env, params: Record<string, unkn
   if (params.retract_id != null && params.retract_id !== "") {
     retractId = Number(params.retract_id);
     if (!Number.isInteger(retractId) || retractId <= 0) {
-      return `remember: retract_id must be an entry id, not ${JSON.stringify(params.retract_id)}. Nothing changed.`;
+      return refused(`remember: retract_id must be an entry id, not ${JSON.stringify(params.retract_id)}. Nothing changed.`);
     }
   }
   if (retract || retractId !== undefined) {

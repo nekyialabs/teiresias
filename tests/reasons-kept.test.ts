@@ -656,7 +656,7 @@ test("orient reasons: off reads and stamps nothing; a tenant without 0046 has no
     console.error = () => {};
     const r = await readOrientReasons(t.env);
     assert.deepEqual(r, { due: [], dueMore: 0 });
-    assert.ok((await handleMindOrient(t.env)).includes("**Land here first.**"));
+    assert.ok((await handleMindOrient(t.env)).startsWith("=== LANDING"));
   } finally {
     await t.db.exec(`ALTER TABLE predictions RENAME COLUMN due_shown_at_gone TO due_shown_at`);
   }

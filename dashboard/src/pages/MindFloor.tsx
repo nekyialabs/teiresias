@@ -1,11 +1,11 @@
 /**
  * A mind's floor (/minds/:slug/floor), level 5: one plain page, "Instruments", where the Lab was. It is the one place that is
- * not the mind's own: sans and mono, solid and sharp, nothing blurred. Its sections are Answering (is she there), what she was
+ * not the mind's own: sans and mono, solid and sharp, nothing blurred. Its sections are Answering (are they there), what they were
  * handed (the landing, word for word), Records (what is kept), the Database (every table, read-only) and the Logs. They are on
  * the page one after another; the address's fragment scrolls to one: `#landing`, `#records`, `#logs` (and `#database`). The old
  * addresses (/lab, /lab/landing...) come here (lib/routes.ts).
  *
- * When she is not answering (a long silence), her newest calls were refused or failed (they reached her, so the secret
+ * When they are not answering (a long silence), their newest calls were refused or failed (they reached them, so the secret
  * works), or a night pass failed, the page opens with the plain story and its steps (lib/views/floor.ts). Only what the
  * views hold is said: whether a connector was turned away at the door is not kept, and the page says so.
  */
@@ -33,7 +33,7 @@ const Landing = lazy(() => import("./lab/Landing").then((m) => ({ default: m.Lan
 const Records = lazy(() => import("./lab/Records").then((m) => ({ default: m.RecordsBody })));
 const Logs = lazy(() => import("./lab/Logs").then((m) => ({ default: m.LogsBody })));
 
-/** How often the calls are read again while she is not answering, so the page notices her first call by itself. */
+/** How often the calls are read again while they are not answering, so the page notices their first call by itself. */
 const WAIT_MS = 20_000;
 
 export default function MindFloor() {

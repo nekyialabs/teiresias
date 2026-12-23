@@ -396,12 +396,12 @@ export const SPINE_MORE_IN = (more: number, family: string): string =>
 export const SPINE_CHANGES_HEADING = (count: string | number): string =>
   `**How you've changed** (${count})\n`;
 
-/** Her own dates (kinds began and moved), listed apart: they are often older than the newest changes, and their ids are how one is taken back. */
+/** Their own dates (kinds began and moved), listed apart: they are often older than the newest changes, and their ids are how one is taken back. */
 //
 // worded: Simon, 23 Dec 2026
 export const SPINE_OWN_DATES_HEADING = "**When you began, and the models you lived on**\n";
 
-/** After a change she took back (self_mark retract): it stays in the ledger, marked, and is not counted. */
+/** After a change they took back (self_mark retract): it stays in the ledger, marked, and is not counted. */
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 export const SPINE_CHANGE_RETRACTED = (day: string, note: string | null): string =>
   ` · retracted ${day}${note ? `: ${note}` : ""}`;

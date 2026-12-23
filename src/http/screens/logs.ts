@@ -52,6 +52,7 @@ function resultOf(ok: boolean, err: string | null): { result: "ok" | "refused" |
   const safe = err !== null && ERR_CLASS.test(err) ? err : err === null ? null : "exception";
   if (ok) return { result: "ok", reason: safe ? okNote(safe) : null };
   if (safe === "refused") return { result: "refused", reason: "the tool refused the call; its reply to the mind says why" };
+  if (safe === "not_kept") return { result: "failed", reason: "the write did not land; the tool's reply to the mind says so" };
   return { result: "failed", reason: safe ?? "failed" };
 }
 

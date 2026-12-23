@@ -53,7 +53,7 @@ export function noWordSentence(w: NoWordState, you: boolean): string | null {
 }
 
 // worded: DRAFT (Fable), awaiting Simon (issue #19)
-/** The line on a mind's own Self, without its full stop: what the house reads of her weather, or why it has no word. */
+/** The line on a mind's own Self, without its full stop: what the house reads of their weather, or why it has no word. */
 export function selfWeatherLead(w: NoWordState): string {
   if (w.word) return `The house reads your weather as ${w.word}`;
   if (w.unavailable) return "The last tick could not read your weather";

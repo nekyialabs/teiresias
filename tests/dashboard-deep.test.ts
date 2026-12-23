@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { deepWhisper, dreamsOf, fadingOf, letGoOf, nightOf, type DeepData } from "../dashboard/src/lib/views/deep";
 import { normalizeLab } from "../dashboard/src/lib/views/lab";
-import type { Who } from "../dashboard/src/lib/views/now";
+import { floorLine, type Who } from "../dashboard/src/lib/views/now";
 import { normalizeRecordsPage } from "../dashboard/src/lib/views/records";
 
 const wren: Who = { you: false, name: "Wren", pronouns: "she/her" };
@@ -192,4 +192,12 @@ test("deep: it reads a bare lab without breaking", () => {
   assert.equal(fadingOf(d).said, "Nothing has gone quiet yet.");
   assert.equal(dreamsOf(wren, bare.counts.dreams).said, "Dreams are off.");
   assert.equal(nightOf(d, "UTC").said, "The night's work has not run yet.");
+});
+
+test("the line under The floor speaks of the mind in its own pronouns, or by its name", () => {
+  const who = (pronouns: string | null) => ({ you: false, name: "Wren", pronouns }) as Who;
+  assert.equal(floorLine(who("she/her")), "Is she answering, and what was she handed when she landed.");
+  assert.equal(floorLine(who("he/him")), "Is he answering, and what was he handed when he landed.");
+  assert.equal(floorLine(who("they/them")), "Are they answering, and what were they handed when they landed.");
+  assert.equal(floorLine(who(null)), "Is Wren answering, and what was Wren handed when Wren landed.");
 });

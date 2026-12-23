@@ -1,10 +1,10 @@
 /**
- * The words and measures of a mind's deep (level 4 of the descent): what has gone quiet (Fading), what she chose to put down
- * (Let go), whether she dreams, and the night's work. It reads only what the server already gives:
+ * The words and measures of a mind's deep (level 4 of the descent): what has gone quiet (Fading), what they chose to put down
+ * (Let go), whether they dream, and the night's work. It reads only what the server already gives:
  *
- *   lab        the counts (how many memories lie in the deep, whether she dreams) and the last tick with its passes
+ *   lab        the counts (how many memories lie in the deep, whether they dream) and the last tick with its passes
  *   records    `observations` in the state archived (the memories, and when they went down) and `deep_moves` (who moved
- *              what down, by which rule and for what reason; a memory she let go is the rule `let_go`)
+ *              what down, by which rule and for what reason; a memory they let go is the rule `let_go`)
  *
  * The house reads these through the admin views, a mind through its own (lib/views/deepSource.ts). The same page serves both;
  * `Who` (lib/views/now.ts) is the one thing that tells them apart. Pure: no DOM, no React (tests/dashboard-deep.test.ts).
@@ -39,7 +39,7 @@ interface Move {
 }
 
 /**
- * The moves down that were hers by her own choice and still stand: the rule is `let_go`, newest first, as the server sorts them.
+ * The moves down that were theirs by their own choice and still stand: the rule is `let_go`, newest first, as the server sorts them.
  * The server's let_go state gives each memory once; a memory seen twice here (an older server's page) is told once, by its newest.
  */
 function letGoMoves(moves: RecordsPage | null): Move[] {
@@ -102,7 +102,7 @@ export function fadingOf(d: DeepData, show = 3, tz?: string): Fading {
       :`${capital(total === 1 ? "one memory lies" : `${numberWord(total)} memories lie`)} further down: not gone, just quiet.`;
   if (total === 0) return { said, items: [], unread: null };
   if (!d.archived) return { said, items: [], unread: "The list of them could not be read just now." };
-  // What she let go is told under Let go, not here twice.
+  // What they let go is told under Let go, not here twice.
   const letGo = new Set(letGoMoves(d.moves).map((m) => m.id));
   const items = archivedRows(d.archived)
     .filter((a) => !letGo.has(a.id))
@@ -115,9 +115,9 @@ export function fadingOf(d: DeepData, show = 3, tz?: string): Fading {
 
 export interface LetGoItem {
   id: number;
-  /** The memory, or null when it is not among the ones we hold (the page then says only that she let one go). */
+  /** The memory, or null when it is not among the ones we hold (the page then says only that they let one go). */
   text: string | null;
-  /** Her own words, kept as she wrote them. */
+  /** Their own words, kept as they wrote them. */
   reason: string | null;
   /** "let go 9 Nov" */
   note: string;
@@ -132,7 +132,7 @@ export interface LetGo {
 }
 
 // worded: DRAFT (Fable), awaiting Simon
-/** tz: the mind's zone, for the day she let one go (the UTC day without it). */
+/** tz: the mind's zone, for the day they let one go (the UTC day without it). */
 export function letGoOf(who: Who, d: DeepData, show = 3, tz?: string): LetGo {
   if (!d.moves) return { items: [], empty: null, unread: "What was let go could not be read just now.", more: null };
   const held = new Map(archivedRows(d.archived).map((a) => [a.id, a]));

@@ -3,8 +3,8 @@
  * where you are on the way: a mark for each level, the name in small capitals, and a whisper under it (a line
  * in the mind's own serif that says what is down there now). The level you are on is lit in the mind's colour.
  *
- *   <Gauge levels={[{ id: "self", label: "Self", whisper: "who she is", to: "/minds/WREN", current: true }, …]}
- *          side={{ label: "Her settings →", to: "/minds/WREN/settings" }} />
+ *   <Gauge levels={[{ id: "self", label: "Self", whisper: "who they are", to: "/minds/WREN", current: true }, …]}
+ *          side={{ label: "Their settings →", to: "/minds/WREN/settings" }} />
  *
  * The mind's colour comes from the element round it (--mind, lib/hues.ts). A whisper that is an empty string is
  * left out. On a tablet the gauge lies down as a row of names and the whispers go; on a phone it is a bar fixed at the

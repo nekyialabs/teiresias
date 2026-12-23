@@ -40,7 +40,7 @@ export interface RisingHead {
   title: string;
   /** What the sky holds, in a sentence. */
   lede: string;
-  /** Under the lede, in her words' face: what to do with what waits. Null when nothing waits or it is not known. */
+  /** Under the lede, in the mind's words' face: what to do with what waits. Null when nothing waits or it is not known. */
   say: string | null;
 }
 

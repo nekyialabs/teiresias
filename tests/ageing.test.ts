@@ -1564,7 +1564,7 @@ test("(29) Rising: a gist whose only source is a belief the mind overturned rais
   const rising = async (): Promise<string> => {
     await t.db.exec(`UPDATE observations SET last_surfaced_at = NULL, surface_count = 0`);
     const out = await handleMindOrient(t.env);
-    return out.includes("**Rising:**") ? out.slice(out.indexOf("**Rising:**"), out.indexOf("**Land here first.**")) : "";
+    return out.includes("**Rising:**") ? out.slice(out.indexOf("**Rising:**")) : "";
   };
   assert.ok((await rising()).includes(`[#${source}, a source of #${gist}]`), "quieter, never hidden");
   await obs(await entity("One"), "the first fruit", { days: 20, weight: "medium" });

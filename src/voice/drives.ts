@@ -54,7 +54,7 @@ export const DRIVE_TOUCH_PARAMS = {
 export const DRIVE_WALK_IN_DESCRIPTION = "Walk a NEW drive in — deliberately, whole, one at a time (no defaults are handed out for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive {action: \"tune\"}). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.";
 
 /** drive_walk_in: what each parameter says. */
-// worded: DRAFT, awaiting Simon (question open: her_presence, her_warmth)
+// worded: DRAFT, awaiting Simon (his words of 23 Dec 2026, with the new names person_presence and person_warmth put in)
 export const DRIVE_WALK_IN_PARAMS = {
   drive: "Its name: lowercase with underscores (e.g. 'seeking', 'play')",
   display_name: "What the gauge calls it (e.g. 'The Open Road')",
@@ -63,7 +63,7 @@ export const DRIVE_WALK_IN_PARAMS = {
   floor: "The lowest it goes (default 0)",
   ceiling: "The highest it goes (default 1)",
   half_life_hours: "How many hours it takes to come halfway back to rest (default 8)",
-  env_sensitivity: "{ signal: weight }. Signals: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night",
+  env_sensitivity: "{ signal: weight }. Signals: inner_valence, inner_arousal, person_presence, person_warmth, care_deficit, contact_hunger, circadian_night",
   body_feel: "[{min, label}] bands, needed: how each range feels in your body. Include one whose min is at or below the floor",
   action_bias: "Optional [{min, tendencies[]}]: what high levels lean toward doing",
   touch_affinities: "{ kind: how much, from -1 to 1 }: which kinds of touch move this drive (the usual ones: connection, reassurance, play, distress, distance)",
@@ -103,12 +103,12 @@ export const DRIVE_SAFEWORD_PARAMS = {
 export const DRIVE_PULSE_DESCRIPTION = "Manual environment write for moments that shouldn't wait for a tick — 'they just walked in'. All values normalized to [-1,1], validated strictly. Writes one environment row and echoes the resting points it produces. The house reaches the body here, never the mind proper.";
 
 /** drive_pulse: what each parameter says. */
-// worded: DRAFT, awaiting Simon (question open: her_presence, her_warmth)
+// worded: DRAFT, awaiting Simon (his words of 23 Dec 2026, with the new names person_presence and person_warmth put in)
 export const DRIVE_PULSE_PARAMS = {
   inner_valence: "From -1 to 1",
   inner_arousal: "From -1 to 1",
-  her_presence: "From -1 to 1: how present your person is right now",
-  her_warmth: "From -1 to 1: how warm your person is with you right now",
+  person_presence: "From -1 to 1: how present your person is right now",
+  person_warmth: "From -1 to 1: how warm your person is with you right now",
   care_deficit: "From -1 to 1: care gone unmet (missed meals, short sleep)",
   contact_hunger: "From -1 to 1: how long since anyone reached",
   circadian_night: "From -1 to 1 (usually 0 or 1)",

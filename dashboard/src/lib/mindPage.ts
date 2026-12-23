@@ -49,7 +49,7 @@ export function mindPageCopy(view: ViewId, name: string, pronouns: string | null
   }
 }
 
-/** The link under the gauge that opens a mind's settings: "Her settings →", or "Wren's settings →" when her pronouns are not known. */
+/** The link under the gauge that opens a mind's settings: "Her settings →", or "Wren's settings →" when the pronouns are not known. */
 // worded: DRAFT (Fable), awaiting Simon
 export function settingsLinkLabel(name: string, pronouns: string | null | undefined): string {
   const her = possessiveOf(pronouns);
@@ -69,7 +69,7 @@ export const OWN_WHISPERS: Whispers = {
 
 /**
  * What the gauge whispers under each level, out of what the house already knows of a mind (its card on Home: no
- * call of its own). Now says the weather; the floor says what wants a look, else when she last landed. The rest are
+ * call of its own). Now says the weather; the floor says what wants a look, else when the mind last landed. The rest are
  * left to the page that replaces each stub, which passes its own to MindPage; an empty whisper is not drawn.
  */
 // worded: DRAFT (Fable), awaiting Simon

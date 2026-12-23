@@ -201,7 +201,7 @@ export async function runRedolence(
           AND e.closed_at IS NULL
           -- Nor a replaced fact: it may stay in the deep, it never rises as true (cross-system X2)
           AND ${observationCurrent("o")}
-          -- Nor a memory she let go: let go never rises (the house's answer 2, 29 Nov 2026)
+          -- Nor a memory they let go: let go never rises (the house's answer 2, 29 Nov 2026)
           AND ${observationNotLetGo("o")}
       `, [obsId]);
       // A failed read is thrown (round 2, fix 20; daemon L3): the pass is recorded failed, not skipped as if nothing rose.

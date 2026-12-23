@@ -4,7 +4,7 @@
 .floor-up:hover { color: var(--text); }
 .floor-title { margin: 0; font: 500 28px/1.15 var(--sans); color: var(--text); }
 
-/* The story when she is not answering: a coral-edged card, the steps, one more line. */
+/* The story when they are not answering: a coral-edged card, the steps, one more line. */
 .floor-alert { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--r-floor); border: 1px solid var(--red-edge); background: var(--red-wash); color: var(--text); }
 .floor-alert p { margin: 0; }
 .floor-alert .lead { font-size: 17px; line-height: 1.6; }

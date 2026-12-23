@@ -7,7 +7,7 @@ import type {
   MCPToolHandlerMap
 } from "../types";
 import { errClass, stackFrames } from "../shared/err-class";
-import { withCallTrace } from "../shared/call-trace";
+import { withCallTrace, type Unkept } from "../shared/call-trace";
 import { clientFromRequest, withCallClient } from "../shared/call-client";
 import { mintSessionId, modelStampOn, resolveCallStamp, SESSION_HEADER, withCallStamp } from "../shared/call-stamp";
 import { EmbedBudgetExhausted, TOOL_EMBED_BUDGET_MS, withEmbedBudget } from "../shared/embed-budget";
@@ -62,7 +62,8 @@ interface MCPProtocolOptions {
 // a name only, never an address, a key or what the call carried.
 //
 // err (0036) is a class, never content: a SQLSTATE and constraint name,
-// 'refused', 'embed_unavailable' or 'exception' (see errClass), or on an
+// 'refused', 'not_kept' (a write that did not land; shared/call-trace.ts),
+// 'embed_unavailable' or 'exception' (see errClass), or on an
 // answered call a write behind it that did not land, such as
 // 'co_surfacing:42702' (shared/call-trace.ts).
 let toolLogWarned = false;
@@ -94,7 +95,10 @@ export function resetToolLogForTests(): void {
 }
 
 /**
- * A handler's text that refuses: the old "Error: ..." form, or the house
+ * A handler's text that refuses, known by its words. It is how a refusal nobody marked is still told from an answer;
+ * a verb that marks its own (shared/call-trace.ts refused) is not read here, and may say it in any words.
+ *
+ * The words: the old "Error: ..." form, or the house
  * voice "<tool>: <what was wrong, what to do>. Nothing was written." (or,
  * from the backstop after a partial write, "... nothing after it/them was
  * written."). The phrase has to end the text: a reading that quotes it
@@ -112,6 +116,9 @@ export function isRefusal(text: string): boolean {
 
 /** The class of a thrown error (shared/err-class.ts): never its message. */
 export { errClass };
+
+/** One verb's answer: its words, whether it failed, and whether it kept nothing (shared/call-trace.ts). */
+interface VerbAnswer { text: string; isError?: true; unkept?: Unkept | null }
 
 /** A refusal of the protocol itself (an unknown tool or method): its words are ours, so they are said as they are. */
 class ProtocolRefusal extends Error {}
@@ -190,7 +197,7 @@ export async function handleMcpProtocolRequest(
          * the mind called (a tool of the new shape, mcp/shape.ts): a refusal and a failure say it. `own` is a
          * handler the shape runs in place of the verb's (its parameters were checked against the shape's definition).
          */
-        const runVerb = async (verb: string, rawParams: Record<string, unknown>, shown: string, own?: MCPToolHandler): Promise<{ text: string; isError?: true }> => {
+        const runVerb = async (verb: string, rawParams: Record<string, unknown>, shown: string, own?: MCPToolHandler): Promise<VerbAnswer> => {
           const toolHandler = own ?? (options.surface
             ? await options.surface.resolve(env, verb)
             : Object.hasOwn(options.toolHandlers, verb) ? options.toolHandlers[verb] : undefined);
@@ -204,7 +211,7 @@ export async function handleMcpProtocolRequest(
           const problem = definition ? toolParameterProblem(definition.inputSchema, toolParams, "arguments", options.tools.some(t => t.name === verb)) : null;
           if (problem) {
             await logToolCall(env, verb, false, 0, "refused", client);
-            return { text: `${shown}: ${problem}. Nothing was written.` };
+            return { text: `${shown}: ${problem}. Nothing was written.`, unkept: "refused" };
           }
 
           // Which model this call's writes are stamped with; null (nothing stamped) when the mind has the switch off.
@@ -213,10 +220,12 @@ export async function handleMcpProtocolRequest(
           let toolText: string;
           // A write behind the answer that did not land (shared/call-trace.ts).
           let trace: string | null = null;
+          // The answer is a sentence the handler marked: refused, or a write that did not land (the same file).
+          let marked: Unkept | null = null;
           try {
             // The call has a budget for all its embedding work (shared/embed-budget.ts), and, if it is a
             // tool that writes, a receipt so that a retry is not written twice (memory/receipts.ts).
-            ({ value: toolText, trace } = await withEmbedBudget(TOOL_EMBED_BUDGET_MS, () => withCallTrace(() => withCallClient(client, () => withCallStamp(stamp, () => receiptedToolCall(env, verb, toolParams, toolHandler))))));
+            ({ value: toolText, trace, unkept: marked } = await withEmbedBudget(TOOL_EMBED_BUDGET_MS, () => withCallTrace(() => withCallClient(client, () => withCallStamp(stamp, () => receiptedToolCall(env, verb, toolParams, toolHandler))))));
           } catch (toolError) {
             // A failed tool is a result the client can show (isError), not a
             // JSON-RPC error: the mind sees what failed. The server log and
@@ -229,17 +238,17 @@ export async function handleMcpProtocolRequest(
             console.error(`[mcp] ${env.MIND_TENANT_SLUG ?? "?"} ${verb} threw (${cls})${frames ? ` at ${frames}` : ""}`);
             return { text: `${shown} failed: ${sayable(toolError) ?? MCP_FAILED_CLASS(cls)}`, isError: true };
           }
-          const refused = isRefusal(toolText);
-          const degraded = !refused && toolText.startsWith(MEANING_SEARCH_DOWN);
+          const unkept: Unkept | null = marked ?? (isRefusal(toolText) ? "refused" : null);
+          const degraded = !unkept && toolText.startsWith(MEANING_SEARCH_DOWN);
           await logToolCall(
             env,
             verb,
-            !refused,
+            !unkept,
             Date.now() - startedAt,
-            refused ? "refused" : trace ?? (degraded ? "embed_unavailable" : null),
+            unkept ?? trace ?? (degraded ? "embed_unavailable" : null),
             client
           );
-          return { text: toolText };
+          return { text: toolText, unkept };
         };
 
         const rawParams = params.arguments ?? {}; // null or absent: no arguments
@@ -258,11 +267,12 @@ export async function handleMcpProtocolRequest(
             answer = { text };
           } else {
             const replies: string[] = [];
-            let failed: { text: string; isError?: true } | null = null;
+            let failed: VerbAnswer | null = null;
             for (const call of routed.calls) {
               const one = await runVerb(call.verb, call.params, toolName, call.handler);
-              // A failure, or a refusal before the last call (land's orient refused on a field), ends the call there.
-              if (one.isError || (routed.calls.length > 1 && isRefusal(one.text))) { failed = one; break; }
+              // A failure, or a verb that kept nothing (land's orient refused on a field), ends the call there: its sentence is
+              // the answer as it is, and `say` is only ever given what was done (remember never says "kept" over a refusal).
+              if (one.isError || one.unkept) { failed = one; break; }
               replies.push(one.text);
             }
             answer = failed ?? { text: routed.say ? await routed.say(replies, env) : replies.join("\n\n") };

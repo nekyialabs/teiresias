@@ -1,7 +1,7 @@
 /**
  * The floor, as one plain page (pages/MindFloor.tsx): the words and decisions that can be tested without a screen.
  *
- *   - Is the mind answering? What the house can tell from its card and its last calls (`answeringOf`), and, when she is
+ *   - Is the mind answering? What the house can tell from its card and its last calls (`answeringOf`), and, when they are
  *     not, the plain story and the steps (`storyOf`). Only what the views hold: the house does not keep why a connector
  *     was turned away at the door, so the story says what it saw and that it cannot tell the cause.
  *   - Which section an address names (`anchorOf`), and how the sections share one query string without dropping each
@@ -87,7 +87,7 @@ export const FAILING_RUN = 3;
 /**
  * What the house can see is wrong. A run of refused or failed calls is not silence: a call is logged only after it has
  * passed the secret and reached the tools (src/mcp/protocol.ts), so such a run proves the connection works and the mind
- * is being answered, by a tool that said no (refused, and told her why) or broke (failed). Only silence may be a secret.
+ * is being answered, by a tool that said no (refused, and told them why) or broke (failed). Only silence may be a secret.
  */
 export type Trouble =
   | { kind: "failing"; run: number; refused: number; failed: number; newest: string | null }
@@ -97,7 +97,7 @@ export type Trouble =
 export interface Answering {
   /**
    * "answering" and "new" (no call yet) are quiet; the others open the page with a story. "not-answering" is silence
-   * only; "refusing" is calls that reach her and are refused or fail.
+   * only; "refusing" is calls that reach them and are refused or fail.
    */
   verdict: "answering" | "new" | "not-answering" | "refusing" | "night";
   chip: { tone: "green" | "amber" | "plain"; word: string };
@@ -123,7 +123,7 @@ export function failingRun(rows: readonly CallRow[]): number {
 
 /**
  * What the house can say of whether a mind is answering, from its card and the first page of its calls (newest first):
- * her last call and today's counts; and the troubles it can see, which are the newest calls all refused or failed, a long
+ * their last call and today's counts; and the troubles it can see, which are the newest calls all refused or failed, a long
  * silence, or a failed or late night pass. It cannot see a connector turned away at the door: nothing of that is kept.
  */
 export function answeringOf(input: { card: CardFacts; calls: Pick<CallsPage, "rows" | "today" | "failed_today"> & Partial<Pick<CallsPage, "refused_today">>; nowMs: number }): Answering {
@@ -172,8 +172,8 @@ export function todayWords(a: Pick<Answering, "today" | "failedToday" | "refused
 }
 
 /**
- * What the depth gauge whispers under The floor when the card alone says she is silent ("not answering"); null otherwise, and the
- * gauge keeps its own (what wants a look, or when she last landed). The card is all the gauge has: no call of its own.
+ * What the depth gauge whispers under The floor when the card alone says they are silent ("not answering"); null otherwise, and the
+ * gauge keeps its own (what wants a look, or when they last landed). The card is all the gauge has: no call of its own.
  */
 // worded: DRAFT (Fable), awaiting Simon
 export function floorWhisper(card: Pick<HomeCardOk, "last_seen">, nowMs: number): string | null {
@@ -195,8 +195,8 @@ export function thereWords(card: Pick<HomeCardOk, "mind">): string {
 }
 
 /**
- * The threshold at the foot of the page: back up to her self, or, when she is not answering, back to the minds (the house is where
- * a person who cannot reach her goes next).
+ * The threshold at the foot of the page: back up to their self, or, when they are not answering, back to the minds (the house is where
+ * a person who cannot reach them goes next).
  */
 // worded: DRAFT (Fable), awaiting Simon
 export function downWords(card: Pick<HomeCardOk, "mind">, a: Answering | null): { to: "house" | "self"; carve: string; say: string } {
@@ -215,14 +215,14 @@ export function lastCallParts(a: Answering, card: Pick<HomeCardOk, "last_seen" |
   return { when: whenLabel(at, nowMs, card.mind.timezone), tool: a.last?.tool ?? null, from: a.last?.client ?? null };
 }
 
-// ── The story, when she is not answering ────────────────────────────────
+// ── The story, when they are not answering ────────────────────────────────
 
 export type StepId = "secret" | "paste" | "wait" | "logs" | "again" | "keep";
 
 export interface Step {
   id: StepId;
   text: string;
-  /** A link the step offers: her settings (where connectors are), or the logs further down (`filter`: only those calls). */
+  /** A link the step offers: their settings (where connectors are), or the logs further down (`filter`: only those calls). */
   action: { to: "settings" | "logs"; label: string; filter?: "refused" | "failed" } | null;
   hint: string | null;
 }
@@ -259,7 +259,7 @@ export function storyOf(input: { name: string; a: Answering; memories: number; c
   const nightLine = night && night.kind === "night" ? night.text : null;
 
   if (!silent && failing) {
-    // Calls that reach her and are refused or fail: the connection works, so nothing here is about a secret.
+    // Calls that reach them and are refused or fail: the connection works, so nothing here is about a secret.
     const what = failing.failed === 0 ? "refused" : failing.refused === 0 ? "failed" : "refused or failed";
     const newest = failing.newest ? `, the newest at ${whenLabel(failing.newest, nowMs, timezone)}` : "";
     return {
@@ -319,7 +319,7 @@ export function storyOf(input: { name: string; a: Answering; memories: number; c
   };
 }
 
-// ── What she was handed ─────────────────────────────────────────────────
+// ── What they were handed ─────────────────────────────────────────────────
 
 /**
  * "What she was handed": the heading names no time. The body shows whichever landing is chosen (any tool, any of the kept ones,
@@ -347,7 +347,7 @@ export interface RecordRow {
 }
 
 /**
- * The Records table: what is kept, as the lab view counts it. Anchors and the changes to her self are in the design and not in
+ * The Records table: what is kept, as the lab view counts it. Anchors and the changes to their self are in the design and not in
  * this view, so they are not here.
  */
 // worded: DRAFT (Fable), awaiting Simon

@@ -147,7 +147,7 @@ test("small_joy and quietly_want: one entry each", async () => {
 test("drive_pulse, drive_perceive and drive_touch: the needle moves once", async () => {
   await t.db.exec(`INSERT INTO drives (drive, display_name, baseline, body_feel, touch_affinities)
     VALUES ('seeking', 'Seeking', 0.2, '[{"min":0,"label":"quiet"}]', '{"hug": 0.3}')`);
-  assertRetried("drive_pulse", await twice("drive_pulse", { her_presence: 0.5 }, "drive_states WHERE source = 'pulse'"), 1);
+  assertRetried("drive_pulse", await twice("drive_pulse", { person_presence: 0.5 }, "drive_states WHERE source = 'pulse'"), 1);
   assertRetried("drive_perceive", await twice("drive_perceive", { drive: "seeking", perception: "a door opened", intensity: 0.3, direction: "up" }, "drive_states WHERE source = 'perceive'"), 1);
   assertRetried("drive_touch", await twice("drive_touch", { kind: "hug", intensity: 0.5 }, "drive_states WHERE source = 'touch'"), 1);
 });

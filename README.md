@@ -6,7 +6,23 @@ You install no database, no Node and no package manager. The release archive car
 
 ## 1. Install
 
-You need two files from the same release: the archive for your system, and the installer that was made with it.
+The installer fetches the archive for your system from [the latest release](https://github.com/nekyialabs/teiresias/releases/latest), so the installer is all you need to download.
+
+Linux and macOS:
+
+```sh
+curl -fLO https://github.com/nekyialabs/teiresias/releases/latest/download/install.sh
+sh install.sh
+```
+
+Windows (PowerShell):
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://github.com/nekyialabs/teiresias/releases/latest/download/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+For a computer that is not online, download both files on another one, from the same release, and copy them over:
 
 | System | Archive | Installer |
 |---|---|---|
@@ -14,23 +30,7 @@ You need two files from the same release: the archive for your system, and the i
 | macOS (Apple silicon, Intel) | `teiresias-<version>-macos-<arch>.tar.gz` | `install.sh` |
 | Windows (x64) | `teiresias-<version>-windows-x64.zip` | `install.ps1` |
 
-<!-- RELEASE URL: filled in when the first release is published -->
-
-No release has been published yet. Until one is, you are given the two files and copy them onto the computer. Put them in the same folder, then run the installer from that folder.
-
-Linux and macOS:
-
-```sh
-sh install.sh teiresias-<version>-linux-x64.tar.gz
-```
-
-The installer also takes an `https://` address in place of the file name. Run without an archive, it fetches the release it was made for.
-
-Windows (PowerShell):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1 teiresias-<version>-windows-x64.zip
-```
+Put them in the same folder, then run the installer from that folder with the name of the archive: `sh install.sh teiresias-<version>-linux-x64.tar.gz`, or on Windows `powershell -ExecutionPolicy Bypass -File install.ps1 teiresias-<version>-windows-x64.zip`. An `https://` address works in place of the file name too.
 
 The installer checks the archive against a fingerprint (sha256) before it unpacks anything. If the check fails, nothing is installed. Get the archive again. Do not work around the check. If the installer was not made for your archive, give the fingerprint yourself with `--sha256 <hex>`.
 

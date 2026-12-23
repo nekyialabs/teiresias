@@ -2,11 +2,23 @@
 
 Teiresias installs with one command and looks after its own database. On first start it makes a Postgres cluster in your data folder, runs it quietly on `127.0.0.1` (this computer only), and stops it when Teiresias stops. You install no database, no Node and no package manager: the release archive carries a Postgres 18 with pgvector and the Node it runs on. A Postgres of your own is still possible, as an advanced setting (see the end).
 
-*Looking for a newer release, and taking one (`teiresias update`), are built (`docs/updates.md`). Releases are built by `.github/workflows/release.yml`, which makes a draft GitHub release for each tagged version; a person publishes it (`docs/updates.md`, "Cutting a release"). Until the first one is published, an archive is copied onto the computer (a server, a laptop) rather than downloaded.*
+*Looking for a newer release, and taking one (`teiresias update`), are built (`docs/updates.md`). Releases are built by `.github/workflows/release.yml`, which makes a draft GitHub release for each tagged version; a person publishes it (`docs/updates.md`, "Cutting a release"). They are at <https://github.com/nekyialabs/teiresias/releases>.*
 
 ## Installing
 
-You need a release archive for your system and the installer that was made with it (both come from the same release build):
+The installer of a release fetches that release's archive for your system by itself:
+
+```sh
+# Linux and macOS
+curl -fLO https://github.com/nekyialabs/teiresias/releases/latest/download/install.sh
+sh install.sh
+
+# Windows (PowerShell)
+Invoke-WebRequest -UseBasicParsing https://github.com/nekyialabs/teiresias/releases/latest/download/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+Or give it an archive you already have. The archive and the installer have to come from the same release:
 
 | System | Archive | Installer |
 |---|---|---|

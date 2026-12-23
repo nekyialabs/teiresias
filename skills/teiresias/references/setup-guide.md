@@ -32,7 +32,9 @@ Two files go together and come from the same release: the **archive** (`teiresia
 - If your person only has the archive and a fingerprint someone told them, `--sha256 <the fingerprint>` does the same job.
 - If a check fails, **do not work around it.** Tell your person what it said and that the archive should be fetched again. Do not suggest skipping the check.
 
-Linux and macOS: `sh install.sh <archive>`. Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File install.ps1 <archive>`. It prints the wordmark and then each step as an `ok` line with how long it took (the stars only twinkle on a terminal, and never when `NO_COLOR` or `CI` is set; to a file or a pipe it is the same text with no colour). It puts the program in a folder of its own under their user (no administrator rights, nothing system-wide), puts `teiresias` on their PATH (open a new terminal to see it), and prints what to do next. Their memories are never in that folder, so running the installer again later is safe.
+The installer of a release fetches that release's archive by itself, so on a computer that is online the installer is all they need to download. It is at `https://github.com/nekyialabs/teiresias/releases/latest/download/install.sh` (or `install.ps1`).
+
+Linux and macOS: `sh install.sh`. Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File install.ps1`. With an archive they already have, add its name at the end. It prints the wordmark and then each step as an `ok` line with how long it took (the stars only twinkle on a terminal, and never when `NO_COLOR` or `CI` is set; to a file or a pipe it is the same text with no colour). It puts the program in a folder of its own under their user (no administrator rights, nothing system-wide), puts `teiresias` on their PATH (open a new terminal to see it), and prints what to do next. Their memories are never in that folder, so running the installer again later is safe.
 
 Then:
 

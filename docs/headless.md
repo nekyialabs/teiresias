@@ -4,20 +4,21 @@ This is the recipe for a computer nobody sits at (a small VPS, a home server): T
 
 > **The Mind listens on `127.0.0.1` and never on the open internet.** Only a proxy on the same machine (`tailscale serve`) takes your tailnet's traffic to it. Do not open its port in a firewall, do not forward it on a router, do not use `tailscale funnel`.
 
-What you need: a Linux server (x64 or arm64) with [Tailscale](https://tailscale.com) installed and signed in, a release archive and its installer (see [install.md](install.md)), and a way to copy them onto the server (`scp`). An ordinary account is enough; `sudo` is needed only for the service.
+What you need: a Linux server (x64 or arm64) with [Tailscale](https://tailscale.com) installed and signed in. An ordinary account is enough; `sudo` is needed only for the service.
 
 ## 1. Install
 
-Copy `install.sh` and `teiresias-<version>-linux-<arch>.tar.gz` to the server, then, as your own user:
+On the server, as your own user:
 
 ```sh
-sh install.sh teiresias-<version>-linux-x64.tar.gz
+curl -fLO https://github.com/nekyialabs/teiresias/releases/latest/download/install.sh
+sh install.sh
 teiresias init --name "<what the mind is called>"
 ```
 
 `init` prints a **setup code** (three groups of four, like `K7QM-2XVA-9BDT`) with the dashboard's address. Keep that terminal, or come back to it: `teiresias status` shows the code again (on its `Code` row) until it has been used. It is what stops whoever reaches your tailnet name first from choosing the password: only the person at the server's terminal (or an SSH session into it) has the code.
 
-`install.sh` checks the archive against the hash built into it before it unpacks anything. If the installer is not the one made for that archive, give the hash with `--sha256 <hex>`. If `teiresias` is not found afterwards, the installer printed the line to add `~/.local/bin` to your PATH.
+`install.sh` fetches the archive for the server and checks it against the hash built into it before it unpacks anything. If the server cannot reach GitHub, copy the installer and its archive over (`scp`) and give the archive's name: `sh install.sh teiresias-<version>-linux-x64.tar.gz`. If the installer is not the one made for that archive, give the hash with `--sha256 <hex>`. If `teiresias` is not found afterwards, the installer printed the line to add `~/.local/bin` to your PATH.
 
 ## 2. Start it at boot
 

@@ -55,7 +55,7 @@ function house(minds: HomeCardOk[]): HomeResponse {
 const wren = card({ slug: "WREN", name: "Wren" });
 // A brand-new mind: read, nothing on its card, no tick, landing or call yet.
 const tova = card({ slug: "TOVA", name: "Tova", last_tick: null, last_landing: null, last_seen: null, connected: false, memories: { total: 0, today: 0, week: 0 } });
-// One that has been called and landed but whose daemon never ticked.
+// One that has been called and landed, and has no tick yet.
 const corin = card({ slug: "CORIN", name: "Corin", last_tick: null });
 
 test("Home (H1): a mind that never ticked is not hidden behind 'every mind ticked by'", () => {
@@ -68,13 +68,22 @@ test("Home (H1): a mind that never ticked is not hidden behind 'every mind ticke
 
 test("Home (H4): a brand-new mind is new, neither well nor coral 'never ran'", () => {
   assert.equal(isNew(tova), true);
-  assert.equal(isNew(corin), false, "called and landed: begun, so its missing tick is a fault");
+  assert.equal(isNew(corin), false, "called and landed: begun");
   assert.equal(houseLine(house([tova])), "Tova is new.");
   assert.equal(houseLine(house([wren, tova])), "One mind is well. Tova is new.");
   const tick = cardFacts(tova, NOW).find((f) => f.label === "Last tick")!;
   assert.deepEqual([tick.note, tick.tone], ["no tick yet", "plain"]);
-  const broken = cardFacts(corin, NOW).find((f) => f.label === "Last tick")!;
-  assert.deepEqual([broken.note, broken.tone], ["never ran", "bad"]);
+});
+
+test("Home: a mind that has landed before its first tick is due is not told it 'never ran'; one the server says is overdue is", () => {
+  const lastTick = (c: HomeCardOk) => { const f = cardFacts(c, NOW).find((x) => x.label === "Last tick")!; return [f.value, f.note, f.tone]; };
+  assert.deepEqual(lastTick(corin), ["none", "no tick yet", "plain"]);
+  // Something else on the card does not make the missing tick a fault.
+  assert.deepEqual(lastTick({ ...corin, attention: [{ kind: "calls_failed", text: "1 tool call failed today." }] }), ["none", "no tick yet", "plain"]);
+  const overdue = { kind: "tick_never" as const, text: "The daemon has never ticked for this mind (its database was made 2 h 0 min ago)." };
+  assert.deepEqual(lastTick({ ...corin, attention: [overdue] }), ["none", "never ran", "bad"]);
+  // Also when nobody has called it: then too the daemon is what is wrong.
+  assert.deepEqual(lastTick({ ...tova, attention: [overdue] }), ["none", "never ran", "bad"]);
 });
 
 const lab = (over: Record<string, unknown> = {}) => normalizeLab({

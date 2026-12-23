@@ -303,6 +303,9 @@ jobs:
   feed:
     name: the list of releases
     needs: assemble
+    # A run by hand skips the two Postgres jobs on purpose; without a status check here GitHub would skip this job too,
+    # because a job further up its chain was skipped, and the list would never be signed or checked outside a release.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     env:
@@ -409,6 +412,7 @@ jobs:
   install-test:
     name: install test (Ubuntu 22.04)
     needs: assemble
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     permissions:
@@ -486,7 +490,7 @@ jobs:
   install-test-windows:
     name: install test (Windows)
     needs: assemble
-    if: ${{ needs.assemble.outputs.release == 'true' || inputs.targets == 'all' || contains(github.event.head_commit.message, '[full]') || contains(github.event.head_commit.message, '[windows]') }}
+    if: ${{ !cancelled() && !failure() && (needs.assemble.outputs.release == 'true' || inputs.targets == 'all' || contains(github.event.head_commit.message, '[full]') || contains(github.event.head_commit.message, '[windows]')) }}
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -507,7 +511,7 @@ jobs:
   install-test-macos:
     name: install test (${{ matrix.platform }})
     needs: assemble
-    if: ${{ needs.assemble.outputs.release == 'true' || inputs.targets == 'all' || contains(github.event.head_commit.message, '[full]') || contains(github.event.head_commit.message, '[macos]') }}
+    if: ${{ !cancelled() && !failure() && (needs.assemble.outputs.release == 'true' || inputs.targets == 'all' || contains(github.event.head_commit.message, '[full]') || contains(github.event.head_commit.message, '[macos]')) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:

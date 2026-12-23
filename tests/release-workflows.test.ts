@@ -93,7 +93,13 @@ test("release.yml: the publish job runs only for a release, only after everythin
   assert.match(publish, /name: teiresias-release/);
   assert.match(publish, /name: teiresias-feed/);
   // The install test of every system runs for a release, whatever the commit message says.
-  for (const name of ["install-test-windows", "install-test-macos"]) assert.match(jobs[name], /^    if: \$\{\{ needs\.assemble\.outputs\.release == 'true' \|\| /m, name);
+  for (const name of ["install-test-windows", "install-test-macos"]) assert.match(jobs[name], /^    if: \$\{\{ !cancelled\(\) && !failure\(\) && \(needs\.assemble\.outputs\.release == 'true' \|\| /m, name);
+});
+
+test("release.yml: a run by hand skips the Postgres jobs, and the jobs after assemble still run, so a practice run signs and checks the list", () => {
+  // Without a status check GitHub skips a job when any job up its chain was skipped (the Postgres jobs are, outside a release).
+  for (const name of ["assemble", "feed", "install-test"]) assert.match(jobs[name], /^    if: \$\{\{ !cancelled\(\) && !failure\(\) \}\}$/m, name);
+  for (const name of ["install-test-windows", "install-test-macos"]) assert.match(jobs[name], /^    if: \$\{\{ !cancelled\(\) && !failure\(\) && \(/m, name);
 });
 
 test("release.yml: a release is the push of a tag v<version> that is the program's own version; anything else is a development build", () => {

@@ -64,6 +64,8 @@ Upstream keeps these from breaking without saying so, release by release (`surfa
 - the **settings keys** (environment keys and per-mind switches) and what a mind has when it has no row;
 - the **database schema, through the migrations** (a migration that has shipped is never edited; changes are new files).
 
+The version number says how much to expect. A step in the last number (0.2.1) is fixes only. A step in the middle one (0.3.0) brings something new, or a change people have to act on, such as a renamed tool, and its notes say what to do. While the first number is 0 the tools may still change (`docs/updates.md`, "How versions are numbered").
+
 A breaking change to any of these shows in the release's "For forks" line and in `compat`. Everything else (the daemon's passes, the wording, the dashboard) may change under you: it is your own code that reaches for it, or it is not.
 
 ## Merging upstream into a diverged fork

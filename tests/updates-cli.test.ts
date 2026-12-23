@@ -201,12 +201,13 @@ test("update that took: the old program kept beside the install is named, with t
   initialised();
   setup(surface(NEXT));
   for (const [oldRemoved, extra] of [[null, null], ["later", /earlier update kept is removed as soon as this window is done/], [false, /earlier update kept could not be removed/]] as const) {
-    const launched = fakeLaunch(worked, { outcome: "updated", kept: "app.previous-1.0.0", oldRemoved });
+    const launched = fakeLaunch(worked, { outcome: "updated", kept: `app.previous-${APP_VERSION}`, oldRemoved });
     const r = await run(["update", "--yes"], {}, {}, { updateRun: { ops: fakeOps(goodFacts()), launch: launched.launch, pollMs: 5 } });
     assert.equal(r.code, 0, r.err + r.out);
     fitsTheTerminal(r.outLines);
     const flatOut = r.outLines.join(" ").replace(/\s+/g, " ");
-    assert.match(flatOut, /1\.0\.0 stays beside the install as app\.previous-1\.0\.0 until the next update, so going back by hand is possible\./);
+    const v = APP_VERSION.replace(/\./g, "\\.");
+    assert.match(flatOut, new RegExp(`${v} stays beside the install as app\\.previous-${v} until the next update, so going back by hand is possible\\.`));
     if (extra) assert.match(flatOut, extra);
     else assert.ok(!/earlier update kept/.test(flatOut));
   }
@@ -229,7 +230,7 @@ test("update, answered yes (or --yes): the steps as ok lines with their times at
     assert.ok(lines.some((l) => /^  ok Woke the minds and the nightly work +0\.1s$/.test(l)));
     for (const l of lines.filter((x) => /^  ok /.test(x))) assert.equal(l.length, 76, l);
     assert.ok(lines.includes(`  *  ${NEXT} is in.  13.9s; the minds were paused for 9.8s.`));
-    assert.ok(lines.includes("     The backup stays as before-1.1.0, if you ever want 1.0.0 back."));
+    assert.ok(lines.includes(`     The backup stays as before-1.1.0, if you ever want ${APP_VERSION} back.`));
     assert.ok(!lines.some((l) => /stays beside the install/.test(l)), "no program kept, none said");
   }
 });
@@ -596,7 +597,7 @@ test("update --check: a look that failed says so and ends 1, even when an earlie
 
 test("update --check: a house newer than anything listed says so quietly and ends 0", async () => {
   setup(null);
-  writeFeedFolder(feed, makeFeed("0.9.0", "0.8.0"), key);
+  writeFeedFolder(feed, makeFeed("0.0.2", "0.0.1"), key);
   const r = await run(["update", "--check"]);
   assert.equal(r.code, 0);
   assert.deepEqual(r.outLines, [`  ok You run ${APP_VERSION}, which is newer than anything listed. Nothing is waiting.`]);
@@ -666,7 +667,7 @@ test("compat with a layer: each part is ok or !! with the reason, as the design 
   assert.match(r.out, /\n  ok Tools you call {5}2 of 2 there, same shapes\n/);
   assert.match(r.out, /\n  ok Routes you use {5}1 of 1 answer as before\n/);
   assert.match(r.out, /\n  ok Settings you read {2}2 of 2 unchanged\n/);
-  assert.match(r.out, /\n  !! Your migrations {4}- 9003_house_notes touches observations; 1\.1\.0 adds an\n {24} {2}index there \(0047\)\n/);
+  assert.match(r.out, new RegExp(`\\n  !! Your migrations {4}- 9003_house_notes touches observations; ${NEXT.replace(/\./g, "\\.")} adds an\\n {24} {2}index there \\(0047\\)\\n`));
   assert.match(r.out, /\n {24}- 0047 is numbered below 9003_house_notes, and\n/);
   assert.match(r.out, /\n(  .*\n)?  .* thing(s)? to look at before you update\. Nothing was changed\.(\n|$)/);
 });

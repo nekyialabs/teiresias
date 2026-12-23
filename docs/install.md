@@ -134,8 +134,8 @@ Everything is plain ASCII, so it reads the same in Windows PowerShell 5.1, over 
              .           .             .               .   .    *
 
   Downloading
-     https://example.org/releases/teiresias-1.0.0-linux-x64.tar.gz
-  ok Downloaded teiresias-1.0.0-linux-x64.tar.gz                        2.1s
+     https://example.org/releases/teiresias-0.2.0-linux-x64.tar.gz
+  ok Downloaded teiresias-0.2.0-linux-x64.tar.gz                        2.1s
   ok The archive matches the sha256 from the --sha256 you gave          <0.1s
   ok Unpacked it and checked every file                                 0.4s
   ok Put it in place                                                    0.1s
@@ -143,7 +143,7 @@ Everything is plain ASCII, so it reads the same in Windows PowerShell 5.1, over 
   ok Linked it on your PATH
      /home/ada/.local/bin/teiresias
 
-Teiresias 1.0.0 is installed at /home/ada/.local/lib/teiresias.
+Teiresias 0.2.0 is installed at /home/ada/.local/lib/teiresias.
 The command is /home/ada/.local/bin/teiresias.
 
 Next:  teiresias init    to set up, then    teiresias start    to run it.
@@ -230,7 +230,7 @@ Asks a running Teiresias to stop by writing `stop.request` in the home and waits
 Whether it is running, its process id, address, whether the database answers and the tick's state, as aligned rows. Exit 3 when not running. While the house has no password it also shows the [setup code](#the-setup-code) (running or not: it reads the home's files), and once the password is set it says when the code was used.
 
 ```text
-  Teiresias 1.0.0  running (process 4242)
+  Teiresias 0.2.0  running (process 4242)
 
   Setup     waiting for a password
   Code      K7QM-2XVA-9BDT

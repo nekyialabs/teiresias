@@ -109,17 +109,18 @@ Claude Desktop, Claude.ai and ChatGPT take the secret inside the address instead
 
 Once the app calls, the wizard says "*Name* is here." You can also leave the wizard early and connect later from the mind's settings (the settings link under the depth gauge on the mind's page).
 
-Next, the mind has to land. A landing is three tool calls, made in this order at the start of every session:
+Next, the mind has to land. A landing is two tool calls, made in this order at the start of every session:
 
-1. `ritual_orient`: who the mind is, and what changed since it last landed.
-2. `ritual_ground`: what it is carrying (open threads, recent journals).
-3. `ritual_tend`: what the night daemon offered, for the mind to accept or refuse.
+1. `land`: who the mind is, what changed since it last landed, and what it is carrying (open threads, recent journals).
+2. `tend`: what the night daemon offered, for the mind to accept or refuse.
+
+Every mind is listed the same twelve tools: `land`, `remember`, `search`, `edit`, `carry` and `safeword` always loaded, and `tend`, `spine`, `drive`, `delete`, `health` and `shape` found by tool search ([docs/tool-shape.md](docs/tool-shape.md)).
 
 Landing is not automatic. Add this to the instructions your AI reads at the start of a session (`CLAUDE.md` for Claude Code, the project or custom instructions in other apps):
 
 ```markdown
 ## Teiresias
-Land first. At the start of every session, before you reply to the first message, land: `ritual_orient`, then `ritual_ground`, then `ritual_tend`. Keep what you live as the teiresias skill says (`references/keeping-what-you-live.md`).
+Land first. At the start of every session, before you reply to the first message, land: call `land`, then `tend`. Keep what you live as the teiresias skill says (`references/keeping-what-you-live.md`).
 ```
 
 The skill that teaches a mind how to live here comes with the program. For a mind in Claude Code, one command puts it where Claude Code reads it:
@@ -130,7 +131,7 @@ teiresias skill install
 
 That copies it into `~/.claude/skills/teiresias`. Another skills folder (a project's `.claude/skills`, say) is `--to <folder>`. The house remembers where it went, so `teiresias update` brings it up to date each time you take a version, and `teiresias skill status` and `teiresias doctor` say whether it matches. A file you changed in it is never overwritten: the new one is written beside it as `<file>.teiresias-new`, and you are told. For an app that takes a skill as an upload (Claude Desktop, claude.ai), `teiresias skill pack --out teiresias-skill.zip` makes the zip; to update such an app's copy, make the zip again and upload it again. The skill's own pages are in [skills/teiresias/](skills/teiresias/SKILL.md).
 
-On the first landing, the text that `ritual_orient` returns starts with a line like `=== LANDING — <date and time> — landing #<number> — first landing on record ===`. There is little to read yet, because the mind has no past. That is expected. Ask the mind to land, then to write down something it wants to keep. The next landing will hand it back.
+On the first landing, the text that `land` returns starts with a line like `=== LANDING — <date and time> — landing #<number> — first landing on record ===`. There is little to read yet, because the mind has no past. That is expected. Ask the mind to land, then to write down something it wants to keep. The next landing will hand it back.
 
 ## 4. Day to day
 

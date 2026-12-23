@@ -205,7 +205,7 @@ src/  (6)
 | `MindRising.tsx` | A mind's Rising (/minds/:slug/rising), level 3: her sky in the shade, what surfaced, and what the night offered her. |
 | `MindSelf.tsx` | A mind's Self (/minds/:slug), level 1, and its settings (/minds/:slug/settings): the settings are a drawer over the Self, so both addresses are this one page, and opening or closing the drawer does… |
 | `NotFound.tsx` | The page for an address the route map does not have. |
-| `NowBody.tsx` | Now: how a mind is today, one sentence and four sections (Weather, Carrying, Toward, Lately). |
+| `NowBody.tsx` | Now: how a mind is today, one sentence and four sections (Weather, Carrying, Toward, Lately), and Drives when it has any. |
 | `Self.tsx` | A mind's own view of itself, its Self (/self, level 1), in the first person: who you are and how you have grown (pages/self/SelfBody.tsx, read from /api/self/self), and under it what the house does… |
 | `SelfDeep.tsx` | A mind's own deep (/self/deep), level 4 of its own view: the same descent as the house's, in the first person. |
 | `SelfNow.tsx` | A mind's own Now (/self/now), level 2 of its own view: the same descent as the house's, in the first person. |

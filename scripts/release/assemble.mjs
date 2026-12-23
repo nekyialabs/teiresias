@@ -2,7 +2,7 @@
  * Put one release archive together from its pieces: the built program, the dashboard, the migrations, the pinned Node
  * runtime and a Postgres bundle. Used on a computer the same way as in CI.
  *
- *   node scripts/release/assemble.mjs --target linux-x64 --version 1.0.0 --commit <sha> \
+ *   node scripts/release/assemble.mjs --target linux-x64 --version 0.2.0 --commit <sha> \
  *        --build <folder> --node <folder> --postgres <folder or .tar.gz> --out <folder>
  *
  *   --build     a folder holding dist/cli.mjs, migrations/postgres, dashboard/dist, skills/teiresias (the skill, whole) and LICENSE

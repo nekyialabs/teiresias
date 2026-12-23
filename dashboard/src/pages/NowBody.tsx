@@ -1,5 +1,5 @@
 /**
- * Now: how a mind is today, one sentence and four sections (Weather, Carrying, Toward, Lately). From `GET .../room`
+ * Now: how a mind is today, one sentence and four sections (Weather, Carrying, Toward, Lately), and Drives when it has any. From `GET .../room`
  * (lib/views/room.ts), said by lib/views/now.ts. The same body is the house's page about a mind (pages/MindNow.tsx) and a
  * mind's own (pages/SelfNow.tsx); `source` says which, and the words go to the third person or the first. A window, not a
  * console: nothing here changes what the mind remembers.
@@ -8,7 +8,7 @@
 import { Fragment, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { ErrorNote, Freshness, Loading } from "../kit";
-import { nowLabels, nowSentence, carryList, carryingSaid, latelyOf, risingLine, towardOf, weatherBars, weatherDescription, weatherNote, WEATHER_KEY, type WeatherBar, type Who } from "../lib/views/now";
+import { nowLabels, nowSentence, carryList, carryingSaid, drivesOf, latelyOf, risingLine, towardOf, weatherBars, weatherDescription, weatherNote, WEATHER_KEY, type WeatherBar, type Who } from "../lib/views/now";
 import { sourceKey, type MindSource } from "../lib/views/mindSource";
 import { loadRoom } from "../lib/views/source";
 import { LIVE_MS, useResource } from "../state/useResource";
@@ -36,6 +36,7 @@ export function NowBody({ source, name, pronouns, up, down }: Props) {
   const bars = weatherBars(r.weather.days);
   const carry = carryList(who, r.carrying);
   const toward = towardOf(who, r.how_they_sit);
+  const drives = drivesOf(who, r.drives);
   const generated = Date.parse(r.generated_at);
   const lately = latelyOf(who, r.lately, r.memories.total, Number.isFinite(generated) && generated > 0 ? generated : Date.now(), r.mind.timezone);
 
@@ -110,6 +111,27 @@ export function NowBody({ source, name, pronouns, up, down }: Props) {
           )}
         </div>
       </section>
+
+      {drives && (
+        <section className="nd-sec" aria-labelledby="nd-drives">
+          <div className="nd-lab"><h2 id="nd-drives">Drives</h2><p>{labels.drives}</p></div>
+          <div className="nd-body">
+            {drives.empty && <p className="nd-say nd-md nd-muted">{drives.empty}</p>}
+            {drives.rows.length > 0 && (
+              <ul className="nd-list">
+                {drives.rows.map((d) => (
+                  <li key={d.name} className="nd-drive">
+                    <span className="nd-name">{d.name}</span>
+                    <span className="nd-meter" role="img" aria-label={`${d.name}: ${d.percent} of 100`}><span style={{ width: `${d.percent}%` }} /></span>
+                    <span className="nd-feel">{d.feel ?? ""}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {drives.wants && <p className="nd-fine">{drives.wants}</p>}
+          </div>
+        </section>
+      )}
 
       <section className="nd-sec" aria-labelledby="nd-lately">
         <div className="nd-lab"><h2 id="nd-lately">Lately</h2><p>{labels.lately}</p></div>

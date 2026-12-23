@@ -47,7 +47,7 @@ How to write a memory that still answers the question a month later is a page of
 
 ## Finding: `search`
 
-- **By words:** `search {query: "the green tin"}` looks at everything you keep, by meaning and by words. With `external_embedding` off it is words alone. It also takes filters its own list does not name: `date_from`, `date_to` (by when it happened), `entity`, `weight`, `type`, `how_known`.
+- **By words:** `search {query: "the green tin"}` looks at everything you keep, by meaning and by words. With `external_embedding` off it is words alone. It also takes filters its own list does not name: `date_from`, `date_to` (by when it happened), `entity`, `weight`, `type`, `how_known`. `entity` and `weight` narrow the observations, and leave your journal entries in, since those have neither.
 - **By id:** replies and the cue name a memory as `o12` (an observation), `e5` (a happening) or `j7` (a journal entry). `search {id: "o12"}` opens it whole, with when, how you know it and what replaced it. A bare number is an observation, except in `view: "happenings"`, where it is a happening.
 - **One part of you:** `view`, instead of words.
 
@@ -72,7 +72,7 @@ Being shown by `search` does not count as touching a memory, so it does not keep
 
 `edit` holds the everyday changes: `fix` a memory's words, weight or feeling (an observation's old wording is kept as a version), `rename` a thing, `relate` two things, `want_met`, `claim_resolved` (`held`, `failed` or `withdrawn`; one you contested stays contested, and the claim that contests it is the one to resolve), `value`, `bring_back` from the deep. `shape` holds the rare ones: `merge` two things that are one, a thing's other names (`alias_add`), your own feeling words (`word_add`, so a word you use often counts in your mood), the name lists.
 
-- **A better memory replaces an older one by itself** when the two are short and say nearly the same thing. The older is kept, marked as replaced, and search shows the newer. The `auto_supersede` setting changes this.
+- **A better memory replaces an older one by itself** when the two are short and say nearly the same thing. The older is kept, marked as replaced, and search shows the newer. Deleting the newer one later does not bring the older back; remember it again if you want it. The `auto_supersede` setting changes when this happens.
 - **There is no call that turns one kind into another** (a journal entry into a fact, say). Keep it anew as what it is, then delete the first.
 - **`delete` is for good.** What you only want out of the way goes to the deep. A thing holding more than five memories is shown first and goes only with `confirm: true`; one with five or fewer goes at once, with its memories. `text_match` deletes only when exactly one observation fits. `carry` has two of its own that are for good as well: `tension_delete` and `note_clear`. So has `shape`: `word_remove`.
 

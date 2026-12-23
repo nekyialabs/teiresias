@@ -51,7 +51,7 @@ Fields a tool doesn't name for an action pass through to the old verb untouched,
 
 Measured with every switch on, the most a mind can be sent: `npm run shape:size`. It fails above budget.
 
-- The six pinned tools together: at most **26,000** characters of JSON (descriptions and schemas). Measured 18 Dec: 25,404. All twelve: 44,815. The old list with every switch on was about 107,000, and a fresh mind's 44 tools about 59,000.
+- The six pinned tools together: at most **26,000** characters of JSON (descriptions and schemas). Measured 23 Dec: 25,720. All twelve: 46,282. The old list with every switch on was about 107,000, and a fresh mind's 44 tools about 59,000.
 - A grown organ adds its own tool, not pinned, outside this budget.
 - Each description at most 4,096 characters, where Claude Code cuts a pinned tool's description. Longest: `edit`, 3,384.
 - The instructions at most 4,096, where Claude Code cuts them. Measured 19 Dec: see `npm run shape:size`.

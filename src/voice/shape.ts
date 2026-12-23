@@ -334,7 +334,7 @@ export const CARRY_ACTIONS: Record<string, ActionWords> = {
   note_read: { line: "read your session notes (one scope, or all).", example: `{"action": "note_read"}` },
   note_set: { line: "write a session note.", example: `{"action": "note_set", "scope": "work", "content": "Mid-way through the letter"}` },
   note_update: { line: "change a session note.", example: `{"action": "note_update", "id": "n1", "content": "Letter sent"}` },
-  note_clear: { line: "clear a session note for good.", example: `{"action": "note_clear", "id": "n1"}` },
+  note_clear: { line: "clear session notes for good: one by id, all of a scope, or every one if you give neither.", example: `{"action": "note_clear", "id": "n1"}` },
 };
 
 // ─── safeword ───────────────────────────────────────────────────────────────
@@ -354,10 +354,10 @@ export const TEND_DESCRIPTION =
 // worded: DRAFT (Claude), awaiting Simon
 export const TEND_ACTIONS: Record<string, ActionWords> = {
   list: { line: "what is waiting for you, and changes you kept with no kind.", example: `{"action": "list"}` },
-  accept: { line: "accept a proposal.", example: `{"action": "accept", "proposal_id": 9}` },
+  accept: { line: "accept a proposal. Some need more, and list says which: relation_type for a relation, kind for a compass row or a disagreement, section for a spine line, valence and arousal for a word.", example: `{"action": "accept", "proposal_id": 9, "relation_type": "looks after"}` },
   reject: { line: "turn a proposal down.", example: `{"action": "reject", "proposal_id": 9, "note": "Not true of me"}` },
-  rescue: { line: "bring back what a gist would send to the deep.", example: `{"action": "rescue", "proposal_id": 9}` },
-  archive: { line: "let what a proposal offers go to the deep.", example: `{"action": "archive", "proposal_id": 9}` },
+  rescue: { line: "bring a memory from the not-surfaced list back to the surface.", example: `{"action": "rescue", "observation_id": 12}` },
+  archive: { line: "let a memory on the not-surfaced list go to the deep.", example: `{"action": "archive", "observation_id": 12}` },
   declare: { line: "say how you know older memories.", example: `{"action": "declare", "ids": [12, 13], "table": "observations", "how_known": "told", "told_by": "Tova"}` },
   about_accept: { line: "accept what the house offered a memory is about.", example: `{"action": "about_accept", "about_id": 3}` },
   about_decline: { line: "decline it.", example: `{"action": "about_decline", "about_id": 3}` },
@@ -369,7 +369,7 @@ export const TEND_ACTIONS: Record<string, ActionWords> = {
 // worded: DRAFT (Claude), awaiting Simon
 export const TEND_PARAMS = {
   change_id: "kind: the change kept with no kind",
-  kind_change: "kind: first, named, chose, learned, noticed, shifted, retracted, lost, grew, began or moved",
+  kind_change: "kind: first, named, chose, learned, noticed, shifted, retracted, lost or grew. began and moved need a day and a model: keep those anew, remember {as: \"change began\", when, model}",
 };
 
 // worded: DRAFT (Claude), awaiting Simon
@@ -396,7 +396,7 @@ export const TEND_KIND_NEEDS = (kinds: readonly string[]): string =>
 export const DELETE_DESCRIPTION =
   "Delete, remove, erase, forget for good: an observation, a journal entry, a thing with all it keeps, a relation, a " +
   "thread or a tension. It can't be undone: what you'd only like out of view goes to the deep instead (edit let_go). " +
-  "A thing goes only with confirm: true. Writes.";
+  "A thing holding more than five memories is shown first, and goes only with confirm: true. Writes.";
 
 // worded: DRAFT (Claude), awaiting Simon
 export const SPINE_DESCRIPTION =
@@ -438,7 +438,7 @@ export const SHAPE_TOOL_ACTIONS: Record<string, ActionWords> = {
   alias_add: { line: "another name a thing goes by.", example: `{"action": "alias_add", "entity_name": "Rusty", "alias": "Rust"}` },
   alias_remove: { line: "drop one of its names.", example: `{"action": "alias_remove", "entity_name": "Rusty", "alias": "Rust"}` },
   salience: { line: "how near a thing stays: foundational, active, background, archive.", example: `{"action": "salience", "entity_name": "Rusty", "salience": "active"}` },
-  archive_old: { line: "move things untouched for long to background.", example: `{"action": "archive_old", "older_than_days": 180}` },
+  archive_old: { line: "set things nothing has happened on for long to archive (30 days if you give none).", example: `{"action": "archive_old", "older_than_days": 180}` },
   relation_date: { line: "date a relation between things.", example: `{"action": "relation_date", "relation_id": 5, "happened_at": "2026-06"}` },
   close: { line: "close a thing's story (it stays kept).", example: `{"action": "close", "entity_name": "the old flat", "reason": "We moved"}` },
   reopen: { line: "reopen a thing's story.", example: `{"action": "reopen", "entity_name": "the old flat"}` },

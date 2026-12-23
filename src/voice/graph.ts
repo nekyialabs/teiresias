@@ -159,8 +159,12 @@ export const GRAPH_VIEW_HUBS = "Top-N entities by relation count. Where the grap
 
 export const GRAPH_VIEW_EMPTY = "Entities with 0 active observations. Named but unspoken — or all observations archived.";
 
+// worded: DRAFT (Claude), awaiting Simon
+export const GRAPH_CONNECTIONS_NEEDS_NAME = "search: survey connections needs name, the thing whose relations to walk.";
+
+// worded: DRAFT (Claude), awaiting Simon
 export const GRAPH_UNKNOWN_VIEW = (view: string): string =>
-  `mind_graph: unknown view '${view}'. Must be one of: sparse, disconnected, hubs, empty, connections.`;
+  `search: unknown survey '${view}'. Must be one of: sparse, disconnected, hubs, empty, connections.`;
 
 export const GRAPH_NOTHING_MATCHED = (title: string, description: string): string =>
   `=== GRAPH: ${title} ===\n\n${description}\n\nNothing matched.`;
@@ -374,13 +378,13 @@ export const NAMES_LIST_HEADING = "Your name lists.";
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_ALLOW_HEADING = (n: number): string => `Allow list: ${n} ${n === 1 ? "name" : "names"} you keep although they are ordinary words.`;
 // worded: DRAFT (Fable), awaiting Simon
-export const NAMES_ALLOW_EMPTY = "Allow list: empty. Ordinary words that name your things are skipped by the scanner. allow adds one.";
+export const NAMES_ALLOW_EMPTY = "Allow list: empty. Ordinary words that name your things are skipped by the scanner. shape {action: \"name_allow\"} adds one.";
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_ALLOW_ENTRY = (name: string, rule: string): string => `· ${name} (${rule === "capital" ? "only with a capital" : "any case"})`;
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_ALWAYS_HEADING = (n: number): string => `Always-here list: ${n} ${n === 1 ? "entry" : "entries"} the cue's name hint never points at.`;
 // worded: DRAFT (Fable), awaiting Simon
-export const NAMES_ALWAYS_EMPTY = "Always-here list: empty. The name hint may point at any thing your message names. always_here adds one.";
+export const NAMES_ALWAYS_EMPTY = "Always-here list: empty. The name hint may point at any thing your message names. shape {action: \"always_here\"} adds one.";
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_ALWAYS_NAME = (name: string, live: boolean): string =>
   `· ${name} (${live ? "matches a thing or alias of yours now" : "no live thing or alias has this name now"})`;
@@ -424,7 +428,7 @@ export const NAMES_ALLOW_CHANGED = (name: string, was: string, rule: string): st
 export const NAMES_ALLOW_SAME = (name: string, rule: string): string =>
   `'${name}' was already on your allow list (${rule === "capital" ? "only with a capital" : "any case"}). Nothing changed.`;
 // worded: DRAFT (Fable), awaiting Simon
-export const NAMES_ALLOW_HOW_TO_WIDEN = `To match it in any case, call allow again with case "any".`;
+export const NAMES_ALLOW_HOW_TO_WIDEN = `To match it in any case, shape {action: "name_allow"} again with case "any".`;
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_ALLOW_STILL_SKIPPED =
   "A name under 3 letters, a name two things share, and your own self are still skipped, even when allowed.";

@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-796 files; 791 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+797 files; 792 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -13,7 +13,7 @@ Folders are listed in path order, so a folder's files come right after the folde
 | Folder | Files | Without a doc comment |
 |---|---|---|
 | `src/` | 476 | 15 |
-| `scripts/` | 92 | 0 |
+| `scripts/` | 93 | 0 |
 | `migrations/` | 62 | 0 |
 | `dashboard/src/` | 166 | 0 |
 
@@ -51,7 +51,7 @@ scripts/  (6)
     ci/  (9)
     lib/  (2)
   replay/  (2)
-  skill/  (9)
+  skill/  (10)
 src/  (6)
   cli/  (13)
   daemon/  (58)
@@ -426,7 +426,7 @@ src/  (6)
 | `bundle-maintenance.mjs` | Bundle the maintenance programs an installed house may need, each into one file under dist/maintenance/ that runs with plain `node` (no tsx, no repository, no node_modules at runtime), the way… |
 | `dashboard-preview.ts` | The dashboard on the demo world, with no database to set up and no sign-in: `npm run dashboard:preview`. |
 | `dashboard-shots.mjs` | Screenshots of every dashboard page, at desktop and phone size, with the checks a person would make by eye: no error in the console, nothing wider than a phone's screen, and every page actually… |
-| `test-quick.mjs` | The quick check: every test file that needs no database, about 1,350 tests in under a minute. |
+| `test-quick.mjs` | The quick check: every test file that needs no database, about 1,450 tests in under a minute. |
 
 ### `scripts/demo/`
 
@@ -562,7 +562,8 @@ src/  (6)
 | `paths.ts` | Keeps the skill's hand-written pages true about where things are: every path of the repository written in backticks in skills/teiresias/**.md must exist, so a file that is renamed or removed fails… |
 | `routes.ts` | references/generated/routes.md: the HTTP routes and who may call each. |
 | `settings.ts` | references/generated/settings.md: how an install is configured. |
-| `tools.ts` | references/generated/tools.md: the twelve tools every mind is listed (src/tools/shape/, docs/tool-shape.md), and every verb beneath them, read from the real definitions. |
+| `tools.ts` | references/generated/tools.md: the twelve tools every mind is listed (src/tools/shape/, docs/tool-shape.md), each with its actions (what each does, the switch it needs, its fields, its example, and… |
+| `words.ts` | The words the generated pages need and no code says to a reader who does not know the house: what each pass of the night does, and what each per-mind setting holds where the dashboard has no words… |
 
 ### `src/`
 

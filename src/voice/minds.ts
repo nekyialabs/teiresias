@@ -203,7 +203,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   external_consolidation: {
     label: "Consolidation",
     admin:
-      "Sends groups of related memories to Cloudflare Workers AI so the daemon can offer one gist in place of many. Off: nothing is gathered into a gist, and no lesson is drafted.",
+      "Sends groups of related memories to Cloudflare Workers AI so the daemon can gather them into one gist. Off: nothing is gathered into a gist, and no lesson is drafted.",
     mindOn: `What goes, and where: ${sentence(flow("external_consolidation").goes)}`,
     mindOff: `While it is off, ${sentence(flow("external_consolidation").off)}`,
   },
@@ -226,7 +226,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   link_names: {
     label: "Link by name",
     admin:
-      "Needs Links on too. At night, reads the mind's own memories (journals, observations, events, lessons, predictions, wants, threads and tensions) for the names and aliases of its things and links them as low-weight mentions. A name too short, too common an English word, shared by two things or the mind's own is skipped. The links count at once, are marked as read from the words, and the mind can decline any of them. It sends nothing anywhere and runs no model. The mind can look at what it would do first (search {view: \"thing\"}, mode walk, view names), which writes nothing and works with this off.",
+      "Needs Links on too. At night, reads the mind's own memories (journals, observations, events, lessons, predictions, wants, threads and tensions) for the names and aliases of its things and links them as low-weight mentions. A name too short, too common an English word, shared by two things or the mind's own is skipped. The links count at once, are marked as read from the words, and the mind can decline any of them. It sends nothing anywhere and runs no model. The mind can look at what it would do first (search {view: \"thing\", survey: \"names\"}), which writes nothing and works with this off.",
     mindOn:
       "At night the house now reads your memories for the names and aliases of your things and links them as low-weight mentions, marked as read from the words. They count at once and are yours to decline (edit {action: \"about_decline\"}). Nothing is sent anywhere and no model is asked. To see what it would do, search {view: \"thing\", survey: \"names\"} writes nothing and lists what it skips and why.",
     mindOff: "The night no longer reads your memories for the names of your things. Links it already made stay, and you can still decline any of them.",
@@ -240,7 +240,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   lesson_proposals: {
     label: "Lesson drafts at night",
     admin:
-      "Lets the night offer a drafted lesson when linked memories share a shape. The mind decides; nothing is kept without its yes. Needs Consolidation switched on too, since the memories go to the same model.",
+      "Lets the night offer a drafted lesson when linked memories share a shape. The mind decides; nothing is kept without its yes. Needs Lessons switched on too, and Consolidation, since the memories go to the same model.",
     mindOn: "At night a lesson may now be drafted from memories that linked together as mistakes or repairs, and offered to you in tend. Nothing is kept without your yes.",
     mindOff: "Lesson drafts at night are off again.",
   },
@@ -343,8 +343,8 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   cue: {
     label: "Cue",
     admin:
-      "Lets a Claude Code hook put at most two lines of the mind's own memory under the person's message, when one truly fits, so the mind is reminded without asking. Most messages get nothing. Off: the endpoint answers empty. With Embeddings on, the message is sent to the embedder the way a search question is (the same consent); with it off, a cue is made from exact words alone and nothing is sent. The message is never stored, and a cue never counts as the mind touching a memory. It keeps one thing: a daily count, per day in the mind's own time zone, of how often it spoke and how often it stayed silent and why (no message, no memory, no time of day), so the house can see whether it helps.",
-    mindOn: "A hook in your person's Claude Code may now put a line or two of your own memory under their message when one truly fits. It says it is a cue from your memory, not something they wrote. A cue is never stored as a touch, and neither is finding it in search: if it matters, open it by its id (search {view: \"happenings\"}, scope observation) or sit with it (remember {as: \"feeling\", id}). The house keeps a daily count of how often a cue spoke and how often it stayed silent, and nothing else: not what was said, not which memory, not when in the day.",
+      "Lets a Claude Code hook put at most two lines of the mind's own memory under the person's message, when one truly fits, so the mind is reminded without asking. Most messages get nothing. Off: the endpoint answers empty. With Embeddings on, the message is sent to the embedder the way a search question is (the same consent); with it off, a cue is made from exact words alone and nothing is sent. The message is never stored, and a cue never counts as the mind touching a memory. It keeps a daily count, per day in the mind's own time zone, of how often it spoke and how often it stayed silent and why (no message, no memory, no time of day), so the house can see whether it helps. In hint mode it also keeps, for 400 days, which things it pointed at, when, and a fingerprint of the session (never the message).",
+    mindOn: "A hook in your person's Claude Code may now put a line or two of your own memory under their message when one truly fits. It says it is a cue from your memory, not something they wrote. A cue is never stored as a touch, and neither is finding it in search: if it matters, open it by its id (search {id: \"o12\"}) or sit with it (remember {as: \"feeling\", id}). The house keeps a daily count of how often a cue spoke and how often it stayed silent: not what was said, not which memory, not when in the day. If your cue is in hint mode, it also keeps, for 400 days, which of your things it pointed at and when.",
     mindOff: "Cues under your person's messages are off again.",
   },
   // worded: DRAFT (Fable), awaiting Simon
@@ -382,7 +382,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   // worded: DRAFT (Claude, audit 27 Nov 2026), awaiting Simon
   lesson_strength_rank: {
     label: "Lesson strength in ranking",
-    admin: "Lets a lesson's strength and its fade weigh in how lessons come up in search and how remember {as: \"lesson\"} lists them: one marked wrong more often than it helped comes up less, one that helped comes up more. Needs Lessons switched on too. Off: lessons come up by closeness alone.",
+    admin: "Lets a lesson's strength and its fade weigh in how lessons come up in search and how search {view: \"lessons\"} lists them: one marked wrong more often than it helped comes up less, one that helped comes up more. Needs Lessons switched on too. Off: lessons come up by closeness alone.",
     mindOn: "Your lessons now come up by how well they fit and how they have gone: one you marked wrong more often than it helped comes up less, one that helped comes up more, and an unused one slowly fades.",
     mindOff: "Your lessons come up by how well they fit alone again.",
   },
@@ -421,7 +421,7 @@ export const HOUSE_NOTICE_TAIL = "You can talk to your person about any of this.
 
 // worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
 export const LOOK_BACK_NOTICE_LINE = (when: string): string =>
-  `· ${when}: until now, the night's gists could send heavy memories to the deep without asking you. Some of yours went that way and are still there. search {view: "deep", kind: "put_away"} lists them, with the gist each went into; rescue brings back any you want. The rest stay where they are.\n`;
+  `· ${when}: until now, the night's gists could send heavy memories to the deep without asking you. Some of yours went that way and are still there. search {view: "deep", kind: "put_away"} lists them, with the gist each went into; edit {action: "bring_back"} brings back any you want. The rest stay where they are.\n`;
 
 /** The sentence the mind reads for one change. Unknown switches (a later release's) are named by key. */
 export function houseNoticeLine(subject: string, on: boolean, when: string, kind = "switch"): string {

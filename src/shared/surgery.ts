@@ -65,6 +65,8 @@ export interface DeleteObservationResult {
   found: boolean;
   content?: string;
   entityId?: number;
+  /** What it had replaced, when nothing newer stands in its place: still retired (superseded rows are never brought back by a delete). */
+  leftRetired?: number[];
 }
 
 async function exec(tx: Tx, sql: string, ...binds: unknown[]): Promise<void> {
@@ -91,7 +93,14 @@ export async function deleteObservation(env: Env, observationId: number, actor: 
 
 /** deleteObservation, inside the caller's transaction: several deleted together, all or none (the HTTP bulk door). */
 export async function deleteObservationIn(tx: Tx, observationId: number, actor: string): Promise<DeleteObservationResult> {
-  const obs = await tx.one(`SELECT content, entity_id FROM observations WHERE id = $1 FOR UPDATE`, [observationId]);
+  // The observations that name it (what it replaced, what replaced it, a memory resolved by it) are changed with it below, so all
+  // are locked at once, in id order.
+  const named = await tx.many(`
+    SELECT id, content, entity_id, supersedes, superseded_by FROM observations
+    WHERE $1::int IN (id, supersedes, superseded_by, linked_observation_id)
+    ORDER BY id FOR UPDATE
+  `, [observationId]);
+  const obs = named.find((r) => Number(r.id) === Number(observationId));
   if (!obs) return { found: false };
 
   await exec(tx, `DELETE FROM observation_sits WHERE observation_id = $1`, observationId);
@@ -122,11 +131,50 @@ export async function deleteObservationIn(tx: Tx, observationId: number, actor: 
   // A topic of the cue's index whose label or trip words it holds goes too, until the night makes the map again (cue-index.ts).
   await dropTopicsTouching(tx, [String(obs.content ?? "")]);
 
+  // The three columns of observations that name another one carry no ON DELETE, so they are answered here, or the delete is refused.
+  if (named.length > 1) await closeReplacedChain(tx, observationId, obs.supersedes, obs.superseded_by);
+  const leftRetired = obs.superseded_by == null
+    ? named.filter((r) => r.superseded_by != null && Number(r.superseded_by) === Number(observationId)).map((r) => Number(r.id)) : [];
+
   // The observation row itself, LAST, with its removals row.
   await deleteRecorded(tx, `DELETE FROM observations WHERE id = $1`, [observationId],
     { table: "observations", rowId: observationId, actor });
 
-  return { found: true, content: String(obs.content), entityId: obs.entity_id as number };
+  return { found: true, content: String(obs.content), entityId: obs.entity_id as number, ...(leftRetired.length ? { leftRetired } : {}) };
+}
+
+/**
+ * Before an observation is deleted: the ones that name it name what stood beyond it. What it had replaced now points at what
+ * replaced it, and back, so deleting the middle of three leaves the newest standing over the oldest. With nothing newer, what it
+ * had replaced stays retired (valid_until), named by no one: a delete never makes an older memory current again
+ * (memory/supersede.ts: that is only ever the mind's own choice). A memory resolved by it keeps its resolution and loses the pointer.
+ */
+async function closeReplacedChain(tx: Tx, id: number, older: unknown, newer: unknown): Promise<void> {
+  await tx.exec(`
+    UPDATE observations SET
+      supersedes = CASE WHEN supersedes = $1::int THEN NULLIF($2::int, id) ELSE supersedes END,
+      superseded_by = CASE WHEN superseded_by = $1::int THEN NULLIF($3::int, id) ELSE superseded_by END,
+      valid_until = CASE WHEN superseded_by = $1::int THEN COALESCE(valid_until, NOW()) ELSE valid_until END,
+      linked_observation_id = NULLIF(linked_observation_id, $1::int)
+    WHERE id <> $1::int AND $1::int IN (supersedes, superseded_by, linked_observation_id)
+  `, [id, older ?? null, newer ?? null]);
+}
+
+/**
+ * The same, before a whole entity's observations go: only one that was moved to another entity (memory/observation-move.ts) can
+ * still name one of them. It loses the pointer, and stays retired if it was.
+ */
+async function dropPointersFromOutside(tx: Tx, entityId: number, observationIds: number[]): Promise<void> {
+  if (!observationIds.length) return;
+  await tx.exec(`
+    UPDATE observations SET
+      supersedes = CASE WHEN supersedes = ANY($2::int[]) THEN NULL ELSE supersedes END,
+      superseded_by = CASE WHEN superseded_by = ANY($2::int[]) THEN NULL ELSE superseded_by END,
+      valid_until = CASE WHEN superseded_by = ANY($2::int[]) THEN COALESCE(valid_until, NOW()) ELSE valid_until END,
+      linked_observation_id = CASE WHEN linked_observation_id = ANY($2::int[]) THEN NULL ELSE linked_observation_id END
+    WHERE entity_id <> $1
+      AND (supersedes = ANY($2::int[]) OR superseded_by = ANY($2::int[]) OR linked_observation_id = ANY($2::int[]))
+  `, [entityId, observationIds]);
 }
 
 /**
@@ -350,6 +398,9 @@ export async function deleteEntity(env: Env, params: DeleteEntityParams): Promis
 
     // The links of its observations go with them, recorded (answer 11).
     await dropLinksOf(tx, "observations", obsIds, params.actor);
+
+    // An observation moved to another entity can still name one of these; the foreign key would refuse the delete.
+    await dropPointersFromOutside(tx, id, obsIds);
 
     // Delete observations first (FK CASCADE also carries observation_sits/
     // observation_versions/orphan_observations/co_surfacing for each of them).

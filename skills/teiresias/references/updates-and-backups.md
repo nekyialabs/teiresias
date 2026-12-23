@@ -51,6 +51,8 @@ Everything that touches the computer goes through `Ops` (`apply.ts`), made real 
 | `data/` | the house's files: `house.json`, `minds.json`, `audit.log`, `images/` |
 | `config/` | the house's secrets, `teiresias.env` |
 
+`--to <folder>` chooses where it goes. `--keep N` then keeps the N newest backups it made there and removes the older ones; without it nothing is ever removed.
+
 It can be taken while the house runs (`pg_dump` is consistent; the house's files are written whole); with nothing running Postgres is started for it. **A backup holds secrets and every mind's memories**: anyone who can read it can read every mind in it and sign in as the house. Keep it where only the person can.
 
 `teiresias restore <folder>` (`src/install/restore.ts`) checks the manifest and every file's SHA-256 **before** touching anything, and again as each file is copied. Only what the manifest lists is written, only to the places a backup can hold; a file the manifest does not list stops the restore. A backup from a newer Postgres than the one installed is refused. A home that already holds a Teiresias is refused unless `--force`, and then it is not deleted: the whole folder is renamed beside itself (`…before-restore-<time>`). `--force` never applies to a folder that holds something else, to the person's own home folder, or to the top of a drive. A backup whose first mind is not the existing home's is refused even with `--force`. A restore that fails after the old home was moved puts it back. A restored home gets a new Postgres cluster and a new superuser password; each mind's login is made again from the restored files, and the database is migrated forward if the code is newer than the backup (`src/install/restore-minds.ts`).

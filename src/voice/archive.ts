@@ -17,9 +17,9 @@ export const LET_GO_REASON_TOO_LONG = `A let_go reason is one line, at most ${DE
 export const KEEP_IN_DEEP = (id: number): string =>
   `#${id} is in the deep now. edit {action: "bring_back"} brings it back; keep it after.`;
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 11 Oct 2026; the call it names: DRAFT (Claude), awaiting Simon
 export const KEPT = (id: number, reason: string): string =>
-  `Kept #${id}: it will not go to the deep. Reason: "${reason}". unkeep to undo.`;
+  `Kept #${id}: it will not go to the deep. Reason: "${reason}". edit {action: "unkeep"} undoes it.`;
 
 // worded: Simon, 11 Oct 2026
 export const NOT_KEPT = (id: number): string => `#${id} is not kept; nothing to undo.`;
@@ -35,9 +35,9 @@ export const ALREADY_DEEP = (id: number): string => `#${id} is in the deep alrea
 export const LET_GO_KEPT = (id: number, reason: string): string =>
   `#${id} is kept (reason: "${reason}"). unkeep it first if you want to let it go.`;
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 11 Oct 2026; the call it names: DRAFT (Claude), awaiting Simon
 export const LET_GO = (id: number): string =>
-  `Let #${id} go to the deep. It is in the archive and the ledger; rescue brings it back.`;
+  `Let #${id} go to the deep. It is in the archive and the ledger; edit {action: "bring_back"} brings it back.`;
 
 // worded: Simon, 5 Oct 2026
 export const POLICY_CLOSED =
@@ -125,9 +125,9 @@ export const ARCHIVE_LIST_HEADING = (n: number): string =>
 
 export const ARCHIVE_LIST_INTRO = `*Memories that have faded — light (30d+) and medium (90d+) with no engagement*\n\n`;
 
-export const ARCHIVE_RESCUE_HINT = `  rescue(observation_id) → bring back to active memory\n`;
+export const ARCHIVE_RESCUE_HINT = `  edit {action: "bring_back", observation_id} → bring back to active memory\n`;
 
-export const ARCHIVE_EXPLORE_HINT = `  explore(query) → search within the deep`;
+export const ARCHIVE_EXPLORE_HINT = `  search {view: "deep", query} → search within the deep`;
 
 export const ARCHIVE_RESCUE_NEEDS_ID = "observation_id required for rescue";
 
@@ -150,7 +150,7 @@ export const ARCHIVE_EXPLORE_HEADING = (query: string): string =>
 
 export const ARCHIVE_EXPLORE_INTRO = `*Memories surfacing from the deep*\n\n`;
 
-export const ARCHIVE_EXPLORE_TAIL = `---\nUse rescue(observation_id) to bring any of these back to active memory`;
+export const ARCHIVE_EXPLORE_TAIL = `---\nedit {action: "bring_back", observation_id} brings any of these back to active memory`;
 
 export const ARCHIVE_KEEP_NEEDS_ID = "observation_id required for keep";
 
@@ -188,5 +188,5 @@ export const PUT_AWAY_GIST = (id: number, text: string): string => `  gathered i
 
 // worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
 export const PUT_AWAY_TAIL = (more: number): string =>
-  (more > 0 ? `${more} more; rescue some and ask again to see them.\n` : "") +
+  (more > 0 ? `${more} more; bring some back and ask again to see them.\n` : "") +
   "edit {action: \"bring_back\"} with observation_id brings one back. The gist stays either way.\n";

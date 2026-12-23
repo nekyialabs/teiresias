@@ -305,6 +305,17 @@ export const CONTEXT_LINKS = (links: unknown): string =>
 // worded: DRAFT (Claude), awaiting Simon
 export const CONTEXT_SET_NEEDS = "carry: note_set needs a scope (which note: work, personal ...) and its content. Nothing was written.";
 
+// worded: DRAFT (Claude), awaiting Simon
+export const CONTEXT_UPDATE_NEEDS = "carry: note_update needs the note's id and its new content. Nothing was written.";
+
+// worded: DRAFT (Claude), awaiting Simon
+export const CONTEXT_NO_SUCH = (id: string): string =>
+  `carry: there is no session note ${id}. Nothing was written.`;
+
+// worded: DRAFT (Claude), awaiting Simon
+export const CONTEXT_NO_SUCH_SCOPE = (scope: string): string =>
+  `carry: there is no session note in the scope "${scope}". Nothing was written.`;
+
 export const CONTEXT_CREATED = (id: string): string =>
   `Context entry created: ${id}`;
 

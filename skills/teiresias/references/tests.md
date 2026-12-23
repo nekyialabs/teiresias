@@ -4,11 +4,11 @@ This page is for `tests/` and `tests/helpers/`, `tsconfig.test.json`, and the ch
 
 ## Running
 
-- **Runner:** `node:test` through `tsx`, not vitest. `npm test` is `tsx --test tests/**/*.test.ts`: every test file, in parallel processes (about 4,300 tests, about 9 minutes). `npm run test:quick` (`scripts/test-quick.mjs`) runs only the files that need no database, about 1,350 tests in under a minute: for checking as you go, never instead of `npm test` before a merge. One file: `npx tsx --test tests/<file>.test.ts`. A name filter: add `--test-name-pattern "<words>"`.
+- **Runner:** `node:test` through `tsx`, not vitest. `npm test` is `tsx --test tests/**/*.test.ts`: every test file, in parallel processes (about 4,700 tests, about 8 minutes on four cores). `npm run test:quick` (`scripts/test-quick.mjs`) runs only the files that need no database, about 1,450 tests in under a minute: for checking as you go, never instead of `npm test` before a merge. One file: `npx tsx --test tests/<file>.test.ts`. A name filter: add `--test-name-pattern "<words>"`.
 - **Typecheck first:** `npm run typecheck` (two passes of `tsc`: `src` and `scripts`, then again with `tests`, which is `tsconfig.test.json`). A test that does not typecheck is a failure.
 - **Which database:** almost every test runs on **PGlite** (Postgres compiled to WebAssembly, with pgvector) served over the wire protocol, so the production query layer connects to it exactly as it does to a real server. No Postgres install, no network, no outside service. `startTestDb()` (`tests/helpers/test-db.ts`) makes one, starting from a cached copy of a database with every migration applied by the real runner (made once and kept on disk under a name hashed from the migrations and the installed PGlite, so a changed migration makes a new copy; `TEIRESIAS_TEST_DB_CACHE=0` turns the disk copy off), and gives you `{ env, db, server, stop }`; `env` is a mind's env with its own database, `db` is the direct handle for seeding and reading (`db.query` with `$1` params). Call `await t.stop()` in `after`. `startBareTestDb()` is the same with no migrations, for a test of the runner.
 - **Before a commit:** `npm run typecheck`, the files for what you touched, and (whoever runs the whole suite) `npm test`. A clean suite is the baseline; note its count before you start so you can tell what you changed.
-- **Before a merge:** the `test` workflow (typecheck, the whole suite, the dashboard build) and `skill-fresh` run on every pull request; wait for them to be green. `npm run surface:check` is not in them, so run it yourself.
+- **Before a merge:** the `test` workflow (typecheck, the whole suite, the dashboard build) and `skill-fresh` run on every pull request; wait for them to be green. `skill-fresh` runs `npm run skill:check` and `npm run surface:check`; `npm run shape:size` is in neither, so run that yourself after a tool change.
 - **Never** run a test against a real home, a real mind's database or the real Cloudflare. Fixtures and demo data are invented; no real mind's memories and no real person belong in the repository.
 
 ## Helpers worth knowing (`tests/helpers/`)
@@ -38,7 +38,7 @@ These pin something to bytes. When one fails, first decide whether you meant to 
 
 | Pinned | By | To change it on purpose |
 |---|---|---|
-| every tool name, field and description, in order | `tests/fixtures/tools-list.json`, `tests/tools-surface.test.ts` | `UPDATE_FIXTURES=1 npx tsx --test tests/tools-surface.test.ts`, then **read the diff** (it should be your change and nothing else); the count of tools a plain mind is listed is also in that test |
+| every verb's name, fields and description, in order | `tests/fixtures/tools-list.json`, `tests/tools-surface.test.ts` | `UPDATE_FIXTURES=1 npx tsx --test tests/tools-surface.test.ts`, then **read the diff** (it should be your change and nothing else); the count of verbs a plain mind's tools reach is also in that test |
 | the rarer sentences of `src/voice/` | `tests/voice-golden.test.ts` | edit the expected sentence in the same commit, and the marker above it in `src/voice/` |
 | the feeling words | `tests/fixtures/feeling-words.golden.json` | `UPDATE_GOLDEN=1` for a deliberate change |
 | what a mind reads and the deep pass does with `fade_question` off | `tests/fixtures/fade-off-golden.json`, `tests/fade-off-golden.test.ts` | it was written from the commit the feature branched from (`WRITE_FADE_GOLDEN=<path>`); a change here means the off-state moved, which is the thing it exists to catch |
@@ -46,7 +46,7 @@ These pin something to bytes. When one fails, first decide whether you meant to 
 | the order of the tick's passes | `tests/tick-order.test.ts`, `tests/tick.test.ts` | `references/the-night.md` |
 | the HTTP route table matches the router | `tests/route-table.test.ts` | `references/http-layer.md` |
 | the skill's generated pages, and the paths its pages name | `tests/skill-fresh.test.ts` | `npm run skill:generate`, and fix the page that names a path that is gone |
-| what the release promises a fork (`surface.json`) | `npm run surface:check` | `npm run surface:generate` and a changelog line |
+| what the release promises a fork, the twelve tools as a mind is listed them included (`surface.json`) | `npm run surface:check` | `npm run surface:generate` and a changelog line |
 
 The rule behind most of them: **with a new switch off, the output is what it was, byte for byte.** A golden test is how that is held. Add your case to the one that applies instead of writing a new kind of check.
 

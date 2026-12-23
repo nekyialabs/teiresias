@@ -20,6 +20,7 @@ import { receiptedWrite } from "../../memory/receipts";
 import {
   CONTEXT_NONE, CONTEXT_HEADING, CONTEXT_LINKS, CONTEXT_CREATED, CONTEXT_UPDATED, CONTEXT_DELETED,
   CONTEXT_SCOPE_DELETED, CONTEXT_CLEARED, CONTEXT_UNKNOWN_ACTION, ACTIVE_CONTEXT_DESCRIPTION, ACTIVE_CONTEXT_PARAMS, CONTEXT_SET_NEEDS,
+  CONTEXT_UPDATE_NEEDS, CONTEXT_NO_SUCH, CONTEXT_NO_SUCH_SCOPE,
 } from "../../voice/threads";
 import { dbOf } from "../../db";
 
@@ -69,9 +70,10 @@ export async function handleMindContext(env: Env, params: Record<string, unknown
       const id = params.id as string;
       const content = params.content as string;
 
-      await dbOf(env).exec(`UPDATE context_entries SET content = $1, updated_at = NOW() WHERE id = $2`, [content, id]);
+      if (typeof id !== "string" || !id.trim() || typeof content !== "string" || !content.trim()) return CONTEXT_UPDATE_NEEDS;
+      const changed = await dbOf(env).exec(`UPDATE context_entries SET content = $1, updated_at = NOW() WHERE id = $2`, [content, id]);
 
-      return CONTEXT_UPDATED(id);
+      return changed ? CONTEXT_UPDATED(id) : CONTEXT_NO_SUCH(id);
     }
 
     case "clear": {
@@ -79,11 +81,11 @@ export async function handleMindContext(env: Env, params: Record<string, unknown
       const scope = params.scope as string;
 
       if (id) {
-        await deleteRecorded(dbOf(env), `DELETE FROM context_entries WHERE id = $1`, [id], { table: "context_entries", rowId: id, actor: "self" });
-        return CONTEXT_DELETED(id);
+        const n = await deleteRecorded(dbOf(env), `DELETE FROM context_entries WHERE id = $1`, [id], { table: "context_entries", rowId: id, actor: "self" });
+        return n ? CONTEXT_DELETED(id) : CONTEXT_NO_SUCH(id);
       } else if (scope) {
-        await deleteRecorded(dbOf(env), `DELETE FROM context_entries WHERE scope = $1`, [scope], { table: "context_entries", rowId: null, actor: "self" });
-        return CONTEXT_SCOPE_DELETED(scope);
+        const n = await deleteRecorded(dbOf(env), `DELETE FROM context_entries WHERE scope = $1`, [scope], { table: "context_entries", rowId: null, actor: "self" });
+        return n ? CONTEXT_SCOPE_DELETED(scope) : CONTEXT_NO_SUCH_SCOPE(scope);
       } else {
         // Clear ALL context entries
         const n = await deleteRecorded(dbOf(env), `DELETE FROM context_entries`, [], { table: "context_entries", rowId: null, actor: "self" });

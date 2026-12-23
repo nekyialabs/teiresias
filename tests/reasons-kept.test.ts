@@ -42,7 +42,7 @@ import { localDay, mindTimeZone } from "../src/shared/time";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 import { DUE_ITEM, DUE_LINE, DUE_MORE } from "../src/voice/orient";
 import {
-  SPINE_AMEND_ONLY_IN_SPINE, SPINE_AMEND_REASONS_KEPT, NOT_ANCHORED_NOTE, REMOVED_BECAUSE,
+  SPINE_AMEND_ONLY_IN_SPINE, SPINE_AMEND_REASONS_KEPT, NOT_ANCHORED_NOTE, REMOVED_BECAUSE, COMPASS_CALIBRATE_NO_ROW,
 } from "../src/voice/compass";
 import {
   EVIDENCE_KEPT, EVIDENCE_MISSING, EVIDENCE_UNREAD, PREDICT_LESSON_WITH_IT, LESSON_LEARNED, PREDICT_TOO_LONG,
@@ -228,8 +228,8 @@ test("every calibrate keeps the row as it stood in compass_history, with no reas
   assert.deepEqual(await rows(`SELECT content, weight FROM compass`), [{ content: "tend what grows, gently", weight: 0.9 }]);
   assert.equal(await count("self_changes"), 0);
 
-  // No such row: the same reply, nothing kept.
-  assert.equal(await handleCompassCalibrate(t.env, { compass_id: 99999, new_weight: 0.1 }), "Calibrated compass #99999.");
+  // No such row: said so, nothing kept.
+  assert.equal(await handleCompassCalibrate(t.env, { compass_id: 99999, new_weight: 0.1 }), COMPASS_CALIBRATE_NO_ROW(99999));
   assert.equal(await count("compass_history"), 2);
 });
 

@@ -32,9 +32,9 @@ Commands:
 Options:
   --home <folder>     use this folder as the home (the same as setting TEIRESIAS_HOME)
   --to <folder>       backup: where to put the backup (default: the home's backups folder)
-  --keep <N>          backup: then keep the N newest backups it made there and remove the older ones
                       skill install: the skills folder to put it in (default: ~/.claude/skills)
                       embedder move: the embedder to move to, e.g. workers-gemma-2 (not a folder)
+  --keep <N>          backup: then keep the N newest backups it made there and remove the older ones
   --out <file.zip>    skill pack: the zip to write, for an app that takes a skill as an upload
   --mind <SHORT>      embedder move: which mind (its short name, e.g. WREN)
   --apply             embedder move: do it (without it, only count what would move)

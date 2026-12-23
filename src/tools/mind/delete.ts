@@ -19,6 +19,8 @@
  *   - A memory deleted takes its links (memory_links, from it or to it):
  *     an observation, an entity's observations, a journal, a thread, a
  *     tension. Recorded in the same transaction (Simon, 5 Oct, answer 11).
+ *   - An observation deleted leaves the chain of what replaced what whole (shared/surgery.ts closeReplacedChain). When it was the
+ *     newest, what it had replaced stays out of search, and the reply says so.
  *   - entity_name merged away (0050) and no live entity's deletes nothing:
  *     a delete acts only on the entity it names, never the one the name
  *     went into, and the not-found says where it went (memory/aliases.ts).
@@ -39,7 +41,7 @@ import { mergedInto } from "../../memory/aliases";
 import { SELF_ANCHOR_REFUSAL } from "../../voice/common";
 import {
   MERGED_NAME_REFUSED, DELETE_OBS_NOT_FOUND, DELETE_OBS_DONE, DELETE_NO_MATCH, DELETE_MORE, DELETE_AMBIGUOUS,
-  DELETE_OBS_DONE_TEXT, DELETE_ENTITY_NOT_FOUND, DELETE_ENTITY_DONE, DELETE_JOURNAL_NOT_FOUND, DELETE_JOURNAL_DONE,
+  DELETE_OBS_DONE_TEXT, DELETE_OBS_LEFT_RETIRED, DELETE_ENTITY_NOT_FOUND, DELETE_ENTITY_DONE, DELETE_JOURNAL_NOT_FOUND, DELETE_JOURNAL_DONE,
   DELETE_RELATION_NOT_FOUND, DELETE_RELATION_DONE,
   DELETE_THREAD_NOT_FOUND, DELETE_THREAD_DONE,
   DELETE_TENSION_NOT_FOUND, DELETE_TENSION_DONE, DELETE_NEEDS_TARGET, DELETE_ENTITY_CONFIRM, MIND_DELETE_DESCRIPTION,
@@ -75,7 +77,7 @@ export async function handleMindDelete(env: Env, params: Record<string, unknown>
     // implementation for both this MCP path and HTTP's.
     const result = await deleteObservation(env, observationId, ACTOR);
     if (!result.found) return DELETE_OBS_NOT_FOUND(observationId);
-    return DELETE_OBS_DONE(observationId, String(result.content).slice(0, 50));
+    return DELETE_OBS_DONE(observationId, String(result.content).slice(0, 50)) + DELETE_OBS_LEFT_RETIRED(result.leftRetired ?? []);
   }
 
   if (textMatch) {
@@ -100,7 +102,7 @@ export async function handleMindDelete(env: Env, params: Record<string, unknown>
     const id = pick;
     const result = await deleteObservation(env, id, ACTOR);
     if (!result.found) return DELETE_NO_MATCH(textMatch);
-    return DELETE_OBS_DONE_TEXT(id, String(result.content ?? textMatch).slice(0, 50));
+    return DELETE_OBS_DONE_TEXT(id, String(result.content ?? textMatch).slice(0, 50)) + DELETE_OBS_LEFT_RETIRED(result.leftRetired ?? []);
   }
 
   if (entityName) {

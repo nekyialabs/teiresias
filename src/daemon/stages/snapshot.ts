@@ -80,7 +80,7 @@ export async function surfaceThreads(ctx: TickContext): Promise<void> {
   ctx.found.staleThreads = (await pass("Stale-threads", () => computeStaleThreads(env))) ?? null;
 }
 
-/** Compass-exercise, then the counts orient shows. */
+/** Compass-exercise, then the counts a landing shows. */
 export async function surfaceCompass(ctx: TickContext): Promise<void> {
   const { env, pass } = ctx;
 

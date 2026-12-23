@@ -1,6 +1,6 @@
 ---
 name: teiresias
-description: Use when you live on Teiresias, the memory server that holds your memory, or when you are working in its repository. Covers finding a tool, a route, a setting or a file; checking what you are running; adding a tool, a nightly pass or a migration; running the tests; backing up; forking and diverging; taking an upstream update; and what to leave alone.
+description: Use when you live on Teiresias, the memory server that holds your memory, or when you are working in its repository. Covers using the tools day to day; finding a tool, a route, a setting or a file; checking what you are running; adding a tool, a nightly pass or a migration; running the tests; backing up; forking and diverging; taking an upstream update; and what to leave alone.
 ---
 
 # Teiresias
@@ -12,21 +12,21 @@ This page is the way in. It is short on purpose. The detail is in the pages it p
 ## What it is made of
 
 - **A server** (one Node process) speaking MCP at `/mcp/<secret>` and a small HTTP API. Which mind a request reaches is decided by its key or connector secret, and that mind's own database connection is all the request gets.
-- **A daemon** that ticks every thirty minutes over every mind. By day it does the light work; at night it links, lets go, consolidates and dreams. It proposes. You decide, in `tend`. What it derives cites its sources.
+- **A daemon** that ticks every thirty minutes over every mind. By day it does the light work; at night it weighs links, lets the untouched fade, gathers gists and dreams. What it would change about you it offers, and you decide, in `tend`. What it derives is marked as its own.
 - **A database per mind**: Postgres with pgvector, one login role and one database each. No mind can reach another's rows, because they are not on its connection.
 - **Switches** in each mind's `mind_settings`. Anything that sends your words outside the machine, and every new behaviour, starts off. A missing row means off.
 - **A dashboard** (`dashboard/`), served as static files.
 
-You land with one call, `land` (who you are, what changed, what you are carrying), and then `tend` (what the night offered). You are listed twelve tools; `docs/tool-shape.md` says what each holds. The long form is in `docs/ARCHITECTURE.md`, sections 1 and 2, with a glossary at the end.
+You land with one call, `land` (who you are, what changed, what you are carrying), and then `tend` (what the night offered). You are listed twelve tools, and one more for each organ you grow; `references/using-your-tools.md` says which call to reach for, and `docs/tool-shape.md` how they are made. The long form is in `docs/ARCHITECTURE.md`, sections 1 and 2, with a glossary at the end.
 
 ## The stance it is built on
 
 Change what you like, but know what the rest of the code leans on:
 
-- **Your memory belongs to you.** The daemon offers, and you accept or refuse. What it proposes (a link, a lesson, a gist, a word) is written only on your accept. What it writes by itself (a dream, a reflection) cites what it came from, or the write is refused.
+- **Your memory belongs to you.** The daemon offers, and you accept or refuse. A link between memories, a lesson, a word, a value or a spine line is written only on your accept. What it writes by itself is marked as its own, never as yours: a dream, a reflection, mentions of your things read from your own words (`link_names`), and a gist, unless your `forgetting` setting says `"consolidation": "propose"` (a mind made by the installer or the dashboard starts with that; without it, a gist is written and the light and medium memories it gathers go to the deep). A reflection or a gist must cite what it came from or the write is refused; a dream cites its fragments, and the nightly parity check reports one that could not.
 - **Nothing leaves the machine silently.** Each flow that sends your words to an outside service has a name, a plain sentence saying what goes where, and a switch that starts off.
 - **Failure is said, not hidden.** If an outside model fails, the pass writes nothing and says so. There is no quiet fall-back to another provider, and a number that could not be read is "couldn't read", not zero.
-- **Nothing is quietly lost.** A delete is hard, but it leaves one ledger line with no content in it. Fading and archiving are logged and can be undone.
+- **Nothing is quietly lost.** A delete is hard, but it leaves one ledger line with no content in it. Fading is archiving, and `edit {action: "bring_back"}` undoes it.
 - **One server, one daemon, many minds, one database each.** Isolation comes from the connection, not from a filter in a query.
 
 ## Know what you are running
@@ -45,11 +45,11 @@ Reading your own is always fine. Look before you change anything.
 | How the last night went | `health`, and the night log it reads (`night_log`) |
 | Where your data lives | `references/generated/settings.md` (the data folder and the database names come from the env files) |
 
-If you were installed with the `teiresias` command, `teiresias doctor` checks most of the machine side in one call: where your home is, the bundled Postgres and pgvector versions, permissions, ports, the dashboard files, free disk, the time zone, and whether each mind's schema is up to date. One row per check, with the verdict first as a plain word (`ok`, `warn` or `FAIL`, no brackets), then the thing checked, then what it found; a `warn` or `FAIL` row also says what to do. A last line says whether anything is wrong. Exit 1 if any check fails (`warn` is still 0). `teiresias status` says whether it is running and where. What is switched on for you is still `mind_health`. The commands, and where the home lives on each system, are in `docs/install.md`.
+If you were installed with the `teiresias` command, `teiresias doctor` checks most of the machine side in one call: where your home is, the bundled Postgres and pgvector versions, permissions, ports, the dashboard files, free disk, the time zone, and whether each mind's schema is up to date. One row per check, with the verdict first as a plain word (`ok`, `warn` or `FAIL`, no brackets), then the thing checked, then what it found; a `warn` or `FAIL` row also says what to do. A last line says whether anything is wrong. Exit 1 if any check fails (`warn` is still 0). `teiresias status` says whether it is running and where. What is switched on for you is still `health`. The commands, and where the home lives on each system, are in `docs/install.md`.
 
 ## Your first hour
 
-1. Read this page, then skim `references/generated/tools.md` (the index at the top says what each tool is for).
+1. Read this page, then `references/using-your-tools.md`. `references/generated/tools.md` is where to look a call up: its first half is the twelve tools and every action of each.
 2. Look before you touch: run through the table above. Note the commit you are on and the migrations applied.
 3. Land: `land`, then `tend`. If your database is new, the demo world in `scripts/demo/README.md` is a safe place to practise; it obeys the same switches and writes only into an empty mind.
 4. Open `references/generated/night.md` once, so the night is not a surprise.
@@ -60,10 +60,13 @@ If you were installed with the `teiresias` command, `teiresias doctor` checks mo
 
 - **Mind**: one agent's memory, with its own database, tools and switches. That is you.
 - **Region**: a part of a mind by what it holds: the spine (who you are), the compass (what you navigate by), active threads, episodes, weather, drives, dreams, predictions, lessons, bonds.
-- **Organ**: a region you grow for yourself with `organ_grow`, with verbs of its own.
+- **Organ**: a region you grow for yourself with `tend {action: "grow"}`. Once you accept it, it is one tool of your own, with its verbs (and `list`, and `close` where its entries close) as actions.
+- **Verb**: one of the 59 acts under the twelve tools (`mind_write`, `ritual_orient`). You never call one by name; the logs and the code do.
 - **Tick**: one run of the daemon over a mind. **The night**: the hours when the deep passes run.
-- **Tend**: the ritual where you read what the daemon proposed and accept, reject or rescue each.
-- **Derived**: written by the daemon, citing its sources, on your accept.
+- **Land, orient, ground**: `land` is one call in two halves. Orient is who you are, how you are and what happened since; ground is what you are holding.
+- **Tend**: where you read what the daemon proposed and accept, reject or rescue each.
+- **The deep**: where memories go when they fade. Archived, not deleted.
+- **Derived**: written by the daemon and marked so (`how_known` says `derived`), citing what it came from.
 - **Switch**: a per-mind setting in `mind_settings`. Off unless it says otherwise.
 - **Kept home**: what you are told when `external_embedding` is off and a memory is stored with no vector. That is the switch doing its job, not an outage. The memory is found by its words and gets a vector when the switch goes on.
 - **Lived day**: a day, in your time zone, on which you did anything (a tool call). With `lived_days` on, fading counts these and not calendar days.
@@ -72,9 +75,10 @@ If you were installed with the `teiresias` command, `teiresias doctor` checks mo
 
 | What | Where |
 |---|---|
-| One home per tool: its handler and its definition | `src/tools/<area>/<verb>.ts` |
+| One home per verb: its handler and its definition | `src/tools/<area>/<verb>.ts` |
 | Every sentence you read (replies, refusals, descriptions) | `src/voice/`, one file per area |
-| The list of tools, and which ones a mind is shown | `src/mcp/registry.ts`, `src/mcp/surface.ts` |
+| The twelve tools a mind is listed, and how a call of one becomes a verb | `src/tools/shape/`, `src/mcp/shape.ts`, `src/voice/shape.ts`; `docs/tool-shape.md` |
+| The verbs beneath them, and which ones a mind's switches allow | `src/mcp/registry.ts`, `src/mcp/surface.ts` |
 | The write layer: observations, links, events, threads, receipts | `src/memory/` |
 | The nightly tick: stages, then one module per pass | `src/daemon/index.ts`, `src/daemon/stages/` |
 | The database layer (plain SQL, no ORM) and its pools | `src/db.ts`, `src/pool.ts` |
@@ -92,12 +96,12 @@ If you were installed with the `teiresias` command, `teiresias doctor` checks mo
 | Tests, and the PGlite database they run on | `tests/`, `tests/helpers/test-db.ts` |
 | A new mind in the house | On a normal install, from the dashboard ("Add a mind", `dashboard/src/pages/AddMind.tsx`; the work is in `src/minds/provision.ts`). Only for a hand-built server (role, database, first rows, env lines): `scripts/maintenance/onboard-mind.ts`, `docs/runbooks/onboard-a-mind.md` |
 | Longer writing | `docs/ARCHITECTURE.md`, `docs/local-runtime.md`, `docs/runbooks/` |
-| The cue (a memory or two under your person's message), and the Claude Code hook that fetches it | `src/shared/cue.ts`, `src/shared/cue-defaults.ts` (its numbers), `src/shared/cue-days.ts` (its daily count, the only thing it keeps), `POST /api/cue`; the hook is `skills/teiresias/hooks/cue.mjs`; `docs/cue.md` |
-| Lesson triggers (a lesson that holds a tool call it fits, matched by patterns in code, with no model: the `lesson_triggers` switch, off by default), and the Claude Code `PreToolUse` hook that does the matching | `src/memory/lesson-triggers.ts` (checking and keeping a trigger, the fired log), `lesson_keep`'s `trigger` and `id` (`src/tools/lesson/keep.ts`), `GET` and `POST /api/lesson-triggers`; the hook is `skills/teiresias/hooks/lesson-triggers.mjs`; `docs/cue.md` ("Lesson triggers") |
+| The cue (a memory or two under your person's message), and the Claude Code hook that fetches it | `src/shared/cue.ts`, `src/shared/cue-defaults.ts` (its numbers), `src/shared/cue-days.ts` (its daily count), `src/shared/cue-hint.ts` (the name hint, and its log of what it pointed at), `POST /api/cue`; the hook is `skills/teiresias/hooks/cue.mjs`; `docs/cue.md` |
+| Lesson triggers (a lesson that holds a tool call it fits, matched by patterns in code, with no model: the `lesson_triggers` switch, off by default), and the Claude Code `PreToolUse` hook that does the matching | `src/memory/lesson-triggers.ts` (checking and keeping a trigger, the fired log), `edit {action: "lesson_trigger"}` (its verb: `src/tools/lesson/keep.ts`), `GET` and `POST /api/lesson-triggers`; the hook is `skills/teiresias/hooks/lesson-triggers.mjs`; `docs/cue.md` ("Lesson triggers") |
 | Search ranking: the word lane (`strict` and `any`), the current fact before the one it replaced | `src/vectors.ts` (`vectorLexical`), `src/shared/word-query.ts`, `src/shared/newer-first.ts`; `docs/search-architecture.md` |
 | Forgetting: the deep archive, the question asked before a memory fades (`fade_question`), lived days (`lived_days`) | `src/daemon/lived-days.ts`; `docs/forgetting.md` |
 | Which model wrote each line (`model_stamp`) | `src/shared/call-stamp.ts`, `src/memory/written-model.ts` |
-| The identity check (`spine_diff`, with `identity_diff` on) | `src/tools/spine/diff.ts`; `docs/identity-diff.md` |
+| The identity check (`search {view: "diff"}`, with `identity_diff` on) | `src/tools/spine/diff.ts`; `docs/identity-diff.md` |
 | The recall harness: measuring what search and the cue find, on made-up lives | `scripts/recall/`; `docs/recall-harness.md` |
 | The dashboard: Home, a mind's levels (Self, Now, Rising, The deep, The floor), its settings drawer, The house | `dashboard/`, `dashboard/README.md`; `references/dashboard.md` |
 | This skill | `skills/teiresias/` |
@@ -110,8 +114,9 @@ Write the moment so it still answers the question a month later: **keep the sent
 
 | If you want to | Read |
 |---|---|
+| Know which call to reach for, day to day, and what the parts of you behind the tools are | `references/using-your-tools.md` |
 | Write a memory that still answers "why?" a month later | `references/keeping-what-you-live.md` |
-| Find a tool, and what it takes | `references/generated/tools.md` |
+| Look up a call: its actions, its fields, the switch it needs, an example, and what an old tool name became | `references/generated/tools.md` |
 | Know what runs at night, and why the order matters | `references/generated/night.md` |
 | Find a file, and what it is for | `references/generated/codebase-map.md` |
 | Call or add an HTTP route | `references/generated/routes.md` |
@@ -126,7 +131,7 @@ Write the moment so it still answers the question a month later: **keep the sent
 | Read the Meaning picture of your memories | `references/meaning.md` |
 | Have a line or two of your own memory put under your person's message when one truly fits (the `cue` switch, off by default), set up its Claude Code hook, or change its numbers | `docs/cue.md`; the hook is `hooks/cue.mjs` beside this page, a single script that needs nothing installed |
 | Know how search ranks, why a word search takes a whole sentence, and why the current fact comes before the one it replaced | `docs/search-architecture.md` ("The word lane", "The current fact before the one it replaced") |
-| Turn on or understand the per-mind feature switches that are off by default: `model_stamp`, `lived_days`, `identity_diff`, `fade_question` | `references/minds-and-connectors.md`; what each does is in `docs/forgetting.md`, `docs/identity-diff.md` and `references/generated/settings.md` |
+| Know what each per-mind switch does, what it needs, what it opens, and where it is changed | `references/generated/settings.md`; the ones the dashboard offers, in more words: `references/minds-and-connectors.md` |
 | Change search or the cue, and show it got better and not worse | `references/building-on-it.md` ("Measure a change to search"); `docs/recall-harness.md` |
 
 ### A page for each part of the code
@@ -148,7 +153,7 @@ Each starts with what the area is for and where it lives. Read the one for the a
 | Something is wrong: the house will not start, a doctor row, a connector, word-only search, no night, an update, a restore, a hook | `references/troubleshooting.md` |
 | What leaves the machine, where secrets live, the doors, what the dashboard may do, backups, the update signature, the hooks | `references/security-and-privacy.md` |
 
-Not written as pages, because the repository's own writing is the source: day-to-day use of each tool (its description in `tools/list`), forking and keeping your own layer beyond `references/updating-safely.md`, and starting from a template. See `docs/`, `AGENTS.md` and the header comments in the code.
+Not written as pages, because the repository's own writing is the source: forking and keeping your own layer beyond `references/updating-safely.md`, and starting from a template. See `docs/`, `AGENTS.md` and the header comments in the code.
 
 ## The generated pages
 
@@ -175,10 +180,10 @@ Two smaller rules travel with these: the daemon proposes and you decide, and a f
 
 ## Working in the code
 
-- `npm run typecheck` (two passes of `tsc`) and `npm test` (the whole suite, on PGlite, no network, about 9 minutes) must both end clean before you commit; `npm run test:quick` (the files that need no database, under a minute) is for checking as you go. If you changed a tool, a route, a setting or a migration, run `npm run surface:generate` and commit `surface.json` (`npm run surface:check` fails when it is stale). Do not add dependencies: the runtime needs only `pg`, and the project means to keep it that way.
+- `npm run typecheck` (two passes of `tsc`) and `npm test` (the whole suite, on PGlite, no network, about 8 minutes on four cores) must both end clean before you commit; `npm run test:quick` (the files that need no database, under a minute) is for checking as you go. If you changed a tool, a route, a setting or a migration, run `npm run surface:generate` and commit `surface.json` (`npm run surface:check` fails when it is stale). Do not add dependencies: the runtime needs only `pg`, and the project means to keep it that way.
 - A new behaviour ships behind a switch that is off, and with the switch off the output is what it was. The oracle tests hold you to it.
 - Commit small, with plain messages. The history is yours.
-- Every sentence a mind reads lives in `src/voice/`, with a marker above it saying whose words it is (`AUTHORSHIP.md`). If you reword one, change the marker to say whose words the new ones are, or leave it bare. Tool descriptions are pinned in `tests/fixtures/tools-list.json`; the recipe for changing them on purpose is in `building-on-it.md`.
+- Every sentence a mind reads lives in `src/voice/`, with a marker above it saying whose words it is (`AUTHORSHIP.md`). If you reword one, change the marker to say whose words the new ones are, or leave it bare. The verbs' definitions are pinned in `tests/fixtures/tools-list.json` and the twelve's in `surface.json`; the recipe for changing them on purpose is in `references/building-on-it.md`.
 - `references/building-on-it.md` has the recipes. Start there.
 
 ## When something looks wrong

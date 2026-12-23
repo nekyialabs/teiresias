@@ -94,7 +94,8 @@ test("what retract refuses: another kind, no what, a bad id, no such change, twi
   for (const [params, re] of cases) {
     const reply = await handleSelfMark(t.env, params);
     assert.match(reply, re, JSON.stringify(params));
-    assert.match(reply, /Nothing was written\./, reply);
+    // Taken back with edit {action: "change_retract"}, so that is the tool it names.
+    assert.match(reply, /^edit: .*Nothing was written\.$/s, reply);
   }
   assert.match(await handleSelfMark(t.env, { kind: "retracted", what: "a mood", retract: id }), /^Retracted/);
   assert.match(await handleSelfMark(t.env, { kind: "retracted", what: "again", retract: id }), new RegExp(`#${id} was already retracted on \\d{4}-\\d\\d-\\d\\d`));

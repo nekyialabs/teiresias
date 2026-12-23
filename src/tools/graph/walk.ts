@@ -23,7 +23,7 @@ import { onFirstLine, viaAlias } from "../../memory/aliases";
 import { MERGED_NAME_READ, MERGED_NAME_WENT } from "../../voice/memory";
 import {
   GRAPH_NO_ENTITY_MATCHED, GRAPH_VIEW_SPARSE, GRAPH_VIEW_DISCONNECTED, GRAPH_VIEW_HUBS, GRAPH_VIEW_EMPTY,
-  GRAPH_UNKNOWN_VIEW, GRAPH_NOTHING_MATCHED,
+  GRAPH_UNKNOWN_VIEW, GRAPH_NOTHING_MATCHED, GRAPH_CONNECTIONS_NEEDS_NAME,
 } from "../../voice/graph";
 import { linkedLines, readLinkedOfEntity, readSideOn, withLinked } from "../../memory/lineage";
 import { readMindFlag } from "../../shared/mind-settings";
@@ -58,7 +58,7 @@ export async function handleMindGraph(env: Env, params: Record<string, unknown>)
 
   if (view === "connections") {
     const name = (params.name as string | undefined)?.trim();
-    if (!name) return "mind_graph(view='connections') needs `name`.";
+    if (!name) return GRAPH_CONNECTIONS_NEEDS_NAME;
 
     const byName = async (n: string) => (await dbOf(env).one(`SELECT id, name, entity_type FROM entities WHERE name = $1`, [n])) as { id: number; name: string; entity_type: string } | null;
 

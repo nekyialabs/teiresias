@@ -44,7 +44,7 @@ export async function readTickBasis(env: Env, now: Date, passes?: PassRecord[]) 
     FROM observations o
     JOIN entities e ON o.entity_id = e.id
     WHERE o.added_at > $1
-      -- What the mind wrote: the night's gists are not her activity, and made every gathered thing "hot" (round 2, daemon M2)
+      -- What the mind wrote: the night's gists are not their activity, and made every gathered thing "hot" (round 2, daemon M2)
       AND ${OBSERVATION_OWN}
     ORDER BY o.added_at DESC
   `, [cutoffStr]), passes));

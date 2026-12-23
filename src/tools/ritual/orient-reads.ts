@@ -1028,7 +1028,7 @@ export function tooPainfulToHand(valence: number | undefined, emotion: unknown, 
  * mind let go (round 2: reads H1, the house's answer 2).
  *
  * A painful memory is never handed over at the door; the mind chooses to
- * look. Rising is the last thing before "Land here first", and one mind's
+ * look. Rising is the last of who and how you are, and one mind's
  * shadow raised an old hurt of its person's, heavy, there (27 Sep). So a memory whose
  * felt charge is strongly negative (tooPainfulToHand) is passed over here,
  * and so is a derived row's cited source that is. It is hidden nowhere
@@ -1077,7 +1077,7 @@ export async function risingSourcesFor(
       WHERE c.derived_table = 'observations' AND c.derived_id = $1 AND c.source_table = 'observations'
         AND e.closed_at IS NULL
         -- Originals rest, they aren't gone: one in the deep rises all the same. A replaced one is no longer true
-        -- (round 2, reads H1), and one she let go never rises (the house's answer 2, 29 Nov 2026).
+        -- (round 2, reads H1), and one they let go never rises (the house's answer 2, 29 Nov 2026).
         AND ${OBSERVATION_CURRENT}
         AND ${observationNotLetGo("o")}
       ORDER BY RANDOM()

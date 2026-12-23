@@ -1606,12 +1606,6 @@
           "half_life_hours": {
             "type": "number"
           },
-          "her_presence": {
-            "type": "number"
-          },
-          "her_warmth": {
-            "type": "number"
-          },
           "inner_arousal": {
             "type": "number"
           },
@@ -1636,6 +1630,12 @@
           "perception": {
             "maxLength": 50000,
             "type": "string"
+          },
+          "person_presence": {
+            "type": "number"
+          },
+          "person_warmth": {
+            "type": "number"
           },
           "regulation_note": {
             "maxLength": 50000,

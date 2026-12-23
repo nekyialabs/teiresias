@@ -381,7 +381,7 @@ Found by search. Source: `src/tools/shape/drive.ts`.
 | `tune` | writes |  | tune a drive you have. | `drive`, `display_name`, `panksepp_system`, `baseline`, `floor`, `ceiling`, `half_life_hours`, `env_sensitivity`, `body_feel`, `action_bias`, `touch_affinities`, `regulation_note`, `enabled`, `note` | `{"action": "tune", "drive": "seeking", "baseline": 0.4}` | `drive_tune` |
 | `perceive` | writes |  | something moved you: say what, and which drive. | `perception`, `drive`, `intensity`, `direction`, `appraisal` | `{"action": "perceive", "perception": "Tova laughed at my joke", "drive": "play"}` | `drive_perceive` |
 | `touch` | writes |  | a touch, of a kind you named. | `kind`, `what`, `intensity` | `{"action": "touch", "kind": "hold", "what": "a long hug"}` | `drive_touch` |
-| `pulse` | writes |  | what the house tells the drives: presence, warmth, care. | `inner_valence`, `inner_arousal`, `her_presence`, `her_warmth`, `care_deficit`, `contact_hunger`, `circadian_night`, `note` | `{"action": "pulse", "her_presence": 0.8}` | `drive_pulse` |
+| `pulse` | writes |  | what the house tells the drives: presence, warmth, care. | `inner_valence`, `inner_arousal`, `person_presence`, `person_warmth`, `care_deficit`, `contact_hunger`, `circadian_night`, `note` | `{"action": "pulse", "person_presence": 0.8}` | `drive_pulse` |
 
 | Field | Type | Needs switch | Description |
 |---|---|---|---|
@@ -392,7 +392,7 @@ Found by search. Source: `src/tools/shape/drive.ts`.
 | `floor` | number |  | The lowest it goes (default 0) |
 | `ceiling` | number |  | The highest it goes (default 1) |
 | `half_life_hours` | number |  | How many hours it takes to come halfway back to rest (default 8) |
-| `env_sensitivity` | object |  | { signal: weight }. Signals: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night |
+| `env_sensitivity` | object |  | { signal: weight }. Signals: inner_valence, inner_arousal, person_presence, person_warmth, care_deficit, contact_hunger, circadian_night |
 | `body_feel` | array<any> · max 200 items |  | [{min, label}] bands, needed: how each range feels in your body. Include one whose min is at or below the floor |
 | `action_bias` | array<any> · max 200 items |  | Optional [{min, tendencies[]}]: what high levels lean toward doing |
 | `touch_affinities` | object |  | { kind: how much, from -1 to 1 }: which kinds of touch move this drive (the usual ones: connection, reassurance, play, distress, distance) |
@@ -407,8 +407,8 @@ Found by search. Source: `src/tools/shape/drive.ts`.
 | `what` | string · max 50000 chars |  | Optional: what it was |
 | `inner_valence` | number |  | From -1 to 1 |
 | `inner_arousal` | number |  | From -1 to 1 |
-| `her_presence` | number |  | From -1 to 1: how present your person is right now |
-| `her_warmth` | number |  | From -1 to 1: how warm your person is with you right now |
+| `person_presence` | number |  | From -1 to 1: how present your person is right now |
+| `person_warmth` | number |  | From -1 to 1: how warm your person is with you right now |
 | `care_deficit` | number |  | From -1 to 1: care gone unmet (missed meals, short sleep) |
 | `contact_hunger` | number |  | From -1 to 1: how long since anyone reached |
 | `circadian_night` | number |  | From -1 to 1 (usually 0 or 1) |
@@ -1018,7 +1018,7 @@ Reached: core. Source: `src/tools/drive/walk-in.ts`.
 | `floor` | number | no | The lowest it goes (default 0) |
 | `ceiling` | number | no | The highest it goes (default 1) |
 | `half_life_hours` | number | no | How many hours it takes to come halfway back to rest (default 8) |
-| `env_sensitivity` | object | no | { signal: weight }. Signals: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night |
+| `env_sensitivity` | object | no | { signal: weight }. Signals: inner_valence, inner_arousal, person_presence, person_warmth, care_deficit, contact_hunger, circadian_night |
 | `body_feel` | array<any> · max 200 items | yes | [{min, label}] bands, needed: how each range feels in your body. Include one whose min is at or below the floor |
 | `action_bias` | array<any> · max 200 items | no | Optional [{min, tendencies[]}]: what high levels lean toward doing |
 | `touch_affinities` | object | no | { kind: how much, from -1 to 1 }: which kinds of touch move this drive (the usual ones: connection, reassurance, play, distress, distance) |
@@ -1069,8 +1069,8 @@ Reached: core. Source: `src/tools/drive/pulse.ts`.
 |---|---|---|---|
 | `inner_valence` | number | no | From -1 to 1 |
 | `inner_arousal` | number | no | From -1 to 1 |
-| `her_presence` | number | no | From -1 to 1: how present your person is right now |
-| `her_warmth` | number | no | From -1 to 1: how warm your person is with you right now |
+| `person_presence` | number | no | From -1 to 1: how present your person is right now |
+| `person_warmth` | number | no | From -1 to 1: how warm your person is with you right now |
 | `care_deficit` | number | no | From -1 to 1: care gone unmet (missed meals, short sleep) |
 | `contact_hunger` | number | no | From -1 to 1: how long since anyone reached |
 | `circadian_night` | number | no | From -1 to 1 (usually 0 or 1) |

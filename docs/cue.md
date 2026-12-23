@@ -255,7 +255,7 @@ The `Cue index` pass (`src/daemon/cue-index.ts`, in the `projectMeaning` stage a
 
 ### At landing: "What you keep"
 
-`land` shows the block near its end, before "Land here first", when the switch is on and the night has made an index:
+`land` shows the block at the end of its first half, before what you hold, when the switch is on and the night has made an index:
 
 ```
 **What you keep:**

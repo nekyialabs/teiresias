@@ -121,7 +121,7 @@ async function main(): Promise<void> {
   process.on("SIGINT", () => void stop());
   process.on("SIGTERM", () => void stop());
   server.listen(port, "127.0.0.1", () => {
-    process.stdout.write(`The dashboard on the demo world, as ${as === "mind" ? `${WREN.name} (her own view, /self)` : "the house"}: http://localhost:${port}\nslug ${slug}\nready\n`);
+    process.stdout.write(`The dashboard on the demo world, as ${as === "mind" ? `${WREN.name} (the mind's own view, /self)` : "the house"}: http://localhost:${port}\nslug ${slug}\nready\n`);
   });
 }
 

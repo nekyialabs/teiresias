@@ -14,7 +14,7 @@
  * It asks once (round 2, daemon M3, 29 Nov 2026): a cluster whose seed or any
  * member already carries a hunt proposal that is waiting, accepted or turned
  * down is never offered again, as lexicon proposals do for words. It reads only
- * the mind's own live memories (lived, or unknown), never what she was told,
+ * the mind's own live memories (lived, or unknown), never what they were told,
  * read or the night's gists. A failed read fails the pass (L3): it never reads
  * as "nothing yet", "the queue is empty" or "the compass is empty".
  *
@@ -90,9 +90,9 @@ export async function runIdentityHunt(env: Env): Promise<{ proposed: number; ski
 
   // 2. Pull heavy/medium observations from last 14 days in stance-flavored
   // contexts. Heavy/medium because these carry weight — light-weighted obs
-  // are typically situational, not stance-worthy. Her own live memories only:
-  // a stance someone told her, one she read, or a gist the night wrote is not
-  // hers to be offered as her compass (M3); nor is a replaced fact.
+  // are typically situational, not stance-worthy. Their own live memories only:
+  // a stance someone told them, one they read, or a gist the night wrote is not
+  // theirs to be offered as their compass (M3); nor is a replaced fact.
   const contextList = STANCE_CONTEXTS.map((_, i) => `$${i + 1}`).join(",");
   const obsResult = await dbOf(env).many(`
     SELECT o.id, o.content, o.weight, o.emotion, o.context, o.added_at

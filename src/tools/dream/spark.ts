@@ -22,7 +22,7 @@ export async function handleMindSurfaceSpark(env: Env, params: Record<string, un
   const weightBias = params.weight_bias as string;
 
   // 20% chance to include archived observations - old memories bubbling up.
-  // Never a replaced fact, and never a memory she let go (cross-system
+  // Never a replaced fact, and never a memory they let go (cross-system
   // conflict 2; let go never rises: the house's answer 2, 29 Nov 2026).
   const includeArchived = Math.random() < 0.2;
   const stateFilter = includeArchived ? `${OBSERVATION_CURRENT} AND ${observationNotLetGo("o")}` : OBSERVATION_LIVE;

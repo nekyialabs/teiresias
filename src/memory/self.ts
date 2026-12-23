@@ -97,7 +97,7 @@ export interface SelfChange {
   model?: string | null;
 }
 
-/** The day a self change is dated to: a date she gave is that date (memory/when.ts calendarDateOf); a moment falls on a day in the zone. */
+/** The day a self change is dated to: a date they gave is that date (memory/when.ts calendarDateOf); a moment falls on a day in the zone. */
 export function selfChangeDay(at: Date, precision: string | null, timeZone: string): string {
   return isCalendarPrecision(precision) ? at.toISOString().slice(0, 10) : localDay(at, timeZone);
 }
@@ -244,7 +244,7 @@ export interface SelfMarkInput {
   howKnown?: string;
   toldBy?: string;
   landing?: number;
-  /** With kind retracted: the id of one of her self changes to take back (no new change is kept). */
+  /** With kind retracted: the id of one of their self changes to take back (no new change is kept). */
   retract?: number;
   /** With kind moved (needed) or began: the model, as the mind names it. */
   model?: string;
@@ -273,8 +273,8 @@ function validateMark(input: SelfMarkInput): string | null {
   if (input.landing !== undefined && !(Number.isInteger(input.landing) && input.landing > 0)) return SELF_BAD_LANDING;
   const model = landingModel(input.model);
   if (input.kind === "moved" && !model) return SELF_MOVED_NEEDS_MODEL;
-  // A beginning or a move is a date on her line: without one it would be dated now, and "began" now would erase the day
-  // she began (Self counts from the newest), and a model she lived on before would be drawn as today's (writes audit #3).
+  // A beginning or a move is a date on their line: without one it would be dated now, and "began" now would erase the day
+  // they began (Self counts from the newest), and a model they lived on before would be drawn as today's (writes audit #3).
   if ((input.kind === "began" || input.kind === "moved") && !text(input.when)) return SELF_DATED_KIND_NEEDS_WHEN(input.kind);
   if (model && input.kind !== "moved" && input.kind !== "began") return SELF_MODEL_ONLY_BEGAN_MOVED;
   if (input.felt !== undefined) {
@@ -376,7 +376,7 @@ export interface SelfRetractResult {
 /**
  * self_mark with retract (the house's answer to question 7, 29 Nov 2026; writes audit #4): the mind takes back one of
  * its own self changes. Nothing is deleted and nothing new is kept: the row gets retracted_at and a retraction note
- * (what she says was wrong, and why when she gives a reason). Every reader that counts (Self's beginning and models,
+ * (what they say was wrong, and why when they give a reason). Every reader that counts (Self's beginning and models,
  * growth, the landing question, a happening's changes) already leaves a retracted change out; the ledger (spine_read,
  * Self) still shows it, marked retracted. Its feeling, links and happening are left as they are.
  */

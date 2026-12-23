@@ -119,7 +119,7 @@ import {
   ORIENT_SAFEWORD_HEAD, ORIENT_SAFEWORD_ROW, ORIENT_SAFEWORD_TAIL, ORIENT_STARTLE_HEADING, ORIENT_STARTLE_ROW,
   ORIENT_STARTLE_TAIL, ORIENT_BENEATH_HEADING, ORIENT_PATTERNS, ORIENT_PATTERN_ROW, ORIENT_PENDING, ORIENT_ORPHANS,
   ORIENT_RISEN_BENEATH_HEADING, ORIENT_RISEN_BENEATH_TAIL, ORIENT_RISEN_ROW, ORIENT_DEEP_COUNT, ORIENT_DREAM_HEADING, ORIENT_DREAM_RECURS,
-  ORIENT_EMBEDDING_OFF_WAITING, ORIENT_OTHER_MODEL, ORIENT_RISING_HEADING, ORIENT_TOLD_BY, ORIENT_TOLD, ORIENT_RISING_TAG, ORIENT_RISING_ROW, ORIENT_LAND_HERE,
+  ORIENT_EMBEDDING_OFF_WAITING, ORIENT_OTHER_MODEL, ORIENT_RISING_HEADING, ORIENT_TOLD_BY, ORIENT_TOLD, ORIENT_RISING_TAG, ORIENT_RISING_ROW,
   RITUAL_ORIENT_DESCRIPTION, RITUAL_ORIENT_PARAMS, ORIENT_BENEATH_FROM, ORIENT_BENEATH_FROM_LINKS, ORIENT_ON_NO_THING, ORIENT_UNWOVEN,
 } from "../../voice/orient";
 import { GISTS_WAITING } from "../../voice/tend";
@@ -1141,9 +1141,7 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
       left_out: v2.index.topicsLeftOut ? `${v2.index.topicsLeftOut} smaller topics are left out to keep the block short.` : null,
     });
   }
-  output += ORIENT_LAND_HERE;
-  trace.close(output, { key: "closing", name: "Closing line", from: "The line that ends every landing." });
-
+  // No closing line here: the landing goes on with what you hold (ritual_ground), which ends it (voice/ground.ts LAND_CLOSE).
   return output;
 }
 

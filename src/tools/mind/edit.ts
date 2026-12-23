@@ -32,7 +32,7 @@ const first60 = (s: unknown): string => String(s ?? "").replace(/\s+/g, " ").tri
  * is part of exactly one, or the whole text of exactly one. Otherwise the reply that lists the candidates, or null
  * when nothing matches. Until then the edit took the newest row that matched as a pattern, a retired copy included,
  * and said "updated". mind_sit finds by text the same way (round 2, reads H1), with its own reply for several, among
- * current observations (`among`): sitting with a memory in the deep is hers to do, and moves nothing.
+ * current observations (`among`): sitting with a memory in the deep is theirs to do, and moves nothing.
  */
 export async function observationByText(
   env: Env,

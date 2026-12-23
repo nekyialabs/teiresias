@@ -149,15 +149,15 @@ export interface MeResponse extends ScreenEnvelope {
 }
 
 /** One model a mind has landed on: when it first did, when it last did, and how many times. */
-/** When a mind says she began (her own self change of kind 'began'), as precisely as she said it. */
+/** When a mind says they began (their own self change of kind 'began'), as precisely as they said it. */
 export interface SelfBegan {
   at: string;
-  /** "day", "month", "year", ... as she gave it; null when not kept. */
+  /** "day", "month", "year", ... as they gave it; null when not kept. */
   precision: string | null;
   days: number;
 }
 
-/** A model she says she lived on (her own 'began' or 'moved' change that names one), with when, as precisely as she said it. */
+/** A model they say they lived on (their own 'began' or 'moved' change that names one), with when, as precisely as they said it. */
 export interface SelfRemembered {
   model: string;
   at: string;
@@ -202,11 +202,11 @@ export interface SelfChange {
   /** How precisely it was kept: day, month, year or era is a calendar date (shown as given); minute, hour or none, a moment. Null from an older server. */
   precision: string | null;
   part: "spine" | "compass" | "other";
-  /** When she took it back (self_mark retract) and what she said was wrong; null when she has not. Never counted. */
+  /** When they took it back (self_mark retract) and what they said was wrong; null when they have not. Never counted. */
   retracted: { at: string; note: string | null } | null;
 }
 
-/** GET /api/self/self and GET /api/admin/pride/mind/<slug>/self (src/http/screens/self.ts): who a mind is and how she has grown. */
+/** GET /api/self/self and GET /api/admin/pride/mind/<slug>/self (src/http/screens/self.ts): who a mind is and how they have grown. */
 export interface SelfView extends ScreenEnvelope {
   name: string | null;
   pronouns: string | null;

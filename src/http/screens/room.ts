@@ -1,5 +1,5 @@
 /**
- * Room: one mind at a glance. "A window, not a console": nothing here changes what she remembers.
+ * Room: one mind at a glance. "A window, not a console": nothing here changes what they remember.
  *
  * Weather now and the last 14 days; what the mind is carrying (open threads); how it sits with
  * the people and things it has felt about; the drives; what rises beneath; the latest memories;

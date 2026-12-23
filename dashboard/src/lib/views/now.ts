@@ -47,6 +47,14 @@ export function her(who: Who): string {
   return who.you ? "your" : possessiveOf(who.pronouns) ?? `${who.name}'s`;
 }
 
+/** The line under "The floor", at the foot of a mind's deep: whether the mind answers, and what it was handed at its last landing. */
+export function floorLine(who: Who): string {
+  const s = she(who);
+  return s === "they" || s === "you"
+    ? `Are ${s} answering, and what were ${s} handed when ${s} landed.`
+    : `Is ${s} answering, and what was ${s} handed when ${s} landed.`;
+}
+
 // ── The first sentence ──────────────────────────────────────────────────
 
 export interface NowSentence {

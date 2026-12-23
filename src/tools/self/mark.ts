@@ -4,6 +4,7 @@ import type { MCPToolDefinition, Env } from "../../types";
 import { SELF_MARK_DESCRIPTION, SELF_MARK_PARAMS, SPINE_MARK_REFUSED } from "../../voice/compass";
 import { mcpContext } from "../../memory/context";
 import { describeSelfMark, describeSelfRetract, markSelf, retractSelfChange, SelfChangeRefused, type SelfMarkInput } from "../../memory/self";
+import { refused } from "../../shared/call-trace";
 
 export const SELF_MARK_TOOL: MCPToolDefinition = {
   name: "self_mark",
@@ -67,11 +68,11 @@ export async function handleSelfMark(env: Env, params: Record<string, unknown>):
     retract: optNum(params.retract),
   };
   try {
-    // retract takes one of her changes back instead of keeping a new one (question 7, 29 Nov 2026).
+    // retract takes one of their changes back instead of keeping a new one (question 7, 29 Nov 2026).
     if (input.retract !== undefined) return describeSelfRetract(await retractSelfChange(env, input));
     return describeSelfMark(await markSelf(env, ctx, input));
   } catch (e) {
-    if (e instanceof SelfChangeRefused) return SPINE_MARK_REFUSED(e.message, input.retract !== undefined ? "edit" : "remember");
+    if (e instanceof SelfChangeRefused) return refused(SPINE_MARK_REFUSED(e.message, input.retract !== undefined ? "edit" : "remember"));
     throw e;
   }
 }

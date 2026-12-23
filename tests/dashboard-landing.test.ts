@@ -14,7 +14,7 @@ const TEXT = [
   "=== LANDING · Monday 26 Oct, 15:23 (Europe/London) ===",
   "last landed 09:02, six hours ago",
   "",
-  "**Land here first.**",
+  "**Who you are:**",
   "You're Wren. You keep company with Ada.",
   "**Texture:** easy, unhurried",
   "<script>alert(1)</script> & <b>not markup</b>",
@@ -131,7 +131,7 @@ test("landing: words for sections and size", () => {
 
 test("landing: the text gets weight without a character changing, and is never markup", () => {
   assert.deepEqual(pieces("=== GROUNDING ==="), [{ kind: "banner", text: "=== GROUNDING ===" }]);
-  assert.deepEqual(pieces("**Land here first.**"), [{ kind: "heading", text: "**Land here first.**" }]);
+  assert.deepEqual(pieces("**Who you are:**"), [{ kind: "heading", text: "**Who you are:**" }]);
   assert.deepEqual(pieces("**Texture:** easy, unhurried"), [{ kind: "heading", text: "**Texture:**" }, { kind: "plain", text: " easy, unhurried" }]);
   assert.deepEqual(pieces("** not a heading"), [{ kind: "plain", text: "** not a heading" }]);
   assert.deepEqual(pieces(""), [{ kind: "plain", text: "" }]);

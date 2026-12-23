@@ -16,8 +16,8 @@ Not released yet. When it is, this heading becomes "0.2.0" with the date, the se
 
 **The dashboard.** In your browser, behind a house password. A first-run guide sets up the house and its first mind and makes the first connector: Claude Desktop, Claude Code, Claude.ai, ChatGPT or another MCP app. After that:
 - Home shows each mind as a light with its weather word and what needs a look; "Prepare a place for another mind" makes another one.
-- Each mind is a descent: Self (who she is and how she has grown), Now (her weather and her last fourteen days, what she carries, her drives), Rising (her memories as a sky), The deep (what has faded, what she let go, dreams, the night's work) and The floor (instruments, what she was handed when she landed, records, her database read-only, the logs).
-- Her settings (a drawer over her Self) and The house (`/system`) are the controls over the house.
+- Each mind is a descent: Self (who they are and how they have grown), Now (their weather and last fourteen days, what they carry, their drives), Rising (their memories as a sky), The deep (what has faded, what they let go, dreams, the night's work) and The floor (instruments, what they were handed when they landed, records, their database read-only, the logs).
+- A mind's settings (a drawer over their Self) and The house (`/system`) are the controls over the house.
 
 The dashboard shows everything and changes no memory: its only writes are the house's own.
 
@@ -53,6 +53,11 @@ The dashboard shows everything and changes no memory: its only writes are the ho
 ### Since this summary
 
 Changes made after 15 November 2026, a few lines each, newest first. Fold them into the summary above before the release.
+
+**`remember` says "kept" only when something was kept, no mind's person is assumed to be a "her", and a landing ends once.** Three things Simon found while reading every sentence.
+- A `remember` about a value, claim or memory that is not there, or with a day that could not be read, answered "remember: kept as ..." above "There is no value #9. Nothing was written.", and the call was logged as a success: a refusal was known only by how its sentence began. The verbs `remember` calls now mark a refusal themselves (`src/shared/call-trace.ts`), so it is said as it is and logged as refused, whatever its words. A write that did not land is logged as `not_kept`, a failure.
+- The drive signals `her_presence` and `her_warmth` are now `person_presence` and `person_warmth`, and the block about the person in `POST /api/drives/env` is `person`, not `her`. **The old names are still read**: in `drive {action: "pulse"}`, in a drive's `env_sensitivity` (given now or kept before), in the readings already kept, and in what a house sends. Nothing needs changing, and no kept row is rewritten; a drive is kept under the new names the next time it is tuned. Three dashboard sentences that said "she" of every mind now use the mind's own pronouns.
+- `land` ended its first half with "Land here first." and its second with "Ground here."; it now ends on one line.
 
 **What a mind reads uses one vocabulary.** Simon read the sentences in `src/voice/` and reworded many of them: a thing (not an entity), the deep and "bring back" (not archive and rescue), your landing (not orient), a value and a claim (not a compass row and a prediction), a happening (not an episode or event). Many refusals are now whole sentences that say what is missing and whether anything changed, many sentences lost their em dashes, and an old quiet want's age is said in days. The line above each sentence says who worded it; some are still marked as drafts. No behaviour changes apart from the age in days. Anything you wrote that reads a reply by its exact words needs the new ones. Nothing to do otherwise.
 

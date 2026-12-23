@@ -350,7 +350,7 @@ test("the landing shows 'What you keep' only with cue_index on and an index made
   const section = on.sections.find((s) => s.key === "index");
   assert.ok(section);
   assert.equal(section!.shown, 3);
-  assert.ok(on.text.indexOf(INDEX_HEADING) < on.text.indexOf("**Land here first.**"), "before the closing line");
+  assert.equal(on.sections.at(-1)!.key, "index", "the last thing before what you hold");
 
   await setting("cue_hint_always_here", ["Brackwater"]);
   assert.ok(!(await previewOrient(env)).text.includes("Brackwater (place)"));

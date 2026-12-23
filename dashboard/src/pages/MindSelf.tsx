@@ -1,7 +1,7 @@
 /**
  * A mind's Self (/minds/:slug), level 1, and its settings (/minds/:slug/settings): the settings are a drawer over the
  * Self, so both addresses are this one page, and opening or closing the drawer does not draw the Self again.
- * The Self itself is who she is and how she has grown (pages/self/SelfBody.tsx, read from the `self` view).
+ * The Self itself is who they are and how they have grown (pages/self/SelfBody.tsx, read from the `self` view).
  */
 
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -39,7 +39,7 @@ export default function MindSelf() {
   const { find } = useRoster();
   const drawer = matchRoute(pathname).route.view === "mindSettings";
   const known = find(slug);
-  // The gauge whispers who she is, in her own pronouns, once the roster knows them.
+  // The gauge whispers who they are, in their own pronouns, once the roster knows them.
   const whispers = known && isReadable(known) ? { self: selfWhisper(voiceOf(false, known.mind.name, known.mind.pronouns)) } : undefined;
   return (
     <MindPage view={drawer ? "mindSettings" : "mindSelf"} whispers={whispers}>

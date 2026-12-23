@@ -6,6 +6,7 @@ import { withSelfChange, type LedgerDoor, type VerbOutcome } from "../../memory/
 import { becauseOf } from "../../memory/links";
 import type { Q } from "../../db";
 import { COMPASS_SOURCE_BAD_ID, COMPASS_SOURCE_MISSING } from "../../voice/compass";
+import { refused } from "../../shared/call-trace";
 
 // The mind's own act: a ledger row it writes is lived.
 export const selfCtx = () => mcpContext({ knownAs: "lived" });
@@ -23,7 +24,7 @@ export async function compassAct(
   body: (door: LedgerDoor) => Promise<VerbOutcome>,
 ): Promise<string> {
   const because = await becauseOf(env, params, tool);
-  if (typeof because === "string") return because;
+  if (typeof because === "string") return refused(because);
   return withSelfChange(env, selfCtx(), params.change_reason, async (door) => {
     const out = await body(door);
     const id = out.change?.compassId;

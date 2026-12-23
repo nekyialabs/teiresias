@@ -478,7 +478,7 @@ test("a write the database quietly skipped takes no receipt: drive_pulse, small_
     try { return await fn(); } finally { await t.db.exec(`DROP TRIGGER skip_row ON ${table}; DROP FUNCTION skip_row();`); }
   };
   const cases: Array<[string, string, Record<string, unknown>, RegExp, string]> = [
-    ["drive_pulse", "drive_states", { her_presence: 0.5 }, /could NOT be kept/, "drive_states WHERE source = 'pulse'"],
+    ["drive_pulse", "drive_states", { person_presence: 0.5 }, /could NOT be kept/, "drive_states WHERE source = 'pulse'"],
     ["small_joy", "inner_entries", { body: "The window seat" }, /could NOT be kept/, "inner_entries"],
     ["quietly_want", "inner_entries", { body: "To walk by the sea" }, /could NOT be kept/, "inner_entries"],
     ["predict", "predictions", { claim: "The rowan fruits" }, /could NOT be kept/, "predictions"],

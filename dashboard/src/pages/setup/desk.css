@@ -103,7 +103,7 @@
 /* Waiting is a still line with words beside it (kit .fill), in the mind's own colour when it has one */
 .desk .fill .track > span { background: var(--mind, var(--text)); }
 
-/* Letting her in: the connector on the left, her place on the right (hers only fills when she arrives) */
+/* Letting them in: the connector on the left, their place on the right (theirs only fills when they arrive) */
 .desk.arrives-desk { max-width: 1120px; }
 
 /* The ending */

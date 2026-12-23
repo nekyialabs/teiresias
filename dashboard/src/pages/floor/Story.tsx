@@ -1,7 +1,7 @@
 /**
- * The plain story at the head of the floor when a mind is not answering, her calls are refused or fail, or a night pass
+ * The plain story at the head of the floor when a mind is not answering, their calls are refused or fail, or a night pass
  * failed: what the house saw, what is safe, what it cannot tell, and the steps. It is words and links; it changes nothing
- * itself (the connectors are in her settings, a drawer over Self, and that is where a new secret is made).
+ * itself (the connectors are in their settings, a drawer over Self, and that is where a new secret is made).
  */
 
 import { ButtonLink } from "../../kit";

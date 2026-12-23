@@ -424,7 +424,7 @@ export const DRIVE_ACTIONS: Record<string, ActionWords> = {
   tune: { line: "tune a drive you have.", example: `{"action": "tune", "drive": "seeking", "baseline": 0.4}` },
   perceive: { line: "something moved you: say what, and which drive.", example: `{"action": "perceive", "perception": "Tova laughed at my joke", "drive": "play"}` },
   touch: { line: "a touch, of a kind you named.", example: `{"action": "touch", "kind": "hold", "what": "a long hug"}` },
-  pulse: { line: "what the house tells the drives: presence, warmth, care.", example: `{"action": "pulse", "her_presence": 0.8}` },
+  pulse: { line: "what the house tells the drives: presence, warmth, care.", example: `{"action": "pulse", "person_presence": 0.8}` },
 };
 
 // worded: Simon, 23 Dec 2026

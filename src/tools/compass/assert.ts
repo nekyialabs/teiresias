@@ -11,6 +11,7 @@ import {
 import { VALID_KINDS, PROVENANCE_SOURCES } from "../../shared/constants";
 import { findCompassByContent, compassAct, insertSourceEdge, type CompassRow } from "./act";
 import { dbOf } from "../../db";
+import { notKept, refused } from "../../shared/call-trace";
 
 const sourceTypeIsThread = (params: Record<string, unknown>): boolean => params.source_type === "thread";
 
@@ -23,9 +24,9 @@ export async function handleCompassCreate(env: Env, params: Record<string, unkno
   const sourceId = sourceTypeIsThread(params) ? (params.thread_id ?? params.source_id) as string | number | undefined : params.source_id as number | undefined;
   const reason = params.reason as string | undefined;
 
-  if (!content) return COMPASS_ASSERT_NEEDS_CONTENT;
-  if (!kind) return COMPASS_ASSERT_NEEDS_KIND;
-  if (!VALID_KINDS.includes(kind)) return COMPASS_BAD_KIND(kind);
+  if (!content) return refused(COMPASS_ASSERT_NEEDS_CONTENT);
+  if (!kind) return refused(COMPASS_ASSERT_NEEDS_KIND);
+  if (!VALID_KINDS.includes(kind)) return refused(COMPASS_BAD_KIND(kind));
 
   const prov = await provenanceSql(env, mcpContext());
   return compassAct(env, params, "compass_assert", async ({ db, attempt }) => {
@@ -46,7 +47,7 @@ export async function handleCompassCreate(env: Env, params: Record<string, unkno
       [kind, content, weight, ...prov.values],
     );
 
-    if (!inserted) return { reply: COMPASS_INSERT_FAILED, change: null };
+    if (!inserted) return { reply: notKept(COMPASS_INSERT_FAILED), change: null };
 
     // Optional provenance edge tying creation to a source.
     let provenanceMsg = "";
@@ -79,7 +80,7 @@ export async function handleCompassAssert(env: Env, params: Record<string, unkno
   const reason = params.reason as string | undefined;
 
   if (!compassId && !content) {
-    return COMPASS_ASSERT_NEEDS_TARGET;
+    return refused(COMPASS_ASSERT_NEEDS_TARGET);
   }
 
   return compassAct(env, params, "compass_assert", async ({ db, attempt }) => {
@@ -94,7 +95,7 @@ export async function handleCompassAssert(env: Env, params: Record<string, unkno
 
     if (!row) {
       return {
-        reply: COMPASS_NO_MATCH(compassId ? `id=${compassId}` : `content='${content?.slice(0, 60)}'`),
+        reply: refused(COMPASS_NO_MATCH(compassId ? `id=${compassId}` : `content='${content?.slice(0, 60)}'`)),
         change: null,
       };
     }

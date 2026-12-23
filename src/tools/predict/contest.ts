@@ -10,6 +10,7 @@ import {
   PREDICT_DISAGREES, PREDICT_CONTEST_DESCRIPTION, PREDICT_CONTEST_PARAMS,
 } from "../../voice/predict";
 import { parseDateOnly, COLUMNS, type PredictionRow } from "./rows";
+import { notKept, refused } from "../../shared/call-trace";
 
 // ============================================================
 // predict_contest — a NEW claim disagreeing with an old one.
@@ -21,12 +22,12 @@ export async function handlePredictContest(env: Env, params: Record<string, unkn
   const expectByRaw = params.expect_by;
 
   if (typeof oldId !== "number" || !Number.isFinite(oldId)) {
-    return PREDICT_CONTEST_NEEDS_ID;
+    return refused(PREDICT_CONTEST_NEEDS_ID);
   }
-  if (!claim) return PREDICT_CONTEST_NEEDS_CLAIM;
+  if (!claim) return refused(PREDICT_CONTEST_NEEDS_CLAIM);
 
   const { value: expectBy, error: dateError } = parseDateOnly(expectByRaw);
-  if (dateError) return PREDICT_NOT_WRITTEN(dateError);
+  if (dateError) return refused(PREDICT_NOT_WRITTEN(dateError));
 
   const prov = await provenanceSql(env, mcpContext());
   // A change of mind the mind gives a reason for is its own: lived.
@@ -35,7 +36,7 @@ export async function handlePredictContest(env: Env, params: Record<string, unkn
       SELECT ${COLUMNS}
       FROM predictions WHERE id = $1
     `, [oldId])) as PredictionRow | null;
-    if (!old) return { reply: PREDICT_CONTEST_NONE(oldId), change: null };
+    if (!old) return { reply: refused(PREDICT_CONTEST_NONE(oldId)), change: null };
 
     // The new row FIRST — it's the real content of this act. The old row's
     // status flip is bookkeeping that follows, same "write the thing that
@@ -45,7 +46,7 @@ export async function handlePredictContest(env: Env, params: Record<string, unkn
       VALUES ($1, $2, $3${prov.marks(4)})
       RETURNING ${COLUMNS}
     `, [claim, expectBy, oldId, ...prov.values]);
-    if (!created) return { reply: PREDICT_CONTEST_FAILED, change: null };
+    if (!created) return { reply: notKept(PREDICT_CONTEST_FAILED), change: null };
 
     // Old row's TEXT is never touched — only status (+ an optional pointer
     // note in resolution, since resolution is otherwise unused on a merely-

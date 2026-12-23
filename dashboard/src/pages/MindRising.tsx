@@ -1,5 +1,5 @@
 /**
- * A mind's Rising (/minds/:slug/rising), level 3: her sky in the shade, what surfaced, and what the night offered her. The
+ * A mind's Rising (/minds/:slug/rising), level 3: their sky in the shade, what surfaced, and what the night offered them. The
  * body is views/SkyBody.tsx, shared with a mind's own view; this page puts it in the descent, with the way up to Now over
  * it and the way down to The deep under it.
  */

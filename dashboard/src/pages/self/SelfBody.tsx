@@ -1,6 +1,6 @@
 /**
- * The body of the Self, for the house (pages/MindSelf.tsx) and for a mind looking at itself (pages/Self.tsx): who she
- * is and how she has grown, read from the `self` view. The words are in lib/views/self.ts; this only lays them out.
+ * The body of the Self, for the house (pages/MindSelf.tsx) and for a mind looking at itself (pages/Self.tsx): who they
+ * are and how they have grown, read from the `self` view. The words are in lib/views/self.ts; this only lays them out.
  * Read only: it asks for nothing but the view and changes nothing.
  */
 
@@ -20,7 +20,7 @@ export interface SelfBodyProps {
   /** The mind itself is looking: first person, and the read-only line. */
   you: boolean;
   face: { name: string; pronouns: string | null; timezone: string };
-  /** Whether her light breathes: she is awake (connected). */
+  /** Whether their light breathes: they are awake (connected). */
   awake: boolean;
   /** The weather the page already has, for the line at the threshold down to Now. */
   weather: { word: string | null; running_days: number };

@@ -352,8 +352,6 @@ export const ORIENT_RISING_TAG = (id: number, sourceOf: number | null | undefine
 export const ORIENT_RISING_ROW = (entity: string, when: string, told: string, preview: string, tag: string): string =>
   `· (${entity}${when}${told}) ${preview} [${tag}]\n`;
 
-export const ORIENT_LAND_HERE = "\n**Land here first.**\n";
-
 // --- orient reads ---
 
 // worded: Simon, 23 Dec 2026

@@ -2,6 +2,7 @@
 
 import { type BodyFeelBand, type ActionBiasBand } from "../../daemon/drives";
 import { PULSE_KEYS } from "../../shared/constants";
+import { signalsNow } from "../../shared/signal-names";
 import {
   DRIVES_FIELD_NOT_FINITE, DRIVES_FIELD_NOT_STRING, DRIVES_ENV_NOT_OBJECT, DRIVES_ENV_NOT_FINITE,
   DRIVES_TOUCH_NOT_OBJECT, DRIVES_TOUCH_RANGE, DRIVES_BODY_FEEL_NOT_ARRAY, DRIVES_BODY_FEEL_BAND,
@@ -74,7 +75,7 @@ export function validateDriveFields(
       errors.push(DRIVES_ENV_NOT_OBJECT);
     } else {
       const clean: Record<string, number> = {};
-      for (const [k, v] of Object.entries(es as Record<string, unknown>)) {
+      for (const [k, v] of Object.entries(signalsNow(es as Record<string, unknown>))) {
         if (!ENV_KEYS.has(k)) {
           errors.push(`env_sensitivity key '${k}' isn't a real payload signal (${[...ENV_KEYS].join(", ")}) — a drive wired to a signal that never arrives would sit silently at baseline`);
         } else if (typeof v !== "number" || !Number.isFinite(v)) {

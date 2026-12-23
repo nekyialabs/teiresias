@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-797 files; 792 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+798 files; 793 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -12,7 +12,7 @@ Folders are listed in path order, so a folder's files come right after the folde
 
 | Folder | Files | Without a doc comment |
 |---|---|---|
-| `src/` | 476 | 15 |
+| `src/` | 477 | 15 |
 | `scripts/` | 93 | 0 |
 | `migrations/` | 62 | 0 |
 | `dashboard/src/` | 166 | 0 |
@@ -67,7 +67,7 @@ src/  (6)
   memory/  (60)
   minds/  (10)
   service/  (4)
-  shared/  (54)
+  shared/  (55)
     data/  (1)
   tools/
     active/  (10)
@@ -162,7 +162,7 @@ src/  (6)
 | File | What it is |
 |---|---|
 | `calls.ts` | Every call the Lab, Settings and System pages make, each reading its answer through the tolerant readers in this folder. |
-| `deep.ts` | The words and measures of a mind's deep (level 4 of the descent): what has gone quiet (Fading), what she chose to put down (Let go), whether she dreams, and the night's work. |
+| `deep.ts` | The words and measures of a mind's deep (level 4 of the descent): what has gone quiet (Fading), what they chose to put down (Let go), whether they dream, and the night's work. |
 | `deepSource.ts` | Where The deep reads from: the same two sources as the Room and the Sky (lib/views/mindSource.ts), the house looking at a mind or a mind looking at itself. |
 | `flight.ts` | One change at a time. |
 | `floor.ts` | The floor, as one plain page (pages/MindFloor.tsx): the words and decisions that can be tested without a screen. |
@@ -202,7 +202,7 @@ src/  (6)
 | `MindDeep.tsx` | A mind's deep (/minds/:slug/deep), level 4. |
 | `MindFloor.tsx` | A mind's floor (/minds/:slug/floor), level 5: one plain page, "Instruments", where the Lab was. |
 | `MindNow.tsx` | A mind's Now (/minds/:slug/now), level 2. |
-| `MindRising.tsx` | A mind's Rising (/minds/:slug/rising), level 3: her sky in the shade, what surfaced, and what the night offered her. |
+| `MindRising.tsx` | A mind's Rising (/minds/:slug/rising), level 3: their sky in the shade, what surfaced, and what the night offered them. |
 | `MindSelf.tsx` | A mind's Self (/minds/:slug), level 1, and its settings (/minds/:slug/settings): the settings are a drawer over the Self, so both addresses are this one page, and opening or closing the drawer does… |
 | `NotFound.tsx` | The page for an address the route map does not have. |
 | `NowBody.tsx` | Now: how a mind is today, one sentence and four sections (Weather, Carrying, Toward, Lately), and Drives when it has any. |
@@ -227,7 +227,7 @@ src/  (6)
 |---|---|
 | `FloorNav.tsx` | The floor's own contents: one row of links to its sections, held at the top of the window while you read, with the section you are in lit. |
 | `Section.tsx` | One plain section of the floor: a margin label (the heading and a few words under it) and the body beside it. |
-| `Story.tsx` | The plain story at the head of the floor when a mind is not answering, her calls are refused or fail, or a night pass failed: what the house saw, what is safe, what it cannot tell, and the steps. |
+| `Story.tsx` | The plain story at the head of the floor when a mind is not answering, their calls are refused or fail, or a night pass failed: what the house saw, what is safe, what it cannot tell, and the steps. |
 | `useScrollToAnchor.ts` | Scroll to the section an address names (lib/views/floor.ts `anchorOf`) when the page opens on it and when the fragment changes. |
 | `useSectionParams.ts` | useSectionParams: the floor's address is one query shared by its sections (the Landing's tool, the Database's table, the Logs' filter), so a section reads all of it and writes only its own keys… |
 
@@ -245,7 +245,7 @@ src/  (6)
 
 | File | What it is |
 |---|---|
-| `SelfBody.tsx` | The body of the Self, for the house (pages/MindSelf.tsx) and for a mind looking at itself (pages/Self.tsx): who she is and how she has grown, read from the `self` view. |
+| `SelfBody.tsx` | The body of the Self, for the house (pages/MindSelf.tsx) and for a mind looking at itself (pages/Self.tsx): who they are and how they have grown, read from the `self` view. |
 | `self.css` | The Self (level 1, the house's and the mind's own). |
 
 ### `dashboard/src/pages/settings/`
@@ -751,7 +751,7 @@ src/  (6)
 | `night.ts` | The night's work as the dashboard reads it: one tick is one run of the daemon, its passes the rows night_log keeps (a pass, whether it worked, how long, and its count where it has one: numbers and… |
 | `records.ts` | Records: a read-only browser over a mind's database. |
 | `room.ts` | Room: one mind at a glance. |
-| `self.ts` | Self: who a mind is and how she has grown, from the words she keeps about herself. |
+| `self.ts` | Self: who a mind is and how they have grown, from the words they keep about themself. |
 | `sky.ts` | Sky: a mind's memory drawn as a graph. |
 | `weather.ts` | The mind's weather as the dashboard shows it: the word it feels in now, and the last days. |
 
@@ -945,6 +945,7 @@ src/  (6)
 | `passage-hits.ts` | What the cue reads of a row's passages: the best one's cosine to the message (docs/cue.md, "Passages"). |
 | `passages.ts` | Passages: a long memory cut into the pieces the cue weighs it by (docs/cue.md, "Passages"). |
 | `rebuild-text.ts` | The text a stored vector was made from, rebuilt from its embeddings row (and the images and dreams tables where the row alone no longer says it). |
+| `signal-names.ts` | The names of the signals the house sends the drives, and the two they used to have. |
 | `surgery.ts` | Surgery engines — THE complete edit/delete implementations (collision-audit.md D-3, RESHAPE-2-SPEC.md Gate N's "one door per (act, target)" principle). |
 | `text.ts` | Text + ID helpers shared across regions, daemon, and legacy tools. |
 | `thread-entities.ts` | thread_entities helper — populate the join table on thread writes. |

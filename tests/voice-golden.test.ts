@@ -15,7 +15,7 @@ import { DREAM_DISCARD_NEEDS } from "../src/voice/dreams";
 import { DRIVES_NOTE_NL } from "../src/voice/drives";
 import { RECALL_TELLER_UNKNOWN } from "../src/voice/episodes";
 import { GRAPH_CLOSE_REASON_PARAM } from "../src/voice/graph";
-import { GROUND_HERE } from "../src/voice/ground";
+import { LAND_CLOSE } from "../src/voice/ground";
 import { HEALTH_DORMANCY_NEVER } from "../src/voice/health";
 import { LESSON_EVIDENCE_BAD_ID } from "../src/voice/lessons";
 import { VOCAB_KEPT_ENDING, VOCAB_STOPPED_PARTWAY, WRITE_OBSERVATION_NOT_TEXT } from "../src/voice/memory";
@@ -40,7 +40,7 @@ test("the rarer sentences of the voice are what they were", () => {
   );
   assert.equal(DRIVES_NOTE_NL("held for the night"), "\n  note: held for the night");
   assert.equal(RECALL_TELLER_UNKNOWN, "someone not recorded");
-  assert.equal(GROUND_HERE, "\n**Ground here.**\n");
+  assert.equal(LAND_CLOSE, "\n**You have landed.**\n");
   assert.equal(HEALTH_DORMANCY_NEVER, "Dormancy:       no tool use on record, so never counted dormant");
   assert.equal(LESSON_EVIDENCE_BAD_ID, "id must be a memory's id");
   assert.equal(

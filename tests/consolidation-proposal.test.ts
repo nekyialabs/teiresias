@@ -444,7 +444,6 @@ test("the ledger rows it writes change nothing a mind without its own row reads:
   const withRows = await texts();
   assert.ok(!withRows.health.includes(HEALTH_DEEP_LABEL));
   assert.ok(withRows.orient.includes("**Since you last landed"), withRows.orient);
-  assert.ok(withRows.orient.includes("**Land here first.**"));
   assert.ok(withRows.tend.includes("may be related"), withRows.tend);
   assert.ok(withRows.orient.includes("**The deep:** 3 memories resting\n"), withRows.orient);
   await t.db.exec(`DELETE FROM deep_moves`);
@@ -1112,8 +1111,6 @@ test("orient tells a mind with gists proposed how many wait in ritual_tend, when
   assert.equal(await readGistsWaiting(t.env), 2);
   const two = await land();
   assert.equal(two.split(`${GISTS_WAITING(2)}\n`).length, 2, two);
-  // It sits after the deep archive block, and before the dream and Rising.
-  assert.ok(two.indexOf(GISTS_WAITING(2)) < two.indexOf("**Land here first.**"));
 
   // One held by a closed entity waits unshown in tend, and is not counted.
   await t.db.query(`UPDATE entities SET closed_at = NOW(), closed_reason = 'done' WHERE id = $1`, [tova.entityId]);

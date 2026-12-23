@@ -431,8 +431,8 @@ test("search, links on: Connected also names the things a result is kept as abou
   const block = section(await search({ query: "the kiln" }), CONNECTED);
   const lines = block.split("\n").filter((l) => l.startsWith("→ "));
   assert.equal(lines.length, CONNECTED_ABOUT_MAX);
-  assert.match(lines[0], /^→ Quillhaven — observation #\d+ is about it \(1\)\./);
-  assert.match(lines[1], /^→ Aldermere — observation #\d+ is about it \(0\.6\)\./);
+  assert.match(lines[0], /^→ Quillhaven: observation #\d+ is about it \(1\)\./);
+  assert.match(lines[1], /^→ Aldermere: observation #\d+ is about it \(0\.6\)\./);
   // Beside linked memories, the links come first.
   const lesson = await make.lessons("check the kettle");
   await link(["observations", o], ["lessons", lesson], { kind: "taught" });

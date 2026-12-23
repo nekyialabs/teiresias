@@ -365,6 +365,7 @@ export const ORGAN_KEPT = (organ: string, id: number, knownAs: string, open: str
 export const ORGAN_CLOSED = (organ: string, id: number, outcomeNote: string): string =>
   `Closed ${organ} entry #${id}${outcomeNote}.`;
 
+// worded: Simon, 23 Dec 2026
 export const ORGAN_VERB_DESCRIPTION = (organ: string, archetype: string, purpose: string, description: string): string =>
   `[Grown organ ${organ}, ${archetype}: ${purpose}] ${description}${archetype === "open_close" ? " Opens an entry; close it with " + organ + "_close." : ""} With list: true, reads the newest entries instead.`;
 
@@ -382,6 +383,7 @@ export const ORGAN_LANDING_PARAM = "number";
 
 export const ORGAN_LIST_PARAM = "boolean";
 
+// worded: Simon, 23 Dec 2026
 export const ORGAN_CLOSE_DESCRIPTION = (organ: string, purpose: string): string =>
   `[Grown organ ${organ}, open_close: ${purpose}] Close an open entry with its outcome.`;
 
@@ -389,5 +391,6 @@ export const ORGAN_CLOSE_ID_PARAM = "number";
 
 export const ORGAN_CLOSE_OUTCOME_PARAM = "string";
 
+// worded: Simon, 23 Dec 2026
 export const ORGAN_LIST_TOOL_DESCRIPTION = (organ: string, archetype: string, purpose: string, list: string): string =>
   `[Grown organ ${organ}, ${archetype}: ${purpose}] ${list}`;

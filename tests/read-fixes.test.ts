@@ -200,10 +200,10 @@ function assertDaysAsFelt(trend: string): void {
   ]);
   // The mood curve, by the same days: each day read from the feelings felt on it.
   const curve = section(trend, "**Mood curve** (each day read from the feelings felt that day):");
-  assert.deepEqual(curve.map((l) => [l.slice(0, 12), l.slice(l.indexOf(" — "))]), [
-    ["2026-10-05: ", " — dominant: glad [3 feeling words]"],
-    ["2026-10-04: ", " — dominant: grateful [3 feeling words]"],
-    ["2026-01-15: ", " — dominant: fond [3 feeling words]"],
+  assert.deepEqual(curve.map((l) => [l.slice(0, 12), l.slice(l.indexOf("; "))]), [
+    ["2026-10-05: ", "; dominant: glad [3 feeling words]"],
+    ["2026-10-04: ", "; dominant: grateful [3 feeling words]"],
+    ["2026-01-15: ", "; dominant: fond [3 feeling words]"],
   ]);
 }
 

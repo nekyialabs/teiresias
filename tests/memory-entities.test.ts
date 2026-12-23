@@ -158,7 +158,7 @@ test("mind_write journal: names, one by its alias, weights by position, and an u
   await alias("Case", sorrel);
   const reply = await call("mind_write", { type: "journal", entry: "Sorrel and Tova in the garden.", about: ["Case", "Tova", "Garden shed"] });
   assert.match(reply, /About: Sorrel \(1\), as 'Case', Tova \(0\.6\)\./);
-  assert.match(reply, /'Garden shed' isn't a thing yet — create new: about \[\{name: "Garden shed", new: "<type>"\}\], type one of person, place, project, concept, object/);
+  assert.match(reply, /'Garden shed' isn't a thing yet\. To make it: about \[\{name: "Garden shed", new: "<type>"\}\], with type one of person, place, project, concept, object/);
   assert.equal(reply.split("\n").filter((l) => l.includes("isn't a thing yet")).length, 1, "one line for the name");
   const r = await rows();
   assert.deepEqual(r.map((x) => [x.mem_table, x.entity, x.role, Number(x.weight), x.status, x.known_as, x.written_by]), [
@@ -186,7 +186,7 @@ test("weights: given ones are kept, the first is the main one, a name twice is o
 test("an unknown name with no new: the offer appears and nothing is created; with new: it is created and linked; new on a real name is ignored and said", async () => {
   const tova = await entity("Tova");
   const offer = await call("mind_write", { type: "journal", entry: "By the shed.", about: ["Tova", "Garden shed"] });
-  assert.match(offer, /'Garden shed' isn't a thing yet — create new: about \[\{name: "Garden shed", new: "<type>"\}\]/);
+  assert.match(offer, /'Garden shed' isn't a thing yet\. To make it: about \[\{name: "Garden shed", new: "<type>"\}\]/);
   assert.equal(await count(`entities WHERE name = 'Garden shed'`), 0);
   assert.equal(await count(), 1, "only Tova is linked");
 
@@ -365,7 +365,7 @@ test("add can create with new, and says so", async () => {
   assert.match(reply, /now about Garden shed \(1\), made now/);
   assert.equal(await count(`entities WHERE name = 'Garden shed' AND entity_type = 'place'`), 1);
   const none = await call("mind_edit", { journal_id: j, about_add: ["Greenhouse"] });
-  assert.match(none, /'Greenhouse' isn't a thing yet — create new: about \[\{name: "Greenhouse", new: "<type>"\}\]/);
+  assert.match(none, /'Greenhouse' isn't a thing yet\. To make it: about \[\{name: "Greenhouse", new: "<type>"\}\]/);
   assert.equal(await count(`entities WHERE name = 'Greenhouse'`), 0);
 });
 

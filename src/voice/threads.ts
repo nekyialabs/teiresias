@@ -161,7 +161,7 @@ export const ACTIVE_CARRY_PARAMS = {
 // --- active_tense ---
 
 // worded: Simon, 23 Dec 2026
-export const ACTIVE_TENSE_DESCRIPTION = "Tension space — hold productive contradictions. action: list / add / sit / resolve / delete. tension_id is the full id that list shows; sit and resolve also take the start of one if it starts only that tension, and delete needs the full id or at least its first 20 characters.";
+export const ACTIVE_TENSE_DESCRIPTION = "Tensions: two pulls you hold that are both true. action: list / add / sit / resolve / delete. tension_id is the full id that list shows; sit and resolve also take the start of one if it starts only that tension, and delete needs the full id or at least its first 20 characters.";
 
 // --- active_resolve ---
 

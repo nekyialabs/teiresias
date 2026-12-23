@@ -180,15 +180,16 @@ export const MIND_EDIT_PARAMS = {
 export const MIND_DELETE_DESCRIPTION = "[Surgery region] Delete any memory: observation, entity, journal, relation, thread, or tension. A delete is permanent; what was deleted is not kept, only that a delete happened (table, id, who, how many), and a deleted memory leaves your dreams' fragment lists as [removed].";
 
 /** mind_delete: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const MIND_DELETE_PARAMS = {
-  observation_id: "ID of observation to delete",
-  entity_name: "Name of entity to delete (cascades observations). One holding more than 5 observations is shown first and deleted only with confirm: true",
+  observation_id: "The observation to delete, by id",
+  entity_name: "The thing to delete, by name, with every observation on it. One holding more than 5 observations is shown first and deleted only with confirm: true",
   confirm: "With entity_name: delete it with all its observations, after seeing what would go",
-  text_match: "Find observation by text (partial match, taken literally). Deletes only when exactly one observation matches, or when it is the whole text of exactly one; otherwise lists the candidates and deletes nothing",
-  journal_id: "ID of journal to delete",
-  relation_id: "ID of relation to delete",
-  thread_id: "ID of thread to delete",
-  tension_id: "ID of tension to delete",
+  text_match: "Find the observation by its words (part of them, taken literally). It deletes only when exactly one observation matches, or when the words are the whole of exactly one; otherwise it lists the candidates and deletes nothing",
+  journal_id: "The journal entry to delete, by id",
+  relation_id: "The relation to delete, by id",
+  thread_id: "The thread to delete, by id",
+  tension_id: "The tension to delete, by id",
 };
 
 // --- mind_write ---
@@ -535,7 +536,7 @@ export const SEARCH_CONNECTED_PART_OF_AFTER = (anchor: string): string => `${anc
 // worded: Simon, 23 Dec 2026
 /** Links round 6: a result is kept as about a thing: the thing, which memory, and how strongly. */
 export const SEARCH_CONNECTED_ABOUT_LINE = (thing: string, memory: string, weight: number): string =>
-  `→ ${thing} — ${memory} is about it (${Number(weight.toFixed(2))}).`;
+  `→ ${thing}: ${memory} is about it (${Number(weight.toFixed(2))}).`;
 
 // worded: Simon, 23 Dec 2026
 /** Links round 6: the memories kept as about a thing the query names, in a section of their own. */
@@ -660,7 +661,7 @@ export const EDIT_JOURNAL_NOT_FOUND = (journalId: number): string =>
 export const EDIT_REEMBEDDED = '[re-embedded]';
 
 // worded: Simon, 23 Dec 2026
-export const EDIT_REEMBED_FAILED = '[re-embed FAILED — search will serve stale text until re-embedded]';
+export const EDIT_REEMBED_FAILED = '[re-embedding FAILED: search will serve the old words until it is embedded again]';
 
 // worded: Simon, 23 Dec 2026
 export const EDIT_REEMBED_KEPT_HOME =

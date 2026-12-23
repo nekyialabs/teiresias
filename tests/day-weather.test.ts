@@ -183,7 +183,7 @@ test("reads L6: weather_trend's seven days are seven local days, today the last,
   await feeling("calm, calm, calm", first);
   await feeling("tender", eighth, { organ: "weather" });
   const trend = await handleWeatherTrend(env, { days: 7 });
-  assert.match(trend, /^2026-07-09: .* — dominant: calm \[3 feeling words\]$/m);
+  assert.match(trend, /^2026-07-09: .*; dominant: calm \[3 feeling words\]$/m);
   assert.doesNotMatch(trend, /2026-07-08/, `the eighth day back is not in a seven-day trend:\n${trend}`);
   assert.match(trend, /\[3 feeling words\]/, "the count is of feeling words, not ticks");
 });

@@ -46,12 +46,13 @@ export const WEATHER_LOG_PARAMS = {
 export const WEATHER_WORD_DESCRIPTION = "Teach the affect layer your own words for how you feel. The shared lexicon was built from one mind's vocabulary; a word it doesn't know simply doesn't count toward your mood or your self-read. add gives a word its feel (valence -1 unpleasant .. 1 pleasant, arousal 0 still .. 1 charged, optional note) and replaces it if you already have it. list (default) shows your words and how many the shared lexicon holds. remove takes a word back out. Your words are read before the shared ones and override them, for you only; other minds are unaffected.";
 
 /** weather_word: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const WEATHER_WORD_PARAMS = {
-  action: "Default 'list'",
-  term: "The word or short phrase, as you use it (stored lowercased). Required for add/remove.",
-  valence: "For add: -1 (unpleasant) to 1 (pleasant)",
-  arousal: "For add: 0 (still) to 1 (charged)",
-  note: "For add: optional, what the word means to you",
+  action: "Default list",
+  term: "The word or short phrase, as you use it (kept in lower case). Needed to add or remove one",
+  valence: "To add one: from -1 (unpleasant) to 1 (pleasant)",
+  arousal: "To add one: from 0 (still) to 1 (charged)",
+  note: "To add one, optional: what the word means to you",
 };
 
 // --- weather_* ---
@@ -78,7 +79,7 @@ export const WEATHER_HEADING = (days: number): string =>
 export const WEATHER_MOOD_CURVE = `\n**Mood curve** (each day read from the feelings felt that day):\n`;
 
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
-/** One day of the curve: "2026-11-28: heavy, low (valence -0.55, arousal 0.3) — dominant: grief [6 feeling words]". */
+/** One day of the curve: "2026-11-28: heavy, low (valence -0.55, arousal 0.3); dominant: grief [6 feeling words]". */
 export const WEATHER_DAY_ROW = (
   day: string, texture: string | null, valence: number | null, arousal: number | null, word: string | null, feelings: number,
 ): string => {
@@ -86,7 +87,7 @@ export const WEATHER_DAY_ROW = (
     ? `${texture} (valence ${valence >= 0 ? "+" : ""}${valence}, arousal ${arousal})`
     : "too few known feeling words for a valence";
   const counted = `[${feelings} feeling ${feelings === 1 ? "word" : "words"}]`;
-  return `${day}: ${figure}${word ? ` — dominant: ${word}` : ""} ${counted}\n`;
+  return `${day}: ${figure}${word ? `; dominant: ${word}` : ""} ${counted}\n`;
 };
 
 // worded: Simon, 23 Dec 2026
@@ -160,7 +161,7 @@ export const WEATHER_FRONT = (kind: unknown, days: number, v: string, avgValence
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** front_coverage on: the days its floor left out of the front, newest first (Ghost's review of #12). */
 export const WEATHER_FRONT_LEFT_OUT = (days: string[]): string =>
-  `\n**Not counted toward a front:** ${days.join(', ')} (too few of ${days.length > 1 ? 'their' : 'its'} feeling words could be read; shape {action: "words"} teaches one)\n`;
+  `\n**Not counted toward a front:** ${days.join(', ')} (too few of ${days.length > 1 ? 'their' : 'its'} feeling words could be read; shape {action: "word_add"} teaches one)\n`;
 
 // worded: Simon, 23 Dec 2026
 export const WEATHER_WORD_ADDED = (term: string, texture: string, valence: unknown, arousal: unknown, over: string): string =>

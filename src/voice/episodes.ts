@@ -13,10 +13,10 @@ import { readLabel, KEPT_HOME_NO_VECTOR } from "./common";
 export const EPISODE_RECORD_DESCRIPTION = "Record an episode. A happening is something you would call \"that time when...\": give it a title and any of when, tz, where, who, me, gist, facets, felt, changed, weight, landing, links, and it is kept in one piece (one call, all or nothing). Each facet says how you know it (lived, told by someone, read in a paper, article or document, inferred). Not every message is a happening; a standing fact belongs in remember. The old forms still work: a journal entry (entry) or observations about an entity (entity_name + observations). Defaults to context='episodic'.";
 
 /** episode_record: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const EPISODE_RECORD_PARAMS = {
-  entry: "For journal-flavored episode. With a title: the longer telling, kept as a journal of the happening",
-  entity_name: "For observation-flavored episode. With a title: the observations become facets about this entity",
-  // worded: Simon, 23 Dec 2026
+  entry: "For journal-flavored happening. With a title: the longer telling, kept as a journal of the happening",
+  entity_name: "For observation-flavored happening. With a title: the observations become facets about this thing",
   title: "The happening's name, e.g. 'A picnic by the lake with Sam'. Makes this the event form",
   kind: "Default happening",
   when: "When it happened: ISO time or date ('2026-09-22T15:10', '2026-09-22'), an interval ('2026-09-22T15:10/16:40'), or approximate ('~2026-08'); the detail given sets the precision. Leave it out if you don't know",
@@ -26,21 +26,20 @@ export const EPISODE_RECORD_PARAMS = {
   who: "Who was there. A new name becomes a person",
   who_item_role: "Default with",
   me: "How you were there",
-  gist: "1-3 sentences in your own words",
-  // unknown added (fix, house 7 Dec 2026): worded DRAFT (Claude), awaiting Simon
-  how_known: "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say",
+  gist: "1 to 3 sentences in your own words",
+  how_known: "How you know the happening itself. Default lived. read: you read it (a paper, an article, a document); say what in told_by. unknown: you cannot say",
   told_by: "Who told you, when how_known is told; what you read (a title or URL), when how_known is read",
-  facets: "What you noticed, one fact each. Every fact belongs to an entity (about)",
+  facets: "What you noticed, one fact each. Every fact is about a thing (about)",
   facets_item_about: "Who or what the fact is about, by name",
-  facets_item_how_known: "Default: the happening's. read: you read it — a paper, an article, a document; say what in told_by",
+  facets_item_how_known: "Default: the happening's. read: you read it (a paper, an article, a document); say what in told_by",
   facets_item_told_by: "Required when how_known is told. For read: what you read (optional; default the happening's, when it was a reading)",
   facets_item_channel: "How it reached you. Default: me.channel",
   felt: "What you felt, in your words. A feeling toward someone is kept as remember {as: \"feeling\"} keeps it",
   felt_item_toward: "Who the feeling is toward, if anyone",
-  changed: "A change in you this happening brought. Kept in your self-change ledger with this happening as what changed you, once your self is anchored",
+  changed: "A change in you this happening brought. Kept as a change in you, with this happening as what changed you, once your self is anchored",
   landing: "The landing (land) this belongs to",
   links: "Earlier happenings this one is linked to",
-  links_item_to: "Event id",
+  links_item_to: "A happening's id",
 };
 
 // --- episode_recall ---

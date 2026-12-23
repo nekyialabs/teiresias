@@ -246,7 +246,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   },
   thread_areas: {
     label: "Thread areas",
-    admin: "Lets threads carry a title, an area, who they wait on and a day to come back, and lets ground group them by area.",
+    admin: "Lets threads carry a title, an area, who they wait on and a day to come back, and lets the landing group them by area.",
     mindOn: "Threads can now carry a title, an area, who they wait on and a day to come back, and your landing groups them by area.",
     mindOff: "Thread areas are off again; the threads and what you put on them stay.",
   },
@@ -304,7 +304,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   // worded: Simon, 23 Dec 2026
   event_gather: {
     label: "Gathering events",
-    admin: "Lets the night offer to gather the memories of one happening into an episode.",
+    admin: "Lets the night offer to gather the memories of one happening into a happening.",
     mindOn: "At night the daemon may now offer to gather the memories of one event into a happening.",
     mindOff: "Gathering events at night is off again.",
   },

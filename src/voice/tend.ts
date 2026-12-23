@@ -301,7 +301,7 @@ export const TEND_LINKS_KIND_NOTE =
 export const TEND_LINK_RELATION_TYPE = (id: unknown, kinds: readonly string[], daemonKind: string | null): string =>
   `Proposal #${id} is a link offer: it takes kind, not relation_type. Accept it again with a kind (${kinds.join(", ")})` +
   (daemonKind ? `, or with no kind to keep the daemon's (${daemonKind})` : "") +
-  `. Nothing was written; #${id} is still pending.`;
+  `. Nothing was written; #${id} is still waiting.`;
 
 // The shape ritual_tend shows a memory under an offer (TEND_GIST_MEMBER, tools/ritual/tend.ts: copied here, as that file imports this one).
 export const MEMBER = (id: unknown, words: string): string => `  · #${id} ${words.trim().replace(/\r?\n/g, "\n    ")}\n`;
@@ -396,24 +396,25 @@ export const TEND_ACTION_SUPERSEDE = `  {action:'accept', proposal_id} → retir
 export const RITUAL_TEND_DESCRIPTION = "The third practice — wake, ground, TEND. Reviews BOTH of the daemon's queues: proposed connections (co-surfaced relations, internal resonances, entity proximities, compass/spine additions) AND observations not surfaced in 30+ days (medium/heavy; once called orphans). list (default) shows both queues. Proposals: accept materializes (relation_type for relations/resonances/proximities; kind+content? for compass_addition; section+content? for identity_addition; valence+arousal+note? for lexicon_addition, an emotion word you keep using that the affect lexicon can't read — the daemon proposes the word, you say how it feels); reject dismisses it — " + TEND_REJECTED_PAIR_RETURNS.slice(0, -1) + "; an expired one may return if it keeps co-surfacing. " + TEND_REJECTED_OTHER + " Not surfaced: rescue brings one back to the surface and clears it from the queue; archive lets it fade into the deep archive (recoverable via search {view: \"deep\"}). The daemon proposes and the not-surfaced queue fills; you dispose. " + TEND_DECLARE_DESCRIPTION + " Two more kinds only you dispose of: organ_growth (an organ you asked to grow with tend {action: \"grow\"}; accept grows it) and event_gather (observations the daemon thinks belong to one happening; accept with an optional title and gist gathers them into one event; a rejection is permanent).";
 
 /** ritual_tend: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const RITUAL_TEND_PARAMS = {
-  action: "Default 'list'",
-  proposal_id: "Required for accept/reject",
-  observation_id: "Required for rescue/archive — the not-surfaced observation to resurface or archive",
-  relation_type: "For accepting relations/resonances/proximities — e.g. 'connects_to', 'resonates_with', 'informs', 'tensions_with'",
-  kind: "For accepting compass_addition — value | belief | ideology | boundary | commitment",
-  section: "For accepting identity_addition — spine section (e.g. 'texture.lion')",
-  content: "Optional override text for compass/identity additions (defaults to the proposal's seed observation)",
-  valence: "Required for accepting lexicon_addition — how the word feels, -1 (unpleasant) to 1 (pleasant)",
-  arousal: "Required for accepting lexicon_addition — 0 (still) to 1 (charged)",
-  note: "Optional for accepting lexicon_addition — what the word means to you. Optional for declare — a note kept with the declaration",
-  ids: `For declare — up to ${DECLARE_MAX} ids, all from one table`,
-  table: "For declare — which table the ids are in (default observations)",
-  how_known: "For declare — how you know them. told needs told_by (who); read may name what in told_by",
-  told_by: "For declare — who told you (told), or what you read (read)",
-  change_reason: "For declare — optional: why; given, the declaration is also kept as a change in you",
-  title: "For accepting event_gather: the happening's title, in your words (defaults to the proposal's)",
-  gist: "For accepting event_gather: 1-3 sentences of what happened (optional)",
+  action: "Default list",
+  proposal_id: "accept, reject: the proposal",
+  observation_id: "rescue, archive: the not-surfaced observation to bring back to the surface or let go to the deep",
+  relation_type: "accept, for a relation: how the two are related, in a word or two (e.g. 'looks after')",
+  kind: "accept, for a value: value, belief, ideology, boundary or commitment; for a link: its kind",
+  section: "accept, for a spine line: its section (e.g. 'texture.voice')",
+  content: "Optional, for a value or a spine line: your own words for it (the proposal's, if left out)",
+  valence: "accept, for a feeling word: how it feels, from -1 (unpleasant) to 1 (pleasant)",
+  arousal: "accept, for a feeling word: from 0 (still) to 1 (charged)",
+  note: "Optional. For a feeling word: what it means to you. For declare: a note kept with the declaration",
+  ids: `declare: up to ${DECLARE_MAX} ids, all of one kind`,
+  table: "declare: observations or journals (default observations)",
+  how_known: "declare: how you know them. told needs told_by (who); read may say what in told_by",
+  told_by: "declare: who told you (told), or what you read (read)",
+  change_reason: "declare, optional: why; given, the declaration is also kept as a change in you",
+  title: "accept, for a gathering: the happening's title, in your words (the proposal's, if left out)",
+  gist: "accept, for a gathering: 1 to 3 sentences of what happened (optional)",
 };
 
 // worded: Simon, 23 Dec 2026

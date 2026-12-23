@@ -187,7 +187,7 @@ export const HEALTH_UNRESOLVED_LINKS = (unresolved: number): string =>
 // worded: Simon, 23 Dec 2026
 export const HEALTH_LINKED = (onNoThing: Array<{ kind: string; n: number; total: number }>, unwoven: Array<{ kind: string; n: number; total: number }>): string => {
   const list = (rows: Array<{ kind: string; n: number; total: number }>): string => (rows.length ? rows.map((k) => `${k.kind} ${k.n} of ${k.total}`).join(" · ") : "nothing to count yet");
-  return `on no thing: ${list(onNoThing)}; woven to no other memory: ${list(unwoven)}`;
+  return `filed under no thing: ${list(onNoThing)}; woven to no other memory: ${list(unwoven)}`;
 };
 
 // --- superseded observations (memory/supersede.ts) ---

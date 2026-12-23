@@ -29,19 +29,18 @@ export const GRAPH_LOOK_PARAMS = {
 export const GRAPH_SHAPE_DESCRIPTION = "Entity surgery — set salience, edit properties, merge duplicates, keep or drop another name (alias_add, alias_remove), date an existing relation (relation_date), bulk-archive by age (absorbs mind_entity). Note (C-2, collision-audit.md): `archive_old` sets entities.salience = 'archive' — a salience TIER on the entity, a DIFFERENT mechanism from observations.archived_at (the observation-level timestamp Surgery's search {view: \"deep\"} owns). Same word, unrelated columns/tables — don't expect archived_at-style recoverability semantics here.";
 
 /** graph_shape: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const GRAPH_SHAPE_PARAMS = {
-  action: "Action to perform",
-  entity_id: "Entity ID to modify",
-  entity_name: "Entity name (alternative to ID)",
-  context: "Context for entity lookup",
-  // worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
+  action: "What to do",
+  entity_id: "The thing, by id",
+  entity_name: "The thing, by name (in place of its id)",
+  context: "Optional: the context to look the thing up in",
   salience: "New salience level (for salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'.",
   new_name: "New name (for rename)",
   new_type: "New type of thing (for rename)",
   new_context: "New context (for rename)",
   merge_into_id: "The thing to merge into, by id (for merge)",
   merge_from_id: "The thing to merge from, by id (it is removed) (for merge)",
-  // worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
   older_than_days: "Archive things nothing has happened on for X days (no memory written, touched, sat with or linked on it, no relation, nothing said to be about it), a whole number of at least 1; 30 if left out (for archive_old). The anchored self is never archived.",
   entity_type_filter: "Only archive things of this type (for archive_old)",
   alias: "The other name (for alias_add, alias_remove)",
@@ -237,7 +236,7 @@ export const GRAPH_SURVEY_HEADING = (context: string): string =>
   `## Things (with observations in '${context}')\n\n`;
 
 // worded: Simon, 23 Dec 2026
-export const GRAPH_SURVEY_NONE_AT_ALL = 'No entities found.';
+export const GRAPH_SURVEY_NONE_AT_ALL = 'No things found.';
 
 // --- merge ---
 
@@ -284,7 +283,7 @@ export const UNLINKED_FIX = {
 
 // worded: Simon, 23 Dec 2026
 export const UNLINKED_HEADING = (view: "orphans" | "unwoven", total: number): string =>
-  view === "orphans" ? `=== THINGS: FILED UNDER NO THING — ${total} in all ===` : `=== THINGS: WOVEN TO NO OTHER MEMORY — ${total} in all ===`;
+  view === "orphans" ? `=== THINGS: FILED UNDER NO THING (${total} in all) ===` : `=== THINGS: WOVEN TO NO OTHER MEMORY (${total} in all) ===`;
 // worded: Simon, 23 Dec 2026
 export const UNLINKED_INTRO = (view: "orphans" | "unwoven"): string => view === "orphans"
   ? "Live memories filed under no thing: a journal, want, prediction or lesson about nothing, an event with no one, no place and nothing it is about, a thing with no relation and no memory about it. These are the ones to fix soon. " +
@@ -324,7 +323,7 @@ export const UNLINKED_BAD_ORDER = (given: string): string => `search {view: "thi
 export const UNLINKED_UNREAD = "search {view: \"thing\", survey}: this could not be read just now, and a guess would not help. Nothing was changed.";
 
 // worded: Simon, 23 Dec 2026
-export const PROPOSED_HEADING = (total: number): string => `=== THINGS: ABOUT OFFERS — ${total} proposed ===`;
+export const PROPOSED_HEADING = (total: number): string => `=== THINGS: ABOUT OFFERS (${total} proposed) ===`;
 // worded: Simon, 23 Dec 2026
 export const PROPOSED_INTRO =
   "Links a pass read from the words and offered. They stand as offers until you answer. In tend, about_accept makes one yours; about_decline keeps it from being offered again.";
@@ -339,7 +338,7 @@ export const PROPOSED_NONE = "No about offers are waiting.";
 // --- graph_look walk names: the dry run of the night's name pass (links round 2; a mind with the links switch) ---
 
 // worded: Simon, 23 Dec 2026
-export const NAMES_HEADING = "=== THINGS: NAMES — what the night would link by name ===";
+export const NAMES_HEADING = "=== THINGS: NAMES (what the night would link by name) ===";
 // worded: Simon, 23 Dec 2026
 export const NAMES_INTRO = (on: boolean): string =>
   "A dry run: this writes nothing and sends nothing. With link_names on, the night reads your own memories for the names and aliases of your things " +

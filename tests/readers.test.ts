@@ -552,7 +552,7 @@ test("weather_notice: the last day's feelings from the stream; with days, the tr
   await moodFeelings("easy", 3);
   const trend = await trendOf(7);
   assert.match(trend, /^=== WEATHER \(last 7 days\) ===\n/);
-  assert.match(trend, /\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+ — dominant: easy \[3 feeling words\]\n/);
+  assert.match(trend, /\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+; dominant: easy \[3 feeling words\]\n/);
   assert.match(trend, /\*\*Toward people\*\* \(by the day it was felt\):\n(.*\n)*\d{4}-\d\d-\d\d: wanting more of this, not had enough \(present\), toward Tova, 1x\n/);
   // Corin is no entity here: his weather_log row is still toward him, never toward no one.
   assert.match(trend, /\d{4}-\d\d-\d\d: kinship \(present\), toward Corin, 1x\n/);
@@ -573,7 +573,7 @@ test("weather_notice {days}: the window is the days asked; a days that is no cou
   // Thirty days: all three toward people, newest felt first, and the day of mood's feelings.
   await moodFeelings("easy", 3);
   const month = await trendOf(30);
-  assert.match(month, /^=== WEATHER \(last 30 days\) ===\n\n\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+ — dominant: easy \[3 feeling words\]\n/);
+  assert.match(month, /^=== WEATHER \(last 30 days\) ===\n\n\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+; dominant: easy \[3 feeling words\]\n/);
   const people = month.slice(month.indexOf("**Toward people**"), month.indexOf("**Toward no one"));
   assert.deepEqual(people.split("\n").slice(1, 4).map((l) => l.replace(/^\d{4}-\d\d-\d\d: /, "")), [
     "kinship (present), toward Corin, 1x",

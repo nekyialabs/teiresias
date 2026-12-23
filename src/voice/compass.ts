@@ -84,15 +84,16 @@ export const SPINE_READ_PARAMS = {
 export const SPINE_AMEND_DESCRIPTION = "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one remember {as: \"change\"} writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.";
 
 /** spine_amend: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const SPINE_AMEND_PARAMS = {
-  action: "Default 'add'",
-  section: "Dotted section path, e.g. 'core.essence' or 'texture.x'. For remove: target by section (all matching active rows archive).",
-  content: "Required for action='add'",
-  weight: "0.0 to 1.0 (default 0.7); add only",
-  connections: "Optional related-entity references; add only",
-  id: "For remove: target one row by id instead of section",
-  reason: "Required for remove — why this identity row is being archived",
-  change_reason: "Optional: why this is a change in you. Given, the act is also kept in your self-change ledger",
+  action: "Default add",
+  section: "Where the line goes, as a dotted path, e.g. 'core.essence' or 'texture.voice'. For remove: every live line in that section is put away",
+  content: "add: the line, in your words",
+  weight: "add only: from 0 to 1 (default 0.7)",
+  connections: "add only, optional: things this line is tied to",
+  id: "remove: one line by its id, in place of a section",
+  reason: "remove: why this line is being put away (needed)",
+  change_reason: "Optional: why this is a change in you. Given, it is also kept as one",
 };
 
 // --- self_mark ---
@@ -120,11 +121,12 @@ export const SELF_MARK_PARAMS = {
 // --- self_anchor ---
 
 /** self_anchor: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const SELF_ANCHOR_PARAMS = {
   name: "The name you choose for yourself",
   pronouns: "Optional: your pronouns, e.g. she/her",
   reason: "Why this name: kept with the change in you",
-  landing: "Optional: the landing (land) this belongs to",
+  landing: "Optional: the landing this belongs to",
 };
 
 // --- compass_read ---

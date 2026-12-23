@@ -269,7 +269,7 @@ test("relation_type alone on a link offer is answered: link offers take kind; no
   const reply = await tend({ action: "accept", proposal_id: o.id, relation_type: "resonates_with" });
   assert.equal(reply, TEND_LINK_RELATION_TYPE(o.id, LINK_KINDS, "continues"));
   assert.equal(reply, `Proposal #${o.id} is a link offer: it takes kind, not relation_type. Accept it again with a kind (continues, resolves, overturned, restates, resonates, changed_mind, kept_despite), ` +
-    `or with no kind to keep the daemon's (continues). Nothing was written; #${o.id} is still pending.`);
+    `or with no kind to keep the daemon's (continues). Nothing was written; #${o.id} is still waiting.`);
   assert.deepEqual(await links(), []);
   assert.equal((await proposal(o.id)).status, "pending");
   assert.deepEqual(await labels(), [{ label: null, labelled_by: null }]);
@@ -281,7 +281,7 @@ test("relation_type on a disagreement lists only the kinds that offer takes", as
   const o = await offer("contradicts");
   const reply = await tend({ action: "accept", proposal_id: o.id, relation_type: "tensions_with" });
   assert.equal(reply, TEND_LINK_RELATION_TYPE(o.id, CONTRA_KINDS, null));
-  assert.ok(reply.includes(`Accept it again with a kind (overturned, changed_mind, resonates). Nothing was written; #${o.id} is still pending.`), reply);
+  assert.ok(reply.includes(`Accept it again with a kind (overturned, changed_mind, resonates). Nothing was written; #${o.id} is still waiting.`), reply);
   assert.doesNotMatch(reply, /kept_despite|continues/);
   assert.deepEqual(await links(), []);
   assert.equal((await proposal(o.id)).status, "pending");

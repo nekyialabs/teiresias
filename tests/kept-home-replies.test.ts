@@ -176,9 +176,9 @@ test("mind_edit of an observation and of a journal, switch off: not re-embedded,
   await setSwitch(true);
   outage = true;
   const downObs = await handleMindEdit(env, { observation_id: obs, new_content: "likes black tea" });
-  assert.match(downObs, /\[re-embed FAILED/);
+  assert.match(downObs, /\[re-embedding FAILED/);
   const downJournal = await handleMindEdit(env, { journal_id: journal, new_content: "A quiet, longer day." });
-  assert.match(downJournal, /\[re-embed FAILED/);
+  assert.match(downJournal, /\[re-embedding FAILED/);
 });
 
 test("the read paths: search by meaning with the switch off says word matches only because it is kept home, and an outage says the embedder is down", async () => {

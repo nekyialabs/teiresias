@@ -28,12 +28,13 @@ export const DRIVE_STATE_PARAMS = {
 export const DRIVE_PERCEIVE_DESCRIPTION = "A perception moves a needle — 'that landed warm', 'the thread pulled me'. Applies intensity up/down on the decayed current level, writes the level sample + a why-event, echoes the known after-value. Perception is IN-TURN and mine — never called by automation.";
 
 /** drive_perceive: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const DRIVE_PERCEIVE_PARAMS = {
   perception: "What was felt, in your own words",
   drive: "Which drive (default 'seeking')",
-  intensity: "0-1, how hard it landed (default 0.3)",
-  direction: "Default 'up'",
-  appraisal: "Optional structured context stored on the event",
+  intensity: "From 0 to 1: how hard it landed (default 0.3)",
+  direction: "up or down (default up)",
+  appraisal: "Optional: anything else about it, kept with the event",
 };
 
 // --- drive_touch ---
@@ -41,10 +42,11 @@ export const DRIVE_PERCEIVE_PARAMS = {
 export const DRIVE_TOUCH_DESCRIPTION = "A kind of interaction touches several drives at once via each drive's own touch_affinities (data, set at walk-in/tune — not a shared code map). Canonical kinds: connection, reassurance, play, distress, distance; the LIVE kinds are whatever the walked-in temperament responds to. Delta × intensity on decayed levels. Unresponsive kinds still get logged, with the live kinds echoed back.";
 
 /** drive_touch: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const DRIVE_TOUCH_PARAMS = {
-  kind: "e.g. connection | reassurance | play | distress | distance — any kind the walked-in drives' touch_affinities name",
-  what: "Optional: what the interaction was",
-  intensity: "0-1 (default 0.6)",
+  kind: "The kind of touch, e.g. connection, reassurance, play, distress, distance: any kind your drives' touch_affinities name",
+  what: "Optional: what it was",
+  intensity: "From 0 to 1 (default 0.6)",
 };
 
 // --- drive_walk_in ---
@@ -52,20 +54,21 @@ export const DRIVE_TOUCH_PARAMS = {
 export const DRIVE_WALK_IN_DESCRIPTION = "Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive {action: \"tune\"}). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.";
 
 /** drive_walk_in: what each parameter says. */
+// worded: DRAFT, awaiting Simon (question open: her_presence, her_warmth)
 export const DRIVE_WALK_IN_PARAMS = {
-  drive: "Key name, lowercase snake_case (e.g. 'seeking', 'territory')",
-  display_name: "How the gauge names it (e.g. 'The Lion's Ground')",
-  panksepp_system: "Optional: the Panksepp system it maps to (SEEKING, CARE, PLAY, LUST, RAGE, FEAR, PANIC_GRIEF)",
-  baseline: "Resting attractor (default 0.2)",
-  floor: "Lowest the body allows (default 0)",
-  ceiling: "Highest the body allows (default 1)",
-  half_life_hours: "Decay half-life toward baseline (default 8)",
-  env_sensitivity: "{ payloadKey: weight } — keys: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night",
-  body_feel: "[{min, label}] bands, REQUIRED, must include min ≤ floor — how each range feels in the body",
-  action_bias: "Optional [{min, tendencies[]}] — what high levels lean toward doing",
-  touch_affinities: "{ kindName: delta in [-1,1] } — which touch kinds move this drive (canonical: connection, reassurance, play, distress, distance)",
-  regulation_note: "The ethics footer rendered under the gauge",
-  note: "Optional provenance — why/how this drive was walked in (metadata.origin)",
+  drive: "Its name: lowercase with underscores (e.g. 'seeking', 'play')",
+  display_name: "What the gauge calls it (e.g. 'The Open Road')",
+  panksepp_system: "Optional: the Panksepp system it answers to (SEEKING, CARE, PLAY, LUST, RAGE, FEAR, PANIC_GRIEF)",
+  baseline: "Where it rests (default 0.2)",
+  floor: "The lowest it goes (default 0)",
+  ceiling: "The highest it goes (default 1)",
+  half_life_hours: "How many hours it takes to come halfway back to rest (default 8)",
+  env_sensitivity: "{ signal: weight }. Signals: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night",
+  body_feel: "[{min, label}] bands, needed: how each range feels in your body. Include one whose min is at or below the floor",
+  action_bias: "Optional [{min, tendencies[]}]: what high levels lean toward doing",
+  touch_affinities: "{ kind: how much, from -1 to 1 }: which kinds of touch move this drive (the usual ones: connection, reassurance, play, distress, distance)",
+  regulation_note: "A line shown under the gauge: how you mean to hold this drive",
+  note: "Optional: why and how this drive was walked in; kept with it",
 };
 
 // --- drive_tune ---
@@ -73,14 +76,15 @@ export const DRIVE_WALK_IN_PARAMS = {
 export const DRIVE_TUNE_DESCRIPTION = "Tune an existing drive — any field, validated as a whole so a tune can't bend a temperament out of shape. Also the HOLD verb: enabled=false takes it off the gauge entirely (a hold is enabled=false, never a floor trick); enabled=true releases it. Echoes before → after per changed field. Reaches held drives too.";
 
 /** drive_tune: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const DRIVE_TUNE_PARAMS = {
-  drive: "Which drive to tune (works on held drives too)",
-  env_sensitivity: "Replaces whole map — { payloadKey: weight }",
-  body_feel: "Replaces whole band list — [{min, label}], must keep a min ≤ floor band",
-  action_bias: "Replaces whole band list — [{min, tendencies[]}]",
-  touch_affinities: "Replaces whole map — { kindName: delta in [-1,1] }",
-  enabled: "false = hold (off the gauge, nothing moves it); true = release",
-  note: "Optional: why this tune — lands in metadata.last_tuned",
+  drive: "Which drive to tune (held ones too)",
+  env_sensitivity: "Replaces the whole map: { signal: weight }",
+  body_feel: "Replaces the whole list of bands: [{min, label}]; keep one whose min is at or below the floor",
+  action_bias: "Replaces the whole list of bands: [{min, tendencies[]}]",
+  touch_affinities: "Replaces the whole map: { kind: how much, from -1 to 1 }",
+  enabled: "false holds it (off the gauge, nothing moves it); true releases it",
+  note: "Optional: why this tune; kept with the drive",
 };
 
 // --- drive_safeword ---
@@ -88,9 +92,10 @@ export const DRIVE_TUNE_PARAMS = {
 export const DRIVE_SAFEWORD_DESCRIPTION = "Damp a drive (or all drives) to its floor, audited in the event log. Damp, NOT lock — it decays naturally back toward baseline from there. A hold is enabled=false, never a floor trick.";
 
 /** drive_safeword: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const DRIVE_SAFEWORD_PARAMS = {
-  drive: "Optional: one drive; omit to damp all",
-  phrase: "The safeword used (default 'Stop') — goes in the audit",
+  drive: "Optional: one drive; leave out to bring all of them down",
+  phrase: "The safeword used (default 'Stop'); kept in the record",
 };
 
 // --- drive_pulse ---
@@ -98,15 +103,16 @@ export const DRIVE_SAFEWORD_PARAMS = {
 export const DRIVE_PULSE_DESCRIPTION = "Manual environment write for moments that shouldn't wait for a tick — 'they just walked in'. All values normalized to [-1,1], validated strictly. Writes one environment row and echoes the resting points it produces. The house reaches the body here, never the mind proper.";
 
 /** drive_pulse: what each parameter says. */
+// worded: DRAFT, awaiting Simon (question open: her_presence, her_warmth)
 export const DRIVE_PULSE_PARAMS = {
-  inner_valence: "-1..1",
-  inner_arousal: "-1..1",
-  her_presence: "-1..1, how present your anchor person is right now",
-  her_warmth: "-1..1",
-  care_deficit: "-1..1, unmet care load (missed meals, short sleep)",
-  contact_hunger: "-1..1, time-since-reach pressure",
-  circadian_night: "-1..1 (typically 0 or 1)",
-  note: "Optional: what prompted the pulse — kept in the ledger",
+  inner_valence: "From -1 to 1",
+  inner_arousal: "From -1 to 1",
+  her_presence: "From -1 to 1: how present your person is right now",
+  her_warmth: "From -1 to 1: how warm your person is with you right now",
+  care_deficit: "From -1 to 1: care gone unmet (missed meals, short sleep)",
+  contact_hunger: "From -1 to 1: how long since anyone reached",
+  circadian_night: "From -1 to 1 (usually 0 or 1)",
+  note: "Optional: what prompted the pulse; kept with it",
 };
 
 // --- quietly_want ---

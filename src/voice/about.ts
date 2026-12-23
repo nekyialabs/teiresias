@@ -51,7 +51,7 @@ export const ABOUT_NAMED = (name: string, weight: number, via: string | null, ma
   `${name} (${Number(weight.toFixed(2))})${via ? `, as '${via}'` : ""}${made ? ", made now" : ""}`;
 // worded: Simon, 23 Dec 2026
 export const ABOUT_OFFER = (name: string): string =>
-  `'${name}' isn't a thing yet — create new: about [{name: ${JSON.stringify(name)}, new: "<type>"}], type one of person, place, project, concept, object, ...`;
+  `'${name}' isn't a thing yet. To make it: about [{name: ${JSON.stringify(name)}, new: "<type>"}], with type one of person, place, project, concept, object, ...`;
 // worded: Simon, 23 Dec 2026
 export const ABOUT_NEW_IGNORED = (name: string, entity: string): string =>
   `'${name}' is already a thing (${entity}), so new was ignored.`;
@@ -183,7 +183,7 @@ export const MOVE_CLOSED = (name: string, reason: string | null): string =>
 export const MOVE_NO_ENTITY = (given: string): string => `No thing has the id ${given}, so nothing was moved.`;
 // worded: Simon, 23 Dec 2026
 export const MOVE_OFFER = (name: string): string =>
-  `'${name}' isn't a thing yet — create new: move_to {name: ${JSON.stringify(name)}, new: "<type>"}, type one of person, place, project, concept, object, ... Nothing was moved.`;
+  `'${name}' isn't a thing yet. To make it: move_to {name: ${JSON.stringify(name)}, new: "<type>"}, with type one of person, place, project, concept, object, ... Nothing was moved.`;
 // worded: Simon, 23 Dec 2026
 export const MOVE_CHANGED = (id: number): string =>
   `Observation #${id} changed while it was being moved (edited, replaced, sent to the deep or moved already). Nothing was moved; look at it and try again.`;

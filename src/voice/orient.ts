@@ -222,7 +222,7 @@ export const ORIENT_FRONT_BRIGHT = (days: number, avgValence: number): string =>
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** front_coverage on: the recent days its floor left out of the front, so "no front" is not read as "no weather" (Ghost, #12). */
 export const ORIENT_FRONT_LEFT_OUT = (n: number): string =>
-  `Weather front: ${n} recent day${n > 1 ? 's' : ''} not counted, too few of ${n > 1 ? 'their' : 'its'} feeling words could be read (shape {action: "words"} teaches one).\n`;
+  `Weather front: ${n} recent day${n > 1 ? 's' : ''} not counted, too few of ${n > 1 ? 'their' : 'its'} feeling words could be read (shape {action: "word_add"} teaches one).\n`;
 
 // worded: Simon, 23 Dec 2026
 export const ORIENT_MOOD_UNAVAILABLE_LINE = (asOf: Date | null, tz: string): string =>

@@ -69,7 +69,9 @@ async function rows<T = Record<string, unknown>>(sql: string, params: unknown[] 
   return (await t.db.query<T>(sql, params)).rows;
 }
 
-const READ_DOC = /read: you read it — a paper, an article, a document; say what in told_by/;
+const READ_DOC = /read: you read it \(a paper, an article, a document\); say what in told_by/;
+// self_mark keeps its own parameter notes.
+const SELF_MARK_READ_DOC = /read: you read it — a paper, an article, a document; say what in told_by/;
 
 test("the registry offers 'read' wherever the mind declares how it knows, and search filters on it", () => {
   const props = (name: string) => (TOOLS.find((x) => x.name === name)!.inputSchema as any).properties;
@@ -79,7 +81,7 @@ test("the registry offers 'read' wherever the mind declares how it knows, and se
   assert.deepEqual(episode.facets.items.properties.how_known.enum, ["lived", "told", "read", "inferred", "unknown"]);
   assert.match(episode.facets.items.properties.how_known.description, READ_DOC);
   assert.deepEqual(props("self_mark").how_known.enum, ["lived", "told", "read", "inferred", "unknown"]);
-  assert.match(props("self_mark").how_known.description, READ_DOC);
+  assert.match(props("self_mark").how_known.description, SELF_MARK_READ_DOC);
   assert.deepEqual(props("mind_write").how_known.enum, ["lived", "told", "read", "inferred", "unknown"]);
   assert.match(props("mind_write").how_known.description, /Default unknown/);
   assert.match(props("mind_write").told_by.description, /what you read/);

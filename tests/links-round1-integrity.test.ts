@@ -190,7 +190,7 @@ test("active_carry takes about: the thread is opened, then linked; an unknown na
   const offered = await call("active_carry", { content: "Paint the fence a different colour entirely", about: ["Shed", "Fence"], force: true });
   assert.match(offered, /Thread opened: /);
   assert.match(offered, /About: Shed \(1\)\./);
-  assert.match(offered, /'Fence' isn't a thing yet — create new: about \[\{name: "Fence", new: "<type>"\}\]/);
+  assert.match(offered, /'Fence' isn't a thing yet\. To make it: about \[\{name: "Fence", new: "<type>"\}\]/);
   assert.equal(await n(`entities WHERE name = 'Fence'`), 0);
   const threads = await n(`threads`);
   const refused = await call("active_carry", { content: "Never opened", about: [{ name: "Shed", weight: 5 }] });
@@ -215,7 +215,7 @@ test("active_tense add takes about; any other action refuses it; the reply carri
   assert.equal(await n(`tensions`), 1, "nothing written for a list it could not read");
   const offer = JSON.parse(await call("active_tense", { action: "add", pole_a: "c", pole_b: "d", about: ["Barn"] }));
   assert.equal(offer.success, true);
-  assert.match(offer.about, /'Barn' isn't a thing yet — create new/);
+  assert.match(offer.about, /'Barn' isn't a thing yet\. To make it/);
 });
 
 test("without the links switch about is ignored by both, and the schemas list it only with the switch; compass has none", async () => {

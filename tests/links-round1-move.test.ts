@@ -176,7 +176,7 @@ test("an unknown name is offered and nothing is made; with new it is made and th
   await entity("Wrong");
   const id = await observe("Wrong", "By the shed.");
   const offer = await call("mind_edit", { observation_id: id, move_to: "Garden shed" });
-  assert.equal(offer, `'Garden shed' isn't a thing yet — create new: move_to {name: "Garden shed", new: "<type>"}, type one of person, place, project, concept, object, ... Nothing was moved.`);
+  assert.equal(offer, `'Garden shed' isn't a thing yet. To make it: move_to {name: "Garden shed", new: "<type>"}, with type one of person, place, project, concept, object, ... Nothing was moved.`);
   assert.equal(Number((await q<{ n: number }>(`SELECT count(*)::int AS n FROM entities WHERE name = 'Garden shed'`))[0].n), 0, "not made silently");
   assert.equal(Number((await obsRow(id)).entity_id) > 0, true);
   assert.equal(Number((await q<{ n: number }>(`SELECT count(*)::int AS n FROM observation_versions`))[0].n), 0, "no history for a move that did not happen");

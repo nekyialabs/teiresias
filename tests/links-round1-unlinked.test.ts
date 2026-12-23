@@ -226,7 +226,7 @@ test("walk orphans: counts first, then a page with the exact call to put each on
   await seed();
   const out = await call("graph_look", { mode: "walk", view: "orphans" });
   const lines = out.split("\n");
-  assert.equal(lines[0], "=== THINGS: FILED UNDER NO THING — 13 in all ===");
+  assert.equal(lines[0], "=== THINGS: FILED UNDER NO THING (13 in all) ===");
   const counted = lines.filter((l) => l.startsWith("· "));
   assert.deepEqual(counted, [
     "· journals: 5 of 7", "· lessons: 3 of 4", "· events: 1 of 4", "· things: 2 of 5", "· wants: 1 of 2", "· predictions: 1 of 2",
@@ -249,7 +249,7 @@ test("walk unlinked is the older name for walk orphans: the same words, the same
   for (const params of [{}, { kind: "journals", limit: 2 }, { order: "oldest", offset: 3 }]) {
     assert.equal(await call("graph_look", { mode: "walk", view: "unlinked", ...params }), await call("graph_look", { mode: "walk", view: "orphans", ...params }));
   }
-  assert.match(await call("graph_look", { mode: "walk", view: "unlinked" }), /^=== THINGS: FILED UNDER NO THING — 13 in all ===/);
+  assert.match(await call("graph_look", { mode: "walk", view: "unlinked" }), /^=== THINGS: FILED UNDER NO THING \(13 in all\) ===/);
   assert.match(await call("graph_look", { mode: "walk", view: "unlinked", kind: "journals", limit: 2 }), /survey: "orphans", kind: "journals", offset: 2\}/);
 });
 
@@ -257,7 +257,7 @@ test("walk unwoven: counts first, then a page with the call to link each, and th
   await seed();
   const out = await call("graph_look", { mode: "walk", view: "unwoven", limit: 50 });
   const lines = out.split("\n");
-  assert.equal(lines[0], "=== THINGS: WOVEN TO NO OTHER MEMORY — 19 in all ===");
+  assert.equal(lines[0], "=== THINGS: WOVEN TO NO OTHER MEMORY (19 in all) ===");
   assert.deepEqual(lines.filter((l) => l.startsWith("· ")), [
     "· journals: 6 of 7", "· lessons: 3 of 4", "· events: 4 of 4", "· observations: 2 of 3", "· wants: 2 of 2", "· predictions: 2 of 2",
   ]);
@@ -374,7 +374,7 @@ test("walk proposed lists what a pass offered: the memory, the thing, the role, 
   await offer("journals", 1, lone);
   await offer("lessons", 1, shed, 0.35);
   const out = await call("graph_look", { mode: "walk", view: "proposed" });
-  assert.match(out, /^=== THINGS: ABOUT OFFERS — 3 proposed ===/);
+  assert.match(out, /^=== THINGS: ABOUT OFFERS \(3 proposed\) ===/);
   // The seeded proposed row (journal 7, Tova) is the oldest.
   assert.match(out, /about #\d+: lesson #1 → Shed \(mentions 0\.35\) · by daemon:test\n  l1/);
   assert.match(out, /about #\d+: journal #1 → Lone \(mentions 0\.2\) · by daemon:test\n  Journal number 1, written on a day\./);
@@ -574,7 +574,7 @@ test("sky: the unlinked list is widened to the kinds with the two counts per kin
 test("mind_health: one Linked line, on no thing and woven to no other memory by kind, from the same counts; none with the switch off", async () => {
   await seed();
   const out = await call("mind_health", {});
-  assert.match(out, /\n  Linked:        on no thing: journals 5 of 7 · lessons 3 of 4 · events 1 of 4 · things 2 of 5 · wants 1 of 2 · predictions 1 of 2; woven to no other memory: journals 6 of 7 · lessons 3 of 4 · events 4 of 4 · observations 2 of 3 · wants 2 of 2 · predictions 2 of 2\n/);
+  assert.match(out, /\n  Linked:        filed under no thing: journals 5 of 7 · lessons 3 of 4 · events 1 of 4 · things 2 of 5 · wants 1 of 2 · predictions 1 of 2; woven to no other memory: journals 6 of 7 · lessons 3 of 4 · events 4 of 4 · observations 2 of 3 · wants 2 of 2 · predictions 2 of 2\n/);
   await switchOn("links", false);
   assert.doesNotMatch(await call("mind_health", {}), /Linked:/);
 });

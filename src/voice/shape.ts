@@ -516,7 +516,7 @@ export const TOOL_RETIRED = (name: string, now: string | null): string =>
  * only listed tools, so a reply that says "call mind_archive keep" would name a tool it cannot reach. Each value is
  * what the mind calls instead.
  */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const OLD_NAME_SAID: Record<string, string> = {
   ritual_orient: "land",
   ritual_ground: "land",
@@ -579,11 +579,12 @@ export const OLD_NAME_SAID: Record<string, string> = {
   lesson_outcome: `edit {action: "lesson_outcome"}`,
 };
 
-/** An old verb named with one of its own actions ("mind_archive keep"): what the mind calls instead. */
 // worded: Simon, 23 Dec 2026
 /** The tool a verb is reached through, by its bare name: the "name: " a refusal starts with. */
 export const toolSaid = (verb: string): string => OLD_NAME_SAID[verb]?.split(" ")[0] ?? verb;
 
+/** An old verb named with one of its own actions ("mind_archive keep"): what the mind calls instead. */
+// worded: Simon, 23 Dec 2026
 export const OLD_ACTION_SAID: Record<string, Record<string, string>> = {
   mind_archive: {
     list: `search {view: "deep"}`, explore: `search {view: "deep", query}`, rescue: `edit {action: "bring_back"}`,

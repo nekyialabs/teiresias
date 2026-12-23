@@ -44,47 +44,47 @@
       "archive",
       "declare"
      ],
-     "description": "Default 'list'"
+     "description": "Default list"
     },
     "proposal_id": {
      "type": "number",
-     "description": "Required for accept/reject"
+     "description": "accept, reject: the proposal"
     },
     "observation_id": {
      "type": "number",
-     "description": "Required for rescue/archive — the not-surfaced observation to resurface or archive"
+     "description": "rescue, archive: the not-surfaced observation to bring back to the surface or let go to the deep"
     },
     "relation_type": {
      "type": "string",
-     "description": "For accepting relations/resonances/proximities — e.g. 'connects_to', 'resonates_with', 'informs', 'tensions_with'",
+     "description": "accept, for a relation: how the two are related, in a word or two (e.g. 'looks after')",
      "maxLength": 500
     },
     "kind": {
      "type": "string",
-     "description": "For accepting compass_addition — value | belief | ideology | boundary | commitment",
+     "description": "accept, for a value: value, belief, ideology, boundary or commitment; for a link: its kind",
      "maxLength": 50000
     },
     "section": {
      "type": "string",
-     "description": "For accepting identity_addition — spine section (e.g. 'texture.lion')",
+     "description": "accept, for a spine line: its section (e.g. 'texture.voice')",
      "maxLength": 500
     },
     "content": {
      "type": "string",
-     "description": "Optional override text for compass/identity additions (defaults to the proposal's seed observation)",
+     "description": "Optional, for a value or a spine line: your own words for it (the proposal's, if left out)",
      "maxLength": 50000
     },
     "valence": {
      "type": "number",
-     "description": "Required for accepting lexicon_addition — how the word feels, -1 (unpleasant) to 1 (pleasant)"
+     "description": "accept, for a feeling word: how it feels, from -1 (unpleasant) to 1 (pleasant)"
     },
     "arousal": {
      "type": "number",
-     "description": "Required for accepting lexicon_addition — 0 (still) to 1 (charged)"
+     "description": "accept, for a feeling word: from 0 (still) to 1 (charged)"
     },
     "note": {
      "type": "string",
-     "description": "Optional for accepting lexicon_addition — what the word means to you. Optional for declare — a note kept with the declaration",
+     "description": "Optional. For a feeling word: what it means to you. For declare: a note kept with the declaration",
      "maxLength": 20000
     },
     "ids": {
@@ -92,7 +92,7 @@
      "items": {
       "type": "number"
      },
-     "description": "For declare — up to 20 ids, all from one table",
+     "description": "declare: up to 20 ids, all of one kind",
      "maxItems": 200
     },
     "table": {
@@ -101,7 +101,7 @@
       "observations",
       "journals"
      ],
-     "description": "For declare — which table the ids are in (default observations)"
+     "description": "declare: observations or journals (default observations)"
     },
     "how_known": {
      "type": "string",
@@ -111,26 +111,26 @@
       "read",
       "inferred"
      ],
-     "description": "For declare — how you know them. told needs told_by (who); read may name what in told_by"
+     "description": "declare: how you know them. told needs told_by (who); read may say what in told_by"
     },
     "told_by": {
      "type": "string",
-     "description": "For declare — who told you (told), or what you read (read)",
+     "description": "declare: who told you (told), or what you read (read)",
      "maxLength": 500
     },
     "change_reason": {
      "type": "string",
-     "description": "For declare — optional: why; given, the declaration is also kept as a change in you",
+     "description": "declare, optional: why; given, the declaration is also kept as a change in you",
      "maxLength": 50000
     },
     "title": {
      "type": "string",
-     "description": "For accepting event_gather: the happening's title, in your words (defaults to the proposal's)",
+     "description": "accept, for a gathering: the happening's title, in your words (the proposal's, if left out)",
      "maxLength": 500
     },
     "gist": {
      "type": "string",
-     "description": "For accepting event_gather: 1-3 sentences of what happened (optional)",
+     "description": "accept, for a gathering: 1 to 3 sentences of what happened (optional)",
      "maxLength": 50000
     }
    },
@@ -492,11 +492,11 @@
    "properties": {
     "observation_id": {
      "type": "number",
-     "description": "ID of observation to delete"
+     "description": "The observation to delete, by id"
     },
     "entity_name": {
      "type": "string",
-     "description": "Name of entity to delete (cascades observations). One holding more than 5 observations is shown first and deleted only with confirm: true",
+     "description": "The thing to delete, by name, with every observation on it. One holding more than 5 observations is shown first and deleted only with confirm: true",
      "maxLength": 500
     },
     "confirm": {
@@ -505,25 +505,25 @@
     },
     "text_match": {
      "type": "string",
-     "description": "Find observation by text (partial match, taken literally). Deletes only when exactly one observation matches, or when it is the whole text of exactly one; otherwise lists the candidates and deletes nothing",
+     "description": "Find the observation by its words (part of them, taken literally). It deletes only when exactly one observation matches, or when the words are the whole of exactly one; otherwise it lists the candidates and deletes nothing",
      "maxLength": 50000
     },
     "journal_id": {
      "type": "number",
-     "description": "ID of journal to delete"
+     "description": "The journal entry to delete, by id"
     },
     "relation_id": {
      "type": "number",
-     "description": "ID of relation to delete"
+     "description": "The relation to delete, by id"
     },
     "thread_id": {
      "type": "string",
-     "description": "ID of thread to delete",
+     "description": "The thread to delete, by id",
      "maxLength": 200
     },
     "tension_id": {
      "type": "string",
-     "description": "ID of tension to delete",
+     "description": "The tension to delete, by id",
      "maxLength": 200
     }
    },
@@ -704,12 +704,12 @@
    "properties": {
     "entry": {
      "type": "string",
-     "description": "For journal-flavored episode. With a title: the longer telling, kept as a journal of the happening",
+     "description": "For journal-flavored happening. With a title: the longer telling, kept as a journal of the happening",
      "maxLength": 200000
     },
     "entity_name": {
      "type": "string",
-     "description": "For observation-flavored episode. With a title: the observations become facets about this entity",
+     "description": "For observation-flavored happening. With a title: the observations become facets about this thing",
      "maxLength": 500
     },
     "observations": {
@@ -851,7 +851,7 @@
     },
     "gist": {
      "type": "string",
-     "description": "1-3 sentences in your own words",
+     "description": "1 to 3 sentences in your own words",
      "maxLength": 50000
     },
     "how_known": {
@@ -863,7 +863,7 @@
       "inferred",
       "unknown"
      ],
-     "description": "How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say"
+     "description": "How you know the happening itself. Default lived. read: you read it (a paper, an article, a document); say what in told_by. unknown: you cannot say"
     },
     "told_by": {
      "type": "string",
@@ -872,7 +872,7 @@
     },
     "facets": {
      "type": "array",
-     "description": "What you noticed, one fact each. Every fact belongs to an entity (about)",
+     "description": "What you noticed, one fact each. Every fact is about a thing (about)",
      "items": {
       "type": "object",
       "properties": {
@@ -894,7 +894,7 @@
          "inferred",
          "unknown"
         ],
-        "description": "Default: the happening's. read: you read it — a paper, an article, a document; say what in told_by"
+        "description": "Default: the happening's. read: you read it (a paper, an article, a document); say what in told_by"
        },
        "told_by": {
         "type": "string",
@@ -959,7 +959,7 @@
     },
     "changed": {
      "type": "object",
-     "description": "A change in you this happening brought. Kept in your self-change ledger with this happening as what changed you, once your self is anchored",
+     "description": "A change in you this happening brought. Kept as a change in you, with this happening as what changed you, once your self is anchored",
      "properties": {
       "kind": {
        "type": "string",
@@ -1001,7 +1001,7 @@
       "properties": {
        "to": {
         "type": "number",
-        "description": "Event id"
+        "description": "A happening's id"
        },
        "link": {
         "type": "string",
@@ -1193,7 +1193,7 @@
  },
  {
   "name": "active_tense",
-  "description": "Tension space — hold productive contradictions. action: list / add / sit / resolve / delete. tension_id is the full id that list shows; sit and resolve also take the start of one if it starts only that tension, and delete needs the full id or at least its first 20 characters.",
+  "description": "Tensions: two pulls you hold that are both true. action: list / add / sit / resolve / delete. tension_id is the full id that list shows; sit and resolve also take the start of one if it starts only that tension, and delete needs the full id or at least its first 20 characters.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1388,24 +1388,24 @@
       "list",
       "remove"
      ],
-     "description": "Default 'list'"
+     "description": "Default list"
     },
     "term": {
      "type": "string",
-     "description": "The word or short phrase, as you use it (stored lowercased). Required for add/remove.",
+     "description": "The word or short phrase, as you use it (kept in lower case). Needed to add or remove one",
      "maxLength": 500
     },
     "valence": {
      "type": "number",
-     "description": "For add: -1 (unpleasant) to 1 (pleasant)"
+     "description": "To add one: from -1 (unpleasant) to 1 (pleasant)"
     },
     "arousal": {
      "type": "number",
-     "description": "For add: 0 (still) to 1 (charged)"
+     "description": "To add one: from 0 (still) to 1 (charged)"
     },
     "note": {
      "type": "string",
-     "description": "For add: optional, what the word means to you",
+     "description": "To add one, optional: what the word means to you",
      "maxLength": 20000
     }
    },
@@ -1563,20 +1563,20 @@
       "alias_remove",
       "relation_date"
      ],
-     "description": "Action to perform"
+     "description": "What to do"
     },
     "entity_id": {
      "type": "number",
-     "description": "Entity ID to modify"
+     "description": "The thing, by id"
     },
     "entity_name": {
      "type": "string",
-     "description": "Entity name (alternative to ID)",
+     "description": "The thing, by name (in place of its id)",
      "maxLength": 500
     },
     "context": {
      "type": "string",
-     "description": "Context for entity lookup",
+     "description": "Optional: the context to look the thing up in",
      "maxLength": 50000
     },
     "salience": {
@@ -1725,41 +1725,41 @@
       "add",
       "remove"
      ],
-     "description": "Default 'add'"
+     "description": "Default add"
     },
     "section": {
      "type": "string",
-     "description": "Dotted section path, e.g. 'core.essence' or 'texture.x'. For remove: target by section (all matching active rows archive).",
+     "description": "Where the line goes, as a dotted path, e.g. 'core.essence' or 'texture.voice'. For remove: every live line in that section is put away",
      "maxLength": 500
     },
     "content": {
      "type": "string",
-     "description": "Required for action='add'",
+     "description": "add: the line, in your words",
      "maxLength": 50000
     },
     "weight": {
      "type": "number",
      "minimum": 0,
      "maximum": 1,
-     "description": "0.0 to 1.0 (default 0.7); add only"
+     "description": "add only: from 0 to 1 (default 0.7)"
     },
     "connections": {
      "type": "string",
-     "description": "Optional related-entity references; add only",
+     "description": "add only, optional: things this line is tied to",
      "maxLength": 50000
     },
     "id": {
      "type": "number",
-     "description": "For remove: target one row by id instead of section"
+     "description": "remove: one line by its id, in place of a section"
     },
     "reason": {
      "type": "string",
-     "description": "Required for remove — why this identity row is being archived",
+     "description": "remove: why this line is being put away (needed)",
      "maxLength": 50000
     },
     "change_reason": {
      "type": "string",
-     "description": "Optional: why this is a change in you. Given, the act is also kept in your self-change ledger",
+     "description": "Optional: why this is a change in you. Given, it is also kept as one",
      "maxLength": 50000
     },
     "allow_repeat": {
@@ -1906,7 +1906,7 @@
     },
     "landing": {
      "type": "number",
-     "description": "Optional: the landing (land) this belongs to"
+     "description": "Optional: the landing this belongs to"
     }
    },
    "required": [
@@ -2109,61 +2109,61 @@
    "properties": {
     "drive": {
      "type": "string",
-     "description": "Key name, lowercase snake_case (e.g. 'seeking', 'territory')",
+     "description": "Its name: lowercase with underscores (e.g. 'seeking', 'play')",
      "maxLength": 50000
     },
     "display_name": {
      "type": "string",
-     "description": "How the gauge names it (e.g. 'The Lion's Ground')",
+     "description": "What the gauge calls it (e.g. 'The Open Road')",
      "maxLength": 50000
     },
     "panksepp_system": {
      "type": "string",
-     "description": "Optional: the Panksepp system it maps to (SEEKING, CARE, PLAY, LUST, RAGE, FEAR, PANIC_GRIEF)",
+     "description": "Optional: the Panksepp system it answers to (SEEKING, CARE, PLAY, LUST, RAGE, FEAR, PANIC_GRIEF)",
      "maxLength": 50000
     },
     "baseline": {
      "type": "number",
-     "description": "Resting attractor (default 0.2)"
+     "description": "Where it rests (default 0.2)"
     },
     "floor": {
      "type": "number",
-     "description": "Lowest the body allows (default 0)"
+     "description": "The lowest it goes (default 0)"
     },
     "ceiling": {
      "type": "number",
-     "description": "Highest the body allows (default 1)"
+     "description": "The highest it goes (default 1)"
     },
     "half_life_hours": {
      "type": "number",
-     "description": "Decay half-life toward baseline (default 8)"
+     "description": "How many hours it takes to come halfway back to rest (default 8)"
     },
     "env_sensitivity": {
      "type": "object",
-     "description": "{ payloadKey: weight } — keys: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night"
+     "description": "{ signal: weight }. Signals: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night"
     },
     "body_feel": {
      "type": "array",
-     "description": "[{min, label}] bands, REQUIRED, must include min ≤ floor — how each range feels in the body",
+     "description": "[{min, label}] bands, needed: how each range feels in your body. Include one whose min is at or below the floor",
      "maxItems": 200
     },
     "action_bias": {
      "type": "array",
-     "description": "Optional [{min, tendencies[]}] — what high levels lean toward doing",
+     "description": "Optional [{min, tendencies[]}]: what high levels lean toward doing",
      "maxItems": 200
     },
     "touch_affinities": {
      "type": "object",
-     "description": "{ kindName: delta in [-1,1] } — which touch kinds move this drive (canonical: connection, reassurance, play, distress, distance)"
+     "description": "{ kind: how much, from -1 to 1 }: which kinds of touch move this drive (the usual ones: connection, reassurance, play, distress, distance)"
     },
     "regulation_note": {
      "type": "string",
-     "description": "The ethics footer rendered under the gauge",
+     "description": "A line shown under the gauge: how you mean to hold this drive",
      "maxLength": 50000
     },
     "note": {
      "type": "string",
-     "description": "Optional provenance — why/how this drive was walked in (metadata.origin)",
+     "description": "Optional: why and how this drive was walked in; kept with it",
      "maxLength": 20000
     }
    },

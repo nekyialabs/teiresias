@@ -31,6 +31,7 @@
 import type { Env, MCPToolDefinition } from "../../types";
 import { handleMindWrite } from "../mind/write";
 import { mcpContext } from "../../memory/context";
+import { SelfChangeRefused } from "../../memory/self";
 import { describeEvent, EventInputError, recordEvent, type EventInput, type FacetInput } from "../../memory/events";
 import { checkContext, checkViolation, emotionWords, OBSERVATION_CONTEXTS } from "../../memory/vocabulary";
 import { becauseOf, linkBecause } from "../../memory/links";
@@ -181,7 +182,7 @@ export async function handleEpisodeRecord(env: Env, params: Record<string, unkno
       const from = [{ table: "events" as const, id: String(recorded.eventId) }];
       return describeEvent(recorded) + await linkBecause(env, ctx, from, because) + (outcome ? describeAbout(outcome) : "");
     } catch (e) {
-      if (e instanceof EventInputError) return EPISODE_REFUSED(e.message);
+      if (e instanceof EventInputError || e instanceof SelfChangeRefused) return EPISODE_REFUSED(e.message);
       const refused = checkViolation("episode_record", e);
       if (refused) return refused;
       throw e;

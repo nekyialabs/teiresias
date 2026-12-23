@@ -33,7 +33,7 @@ test("a mind with nothing written about herself answers the whole shape, empty",
         view: "self", slug: undefined, generated_at: undefined,
         name: "Orrin", pronouns: "they/them", anchored: true,
         held: { since: null, days: null, last: null, unnamed: 0, landings: 0, models: [], began: null, remembered: [] },
-        spine: [], compass: [], changes: [],
+        spine: [], compass: [], changes: [], change_dates: [],
       },
     );
   }

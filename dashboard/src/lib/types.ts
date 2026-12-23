@@ -222,6 +222,8 @@ export interface SelfView extends ScreenEnvelope {
   spine: SelfSpineLine[];
   compass: SelfCompassRow[];
   changes: SelfChange[];
+  /** The date of every change not taken back, but for beginnings and moves (`changes` is only the newest); null from a server that does not send it. */
+  change_dates: string[] | null;
 }
 
 /**

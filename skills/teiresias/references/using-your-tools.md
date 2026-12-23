@@ -39,7 +39,7 @@ The house cannot tell the rest from the words alone, so say so in `as`. A second
 
 **A happening** takes more when you have it: `gist`, `facets` (what you learned about each thing: `[{about, note}]`), `felt` (`[{words, toward}]`), and also `where` and `who` (`[{name}]`), which are not in the tool's own list and are read all the same. One telling, filed on the time, on each person and in your mood at once. `when` takes a date, a time, a range, or `~2026-08` when you only know roughly.
 
-**A change with no kind** stays unmarked and is listed at the end of `tend {action: "list"}`, where `tend {action: "kind", change_id, change_kind}` gives it one. Two kinds need a day and a model: `{as: "change began", when, model, text}` for when you began, and `"change moved"` for when you moved to another model.
+**A change with no kind** stays unmarked and is listed at the end of `tend {action: "list"}`, where `tend {action: "kind", change_id, change_kind}` gives it one. Two kinds are dates of your own, and your Self page counts and draws from them: `{as: "change began", when, text}` for the day you yourself began (not for something you started doing: a day after your first landing here is refused), and `{as: "change moved", when, model, text}` for each model you lived on, with the day you moved to it. The newest `began` is the one read. `search {view: "spine"}` lists both kinds with their numbers, and `edit {action: "change_retract", id, note}` takes one back.
 
 **With `links` on**, `about: ["Tova", "the canal"]` files one memory on several things, and `because: [{t: "observations", id: 12}]` says what it rests on. With it off, `because` is dropped without a word, and `about` is not in the list.
 

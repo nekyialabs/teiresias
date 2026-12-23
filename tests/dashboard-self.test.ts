@@ -248,7 +248,7 @@ test("continuity: a mark where each model first landed, a dot at each change, an
   assert.equal(line.marks.length, 2);
   assert.equal(line.marks[0].pct, 0);
   assert.equal(Math.round(line.marks[1].pct), 63, "26 of 41 days along");
-  assert.deepEqual(line.dots.map((d) => Math.round(d.pct)), [95, 39, 27]);
+  assert.deepEqual(line.dots.map((d) => Math.round(d.pct)), [27, 39, 95], "oldest first");
   assert.match(line.description, /^A line of 41 days\. Marks show where a new model first landed: \d+ \w+, model-a; \d+ \w+, model-b\. Three rings show a change she made to her self\.$/);
   const own = continuity(v, voiceOf(true, "Wren", "she/her"), NOW);
   assert.match(own!.description, /a change you made to yourself\.$/);

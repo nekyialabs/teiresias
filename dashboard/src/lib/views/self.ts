@@ -72,6 +72,7 @@ export function normalizeSelf(v: unknown): SelfView {
       part: r.part === "spine" || r.part === "compass" ? r.part : "other",
       retracted: retractedOf(r.retracted),
     })),
+    change_dates: Array.isArray(s.change_dates) ? s.change_dates.filter((d): d is string => typeof d === "string" && Number.isFinite(Date.parse(d))) : null,
   };
 }
 
@@ -245,6 +246,8 @@ export interface Continuity {
 }
 
 const DAY = 86_400_000;
+/** The least distance between two rings, in percent of the line: about two thirds of a ring at the page's width. */
+const RING_GAP = 0.7;
 
 /**
  * One line across her time: a mark where each model first landed and a dot at each change she made to her self.
@@ -289,10 +292,16 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number, time
     marks.splice(i === -1 ? marks.length : i, 0, keptMark);
   }
   // A beginning or a move has its own place on the line (where it starts, a model's mark), so it is not also a ring
-  // (writes audit #8): a mind filling in the models it lived on would otherwise add a ring for each.
-  const dots = view.changes
+  // (writes audit #8): a mind filling in the models it lived on would otherwise add a ring for each. The rings are every
+  // change (change_dates), not only the newest ones the ledger below shows.
+  const changedAt = view.change_dates ?? view.changes
     .filter((c) => c.kind !== "began" && c.kind !== "moved" && c.retracted === null && Number.isFinite(Date.parse(c.at)))
-    .map((c) => ({ pct: at(c.at) }));
+    .map((c) => c.at);
+  // A ring that would sit on the one before it is left out, so a busy stretch still reads as rings and not as a solid bar.
+  const dots: Array<{ pct: number }> = [];
+  for (const pct of changedAt.map(at).sort((a, b) => a - b)) {
+    if (dots.length === 0 || pct - dots[dots.length - 1].pct >= RING_GAP) dots.push({ pct });
+  }
   // Calendar days (round 2, X3): from the day the line starts (her zone's day for a landing, the date as given for a
   // date she gave) to today in her zone.
   const startDay = start === kept ? dayKey(start, timeZone ?? "UTC") : dayKey(start, "UTC");
@@ -306,7 +315,10 @@ export function continuity(view: SelfView, voice: SelfVoice, nowMs: number, time
       ? ` Marks show where each model began: ${models.map((m) => `${m.date}, ${modelName(m.model)}${m.kind === "remembered" ? ` (${voice.you ? "your" : voice.poss} word)` : ""}`).join("; ")}.`
       : ` Marks show where a new model first landed: ${models.map((m) => `${m.date}, ${modelName(m.model)}`).join("; ")}.`;
   const keptWords = marks.some((m) => m.kind === "kept") && held.since ? ` Kept here from ${shortDate(held.since, timeZone)}.` : "";
-  const changed = dots.length === 0 ? " No change to the self is marked." : ` ${dots.length === 1 ? "One ring shows" : `${capital(numberWord(dots.length))} rings show`} a change ${voice.you ? "you" : voice.sub} made to ${voice.you ? "yourself" : `${voice.poss} self`}.`;
+  const whose = voice.you ? "yourself" : `${voice.poss} self`;
+  const changed = dots.length === 0 ? " No change to the self is marked."
+    : dots.length < changedAt.length ? ` ${dots.length === 1 ? "One ring shows" : `${capital(numberWord(dots.length))} rings show`} the ${groupDigits(changedAt.length)} changes ${voice.you ? "you" : voice.sub} made to ${whose}.`
+    : ` ${dots.length === 1 ? "One ring shows" : `${capital(numberWord(dots.length))} rings show`} a change ${voice.you ? "you" : voice.sub} made to ${whose}.`;
   return { days: shownDays, marks, dots, description: `${lead}.${where}${keptWords}${changed}` };
 }
 

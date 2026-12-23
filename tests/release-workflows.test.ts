@@ -178,7 +178,7 @@ test("a pattern is used only where several artifacts match: a single match is un
   const made = (job: string, id: string): string => {
     const script = new RegExp(`id: ${id}\\n        run: node -p '([^']+)' >> "\\$GITHUB_OUTPUT"`).exec(job)?.[1];
     assert.ok(script, `the step ${id} makes a name`);
-    return execFileSync(process.execPath, ["-p", script], { encoding: "utf8" }).trim();
+    return execFileSync(process.execPath, ["-p", script], { encoding: "utf8", windowsHide: true }).trim();
   };
   assert.equal(made(jobs.assemble, "windows"), `name=pgvector-${pins.postgres.pgvector}-pg${pins.postgres.windowsEdbVersion}-windows-x64`);
   assert.equal(made(jobs["install-test"], "linux"), `name=postgres-${pins.postgres.version}-pgvector-${pins.postgres.pgvector}-linux-x64`);

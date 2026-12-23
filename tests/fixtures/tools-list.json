@@ -1269,7 +1269,7 @@
  },
  {
   "name": "active_context",
-  "description": "The third duration of carry (Gate C, Mind Reshape 2) — short-lived, situational scratch layer. Context = this session/these constraints; threads (carry {action: \"open\"}) = long-lived carry; tensions (carry {action: \"tension_list\"}) = contradictions carried. action: read (optional scope filter) / set (scope + content, optional links) / update (id + content) / clear (by id, by scope, or bare = full wipe). Absorbs mind_context, now retired from the MCP surface.",
+  "description": "The third duration of carry (Gate C, Mind Reshape 2) — short-lived, situational scratch layer. Context = this session/these constraints; threads (carry {action: \"open\"}) = long-lived carry; tensions (carry {action: \"tension_list\"}) = contradictions carried. action: read (optional scope filter) / set (scope + content, optional links) / update (id + content) / clear (by id, or by scope; one of the two is needed). Absorbs mind_context, now retired from the MCP surface.",
   "inputSchema": {
    "type": "object",
    "properties": {

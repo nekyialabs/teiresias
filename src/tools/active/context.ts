@@ -19,7 +19,7 @@ import { deleteRecorded } from "../../memory/removals";
 import { receiptedWrite } from "../../memory/receipts";
 import {
   CONTEXT_NONE, CONTEXT_HEADING, CONTEXT_LINKS, CONTEXT_CREATED, CONTEXT_UPDATED, CONTEXT_DELETED,
-  CONTEXT_SCOPE_DELETED, CONTEXT_CLEARED, CONTEXT_UNKNOWN_ACTION, ACTIVE_CONTEXT_DESCRIPTION, ACTIVE_CONTEXT_PARAMS, CONTEXT_SET_NEEDS,
+  CONTEXT_SCOPE_DELETED, CONTEXT_CLEAR_NEEDS, CONTEXT_ROW, CONTEXT_UNKNOWN_ACTION, ACTIVE_CONTEXT_DESCRIPTION, ACTIVE_CONTEXT_PARAMS, CONTEXT_SET_NEEDS,
   CONTEXT_UPDATE_NEEDS, CONTEXT_NO_SUCH, CONTEXT_NO_SUCH_SCOPE,
 } from "../../voice/threads";
 import { dbOf } from "../../db";
@@ -41,7 +41,7 @@ export async function handleMindContext(env: Env, params: Record<string, unknown
 
       let output = CONTEXT_HEADING;
       for (const r of results) {
-        output += `**[${r.scope}]** ${r.content}\n`;
+        output += CONTEXT_ROW(r.scope, r.content, r.id);
         if (r.links && r.links !== '[]') output += CONTEXT_LINKS(r.links);
         output += "\n";
       }
@@ -86,11 +86,9 @@ export async function handleMindContext(env: Env, params: Record<string, unknown
       } else if (scope) {
         const n = await deleteRecorded(dbOf(env), `DELETE FROM context_entries WHERE scope = $1`, [scope], { table: "context_entries", rowId: null, actor: "self" });
         return n ? CONTEXT_SCOPE_DELETED(scope) : CONTEXT_NO_SUCH_SCOPE(scope);
-      } else {
-        // Clear ALL context entries
-        const n = await deleteRecorded(dbOf(env), `DELETE FROM context_entries`, [], { table: "context_entries", rowId: null, actor: "self" });
-        return CONTEXT_CLEARED(n);
       }
+      // Neither: it used to delete every note. Which ones is the mind's to say (Mary, 23 Dec 2026).
+      return CONTEXT_CLEAR_NEEDS;
     }
 
     default:

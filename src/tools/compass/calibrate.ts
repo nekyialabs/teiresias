@@ -2,7 +2,7 @@
 
 import type { Env, MCPToolDefinition } from "../../types";
 import {
-  COMPASS_CALIBRATE_NEEDS_ID, COMPASS_CALIBRATE_NEEDS_CHANGE, COMPASS_CALIBRATED, COMPASS_NOW_READS,
+  COMPASS_CALIBRATE_NEEDS_ID, COMPASS_CALIBRATE_NEEDS_CHANGE, COMPASS_CALIBRATE_NO_ROW, COMPASS_CALIBRATED, COMPASS_NOW_READS,
   COMPASS_WEIGHT_CHANGE, COMPASS_SHIFTED, COMPASS_WAS, COMPASS_CALIBRATE_DESCRIPTION, COMPASS_CALIBRATE_PARAMS,
 } from "../../voice/compass";
 import { selfCtx, compassAct } from "./act";
@@ -32,9 +32,9 @@ export async function handleCompassCalibrate(env: Env, params: Record<string, un
     type Was = { content: string; weight: number | null } | null;
     const was = await db.one<NonNullable<Was>>(calibrateStatement(sets), binds);
 
+    // No such row: nothing changed, so nothing is kept, and the reply says so.
+    if (!was) return { reply: COMPASS_CALIBRATE_NO_ROW(compassId), change: null };
     const reply = COMPASS_CALIBRATED(compassId);
-    // No such row: nothing changed, so nothing is kept (the reply is as it always was).
-    if (!was) return { reply, change: null };
     const now: string[] = [];
     if (newContent) now.push(COMPASS_NOW_READS(newContent));
     if (newWeight !== undefined) now.push(COMPASS_WEIGHT_CHANGE(Number(was.weight).toFixed(2), Number(newWeight).toFixed(2)));

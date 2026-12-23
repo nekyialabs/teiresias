@@ -71,7 +71,7 @@ export async function handleSelfMark(env: Env, params: Record<string, unknown>):
     if (input.retract !== undefined) return describeSelfRetract(await retractSelfChange(env, input));
     return describeSelfMark(await markSelf(env, ctx, input));
   } catch (e) {
-    if (e instanceof SelfChangeRefused) return SPINE_MARK_REFUSED(e.message);
+    if (e instanceof SelfChangeRefused) return SPINE_MARK_REFUSED(e.message, input.retract !== undefined ? "edit" : "remember");
     throw e;
   }
 }

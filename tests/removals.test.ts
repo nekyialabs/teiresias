@@ -27,6 +27,11 @@ import { handleWeatherLog } from "../src/tools/weather/log";
 import { mergeEntities } from "../src/shared/surgery";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 import { FRAGMENT_REMOVED } from "../src/voice/dreams";
+import { DELETE_OBS_DONE, DELETE_OBS_DONE_TEXT, DELETE_OBS_LEFT_RETIRED } from "../src/voice/memory";
+import { CONTEXT_DELETED, CONTEXT_NO_SUCH, CONTEXT_NO_SUCH_SCOPE, CONTEXT_UPDATED, CONTEXT_UPDATE_NEEDS } from "../src/voice/threads";
+import { handleActiveContext } from "../src/tools/active/context";
+import { supersede } from "../src/memory/supersede";
+import { withTx } from "../src/memory/tx";
 import { dbOf } from "../src/db";
 
 let t: TestDb;
@@ -119,6 +124,66 @@ test("mind_delete by id records the removal, takes every vector by source_id, an
   assert.deepEqual(parsed[1], fragments[1]);
   assert.deepEqual(parsed[2], fragments[2]);
   assert.ok(!after.includes("secret"));
+});
+
+test("a memory in a chain of replaced ones deletes from any place in it: the rest keeps its order, and nothing older comes back", async () => {
+  const rusty = await entity("Rusty");
+  const chain = async () => {
+    await t.db.exec(`TRUNCATE observations RESTART IDENTITY CASCADE`);
+    const ids = [await observation(rusty, "sleeps on the stairs"), await observation(rusty, "sleeps on the mat"), await observation(rusty, "sleeps on the chair")];
+    for (const [older, newer] of [[ids[0], ids[1]], [ids[1], ids[2]]]) assert.equal(await withTx(t.env, (tx) => supersede(tx, older, newer)), true);
+    return ids;
+  };
+  const state = () => rows(`SELECT id, supersedes, superseded_by, valid_until IS NOT NULL AS retired FROM observations ORDER BY id`);
+
+  // The middle one, by its words: the newest stands over the oldest.
+  let [a, b, c] = await chain();
+  assert.equal(await handleMindDelete(t.env, { text_match: "the mat" }), DELETE_OBS_DONE_TEXT(b, "sleeps on the mat"));
+  assert.deepEqual(await state(), [
+    { id: a, supersedes: null, superseded_by: c, retired: true }, { id: c, supersedes: a, superseded_by: null, retired: false },
+  ]);
+
+  // The oldest: the one that replaced it stops naming it.
+  [a, b, c] = await chain();
+  assert.equal(await handleMindDelete(t.env, { observation_id: a }), DELETE_OBS_DONE(a, "sleeps on the stairs"));
+  assert.deepEqual(await state(), [
+    { id: b, supersedes: null, superseded_by: c, retired: true }, { id: c, supersedes: b, superseded_by: null, retired: false },
+  ]);
+
+  // The newest: what it had replaced stays retired, and the reply says so.
+  [a, b, c] = await chain();
+  assert.equal(await handleMindDelete(t.env, { observation_id: c }), DELETE_OBS_DONE(c, "sleeps on the chair") + DELETE_OBS_LEFT_RETIRED([b]));
+  assert.deepEqual(await state(), [
+    { id: a, supersedes: null, superseded_by: b, retired: true }, { id: b, supersedes: a, superseded_by: null, retired: true },
+  ]);
+});
+
+test("a thing deletes although a memory moved off it still names one of its own, and a memory resolved by a deleted one keeps its resolution", async () => {
+  const [rusty, wren] = [await entity("Rusty"), await entity("Wren")];
+  const [older, newer] = [await observation(rusty, "is afraid of the van"), await observation(rusty, "likes the van now")];
+  assert.equal(await withTx(t.env, (tx) => supersede(tx, older, newer)), true);
+  await t.db.query(`UPDATE observations SET entity_id = $1 WHERE id = $2`, [wren, older]);
+  await handleMindDelete(t.env, { entity_name: "Rusty" });
+  assert.deepEqual(await rows(`SELECT id, superseded_by, valid_until IS NOT NULL AS retired FROM observations`), [{ id: older, superseded_by: null, retired: true }]);
+
+  const answer = await observation(wren, "the van was sold");
+  await t.db.query(`UPDATE observations SET charge = 'metabolized', resolution_note = 'it is over', linked_observation_id = $1 WHERE id = $2`, [answer, older]);
+  await handleMindDelete(t.env, { observation_id: answer });
+  assert.deepEqual(await rows(`SELECT id, resolution_note, linked_observation_id FROM observations`), [{ id: older, resolution_note: "it is over", linked_observation_id: null }]);
+});
+
+test("a session note that is not there is said, not reported changed or deleted", async () => {
+  await t.db.exec(`TRUNCATE context_entries CASCADE`);
+  assert.equal(await handleActiveContext(t.env, { action: "update", id: "ctx-none", content: "x" }), CONTEXT_NO_SUCH("ctx-none"));
+  assert.equal(await handleActiveContext(t.env, { action: "clear", id: "ctx-none" }), CONTEXT_NO_SUCH("ctx-none"));
+  assert.equal(await handleActiveContext(t.env, { action: "clear", scope: "work" }), CONTEXT_NO_SUCH_SCOPE("work"));
+  assert.equal(await handleActiveContext(t.env, { action: "update", id: "ctx-none" }), CONTEXT_UPDATE_NEEDS);
+  for (const said of [CONTEXT_NO_SUCH("a"), CONTEXT_NO_SUCH_SCOPE("a"), CONTEXT_UPDATE_NEEDS]) assert.ok(isRefusal(said));
+
+  const id = /ctx-\S+/.exec(await handleActiveContext(t.env, { action: "set", scope: "work", content: "the kettle" }))![0];
+  assert.equal(await handleActiveContext(t.env, { action: "update", id, content: "the kettle is fixed" }), CONTEXT_UPDATED(id));
+  assert.equal(await handleActiveContext(t.env, { action: "clear", id }), CONTEXT_DELETED(id));
+  assert.equal(await count("context_entries"), 0);
 });
 
 test("text_match is literal and deletes only on exactly one match; several list the candidates and delete nothing", async () => {

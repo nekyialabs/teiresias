@@ -525,6 +525,11 @@ export const DELETE_AMBIGUOUS = (textMatch: string, total: number, list: string,
 export const DELETE_OBS_DONE_TEXT = (id: number, words: string): string =>
   `Deleted observation #${id}: "${words}..."`;
 
+/** Said when the deleted one was the newest of a chain: the older stays retired (memory/supersede.ts). "" when there is none. */
+// worded: DRAFT (Claude), awaiting Simon
+export const DELETE_OBS_LEFT_RETIRED = (ids: number[]): string =>
+  ids.length ? `\nIt had replaced ${ids.map((id) => `#${id}`).join(", ")}, which stay${ids.length === 1 ? "s" : ""} out of search. To have ${ids.length === 1 ? "it" : "one"} back, remember it again.` : "";
+
 export const DELETE_ENTITY_NOT_FOUND = (entityName: string, merged: string): string =>
   `Entity '${entityName}' not found${merged}`;
 

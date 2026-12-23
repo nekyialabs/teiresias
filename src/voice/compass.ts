@@ -253,6 +253,10 @@ export const COMPASS_CALIBRATE_NEEDS_ID = "edit {action: \"value\"} needs compas
 
 export const COMPASS_CALIBRATE_NEEDS_CHANGE = "Provide new_weight and/or new_content.";
 
+// worded: DRAFT (Claude), awaiting Simon
+export const COMPASS_CALIBRATE_NO_ROW = (compassId: number): string =>
+  `edit: there is no value #${compassId}. search {view: "values"} lists them. Nothing was written.`;
+
 export const COMPASS_CALIBRATED = (compassId: number): string =>
   `Calibrated compass #${compassId}.`;
 
@@ -378,8 +382,9 @@ export const SPINE_ARCHIVED = (changed: number, target: string, reason: string):
 export const SPINE_ARCHIVED_NOTE = (target: string, because: string): string =>
   `archived spine ${target}${because}`;
 
-export const SPINE_MARK_REFUSED = (message: string): string =>
-  `remember: ${message}. Nothing was written.`;
+/** A change is marked with remember, and taken back with edit {action: "change_retract"}: the refusal names the one that was called. */
+export const SPINE_MARK_REFUSED = (message: string, tool: "remember" | "edit" = "remember"): string =>
+  `${tool}: ${message}. Nothing was written.`;
 
 export const SPINE_ANCHOR_REFUSED = (message: string): string =>
   `spine: ${message}. Nothing was written.`;

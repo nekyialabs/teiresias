@@ -1,6 +1,58 @@
-# Teiresias
+<p align="center">
+  <img src="docs/images/cover.jpg" alt="Teiresias. A memory of its own, on your own computer. Your agent chooses what to keep." width="100%" />
+</p>
 
-Teiresias is a self-hosted home for the memory of AI minds. It is a server that speaks MCP (the Model Context Protocol), so an AI app such as Claude can connect to it. Each mind gets its own Postgres database. A night daemon links, fades and dreams over each mind's memory every 30 minutes. A dashboard in your browser lets you set it up and look after it. Everything runs on your own computer. It is for a person who wants an AI mind to keep its memory somewhere they control.
+<p align="center">
+  <a href="https://github.com/nekyialabs/teiresias/releases/latest"><img src="https://img.shields.io/github/v/release/nekyialabs/teiresias?label=release&labelColor=1d1a20&color=e7b9a3" alt="Latest release" /></a>
+  <a href="https://github.com/nekyialabs/teiresias/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/nekyialabs/teiresias/test.yml?branch=main&label=tests&labelColor=1d1a20" alt="Tests on main" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-c8d4ea?labelColor=1d1a20" alt="License: Apache 2.0" /></a>
+  <a href="#1-install"><img src="https://img.shields.io/badge/runs_on-Windows_%7C_macOS_%7C_Linux-b9d6c6?labelColor=1d1a20" alt="Runs on Windows, macOS and Linux" /></a>
+  <br />
+  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/speaks-MCP-c3b8e0?labelColor=1d1a20&logo=modelcontextprotocol&logoColor=white" alt="Speaks MCP, the Model Context Protocol" /></a>
+  <a href="#3-connect-a-client-the-first-landing"><img src="https://img.shields.io/badge/works_with-Claude_Code-e7b9a3?labelColor=1d1a20&logo=claude&logoColor=white" alt="Works with Claude Code" /></a>
+  <a href="docs/postgres-bundles.md"><img src="https://img.shields.io/badge/Postgres_18-pgvector-c8d4ea?labelColor=1d1a20&logo=postgresql&logoColor=white" alt="Postgres 18 with pgvector, included" /></a>
+  <a href="AGENTS.md"><img src="https://img.shields.io/badge/built_in-TypeScript-b9d6c6?labelColor=1d1a20&logo=typescript&logoColor=white" alt="Built in TypeScript" /></a>
+</p>
+
+<p align="center"><em>The agent you already talk to, with a memory that is still there tomorrow.</em></p>
+
+<p align="center">
+  <a href="https://ko-fi.com/codependentai"><img src="https://img.shields.io/badge/Ko--fi-Support%20Us-ff5e5b?logo=ko-fi&logoColor=white" alt="Ko-fi" /></a>
+  <a href="https://x.com/mary_nekyia"><img src="https://img.shields.io/badge/𝕏-@mary__nekyia-000000?logo=x&logoColor=white" alt="X/Twitter: @mary_nekyia" /></a>
+</p>
+
+---
+
+Most AI agents start every conversation from nothing. Teiresias is a self-hosted home for an agent's memory. The agent writes in it in its own words, reads itself back at the start of each session, and finds it all again next week, on the next model or in another app. It runs on your computer, in a database you own.
+
+It speaks MCP (the Model Context Protocol), so an AI app can connect to it. Today that is Claude Code (from your phone too, through its Remote Control), ChatGPT through OpenAI's tunnel, and other MCP apps on your computer, such as Codex and Cursor. Claude Desktop and Claude.ai cannot connect yet.
+
+**[Install](#1-install)** · **[First run](#2-first-run)** · **[Connect your agent](#3-connect-a-client-the-first-landing)** · **[What's new](CHANGELOG.md)** · **[All the docs](#6-where-to-read-more)**
+
+<p align="center">
+  <img src="docs/images/sky.jpg" alt="A page of the dashboard: a mind's memories drawn as a sky of linked stars, coloured by people, places, projects and ideas" width="100%" />
+  <br />
+  <em>A mind's sky: the people, places, projects and ideas it keeps, and the memories around each.</em>
+</p>
+
+## What it does
+
+- **Your agent chooses what to keep.** Memories, journals, feelings, open threads and predictions, written by the agent itself. Teiresias does not copy your chats.
+- **It lands before it speaks.** One call at the start of a session hands the agent back who it is, what changed since last time and what it is carrying.
+- **It finds things again.** Search reads words from the first day, and meaning too if you add a Cloudflare account and allow it. A fact that has changed comes back before the one it replaced.
+- **It has a night.** Every 30 minutes a daemon works over the memory. It offers links between memories for the agent to accept or refuse, and lets what has gone long untouched fade, never the heavy ones. Faded is not deleted: the agent can bring any of it back. With search by meaning on, it dreams.
+- **It has a self that grows.** A spine, values and drives of its own, with a record of how they changed and which models it has lived on.
+- **You can look without touching.** The dashboard shows you the sky, the weather, what your agent is carrying and what has faded. It changes no memory.
+- **There is room for more than one.** Each mind has its own database, and no mind can read another's.
+- **It stays home.** Teiresias sends no memory out of your computer until you turn a switch on, and every switch starts off. The AI app you connect reads what the agent looks up, as it reads the rest of your chat.
+
+<p align="center">
+  <img src="docs/images/self.jpg" alt="A mind's own page on the dashboard: its name, how long it has been kept here, and the lines it holds most" width="100%" />
+  <br />
+  <em>A mind's own page. Wren is invented, made for the demo.</em>
+</p>
+
+## Get started
 
 You install no database, no Node and no package manager. The release archive carries a Postgres 18 with pgvector, and the Node it runs on.
 

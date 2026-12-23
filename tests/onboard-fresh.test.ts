@@ -98,7 +98,7 @@ test("its first landing: orient and ground say there is nothing yet, and add not
   assert.equal(landing,
     "<header>\n\n<conditions>\n\n**Since you last landed** (none on record; the last 24h): nothing new recorded.\n\n" +
     "**What you're carrying:**\n**How you're feeling:**\nNo feeling toward anyone kept yet.\n");
-  assert.equal(await handleMindGround(env), "=== GROUNDING ===\n\n**What you're holding:**\nNo active threads.\n\n**You have landed.**\n");
+  assert.equal(await handleMindGround(env), "=== GROUNDING ===\n\n**What you're holding:**\nNo active threads.\n\n**Land here.**\n");
 });
 
 test("it sees the plain surface: tools/list is the pinned default list, nothing switched on added", async () => {

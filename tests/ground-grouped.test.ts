@@ -94,7 +94,7 @@ function holdingLines(out: string): string[] {
   return out.slice(at, out.indexOf("\n\n", at)).split("\n").slice(1);
 }
 
-const FLAT_REST = "\n\n**Recently completed:**\n+ thread r1 → done\n\n**What's been happening:**\n2026-10-04: what I wrote this morning\n\n**Texture:** I leap less\n\n**You have landed.**\n";
+const FLAT_REST = "\n\n**Recently completed:**\n+ thread r1 → done\n\n**What's been happening:**\n2026-10-04: what I wrote this morning\n\n**Texture:** I leap less\n\n**Land here.**\n";
 
 test("a heading per thread_type with its count, at most three each (critical, urgent, high first), the rest counted", async () => {
   await seed();
@@ -134,7 +134,7 @@ test("with ground_holding: holding picks what is shown, grouping lays it out, th
 });
 
 test("no threads: ground says so", async () => {
-  assert.equal(await handleMindGround(t.env), "=== GROUNDING ===\n\n**What you're holding:**\nNo active threads.\n\n**You have landed.**\n");
+  assert.equal(await handleMindGround(t.env), "=== GROUNDING ===\n\n**What you're holding:**\nNo active threads.\n\n**Land here.**\n");
 });
 
 test("groupThreads: a dozen headings at most, the rest gathered under other; unnamed types are other too", () => {

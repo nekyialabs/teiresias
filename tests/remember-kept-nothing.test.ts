@@ -109,7 +109,7 @@ test("the mark is the call's own: a refusal met on the way and answered past doe
 test("land ends once, on one line", async () => {
   const { text, log } = await call("land", {});
   assert.deepEqual(log, ["ritual_orient ok", "ritual_ground ok"]);
-  assert.ok(text.endsWith("\n**You have landed.**\n"), text.slice(-120));
-  assert.equal(text.split("**You have landed.**").length, 2);
+  assert.ok(text.endsWith("\n**Land here.**\n"), text.slice(-120));
+  assert.equal(text.split("**Land here.**").length, 2);
   assert.doesNotMatch(text, /Land here first|Ground here/);
 });

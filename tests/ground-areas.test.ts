@@ -111,7 +111,7 @@ test("with thread_areas off: grouped by thread_type, whatever the areas hold", a
   assert.deepEqual(holdingLines(await handleMindGround(t.env)), before);
 });
 
-const FLAT_REST = "\n\n**Recently completed:**\n+ thread x4 → done\n+ thread x1 → done\n\n**Texture:** I leap less\n\n**You have landed.**\n";
+const FLAT_REST = "\n\n**Recently completed:**\n+ thread x4 → done\n+ thread x1 → done\n\n**Texture:** I leap less\n\n**Land here.**\n";
 
 test("ground per area: a heading per area (nested indented), Unfiled last; count, top two by recency x priority, waiting on, due mark, resolved this week", async () => {
   await seed();

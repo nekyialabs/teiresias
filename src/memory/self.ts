@@ -473,8 +473,7 @@ export async function anchorOwnSelf(env: Env, ctx: WriteContext, input: SelfAnch
   const self = await readSelf(env);
   if (self.state === "anchored") {
     throw new SelfChangeRefused(
-      `this mind is already anchored to #${self.entityId} ${JSON.stringify(self.name)}; moving an anchor is a host operation ` +
-      `(scripts/maintenance/anchor-self.ts --replace, run by the people who run the house), not this verb`);
+      `this mind is already anchored to #${self.entityId} ${JSON.stringify(self.name)}; moving an anchor is a host operation, not this verb`);
   }
 
   const markCtx: WriteContext = { ...ctx, knownAs: "lived", toldBy: null, landingId: (landing as number | undefined) ?? ctx.landingId };

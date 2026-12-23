@@ -17,7 +17,8 @@ export function Welcome({ version, onBegin }: { version: string | undefined; onB
           <Row k="You'll choose">A password for the house, then a name for your first mind and what it may send out.</Row>
           <Row k="Optional">A Cloudflare account, for search by meaning, reflection and dreams. You can skip it and add it later.</Row>
         </Aside>
-        <Say size="mid" q line={3}>Nothing leaves this computer unless you turn it on, one thing at a time, for each mind.</Say>
+        {/* worded: Simon, 23 Dec 2026 */}
+        <Say size="mid" q line={3}>No memory leaves this computer unless you turn it on, one thing at a time, for each mind.</Say>
         <div className="between rise" style={{ ...rise(4), alignItems: "center" }}>
           <Button variant="primary" onClick={onBegin}>Begin<span aria-hidden="true">→</span></Button>
           <span className="small faint">about five minutes · Teiresias{version ? ` ${version}` : ""} · a Nekyia Labs project</span>

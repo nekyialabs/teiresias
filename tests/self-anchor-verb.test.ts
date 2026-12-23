@@ -75,7 +75,7 @@ test("once anchored, self_anchor refuses and writes nothing: re-anchoring is a h
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'anchor-self:chosen by Corin')`, [corin]);
   const out = await handleSelfAnchor(t.env, { name: "Lion", reason: "a new name" });
   assert.ok(isRefusal(out), out);
-  assert.match(out, /^spine: this mind is already anchored to #1 "Corin"; moving an anchor is a host operation \(scripts\/maintenance\/anchor-self\.ts --replace/);
+  assert.match(out, /^spine: this mind is already anchored to #1 "Corin"; moving an anchor is a host operation, not this verb/);
   assert.deepEqual((await rows<{ name: string }>(`SELECT name FROM entities`)).map((r) => r.name), ["Corin"]);
   assert.deepEqual(await anchor(), [{ entity_id: corin, pronouns: null, anchored_by: "anchor-self:chosen by Corin" }]);
   assert.deepEqual(await changes(), []);

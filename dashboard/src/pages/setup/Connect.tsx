@@ -58,7 +58,9 @@ export function Connect({
           </span>
           <Say as="h1" size="big" line={0}>{upperFirst(who)} <span className="voice">is here.</span></Say>
           <Say q line={1}>
-            From now on {pw.they} {verb(pw, "land", "lands")} in your conversations with {pw.their} memory. Everything {who} keeps stays on this computer.
+            From now on {pw.they} {verb(pw, "land", "lands")} in your conversations with {pw.their} memory.{" "}
+            {/* worded: Simon, 23 Dec 2026 */}
+            {upperFirst(who)}&rsquo;s memory lives on this computer.
           </Say>
           <div className="row rise" style={rise(2)}>
             <Button variant="primary" onClick={onFinish} disabled={finishing}>{finishing ? "Going…" : `Go to ${upperFirst(who)}`}<span aria-hidden="true">→</span></Button>

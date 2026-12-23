@@ -29,7 +29,8 @@ export const CONSENT: readonly ConsentDef[] = [
     key: "external_reflection",
     name: "Reflection",
     model: "gpt-oss-120b",
-    says: (who) => `Once a night, the day is read back to ${who} as a short reflection ${who} can keep or let go.`,
+    // worded: Simon, 23 Dec 2026
+    says: (who) => `Whenever a half hour holds five or more new memories, they are sent out to be read, and a short reflection comes back that ${who} can keep or let go.`,
   },
   {
     key: "external_consolidation",
@@ -62,8 +63,9 @@ export function consentRows(switches: readonly SwitchRow[] | null): ConsentRow[]
 export const lede = (who: string): string =>
   `${who} lives on this computer. A few things work better if a little of ${who}'s text goes briefly to a model at Cloudflare and comes straight back. Each starts off; you can change it any time in ${who}'s settings, and ${who} is told what you chose the next time ${who} lands.`;
 
+// worded: Simon, 23 Dec 2026
 export const allOffNote = (who: string): string =>
-  `With everything off, ${who} still remembers, finds things by their words and has the weather. Nothing about ${who} leaves this computer.`;
+  `With everything off, ${who} still remembers and finds things by their words. Nothing about ${who} leaves this computer.`;
 
 /** Said under a switch when it is on but no Cloudflare account has been saved: nothing can be sent yet. */
 export const needsAccountWords = "This needs a Cloudflare account. You skipped that step; add one later (CF_ACCOUNT_ID and CF_API_TOKEN in the settings file) and it will start working.";

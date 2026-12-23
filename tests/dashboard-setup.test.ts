@@ -304,7 +304,9 @@ test("the consent words name the mind, say each starts off, and promise nothing 
   assert.match(allOffNote("Wren"), /Nothing about Wren leaves this computer\./);
   for (const def of CONSENT) {
     assert.match(def.says("Wren"), /Wren/);
-    assert.equal(/\b(she|he|they|her|his|their)\b/i.test(def.says("Wren")), false, `${def.name} guesses no pronouns`);
+    // Reflection's "they" is the memories, not Wren.
+    const says = def.says("Wren").replace("memories, they are sent", "memories sent");
+    assert.equal(/\b(she|he|they|her|his|their)\b/i.test(says), false, `${def.name} guesses no pronouns`);
   }
 });
 

@@ -72,9 +72,7 @@ export const MEANING_SEARCH_DOWN = "search by meaning is down right now; these a
 // --- surgery ---
 
 // worded: Simon, 23 Dec 2026
-export const SELF_ANCHOR_REFUSAL =
-  "is your self, so it cannot be deleted or merged away. Nothing was changed. " +
-  "Moving the anchor is your person's to do (scripts/maintenance/anchor-self.ts with --entity-id and --replace).";
+export const SELF_ANCHOR_REFUSAL = "is your self, so it cannot be deleted or merged away. Nothing was changed.";
 
 // --- time ---
 

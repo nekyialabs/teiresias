@@ -2,6 +2,7 @@
 // only GitHub's own, a release that is only ever a draft and made by one job, every download checked, and the pins in one place
 // agreeing with the pins in the S9a workflows they were copied from.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -130,7 +131,11 @@ test("release.yml: runs by hand, on a push to phase3/** that touches its own fil
   assert.match(release, /install-test:[\s\S]*runs-on: ubuntu-22\.04/);
 });
 
-test("the Postgres bundles of a release are built in the same run; a development build still takes them from an earlier run", () => {
+test("the Postgres bundles of a release are built in the same run; a development build takes them from an earlier run, unless it asks to try the release's way", () => {
+  // `fresh` is that choice: a release always, a run by hand when it says so (that run is how the path is tried without a tag).
+  assert.match(release, /^      fresh_bundles:\n        description: .+\n        type: boolean\n        default: false$/m);
+  assert.match(jobs.build, /^      fresh: \$\{\{ steps\.version\.outputs\.release == 'true' \|\| inputs\.fresh_bundles == true \}\}$/m);
+  assert.match(jobs.assemble, /^      fresh: \$\{\{ needs\.build\.outputs\.fresh \}\}$/m);
   // The two workflows can be called, and ask for nothing but how long to keep their artifacts.
   for (const file of ["postgres-unix.yml", "pgvector-windows.yml"]) {
     const text = read(path.join(WORKFLOWS, file));
@@ -141,28 +146,42 @@ test("the Postgres bundles of a release are built in the same run; a development
   for (const [name, file] of [["postgres-unix", "postgres-unix.yml"], ["pgvector-windows", "pgvector-windows.yml"]]) {
     const job = jobs[name];
     assert.match(job, new RegExp(`^    uses: \\./\\.github/workflows/${file.replace(".", "\\.")}$`, "m"), name);
-    assert.match(job, /^    if: \$\{\{ needs\.build\.outputs\.release == 'true' \}\}$/m, `${name}: only for a release`);
+    assert.match(job, /^    if: \$\{\{ needs\.build\.outputs\.fresh == 'true' \}\}$/m, `${name}: only when the run builds its own`);
     assert.deepEqual(permissionsOf(job), { contents: "read" }, name);
   }
   // assemble waits for them and still runs when they were skipped, and takes this run's artifacts by name, with no run id.
   const assemble = jobs.assemble;
   assert.match(assemble, /^    needs: \[build, postgres-unix, pgvector-windows\]$/m);
   assert.match(assemble, /^    if: \$\{\{ !cancelled\(\) && !failure\(\) \}\}$/m);
-  const thisRun = assemble.slice(assemble.indexOf("- name: Postgres bundles built by this run"), assemble.indexOf("- name: Postgres bundles from the runs that built them"));
+  const thisRun = assemble.slice(assemble.indexOf("- name: The name of the pinned pgvector for Windows"), assemble.indexOf("- name: Postgres bundles from the runs that built them"));
   assert.match(thisRun, /pattern: postgres-\*/);
-  assert.match(thisRun, /pattern: pgvector-\*/);
+  assert.match(thisRun, /name: \$\{\{ steps\.windows\.outputs\.name \}\}\n          path: \$\{\{ runner\.temp \}\}\/bundles\/\$\{\{ steps\.windows\.outputs\.name \}\}\n/);
   assert.match(thisRun, /check-bundles\.sh "\$RUNNER_TEMP\/bundles" "\$TARGETS"/);
   assert.doesNotMatch(thisRun, /run-id|gh run|fetch-bundles/);
-  assert.equal([...thisRun.matchAll(/if: \$\{\{ needs\.build\.outputs\.release == 'true' \}\}/g)].length, 3);
+  assert.equal([...thisRun.matchAll(/if: \$\{\{ needs\.build\.outputs\.fresh == 'true' \}\}/g)].length, 4);
   // The by-run-id path is kept, for development builds only.
   const dev = assemble.slice(assemble.indexOf("- name: Postgres bundles from the runs that built them"), assemble.indexOf("# For a release the installers"));
-  assert.match(dev, /if: \$\{\{ needs\.build\.outputs\.release != 'true' \}\}/);
+  assert.match(dev, /if: \$\{\{ needs\.build\.outputs\.fresh != 'true' \}\}/);
   assert.match(dev, /fetch-bundles\.sh/);
   // The Linux install test: this run's bundle for a release, the earlier run's otherwise, then the same unpacking.
   const install = jobs["install-test"];
-  assert.match(install, /if: \$\{\{ needs\.assemble\.outputs\.release == 'true' \}\}\n        uses: actions\/download-artifact@[0-9a-f]{40} # v[\d.]+\n        with:\n          pattern: postgres-\*-linux-x64/);
-  assert.match(install, /if: \$\{\{ needs\.assemble\.outputs\.release != 'true' \}\}\n        env:\n          POSTGRES_RUN_ID: /);
+  assert.match(install, /if: \$\{\{ needs\.assemble\.outputs\.fresh == 'true' \}\}\n        uses: actions\/download-artifact@[0-9a-f]{40} # v[\d.]+\n        with:\n          name: \$\{\{ steps\.linux\.outputs\.name \}\}\n          path: \$\{\{ runner\.temp \}\}\/pgbundle\/\$\{\{ steps\.linux\.outputs\.name \}\}\n/);
+  assert.match(install, /if: \$\{\{ needs\.assemble\.outputs\.fresh != 'true' \}\}\n        env:\n          POSTGRES_RUN_ID: /);
   assert.match(install, /TEIRESIAS_PG_BIN=\$RUNNER_TEMP\/pgbundle\/\$name\/\$name\/bin/);
+});
+
+test("a pattern is used only where several artifacts match: a single match is unpacked with no folder of its name (this stopped the first v0.2.0 run)", () => {
+  const patterns = all.flatMap((file) => [...read(path.join(WORKFLOWS, file)).matchAll(/^          pattern: (\S+)$/gm)].map((m) => `${file}: ${m[1]}`));
+  // postgres-* matches the four Unix bundles. Anything that is one artifact is asked for by `name:`, with its folder in `path:`.
+  assert.deepEqual(patterns, ["release.yml: postgres-*"]);
+  // The names the two steps make from the pins are the ones check-bundles.sh and the workflows that upload them use.
+  const made = (job: string, id: string): string => {
+    const script = new RegExp(`id: ${id}\\n        run: node -p '([^']+)' >> "\\$GITHUB_OUTPUT"`).exec(job)?.[1];
+    assert.ok(script, `the step ${id} makes a name`);
+    return execFileSync(process.execPath, ["-p", script], { encoding: "utf8" }).trim();
+  };
+  assert.equal(made(jobs.assemble, "windows"), `name=pgvector-${pins.postgres.pgvector}-pg${pins.postgres.windowsEdbVersion}-windows-x64`);
+  assert.equal(made(jobs["install-test"], "linux"), `name=postgres-${pins.postgres.version}-pgvector-${pins.postgres.pgvector}-linux-x64`);
 });
 
 /** The text of every `run:` step: the one-line form and the `|` / `>` block form, with the line it starts on. */

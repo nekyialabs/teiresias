@@ -16,7 +16,8 @@
 # costs about 90 billed minutes, mostly macOS (billed at ten times), and a release is rare. A development build does not pay that: it
 # takes the artifacts of the latest successful run of those workflows on main (or the runs named in the dispatch inputs), and
 # scripts/release/ci/fetch-bundles.sh refuses a run that is not of that workflow on main, that did not succeed, or whose workflow file
-# differs from the one in this checkout. Either way scripts/release/ci/check-bundles.sh checks the bundles against the versions pinned in
+# differs from the one in this checkout. A run by hand with fresh_bundles on builds them in the run, as a release does: do that before
+# tagging when anything about the bundles or this file has changed, because no other run takes that path. Either way scripts/release/ci/check-bundles.sh checks the bundles against the versions pinned in
 # scripts/release/pins.json, and the Node runtimes and EnterpriseDB's Windows zip are downloaded and checked against hashes pinned there.
 #
 # All five archives are assembled on every run (the macOS ones are assembled on Linux, so that costs no macOS minutes).
@@ -33,6 +34,10 @@ on:
         type: choice
         options: [all, linux-and-windows]
         default: all
+      fresh_bundles:
+        description: "Build the Postgres pieces in this run, the way a release does, to try that path without a tag (about 90 billed minutes). The two run ids below are then not used."
+        type: boolean
+        default: false
       postgres_run_id:
         description: "Run of postgres-unix.yml to take the Linux and macOS Postgres bundles from (default: the latest successful run on main)"
         type: string
@@ -90,6 +95,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
       tag: ${{ steps.version.outputs.tag }}
+      # whether this run builds the Postgres pieces itself: always for a release, and for a run by hand that asks for it
+      fresh: ${{ steps.version.outputs.release == 'true' || inputs.fresh_bundles == true }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -169,11 +176,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The Postgres pieces of a RELEASE, built in this run (see the top of this file). Skipped for a development build.
+  # The Postgres pieces of a RELEASE, built in this run (see the top of this file). Skipped for a development build, unless it asks for them.
   postgres-unix:
     name: Postgres for Linux and macOS, built for this release
     needs: build
-    if: ${{ needs.build.outputs.release == 'true' }}
+    if: ${{ needs.build.outputs.fresh == 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/postgres-unix.yml
@@ -183,7 +190,7 @@ jobs:
   pgvector-windows:
     name: pgvector for Windows, built for this release
     needs: build
-    if: ${{ needs.build.outputs.release == 'true' }}
+    if: ${{ needs.build.outputs.fresh == 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/pgvector-windows.yml
@@ -207,6 +214,7 @@ jobs:
       postgres_run_id: ${{ steps.bundles.outputs.postgres_run_id }}
       version: ${{ needs.build.outputs.version }}
       release: ${{ needs.build.outputs.release }}
+      fresh: ${{ needs.build.outputs.fresh }}
       tag: ${{ needs.build.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -218,29 +226,36 @@ jobs:
           name: release-input
           path: ${{ runner.temp }}/input
 
-      # A release: the bundles the two jobs above built, in this run. With a pattern each artifact goes in a folder of its own name,
-      # which is the layout fetch-bundles.sh writes for a development build.
+      # A release: the bundles the two jobs above built, in this run, each in a folder of its own name, which is the layout
+      # fetch-bundles.sh writes for a development build. With a pattern, download-artifact makes those folders only when more than one
+      # artifact matches; a single match is unpacked straight into `path`. So the one Windows artifact is asked for by name, with its
+      # folder written out.
+      - name: The name of the pinned pgvector for Windows
+        if: ${{ needs.build.outputs.fresh == 'true' }}
+        id: windows
+        run: node -p 'const p=require("./scripts/release/pins.json").postgres; `name=pgvector-${p.pgvector}-pg${p.windowsEdbVersion}-windows-x64`' >> "$GITHUB_OUTPUT"
+
       - name: Postgres bundles built by this run
-        if: ${{ needs.build.outputs.release == 'true' }}
+        if: ${{ needs.build.outputs.fresh == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: postgres-*
           path: ${{ runner.temp }}/bundles
 
       - name: pgvector for Windows built by this run
-        if: ${{ needs.build.outputs.release == 'true' }}
+        if: ${{ needs.build.outputs.fresh == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: pgvector-*
-          path: ${{ runner.temp }}/bundles
+          name: ${{ steps.windows.outputs.name }}
+          path: ${{ runner.temp }}/bundles/${{ steps.windows.outputs.name }}
 
       - name: The bundles are the pinned ones
-        if: ${{ needs.build.outputs.release == 'true' }}
+        if: ${{ needs.build.outputs.fresh == 'true' }}
         run: bash scripts/release/ci/check-bundles.sh "$RUNNER_TEMP/bundles" "$TARGETS"
 
       # A development build: the bundles of earlier runs of the workflows that built them (checked inside the script).
       - name: Postgres bundles from the runs that built them
-        if: ${{ needs.build.outputs.release != 'true' }}
+        if: ${{ needs.build.outputs.fresh != 'true' }}
         id: bundles
         env:
           POSTGRES_RUN_ID: ${{ inputs.postgres_run_id }}
@@ -434,27 +449,30 @@ jobs:
       - run: npm run build:server
 
       # The Linux x64 Postgres bundle: for a release the one this run built, otherwise the one from the run the archives took it from.
-      # Both end up in $RUNNER_TEMP/pgbundle/<name>/.
+      # Both end up in $RUNNER_TEMP/pgbundle/<name>/ (one artifact, so by name and with its folder written out: see assemble).
+      - name: The name of the pinned Linux bundle
+        id: linux
+        run: node -p 'const p=require("./scripts/release/pins.json").postgres; `name=postgres-${p.version}-pgvector-${p.pgvector}-linux-x64`' >> "$GITHUB_OUTPUT"
+
       - name: Postgres bundle for the integration test, built by this run
-        if: ${{ needs.assemble.outputs.release == 'true' }}
+        if: ${{ needs.assemble.outputs.fresh == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: postgres-*-linux-x64
-          path: ${{ runner.temp }}/pgbundle
+          name: ${{ steps.linux.outputs.name }}
+          path: ${{ runner.temp }}/pgbundle/${{ steps.linux.outputs.name }}
 
       - name: Postgres bundle for the integration test, from the run that built it
-        if: ${{ needs.assemble.outputs.release != 'true' }}
+        if: ${{ needs.assemble.outputs.fresh != 'true' }}
         env:
           POSTGRES_RUN_ID: ${{ needs.assemble.outputs.postgres_run_id }}
+          name: ${{ steps.linux.outputs.name }}
         run: |
-          read -r pg pgvector < <(node -p 'const p=require("./scripts/release/pins.json").postgres; p.version+" "+p.pgvector')
-          name="postgres-$pg-pgvector-$pgvector-linux-x64"
           gh run download "$POSTGRES_RUN_ID" -n "$name" -D "$RUNNER_TEMP/pgbundle/$name"
 
       - name: Unpack the Postgres bundle
+        env:
+          name: ${{ steps.linux.outputs.name }}
         run: |
-          read -r pg pgvector < <(node -p 'const p=require("./scripts/release/pins.json").postgres; p.version+" "+p.pgvector')
-          name="postgres-$pg-pgvector-$pgvector-linux-x64"
           (cd "$RUNNER_TEMP/pgbundle/$name" && sha256sum -c "$name.tar.gz.sha256" && tar -xzf "$name.tar.gz")
           echo "TEIRESIAS_PG_BIN=$RUNNER_TEMP/pgbundle/$name/$name/bin" >> "$GITHUB_ENV"
 

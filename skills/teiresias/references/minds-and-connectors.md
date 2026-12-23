@@ -35,6 +35,7 @@ What decides it is where the app calls from. The mind is only on the person's co
 |---|---|
 | Claude Code, Codex, Cursor, another MCP app on their own computer | connects |
 | Claude Code from their phone or a browser | connects: Claude Code's Remote Control drives the session on their computer, which has to be on with Claude Code running. It needs a paid Claude plan |
+| Hermes Agent | connects, with the plugin in `integrations/hermes/`, on the web at https://github.com/nekyialabs/teiresias/blob/main/integrations/hermes/README.md. Make an `other` connector for it, one for each Hermes agent, and give the person the secret for `hermes memory setup teiresias` |
 | ChatGPT | connects through OpenAI's tunnel, with nothing opened: `docs/chatgpt.md`, on the web at https://github.com/nekyialabs/teiresias/blob/main/docs/chatgpt.md. Tested on Linux, with ChatGPT Pro and developer mode on |
 | Claude Desktop | not yet: its connectors call from Anthropic's computers. A known issue, for a later version |
 | Claude.ai and the Claude phone app | not yet, for the same reason |

@@ -90,6 +90,7 @@ A mind's first landing is the first time an AI app connects to it and the mind r
 | Claude Code | yes | one command, below |
 | Claude Code from your phone or a browser | yes | connect Claude Code, then turn on its [Remote Control](https://code.claude.com/docs/en/remote-control). The session runs on your computer, so the computer has to be on, with Claude Code running. It needs a paid Claude plan |
 | Another MCP app on your computer, such as Codex or Cursor | yes | the block below |
+| Hermes Agent | yes | a plugin, set up with one command: [integrations/hermes/](integrations/hermes/README.md) |
 | ChatGPT | yes, through OpenAI's tunnel | [docs/chatgpt.md](docs/chatgpt.md). Nothing is opened to the internet. Tested on Linux, with ChatGPT Pro and developer mode on |
 | Claude Desktop | not yet | its connectors call from Anthropic's computers. A known issue, for a later version |
 | Claude.ai and the Claude phone app | not yet | they call from Anthropic's computers too. Use Claude Code with Remote Control |
@@ -215,6 +216,7 @@ The full recipe, with the Tailscale and allowed-host steps, is in [docs/headless
 - [docs/install.md](docs/install.md): installing, every command, the setup code, the first-run wizard, where files live, uninstalling.
 - [docs/headless.md](docs/headless.md): running on a server, reached over Tailscale.
 - [docs/chatgpt.md](docs/chatgpt.md): connecting ChatGPT, through OpenAI's tunnel.
+- [integrations/hermes/README.md](integrations/hermes/README.md): Teiresias as the memory of a Hermes agent.
 - [docs/updates.md](docs/updates.md): how updates are found, checked and rolled back.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the system is built, for readers outside the project.
 - [docs/postgres-bundles.md](docs/postgres-bundles.md): the Postgres that ships inside the archive.

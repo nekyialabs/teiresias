@@ -47,6 +47,7 @@ src/updates/                 looking for updates and taking one: the signed list
 migrations/postgres/         numbered SQL, with a down file for each
 scripts/                     maintenance/ (operations), demo/ (the placeholder world), skill/ (the skill's generator)
 skills/teiresias/            the skill: SKILL.md, references/, and references/generated/ (made from the code)
+integrations/hermes/         the memory plugin for Hermes Agent, in Python; its tests are in tests/integrations/hermes/
 tests/  tests/helpers/       the suite; PGlite test database, doubles, fixtures
 dashboard/  docs/  config/
 ```
@@ -73,6 +74,7 @@ dashboard/  docs/  config/
 | Writing a test | `docs/ARCHITECTURE.md` section 16; `tests/helpers/test-db.ts` (PGlite database, `allowExternalFlowsForTests`); `src/shared/mind-helpers.ts` (`setEmbedderForTests`) |
 | Demo data, a walk through a fresh install, screenshots, anything that needs a populated mind | `scripts/demo/README.md` |
 | Finding your way, adding a tool, a pass or a migration, forking, updating: the skill for an agent that lives here | `skills/teiresias/SKILL.md`. Its `references/generated/` pages are made from the code and are never edited by hand: change the code, then `npm run skill:generate`. A stale page fails `npm run skill:check` and `npm test` (and the `skill-fresh` workflow) |
+| The Hermes plugin | `integrations/hermes/README.md`; `python3 -m unittest discover -s tests/integrations/hermes`. The sentences a mind reads from it are in its `words.py`. It leans on `POST /mcp`, the tools' `inputSchema` and `POST /api/cue` as they are |
 | Looking for updates: the signed list of releases, the daily look, `teiresias update --check`, `teiresias compat`, the surface a fork can rely on | `docs/updates.md`; `src/updates/`; `skills/teiresias/references/updating-safely.md` |
 | Taking an update: the engine, its refusals, the put-back and the recovery, the updater as a program of its own, the Update page's follow through the gap, the log | `docs/updates.md` ("Taking an update"); `src/updates/apply.ts` (the sequence; read its header first), `real-ops.ts`, `runner.ts`, `house.ts`, `guard.ts`; `src/cli/update.ts`; `dashboard/src/pages/Update.tsx`, `dashboard/src/state/UpdateRun.tsx`. Try a change against `tests/updates-apply.test.ts` (a pretend computer, fast) and `tests/updates-e2e.test.ts` (two real archives and a real house; needs `TEIRESIAS_PG_BIN`) |
 | The dashboard: its pages (Home, a mind's Self, Now, Rising, The deep and The floor, The house), the kit, the read views it uses | `dashboard/README.md`; `skills/teiresias/references/dashboard.md`; `docs/ARCHITECTURE.md` section 3 ("The dashboard's read API") |

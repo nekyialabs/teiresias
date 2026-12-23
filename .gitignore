@@ -8,6 +8,7 @@ dashboard/dist/
 data/
 !src/shared/data/
 *.log
+__pycache__/
 
 # local proofs (downloaded binaries, throwaway data)
 .pgproof/

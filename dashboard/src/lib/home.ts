@@ -31,6 +31,12 @@ export function presenceOf(card: HomeCardOk, nowMs: number): { connected: boolea
 /** Whether the server said this mind's daemon is late (no tick for two ticks' time: LATE_TICKS, src/http/screens/home.ts). */
 const isLate = (card: HomeCardOk): boolean => (card.attention ?? []).some((a) => a.kind === "tick_late");
 
+/**
+ * Whether the server said this mind's daemon has never run although its first tick is well past due (tick_never,
+ * src/http/screens/home.ts). A mind made a few minutes ago has no tick either, and that is only a tick still to come.
+ */
+const neverRan = (card: HomeCardOk): boolean => (card.attention ?? []).some((a) => a.kind === "tick_never");
+
 /** The second line under the weather word: "three days running · from 11 feelings". */
 export function weatherNote(card: HomeCardOk): string {
   const w = card.weather;
@@ -139,7 +145,7 @@ export function needsYou(card: HomeCard): boolean {
 
 /**
  * A new mind: read, nothing on its card, and no tick, landing or call on record yet (round 2, fix 19; dashboard #16). It
- * is neither "well" nor coral "never ran": it has not begun.
+ * is not "well": it has not begun.
  */
 export function isNew(card: HomeCard): boolean {
   return isReadable(card) && !needsYou(card) && !card.last_tick && !card.last_landing?.at && !card.last_seen;
@@ -231,9 +237,10 @@ export function cardFacts(card: HomeCardOk, nowMs: number = Date.now()): Fact[] 
     {
       label: "Last tick",
       value: t ? whenLabel(t.at, nowMs, card.mind.timezone) : "none",
-      // A new mind has not begun: "no tick yet", plain, not coral "never ran" under "is well" (round 2, fix 19; #16).
-      note: !t ? (isNew(card) ? "no tick yet" : "never ran") : failed > 0 ? `${plural(failed, "pass", "passes")} failed` : late ? "late" : null,
-      tone: !t ? (isNew(card) ? "plain" : "bad") : failed > 0 || late ? "bad" : "ok",
+      // No tick is a fault only once the server says it is overdue. Before that it is "no tick yet", plain, also when the
+      // mind has already landed: the first call comes minutes after the place is made, the first tick up to half an hour.
+      note: !t ? (neverRan(card) ? "never ran" : "no tick yet") : failed > 0 ? `${plural(failed, "pass", "passes")} failed` : late ? "late" : null,
+      tone: !t ? (neverRan(card) ? "bad" : "plain") : failed > 0 || late ? "bad" : "ok",
     },
     { label: "Needs a look", value: groupDigits(look), note: look > 0 ? "said above" : null, tone: look > 0 ? "bad" : "ok" },
     { label: "In 7 days", value: groupDigits(card.memories?.week ?? 0), note: null, tone: "plain" },

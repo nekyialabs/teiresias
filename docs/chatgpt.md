@@ -9,18 +9,21 @@ ChatGPT  ->  OpenAI's tunnel  <-  tunnel-client  ->  Teiresias on 127.0.0.1
                               (calls out)        (same computer)
 ```
 
-This was done with `tunnel-client` 0.0.23 on Linux in December 2026. Both programs change; where a screen or an option differs, OpenAI's guide is the one to follow.
+**These steps are for Linux.** They were tested there in December 2026, with `tunnel-client` 0.0.23 and ChatGPT Pro with developer mode on. OpenAI makes `tunnel-client` for Windows and macOS too, but there steps 3 to 6 (the paths, the secret files and the service) are different, and we have not tried them.
+
+Both programs change; where a screen or an option differs, OpenAI's guide is the one to follow.
 
 ## Before you start
 
 - **The tunnel can use the whole mind.** `tunnel-client` adds the connector's secret to each request, so ChatGPT never has it, but anyone allowed to use the tunnel in the OpenAI organization or ChatGPT workspace it is linked to can read and write everything in that mind. Link it only to the ones you mean.
 - **What the mind reads and writes in ChatGPT passes through OpenAI**, as with any AI app you connect.
 - **One tunnel reaches one mind**, because the secret says which mind it is. For a second mind, make a second connector, a second tunnel and a second copy of the settings below, with its own health port.
-- Your account must be allowed to make tunnels and add custom MCP servers. OpenAI's guide lists the permissions.
+- **Check that your ChatGPT account can do this.** On the ChatGPT website, step 7 needs **Add custom MCP server** to be there, so look before you start. The mind's tools worked on ChatGPT Pro. OpenAI's [help page](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) lists full use only for Business, Enterprise and Edu, so on another plan a mind may be able to read and not write. The same page says it works on the website only, not in the phone app.
+- Your OpenAI account must also be allowed to make tunnels. OpenAI's guide lists the permissions.
 
 ## 1. Make the connector
 
-In the mind's settings, make a connector for ChatGPT. The address it shows, once, ends in `/mcp/<secret>`. You need only the part after `/mcp/`. Do not paste the address into ChatGPT.
+In the first-run guide or the mind's settings, make a connector for ChatGPT. It shows the connector's secret, once. Copy it for step 4. Do not paste it into ChatGPT.
 
 ## 2. Make the tunnel and its key
 
@@ -110,11 +113,14 @@ In [ChatGPT's plugins](https://chatgpt.com/plugins), press plus, then **Add cust
 
 Start a chat with it switched on and ask the mind to land.
 
+Developer mode was on when this was tested. OpenAI says it is [no longer needed](https://community.openai.com/t/developer-mode-missing-from-security-login-on-chatgpt-pro/1402157), and some accounts no longer have the switch. If yours does (Settings > Security and login) and the mind's tools are missing or refused, turn it on.
+
 ## If something is wrong
 
 | You see | Look at |
 |---|---|
 | "Couldn't reach the MCP server" | **Server URL** is chosen instead of **Tunnel**, or `tunnel-client` is not running |
+| No **Add custom MCP server** in ChatGPT | you are in the phone app, or your plan or workspace does not allow it |
 | The tunnel is not in ChatGPT's list | it is not linked to this ChatGPT workspace, or your account lacks Tunnels **Use** |
 | "Tunnels access required" on the platform site | your account needs the tunnel permissions in that organization |
 | `/readyz` says `requires auth` | the secret is wrong, or was rotated or revoked; save the new one in `mind-header`, starting with `Bearer `, and restart |

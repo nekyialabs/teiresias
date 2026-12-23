@@ -58,7 +58,7 @@ export function stepFill(at: number, total: number, label?: string): { now: numb
 /** What a mind's four outward switches say, as the start of a sentence about the mind ("She may search by meaning."). */
 export const SEND_SAYS: Record<string, string> = {
   external_embedding: "may search by meaning.",
-  external_reflection: "may reflect at night.",
+  external_reflection: "may reflect.",
   external_consolidation: "may gather small memories.",
   external_dreams: "may dream.",
 };
@@ -66,13 +66,13 @@ export const SEND_SAYS: Record<string, string> = {
 /** The sentence under a switch for one of those, when the server's switch list does not name it. */
 export const sendSays = (key: string, name: string): string => SEND_SAYS[key] ?? `${name} may use this.`;
 
-/** What is said under the tabs about the app picked, before anything is made. */
+/** What is said about the app picked, before anything is made: under the tabs in setup, and in a mind's settings. */
 export const APP_NOTES: Record<string, string> = {
-  "claude-desktop": "Claude Desktop runs on this computer, so the local address works.",
-  "claude-code": "Run it in a terminal on this computer. Add --scope user to have it in every project.",
-  "claude-ai": "Claude.ai runs in the cloud and cannot reach localhost. It needs an address it can reach: see \"Headless with Tailscale\" in docs/headless.md.",
-  chatgpt: "Like Claude.ai, ChatGPT needs an address it can reach from outside this computer.",
-  other: "Any app that speaks MCP over HTTP. The house writes the real snippet, with the real secret in it, when you make the connector.",
+  "claude-code": "Run it in a terminal on this computer. Add --scope user to have it in every project. With Remote Control on in Claude Code, you can carry on from your phone or a browser.",
+  chatgpt: "ChatGPT calls from OpenAI's computers, so it cannot reach this one by its address. It gets in through OpenAI's own tunnel, with nothing opened to the internet. Make the connector here, then follow the guide. Tested on Linux, with ChatGPT Pro and developer mode on.",
+  other: "Any app on this computer that speaks MCP over HTTP, such as Codex or Cursor. The house writes the real snippet, with the real secret in it, when you make the connector.",
+  "claude-desktop": "Claude Desktop cannot connect to a mind yet. It calls from Anthropic's computers, not from this one, so an address here is out of its reach. Nothing is wrong with your setup: it is a known issue, for a later version. Claude Code works today.",
+  "claude-ai": "Claude.ai and the Claude phone app cannot connect to a mind yet. They call from Anthropic's computers, and your minds live only on this one. Nothing is wrong with your setup. What works today: connect Claude Code here, turn on its Remote Control, and talk from your phone or a browser. That needs a paid Claude plan, and this computer on with Claude Code running.",
 };
 
 /** Said when the consent step is reached with no Cloudflare account saved (it was skipped, or never set). */

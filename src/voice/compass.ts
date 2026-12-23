@@ -496,7 +496,7 @@ export const SELF_FELT_NEEDS_WORDS = "felt needs words";
 // worded: Simon, 23 Dec 2026
 export const SELF_BAD_INTENSITY = `felt intensity must be one of ${INTENSITIES.join(", ")}`;
 
-// worded: DRAFT (Claude), awaiting Simon (Simon's sentence of 23 Dec up to the bracket; the bracket named a script that is not in an installed house)
+// worded: Simon, 23 Dec 2026 (the bracket from Claude's draft; it named a script that is not in an installed house)
 export const SELF_NOT_ANCHORED_YET =
   "this mind has no self anchor yet, so there is no self to mark a change in (spine {action: \"anchor\", name, reason} sets one, with the name you choose)";
 

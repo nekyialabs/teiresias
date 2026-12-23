@@ -9,7 +9,7 @@ import { HUE_DOT } from "../dashboard/src/lib/hues";
 import {
   COST_LINE, SKIPPING_IS_FINE, WHAT_CLOUDFLARE_IS_FOR, checkCloudflareForm, normalizeCloudflareSave, normalizeCloudflareTest, restartWords,
 } from "../dashboard/src/lib/setup/cloudflare";
-import { CONNECT_APPS, POLL_EVERY_MS, POLL_FOR_MS, connectLabel, isConnectApp, showsEnding, waitState } from "../dashboard/src/lib/setup/connect";
+import { CONNECT_APPS, POLL_EVERY_MS, POLL_FOR_MS, appGuide, appReach, connectLabel, isConnectApp, showsEnding, waitState } from "../dashboard/src/lib/setup/connect";
 import { CONSENT, allOffNote, consentRows, lede } from "../dashboard/src/lib/setup/consent";
 import { ADD_STEPS, addProgress, failureWords, hasLeftover, outcomeOf } from "../dashboard/src/lib/setup/create";
 import { logRows, mayContinue, normalizeDatabaseChecks } from "../dashboard/src/lib/setup/database";
@@ -304,15 +304,20 @@ test("the consent words name the mind, say each starts off, and promise nothing 
   assert.match(allOffNote("Wren"), /Nothing about Wren leaves this computer\./);
   for (const def of CONSENT) {
     assert.match(def.says("Wren"), /Wren/);
-    assert.equal(/\b(she|he|they|her|his|their)\b/i.test(def.says("Wren")), false, `${def.name} guesses no pronouns`);
+    // Reflection's "they" is the memories, not Wren.
+    const says = def.says("Wren").replace("memories, they are sent", "memories sent");
+    assert.equal(/\b(she|he|they|her|his|their)\b/i.test(says), false, `${def.name} guesses no pronouns`);
   }
 });
 
 // ─── step 7: connect ────────────────────────────────────────────────────────
 
-test("the apps offered are connectors the server makes, with the four the design lists first", () => {
+test("the apps offered are connectors the server makes, with the ones that connect first and picked first", () => {
   for (const { app } of CONNECT_APPS) assert.ok((CONNECTOR_APPS as readonly string[]).includes(app), app);
-  assert.deepEqual(CONNECT_APPS.map((a) => a.label).slice(0, 4), ["Claude Desktop", "Claude Code", "Claude.ai", "ChatGPT"]);
+  assert.deepEqual(CONNECT_APPS.map((a) => [a.label, a.reach]), [
+    ["Claude Code", "here"], ["ChatGPT", "guide"], ["Another MCP app", "here"], ["Claude Desktop", "not-yet"], ["Claude.ai", "not-yet"],
+  ]);
+  assert.equal(appReach("codex"), "here", "an app the page does not list runs on the person's computer");
   assert.equal(isConnectApp("claude-code"), true);
   assert.equal(isConnectApp("fax"), false);
   assert.equal(connectLabel("chatgpt"), "ChatGPT");
@@ -394,9 +399,9 @@ test("every switch has its sentence, and every app has its note", () => {
   assert.match(sendSays("external_dreams", "Wren"), /^may dream\.$/);
   assert.match(sendSays("something_new", "Wren"), /^Wren may use this\.$/);
   for (const a of CONNECT_APPS) assert.ok(APP_NOTES[a.app], `${a.app} has a note`);
-  // The local address is for apps on this computer; the notes for the cloud apps say they need another.
-  assert.match(APP_NOTES["claude-desktop"], /this computer/);
-  assert.match(APP_NOTES["claude-ai"], /cannot reach localhost/);
+  // An app that cannot connect is said to, with what works today; one with a guide links it.
+  for (const a of CONNECT_APPS.filter((x) => x.reach === "not-yet")) assert.match(APP_NOTES[a.app], /cannot connect to a mind yet.*Claude Code/, a.app);
+  for (const a of CONNECT_APPS.filter((x) => x.reach === "guide")) assert.ok(appGuide(a.app), a.app);
 });
 
 test("the notes under the switches say what is true about Cloudflare, and nothing about it being kept there", () => {

@@ -88,6 +88,9 @@ export interface ConnectionDetails {
   where: string;
 }
 
+/** The steps for ChatGPT, on the web: an installed house carries no docs folder. The dashboard has the same address (lib/setup/connect.ts). */
+const CHATGPT_GUIDE_URL = "https://github.com/nekyialabs/teiresias/blob/main/docs/chatgpt.md";
+
 /** What an app lists the server as: mind-<name>, or just "mind" for a mind that has no name of its own yet. */
 const serverName = (slug: string): string => (slug.toLowerCase() === "mind" ? "mind" : `mind-${slug.toLowerCase()}`);
 
@@ -109,28 +112,29 @@ export function connectionFor(app: ConnectorApp, origin: string, slug: string, s
         where: "Run this in a terminal.",
       };
     case "claude-desktop":
-      return {
-        url: byAddress,
-        carries: "address",
-        snippet: `Settings > Connectors > Add custom connector. Name: ${name}. URL: ${byAddress}`,
-        snippetKind: "steps",
-        where: "Add it as a custom connector in the app's settings.",
-      };
     case "claude-ai":
+      // Both call from Anthropic's computers, which refuse 127.0.0.1 and Tailscale's addresses. The dashboard makes neither
+      // (dashboard/src/lib/setup/connect.ts `appReach`); one made before that, or by a call, is told what stands in the way.
       return {
         url: byAddress,
         carries: "address",
         snippet: `Settings > Connectors > Add custom connector. Name: ${name}. URL: ${byAddress}`,
         snippetKind: "steps",
-        where: "Add it as a custom connector in the app's settings.",
+        where: "This app calls from Anthropic's computers, so it cannot reach 127.0.0.1 or a Tailscale name. Claude Code can.",
       };
     case "chatgpt":
+      // ChatGPT calls from OpenAI's computers, and gets in through OpenAI's tunnel (docs/chatgpt.md), whose program runs beside
+      // Teiresias and sends the secret in a header.
       return {
-        url: byAddress,
-        carries: "address",
-        snippet: `Settings > Connectors > Create. Name: ${name}. MCP server URL: ${byAddress}. Authentication: none (the address carries the secret).`,
+        url: byHeader,
+        carries: "header",
+        snippet: [
+          `The guide: ${CHATGPT_GUIDE_URL}`,
+          `Connector secret, when the guide asks for it: ${secret}`,
+          `This mind's address, for the tunnel: ${byHeader}`,
+        ].join("\n"),
         snippetKind: "steps",
-        where: "Create it as a connector in the app's settings (developer mode may need to be on).",
+        where: "ChatGPT gets in through OpenAI's tunnel. The guide has the steps, and this is what it asks you for.",
       };
     case "codex":
       return {

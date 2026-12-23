@@ -35,6 +35,8 @@ The row's id and what it means (`src/install/doctor.ts`; the sentences are `DOCT
 
 ## A connector cannot reach a mind
 
+**First: can this app reach a mind at all?** Claude Desktop, Claude.ai and the Claude phone app cannot yet, and ChatGPT only through OpenAI's tunnel: they call from their company's computers, which cannot reach `127.0.0.1` or a Tailscale name. The table is in `minds-and-connectors.md`, "Which apps can connect". Nothing below helps with that. For an app that can:
+
 Work from the outside in. The sentence the client got says most of it.
 
 - **Unauthorised (401).** The secret is wrong, was rotated, or was revoked. A connector's secret is shown **once**, when it is made or rotated; a lost one is rotated, not recovered (the mind's settings, Connectors, `references/minds-and-connectors.md`). For an app that sends a header (Claude Code, a CLI) use the Bearer form; the `/mcp/<secret>` path form is for apps that only take an address, and a proxy or an access log in front can record it. A Basic-auth client uses client id `teiresias`, or what `MCP_BASIC_CLIENT_ID` is set to.

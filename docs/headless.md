@@ -107,7 +107,9 @@ $ ssh <server> teiresias setup-code --new
 
 (A server set up before the code existed has no code: the dashboard says so, and `teiresias setup-code --new` over SSH makes one. A house that already has a password is not asked for one.) Wrong codes are limited to 5 a minute per client; behind `tailscale serve` the client is the tailnet address `X-Forwarded-For` carries. The code works once and is gone when the password is set.
 
-The dashboard then goes on to the first-run guide: the database checks, an optional Cloudflare account, your first mind's name, what it may send, and a connector for the AI app you pick. The connector's address is the tailnet name you opened the dashboard at, so it works from your phone and your laptop; its secret is shown once, on that page. ChatGPT is the exception: it calls from OpenAI's computers, which are not on your tailnet. [chatgpt.md](chatgpt.md) says how to connect it without opening anything.
+The dashboard then goes on to the first-run guide: the database checks, an optional Cloudflare account, your first mind's name, what it may send, and a connector for the AI app you pick. The connector's address is the tailnet name you opened the dashboard at, so it works for an app that runs on a device on your tailnet, such as Claude Code on your laptop; its secret is shown once, on that page.
+
+An app that calls from its company's computers is not on your tailnet, even when the phone or browser you use it in is. ChatGPT gets in through OpenAI's tunnel, with nothing opened: [chatgpt.md](chatgpt.md). Claude Desktop, Claude.ai and the Claude phone app cannot connect yet. To talk with a mind from your phone, use Claude Code's [Remote Control](https://code.claude.com/docs/en/remote-control). The README's [table of apps](../README.md#3-connect-a-client-the-first-landing) has them all.
 
 ## What keeps it safe
 

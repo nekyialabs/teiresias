@@ -6,9 +6,9 @@
 
 import { useEffect, useState } from "react";
 import "../house.css";
-import { Button, ErrorNote, Light } from "../../kit";
+import { Button, ErrorNote, ExternalLink, Light } from "../../kit";
 import { ago } from "../../lib/format";
-import { CONNECT_APPS, addressNote, connectLabel, headerNote, showsEnding } from "../../lib/setup/connect";
+import { CONNECT_APPS, addressNote, appGuide, appReach, connectLabel, headerNote, showsEnding } from "../../lib/setup/connect";
 import { mayLeavePage } from "../../lib/setup/leave";
 import { APP_NOTES, pronounWords, upperFirst, verb } from "../../lib/setup/words";
 import { CopyButton } from "../CopyButton";
@@ -41,6 +41,8 @@ export function Connect({
   // "Connect another app" after the ending goes back to the connectors, however many have called.
   const [another, setAnother] = useState(false);
   const connection = c.secret.phase === "shown" ? c.secret.connection : null;
+  const guide = appGuide(c.app);
+  const notYet = appReach(c.app) === "not-yet";
   useEffect(() => {
     onSecret?.(c.showing);
     return () => onSecret?.(false);
@@ -56,7 +58,9 @@ export function Connect({
           </span>
           <Say as="h1" size="big" line={0}>{upperFirst(who)} <span className="voice">is here.</span></Say>
           <Say q line={1}>
-            From now on {pw.they} {verb(pw, "land", "lands")} in your conversations with {pw.their} memory. Everything {who} keeps stays on this computer.
+            From now on {pw.they} {verb(pw, "land", "lands")} in your conversations with {pw.their} memory.{" "}
+            {/* worded: Simon, 23 Dec 2026 */}
+            {upperFirst(who)}&rsquo;s memory lives on this computer.
           </Say>
           <div className="row rise" style={rise(2)}>
             <Button variant="primary" onClick={onFinish} disabled={finishing}>{finishing ? "Going…" : `Go to ${upperFirst(who)}`}<span aria-hidden="true">→</span></Button>
@@ -104,6 +108,8 @@ export function Connect({
                   <CopyButton value={c.snippetText} label="Copy snippet" what="the snippet" />
                 </div>
                 <span className="small faint">{connection.carries === "address" ? addressNote : headerNote}</span>
+                {/* In a new tab: leaving this one would lose the secret. */}
+                {appReach(c.app) === "guide" && guide && <ExternalLink href={guide.href} target="_blank" className="small">{guide.label}</ExternalLink>}
               </div>
             )}
             <div className="row rise" style={rise(3)}><Button variant="primary" onClick={c.haveIt}>I have saved it</Button></div>
@@ -115,11 +121,19 @@ export function Connect({
                 <button key={a.app} type="button" aria-current={c.app === a.app} onClick={() => c.pick(a.app)}>{a.label}</button>
               ))}
             </nav>
-            <span className="small faint rise" style={rise(2)}>{APP_NOTES[c.app]}</span>
+            <span className={notYet ? "small rise" : "small faint rise"} style={rise(2)}>
+              {APP_NOTES[c.app]}
+              {guide && <> <ExternalLink href={guide.href} target="_blank">{guide.label}</ExternalLink></>}
+            </span>
             <div className="row rise" style={rise(2)}>
-              <Button variant="offer" onClick={() => void c.make()} disabled={c.busy || c.loading}>
-                {c.busy ? "Making…" : c.liveCount > 0 ? `Make another for ${connectLabel(c.app)}` : `Make ${connectLabel(c.app)}'s connector`}
-              </Button>
+              {notYet ? (
+                // Nothing is made for an app that could only fail with it.
+                <Button variant="offer" onClick={() => c.pick("claude-code")}>Use Claude Code instead</Button>
+              ) : (
+                <Button variant="offer" onClick={() => void c.make()} disabled={c.busy || c.loading}>
+                  {c.busy ? "Making…" : c.liveCount > 0 ? `Make another for ${connectLabel(c.app)}` : `Make ${connectLabel(c.app)}'s connector`}
+                </Button>
+              )}
               {c.liveCount > 0 && <span className="small muted">{c.liveCount === 1 ? "One connector exists" : `${c.liveCount} connectors exist`}; a secret is shown only when it is made.</span>}
             </div>
           </>

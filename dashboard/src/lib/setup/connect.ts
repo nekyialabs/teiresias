@@ -12,20 +12,44 @@
 
 import type { ConnectorRow } from "../views/settings";
 
-/** The apps offered, in the order of the design's tabs. The id is the server's connector app. */
+/**
+ * How an app gets to a mind today, which is a matter of where it calls from:
+ * - "here": from the person's own computer, so the address works as it is.
+ * - "guide": from its company's computers, with a written way in (CHATGPT_GUIDE_URL).
+ * - "not-yet": from its company's computers, with no way in that keeps the house closed. The page says so and makes no
+ *   connector for it, because a connector made for it could only fail.
+ */
+export type AppReach = "here" | "guide" | "not-yet";
+
+/** The apps offered, the ones that connect first. The first is the one picked when the page opens. The id is the server's connector app. */
 export const CONNECT_APPS = [
-  { app: "claude-desktop", label: "Claude Desktop" },
-  { app: "claude-code", label: "Claude Code" },
-  { app: "claude-ai", label: "Claude.ai" },
-  { app: "chatgpt", label: "ChatGPT" },
-  { app: "other", label: "Another MCP app" },
-] as const;
+  { app: "claude-code", label: "Claude Code", reach: "here" },
+  { app: "chatgpt", label: "ChatGPT", reach: "guide" },
+  { app: "other", label: "Another MCP app", reach: "here" },
+  { app: "claude-desktop", label: "Claude Desktop", reach: "not-yet" },
+  { app: "claude-ai", label: "Claude.ai", reach: "not-yet" },
+] as const satisfies readonly { app: string; label: string; reach: AppReach }[];
 
 export type ConnectApp = (typeof CONNECT_APPS)[number]["app"];
 
 export const isConnectApp = (app: string): app is ConnectApp => CONNECT_APPS.some((a) => a.app === app);
 
 export const connectLabel = (app: string): string => CONNECT_APPS.find((a) => a.app === app)?.label ?? app;
+
+/** How any connector app reaches a mind. One that is not in the list (Codex, Cursor) runs on the person's computer. */
+export const appReach = (app: string): AppReach => CONNECT_APPS.find((a) => a.app === app)?.reach ?? "here";
+
+/** The steps for ChatGPT, on the web: an installed house carries no docs folder. */
+export const CHATGPT_GUIDE_URL = "https://github.com/nekyialabs/teiresias/blob/main/docs/chatgpt.md";
+/** Claude Code's own page about carrying a session on from a phone or a browser. */
+export const REMOTE_CONTROL_URL = "https://code.claude.com/docs/en/remote-control";
+
+/** The page to read about an app, beside its note, when there is one. */
+export function appGuide(app: string): { href: string; label: string } | null {
+  if (app === "chatgpt") return { href: CHATGPT_GUIDE_URL, label: "The ChatGPT guide" };
+  if (app === "claude-code" || app === "claude-ai") return { href: REMOTE_CONTROL_URL, label: "About Remote Control" };
+  return null;
+}
 
 /** The connectors that count: live ones. */
 const live = (rows: readonly ConnectorRow[]): ConnectorRow[] => rows.filter((c) => !c.revokedAt);

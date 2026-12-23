@@ -403,7 +403,7 @@ test("a connector's secret is shown once, with the connection for its app, and o
     assert.ok(connection.snippet.includes(secret), `${app}: the ready connection holds the secret`);
     assert.ok(connection.url.startsWith("http://localhost/mcp"), connection.url);
     assert.ok(connection.where);
-    assert.equal(connection.carries, app === "claude-code" || app === "codex" || app === "cursor" || app === "other" ? "header" : "address");
+    assert.equal(connection.carries, app === "claude-desktop" || app === "claude-ai" ? "address" : "header");
   }
   assert.equal(new Set(seen).size, apps.length);
   // After that, only the hint.

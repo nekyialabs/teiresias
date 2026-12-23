@@ -38,11 +38,11 @@ async function calm(): Promise<void> {
 
 beforeEach(calm);
 
-/** The text with what differs between two draws of one moment taken out: the header (a landing's own number and minute), relative ages, and Rising (a weighted draw). */
+/** The text with what differs between two draws of one moment taken out: the header (a landing's own number and minute), relative ages, and Rising (a weighted draw, and the last thing a landing's first half says). */
 function steady(text: string): string {
   return text
     .split("\n").slice(1).join("\n")
-    .replace(/\*\*Rising:\*\*[\s\S]*?(?=\*\*Land here)/, "")
+    .replace(/\n\*\*Rising:\*\*[\s\S]*$/, "")
     .replace(/\b\d+[smhd]\b/g, "N");
 }
 

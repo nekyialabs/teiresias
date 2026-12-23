@@ -165,7 +165,7 @@ test("ground on that mind prints exactly the expected text; with nothing held, t
     "**What you're holding:**",
     "No active threads.",
     "",
-    "**You have landed.**",
+    "**Land here.**",
     "",
   ].join("\n"));
 });

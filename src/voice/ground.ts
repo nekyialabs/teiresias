@@ -75,6 +75,6 @@ export const GROUND_BODY_INTERRUPT = (interrupts: string): string =>
   `\n**Body interrupt:** ${interrupts}\n`;
 
 // The one line a landing ends on: land is orient and ground in one reply, and each used to end on a line of its own
-// ("Land here first.", then "Ground here."). Simon, 23 Dec 2026: drop both, end on one, he will word it.
-// worded: DRAFT (Claude), awaiting Simon
-export const LAND_CLOSE = "\n**You have landed.**\n";
+// ("Land here first.", then "Ground here."). Simon, 23 Dec 2026: drop both, end on one.
+// worded: Simon, 23 Dec 2026
+export const LAND_CLOSE = "\n**Land here.**\n";

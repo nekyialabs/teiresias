@@ -40,7 +40,7 @@ test("the rarer sentences of the voice are what they were", () => {
   );
   assert.equal(DRIVES_NOTE_NL("held for the night"), "\n  note: held for the night");
   assert.equal(RECALL_TELLER_UNKNOWN, "someone not recorded");
-  assert.equal(LAND_CLOSE, "\n**You have landed.**\n");
+  assert.equal(LAND_CLOSE, "\n**Land here.**\n");
   assert.equal(HEALTH_DORMANCY_NEVER, "Dormancy:       no tool use on record, so never counted dormant");
   assert.equal(LESSON_EVIDENCE_BAD_ID, "id must be a memory's id");
   assert.equal(

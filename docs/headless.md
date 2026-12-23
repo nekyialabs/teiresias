@@ -107,7 +107,7 @@ $ ssh <server> teiresias setup-code --new
 
 (A server set up before the code existed has no code: the dashboard says so, and `teiresias setup-code --new` over SSH makes one. A house that already has a password is not asked for one.) Wrong codes are limited to 5 a minute per client; behind `tailscale serve` the client is the tailnet address `X-Forwarded-For` carries. The code works once and is gone when the password is set.
 
-The dashboard then goes on to the first-run guide: the database checks, an optional Cloudflare account, your first mind's name, what it may send, and a connector for the AI app you pick. The connector's address is the tailnet name you opened the dashboard at, so it works from your phone and your laptop; its secret is shown once, on that page.
+The dashboard then goes on to the first-run guide: the database checks, an optional Cloudflare account, your first mind's name, what it may send, and a connector for the AI app you pick. The connector's address is the tailnet name you opened the dashboard at, so it works from your phone and your laptop; its secret is shown once, on that page. ChatGPT is the exception: it calls from OpenAI's computers, which are not on your tailnet. [chatgpt.md](chatgpt.md) says how to connect it without opening anything.
 
 ## What keeps it safe
 

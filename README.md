@@ -105,7 +105,9 @@ For another app that takes an MCP server over HTTP, the snippet is this block. U
 }
 ```
 
-Claude Desktop, Claude.ai and ChatGPT take the secret inside the address instead: `http://127.0.0.1:8797/mcp/<secret>`. In the app's settings, add a custom connector with that address. Treat that address like a password. The wizard shows the exact steps for each app.
+Claude Desktop and Claude.ai take the secret inside the address instead: `http://127.0.0.1:8797/mcp/<secret>`. In the app's settings, add a custom connector with that address. Treat that address like a password. The wizard shows the exact steps for each app.
+
+ChatGPT calls from OpenAI's computers, so it cannot reach that address, or a Tailscale one. Connect it through OpenAI's tunnel, with nothing opened to the internet: [docs/chatgpt.md](docs/chatgpt.md).
 
 Once the app calls, the wizard says "*Name* is here." You can also leave the wizard early and connect later from the mind's settings (the settings link under the depth gauge on the mind's page).
 
@@ -201,6 +203,7 @@ The full recipe, with the Tailscale and allowed-host steps, is in [docs/headless
 
 - [docs/install.md](docs/install.md): installing, every command, the setup code, the first-run wizard, where files live, uninstalling.
 - [docs/headless.md](docs/headless.md): running on a server, reached over Tailscale.
+- [docs/chatgpt.md](docs/chatgpt.md): connecting ChatGPT, through OpenAI's tunnel.
 - [docs/updates.md](docs/updates.md): how updates are found, checked and rolled back.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the system is built, for readers outside the project.
 - [docs/postgres-bundles.md](docs/postgres-bundles.md): the Postgres that ships inside the archive.

@@ -51,6 +51,13 @@
 .nd-pass { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 16px; align-items: baseline; }
 .nd-pass.nd-failed .nd-doing { color: var(--red); }
 
+/* the drives: a name, how full, and the mind's word for how it feels */
+.nd-drive { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) minmax(0, 12em); gap: 16px; align-items: center; }
+.nd-drive .nd-name { font-size: 15px; color: var(--text); overflow-wrap: anywhere; }
+.nd-meter { display: block; height: 4px; border-radius: 2px; background: var(--card-3); overflow: hidden; }
+.nd-meter > span { display: block; height: 100%; background: var(--mind); border-radius: 2px; }
+.nd-drive .nd-feel { font: italic 300 17px/1.3 var(--serif); color: var(--mind-2); overflow-wrap: anywhere; }
+
 /* the weather: fourteen bars, today the brightest */
 .nd-chart { margin: 0; display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
 .nd-bars { display: grid; gap: 6px; align-items: end; }
@@ -83,6 +90,8 @@
   .nd-lead { font-size: 44px; }
   .nd-title { font-size: 44px; }
   .nd-dated { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .nd-drive { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .nd-drive .nd-meter { grid-column: 1 / -1; order: 3; }
   .nd-dated .nd-when { padding-top: 0; }
   .nd-dated .nd-after { grid-column: 1; }
   .nd-down .nd-line { font-size: 22px; }

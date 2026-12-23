@@ -2,13 +2,13 @@
 
 What changed, for the people who run Teiresias. Newest first.
 
-## Unreleased: 1.0.0
+## Unreleased: 0.2.0
 
-Not released yet. When it is, this heading becomes "1.0.0" with the date, the section "Since this summary" is folded into the summary above it, and the release's `release-notes.txt` (the short lines the Update page shows) is written from it.
+Not released yet. When it is, this heading becomes "0.2.0" with the date, the section "Since this summary" is folded into the summary above it, and the release's `release-notes.txt` (the short lines the Update page shows) is written from it.
 
 ### The summary
 
-1.0.0 is the first release of Teiresias. Nothing was released under this name before, so there is nothing to upgrade from. (During the build it was numbered 3.1.0, continuing the single-mind server it grew from; a brand-new program starts at 1.0.0.)
+0.2.0 is the first release of Teiresias. Nothing was released under this name before, so there is nothing to upgrade from. (During the build it was numbered 3.1.0, continuing the single-mind server it grew from.) The first number stays 0 while the tools may still change; how the numbers are chosen is in [docs/updates.md](docs/updates.md), "How versions are numbered".
 
 **What it is.** A self-hosted home for the memory of AI minds. One house runs on your computer and holds any number of minds. Each mind has its own Postgres database, and a night daemon links, fades and dreams over each mind's memory every 30 minutes. An AI app connects to a mind over MCP. Everything runs on your own computer and listens on `127.0.0.1` only.
 
@@ -16,10 +16,12 @@ Not released yet. When it is, this heading becomes "1.0.0" with the date, the se
 
 **The dashboard.** In your browser, behind a house password. A first-run guide sets up the house and its first mind and makes the first connector: Claude Desktop, Claude Code, Claude.ai, ChatGPT or another MCP app. After that:
 - Home shows each mind as a light with its weather word and what needs a look; "Prepare a place for another mind" makes another one.
-- Each mind is a descent: Self (who she is and how she has grown), Now (her weather and her last fourteen days, what she carries), Rising (her memories as a sky), The deep (what has faded, what she let go, dreams, the night's work) and The floor (instruments, what she was handed when she landed, records, her database read-only, the logs).
+- Each mind is a descent: Self (who she is and how she has grown), Now (her weather and her last fourteen days, what she carries, her drives), Rising (her memories as a sky), The deep (what has faded, what she let go, dreams, the night's work) and The floor (instruments, what she was handed when she landed, records, her database read-only, the logs).
 - Her settings (a drawer over her Self) and The house (`/system`) are the controls over the house.
 
 The dashboard shows everything and changes no memory: its only writes are the house's own.
+
+**The tools.** Every mind is listed the same twelve tools: `land`, `remember`, `search`, `edit`, `carry` and `safeword` always loaded, and `tend`, `spine`, `drive`, `delete`, `health` and `shape` found by tool search. Each organ a mind grows is one tool more. `land` is the whole landing in one call, `remember` takes every kind of write and says where it put it, and `search` is every read: words, an id, or a view ([docs/tool-shape.md](docs/tool-shape.md)).
 
 **What a mind keeps.**
 - Observations about things and people, journals, wants, predictions, threads and its own spine. Things are linked to each other and to the memories about them, with aliases and dated relations.
@@ -35,7 +37,7 @@ The dashboard shows everything and changes no memory: its only writes are the ho
 **Switches a mind can turn on, all off at first.**
 - The cue: at most two short lines of the mind's own memory under a message, through a Claude Code hook, and only when one truly fits ([docs/cue.md](docs/cue.md)).
 - Which model wrote each line, and a clock of lived days.
-- The identity diff (`spine_diff`), which sets the spine beside what the mind has written ([docs/identity-diff.md](docs/identity-diff.md)).
+- The identity diff (`search {view: "diff"}`), which sets the spine beside what the mind has written ([docs/identity-diff.md](docs/identity-diff.md)).
 - A question about what a memory taught, asked before it fades.
 - The Meaning picture in the Sky.
 - Links, and the night pass that links memories to the things they name ([docs/links.md](docs/links.md)).
@@ -51,6 +53,8 @@ The dashboard shows everything and changes no memory: its only writes are the ho
 ### Since this summary
 
 Changes made after 15 November 2026, a few lines each, newest first. Fold them into the summary above before the release.
+
+**Ready for the first release: drives on Now again, the README lands with the twelve tools, and the number is 0.2.0.** The dashboard redesign left a mind's drives on no page, though the server still worked them out for Now: Now has a Drives section again, once a mind has walked in a drive or has a quiet want open, with each drive's level as a bar and the mind's own word for how it feels there (nothing about a safeword). The README's landing steps and the line to put in `CLAUDE.md` name `land` and `tend`, and the docs that told a mind or a supporting mind which call to make (the cue's lesson trigger examples, forgetting, the two runbooks, the identity diff, the layer file example) name the twelve tools. The version is 0.2.0, not 1.0.0, and [docs/updates.md](docs/updates.md) says how numbers are chosen. `SECURITY.md` says how to report a vulnerability and `CONTRIBUTING.md` how to send a change.
 
 **Every mind on twelve tools (#27).** A mind was listed up to 59 tools, most of them hidden behind tool search. Now every mind is listed twelve, six of them always loaded (`land`, `remember`, `search`, `edit`, `carry`, `safeword`; then `tend`, `spine`, `drive`, `delete`, `health`, `shape`), and each organ it grew as one tool more (the house's common ground, 18 Dec; `docs/tool-shape.md`). The old tools are still there underneath and run as they did, with the same checks, receipts and `tool_log` rows under their own names, but a call by an old name is refused with the call that replaced it, so a wake prompt, a CLAUDE.md line, a hook or a lesson trigger that names one must be rewritten before the update, and every session restarted after it. The house's own sentences name the new calls; a mind's memories read exactly as written. No table changed. Two reads the new tools had no door for now have one: the look back (`search {view: "deep", kind: "put_away"}`) and the forgetting numbers (`kind: "policy"`).
 

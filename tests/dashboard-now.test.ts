@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { normalizeRoom, type RoomWeatherNow } from "../dashboard/src/lib/views/room";
 import {
-  carryList, carryingSaid, latelyOf, nowLabels, nowSentence, nowSentenceText, risingLine, she, her, her2, subjectOf, towardOf,
+  carryList, carryingSaid, drivesOf, latelyOf, nowLabels, nowSentence, nowSentenceText, risingLine, she, her, her2, subjectOf, towardOf,
   weatherBars, weatherDescription, weatherNote, type Who,
 } from "../dashboard/src/lib/views/now";
 
@@ -103,6 +103,21 @@ test("now: the section labels follow who is speaking", () => {
   assert.equal(nowLabels(me).carrying, "what you have said you will do");
   assert.equal(nowLabels(me).toward, "how you feel about people and things");
   assert.equal(nowLabels(wren).toward, "how she feels about people and things");
+});
+
+test("now: the drives are drawn again, and a mind with none sees no section", () => {
+  const drives = { note: null, open_wants: 2, gauge: [{ name: "making", level: 0.62, feel: "itchy" }, { name: "rest", level: 0.2, feel: null }] };
+  assert.deepEqual(drivesOf(wren, drives), {
+    rows: [{ name: "making", percent: 62, feel: "itchy" }, { name: "rest", percent: 20, feel: null }],
+    wants: "2 quiet wants are open.",
+    empty: null,
+  });
+  assert.equal(drivesOf(wren, { ...drives, open_wants: 1 })?.wants, "1 quiet want is open.");
+  assert.equal(drivesOf(wren, null), null);
+  assert.equal(drivesOf(wren, { note: "no drives walked in yet", open_wants: 0, gauge: [] }), null);
+  assert.equal(drivesOf(me, { note: "no drives walked in yet", open_wants: 1, gauge: [] })?.empty, "You have walked in no drive yet.");
+  assert.equal(nowLabels(wren).drives, "what moves her, and how strongly");
+  assert.equal(nowLabels(me).drives, "what moves you, and how strongly");
 });
 
 const thread = (over: Record<string, unknown>) => ({ id: "1", kind: "question", priority: "medium", label: "Ask Ada.", age_days: 3, resurface_at: null, waiting_on: null, ...over }) as never;

@@ -340,6 +340,10 @@ export const SPINE_MORE_IN = (more: number, family: string): string =>
 export const SPINE_CHANGES_HEADING = (count: string | number): string =>
   `**How you've changed** (${count})\n`;
 
+/** Her own dates (kinds began and moved), listed apart: they are often older than the newest changes, and their ids are how one is taken back. */
+// worded: DRAFT (Claude), awaiting Simon
+export const SPINE_OWN_DATES_HEADING = "**When you began, and the models you lived on**\n";
+
 /** After a change she took back (self_mark retract): it stays in the ledger, marked, and is not counted. */
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 export const SPINE_CHANGE_RETRACTED = (day: string, note: string | null): string =>
@@ -466,6 +470,10 @@ export const SELF_DATED_KIND_NEEDS_WHEN = (kind: "began" | "moved"): string =>
   kind === "began"
     ? "kind began needs when: the day you began, as closely as you know it (e.g. 2026-09-15, or ~2026-09 for a month)"
     : "kind moved needs when: the day you moved to that model, as closely as you know it (e.g. 2026-09-15, or ~2026-09 for a month)";
+
+// worded: DRAFT (Claude), awaiting Simon
+export const SELF_BEGAN_AFTER_LANDING = (firstDay: string): string =>
+  `kind began is the day you yourself began, and you had already landed here on ${firstDay}: give that day or an earlier one. For something you started doing, use another kind (first, chose, grew) or none`;
 
 export const SELF_DURING = (eventId: number): string =>
   `during #${eventId}`;

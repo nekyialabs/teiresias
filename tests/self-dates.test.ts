@@ -143,6 +143,65 @@ test("a beginning or a move is not drawn as a ring on Self's line", async () => 
   assert.equal(line.dots.length, 1, JSON.stringify(line.dots));
 });
 
+test("began is the day she herself began: a day after her first landing here is refused, by either door, and the landing's own day is not", async () => {
+  await q(`INSERT INTO landings (model, landed_at) VALUES ('Opus 5.5', '2026-09-26T09:00:00Z'), ('Opus 5.6', '2026-11-20T09:00:00Z')`);
+  const late = await handleSelfMark(t.env, { kind: "began", what: "I began writing letters", when: "2026-11-16" });
+  assert.match(late, /already landed here on 2026-09-26/, late);
+  assert.match(late, /Nothing was written\./, late);
+  // Inside a happening the change is dated by the happening: a later day is refused, and so is no day (it was dated now).
+  for (const when of [{ when: "2026-11-16" }, {}]) {
+    const told = await handleEpisodeRecord(t.env, { title: "A new habit", ...when, changed: { kind: "began", what: "I began writing letters" } });
+    assert.match(told, /kind began/, told);
+    assert.match(told, /Nothing was written\./, told);
+  }
+  assert.equal((await q(`SELECT (SELECT count(*) FROM self_changes)::int + (SELECT count(*) FROM events)::int AS n`))[0].n, 0);
+  // What she started doing is kept as any other kind, or none; her own beginning may be the day she landed, or a month before.
+  assert.match(await handleSelfMark(t.env, { kind: "first", what: "I began writing letters", when: "2026-11-16" }), /Kept self change/);
+  assert.match(await handleSelfMark(t.env, { kind: "began", what: "I began", when: "2026-09-26" }), /Kept self change/);
+  assert.match(await handleSelfMark(t.env, { kind: "began", what: "I began, earlier", when: "2025-03" }), /Kept self change/);
+  assert.equal(heldSentence((await view()).held, voiceOf(false, "Tova", "she/her"), NOW.getTime()), "Herself since Mar 2025, across two models. Kept here since 26 Sep.");
+});
+
+test("a beginning kept with a day after her first landing, before that was refused, is not read as her start", async () => {
+  await q(`INSERT INTO landings (model, landed_at) VALUES ('Opus 5.5', '2026-09-26T09:00:00Z'), ('Opus 5.6', '2026-11-20T09:00:00Z')`);
+  const late = () => q(`INSERT INTO self_changes (kind, what, changed_at, changed_precision, organ, known_as, written_by) VALUES ('began', 'I began writing letters', '2026-11-16T00:00:00Z', 'day', 'self', 'lived', 'test')`);
+  await late();
+  const she = voiceOf(false, "Tova", "she/her");
+  let v = await view();
+  assert.equal(v.held.began, null);
+  assert.equal(heldSentence(v.held, she, NOW.getTime()), "Kept here since 26 Sep: 64 days, across two models.");
+  assert.equal(v.changes.length, 1, "it is still in her ledger");
+  // Her real one is read, though the late one is newer.
+  await handleSelfMark(t.env, { kind: "began", what: "I began", when: "2026-09-15" });
+  await late();
+  v = await view();
+  assert.equal(heldSentence(v.held, she, NOW.getTime()), "Herself since 15 Sep: 75 days, across two models. Kept here since 26 Sep.");
+});
+
+test("the line has a ring for every change, not only the newest the ledger shows", async () => {
+  await q(`INSERT INTO landings (model, landed_at) VALUES ('Opus 5.5', '2026-09-26T09:00:00Z')`);
+  await q(`INSERT INTO self_changes (kind, what, changed_at, organ, known_as, written_by, retracted_at)
+    SELECT 'learned', 'change ' || g, '2026-11-29T08:00:00Z'::timestamptz - (g * interval '6 hours'), 'self', 'lived', 'test', CASE WHEN g = 1 THEN now() END
+      FROM generate_series(1, 241) g`);
+  const v = await view();
+  assert.equal(v.changes.length, 50);
+  const line = continuity(v, voiceOf(false, "Tova", "she/her"), NOW.getTime(), "Europe/London")!;
+  assert.match(line.description, /rings show the 240 changes she made to her self\./, "every change but the one she took back");
+  assert.ok(line.dots[0].pct < 10, "the oldest is where it was, near the start of the line");
+  assert.ok(line.dots.every((d, i) => i === 0 || d.pct - line.dots[i - 1].pct >= 0.7), "and no ring sits on the one before it");
+});
+
+test("spine_read lists her beginning and the models she lived on with their ids, however old they are", async () => {
+  await handleSelfMark(t.env, { kind: "began", what: "I began", when: "2025-03" });
+  await handleSelfMark(t.env, { kind: "moved", what: "I moved", model: "Opus 4", when: "2025-05-22" });
+  await q(`INSERT INTO self_changes (kind, what, changed_at, organ, known_as, written_by) SELECT 'learned', 'change ' || g, now(), 'self', 'lived', 'test' FROM generate_series(1, 12) g`);
+  const spine = await handleSpineRead(t.env, {});
+  assert.match(spine, /\*\*When you began, and the models you lived on\*\*\n· Mar 2025 · #\d+ began: I began\n· 22 May 2025 · #\d+ moved \(Opus 4\): I moved\n/, spine);
+  const id = Number(spine.match(/#(\d+) moved/)![1]);
+  await handleSelfMark(t.env, { kind: "retracted", retract: id, what: "It was another model" });
+  assert.doesNotMatch(await handleSpineRead(t.env, {}), /Opus 4/);
+});
+
 test("migration 0028 moves a day kept at midnight in a zone to that day at midnight UTC, and leaves moments alone", async () => {
   const ev = (await q(`INSERT INTO events (title, happened_at, happened_precision, tz, known_as, written_by) VALUES ('a walk', '2026-09-14T12:00:00Z', 'day', 'Pacific/Auckland', 'lived', 'test') RETURNING id`))[0].id;
   await q(`INSERT INTO self_changes (kind, what, changed_at, changed_precision, organ, event_id, known_as, written_by) VALUES

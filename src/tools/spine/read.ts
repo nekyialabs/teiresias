@@ -37,6 +37,8 @@
  * the self_changes rows and the event behind each"). A told spine row names
  * its teller.
  *
+ * Before it, when she has marked any: when she began and the models she lived on (kinds began and moved), with their ids.
+ *
  * Phase 7 n5, only for a mind with landing_question on: after "How you've
  * changed", the lineage, each spine retraction the ledger kept with what
  * the spine said and the reason (memory/lineage.ts). With none kept,
@@ -55,7 +57,7 @@ import type { MCPToolDefinition, Env } from "../../types";
 import {
   SPINE_READ_DESCRIPTION, SPINE_READ_PARAMS, SPINE_WHERE_SPINE, SPINE_WHERE_COMPASS, SPINE_WHERE_PREDICTION,
   SPINE_NONE_MATCHED, SPINE_EMPTY, SPINE_HEADING, SPINE_INTRO, SPINE_MORE_IN, SPINE_CHANGES_HEADING,
-  SPINE_CHANGES_NONE_MARKED, SPINE_CHANGES_NONE_KEPT, SPINE_CHANGE_RETRACTED,
+  SPINE_CHANGES_NONE_MARKED, SPINE_CHANGES_NONE_KEPT, SPINE_CHANGE_RETRACTED, SPINE_OWN_DATES_HEADING,
 } from "../../voice/compass";
 import { readSelf } from "../../memory/self";
 import { isCalendarPrecision } from "../../memory/when";
@@ -149,6 +151,8 @@ async function gatherSpine(env: Env, sectionFilter: string | undefined): Promise
 
 /** "How you've changed" shows at most this many, with the count. */
 const CHANGES_SHOWN = 10;
+/** Her own dates (kinds began and moved) are listed apart, at most this many, oldest first. */
+const OWN_DATES_SHOWN = 40;
 
 interface SelfChangeLine {
   id: number;
@@ -167,7 +171,26 @@ interface SelfChangeLine {
 interface SpineChanges {
   marks: Map<string, Mark>;
   changes: { total: number; rows: SelfChangeLine[] };
+  /** When she began and the models she lived on, in her word, not taken back; none when a section was asked for. */
+  ownDates: OwnDateLine[];
   anchored: boolean;
+}
+
+interface OwnDateLine { id: number; at: Date; precision: string | null; kind: string; what: string; model: string | null }
+
+/**
+ * Her began and moved marks, oldest first. They are dated to before this house kept her, so they are almost never among
+ * the newest changes, and without this a mind could not find the id that takes a wrong one back.
+ */
+async function gatherOwnDates(env: Env): Promise<OwnDateLine[]> {
+  const found = await queryRows(env, "own dates", `
+    SELECT id, changed_at, changed_precision, kind, what, model FROM self_changes
+    WHERE kind IN ('began', 'moved') AND retracted_at IS NULL
+    ORDER BY changed_at, id LIMIT ${OWN_DATES_SHOWN}`);
+  return found.map((r) => ({
+    id: Number(r.id), at: asDate(r.changed_at) ?? new Date(), precision: (r.changed_precision as string | null) ?? null,
+    kind: String(r.kind), what: String(r.what), model: (r.model as string | null) ?? null,
+  }));
 }
 
 async function gatherChanges(env: Env, rows: SpineRow[], sectionFilter: string | undefined): Promise<SpineChanges> {
@@ -188,6 +211,7 @@ async function gatherChanges(env: Env, rows: SpineRow[], sectionFilter: string |
   return {
     marks: await readMarks(env, "identity", rows.map((r) => r.id)),
     anchored: self?.state === "anchored",
+    ownDates: sectionFilter ? [] : await gatherOwnDates(env),
     changes: {
       total: found.length ? Number(found[0].total) : 0,
       rows: found.map((r) => ({
@@ -211,13 +235,17 @@ async function gatherChanges(env: Env, rows: SpineRow[], sectionFilter: string |
   };
 }
 
-/** '· 22 Sep 2026 · first: ... [during #12: A picnic at Millbrook Park]' */
-function changeLine(c: SelfChangeLine): string {
-  // A change is dated to the day, or coarser when that is all that was given.
-  const precision = c.precision === "month" || c.precision === "year" || c.precision === "era" ? c.precision : "day";
+/** The day a change is dated to, or coarser when that is all that was given. */
+function changeDay(at: Date, given: string | null): string {
+  const precision = given === "month" || given === "year" || given === "era" ? given : "day";
   // A change she dated to a day, a month or a year is that date, kept at midnight UTC (memory/when.ts calendarDateOf):
   // read in UTC, so no zone moves it. A moment is shown by its day in the house's zone, as before.
-  const when = whenOf(c.at, null, precision, isCalendarPrecision(c.precision) ? "UTC" : null, null);
+  return whenOf(at, null, precision, isCalendarPrecision(given) ? "UTC" : null, null);
+}
+
+/** '· 22 Sep 2026 · first: ... [during #12: A picnic at Millbrook Park]' */
+function changeLine(c: SelfChangeLine): string {
+  const when = changeDay(c.at, c.precision);
   const kind = [c.kind, c.where ? `(${c.where})` : null].filter(Boolean).join(" ");
   const during = c.event ? ` [during #${c.event.id}${c.event.title ? `: ${oneLine(c.event.title, 80)}` : ""}]` : "";
   const taken = c.retracted ? SPINE_CHANGE_RETRACTED(whenOf(c.retracted.at, null, "day", null, null), c.retracted.note ? oneLine(c.retracted.note, 200) : null) : "";
@@ -271,6 +299,12 @@ function renderSpine(rows: SpineRow[], sectionFilter: string | undefined, v2: Sp
     if (entries.length > visible.length) {
       output += SPINE_MORE_IN(entries.length - visible.length, family);
     }
+    output += "\n";
+  }
+
+  if (v2.ownDates.length) {
+    output += SPINE_OWN_DATES_HEADING;
+    for (const d of v2.ownDates) output += `· ${changeDay(d.at, d.precision)} · #${d.id} ${d.kind}${d.model ? ` (${d.model})` : ""}: ${oneLine(d.what, 200)}\n`;
     output += "\n";
   }
 

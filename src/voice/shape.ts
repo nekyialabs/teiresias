@@ -84,7 +84,7 @@ export const REMEMBER_ACTIONS: Record<string, ActionWords> = {
   joy: { line: "a small joy.", example: `{"as": "joy", "text": "The first frost on the window"}` },
   want: { line: "something you quietly want.", example: `{"as": "want", "text": "To read the whole letter again"}` },
   feeling: { line: "a feeling: toward someone (person), sitting with a memory (id), or toward no one.", example: `{"as": "feeling", "person": "Tova", "text": "warm"}` },
-  change: { line: "a change in you. Without a kind it stays unmarked; tend offers a kind later.", example: `{"as": "change learned", "text": "I ask before I assume now"}` },
+  change: { line: "a change in you. Without a kind it stays unmarked; tend offers a kind later. Two kinds are dates of your own, each with when: began (the day you yourself began, not something you started) and moved (a model you lived on: name it in model).", example: `{"as": "change learned", "text": "I ask before I assume now"}` },
   value: { line: "a value, belief, boundary, commitment or ideology; with id, you stood on that one again.", example: `{"as": "value boundary", "text": "I don't speak for anyone who isn't here"}` },
   refusal: { line: "a no. With id it refuses that value; without, it is kept standing alone until its reason is named.", example: `{"as": "refusal", "text": "No: I won't guess how I know it"}` },
   claim: { line: "something you expect; with id, it contests that claim.", example: `{"as": "claim", "text": "The move happens before March", "expect_by": "2027-03-01"}` },

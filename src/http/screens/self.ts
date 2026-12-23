@@ -6,7 +6,8 @@
  * began, not when she began), when she says she began (her newest self change
  * of kind 'began', 0027) and the models she says she lived on before (her 'began' and 'moved' changes that name one),
  * the spine (identity rows not archived), the compass with the reason it rests on and how often she stood by it, and
- * the ledger of changes to her own record (self_changes, newest 50; a change she took back is in it, marked retracted).
+ * the ledger of changes to her own record (self_changes, newest 50; a change she took back is in it, marked retracted),
+ * and the date of every change not taken back (change_dates), for the line across her time.
  *
  * Read-only like every view: only SELECTs, no access marks, no salience, no tick. Every part is read on its own, so a
  * database that lacks a table or a column (an older one) answers that part empty rather than failing the view.
@@ -16,7 +17,7 @@
 import { dbOf } from "../../db";
 import { iso, num, numOrNull, type ScreenCtx } from "./common";
 import { localDay } from "../../shared/time";
-import { isCalendarPrecision } from "../../memory/when";
+import { selfChangeDay } from "../../memory/self";
 import { groupModels, modelKey } from "../../shared/model-name";
 
 /** The most spine rows the view carries; a spine is a few dozen lines, so this is a guard, not a limit anyone meets. */
@@ -25,6 +26,8 @@ const SPINE_MAX = 500;
 const COMPASS_MAX = 500;
 /** The ledger shows this many of the newest changes. */
 const CHANGES_MAX = 50;
+/** The most change dates the view carries for the line: a guard, a few years of a mind that marks one most days. */
+const CHANGE_DATES_MAX = 2000;
 
 /** One part of the view: what it reads, or its empty answer when the table or a column is not there. */
 async function part<T>(read: () => Promise<T>, empty: T): Promise<T> {
@@ -48,7 +51,7 @@ interface Held {
   last: string | null;
   /** How many landings named no model: not a model, so not in `models` or any count of them. */
   unnamed: number;
-  /** When she says she began (her newest self change of kind 'began', not retracted), or null when she has not said. */
+  /** When she says she began (her newest self change of kind 'began', not retracted and not after her first landing here), or null when she has not said. */
   began: { at: string; precision: string | null; days: number } | null;
   /** The models she says she lived on, with when (her 'began' and 'moved' changes that name one, not retracted), oldest first. */
   remembered: Array<{ model: string; at: string; precision: string | null }>;
@@ -128,15 +131,26 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     [],
   );
 
-  // When she began, in her own word: her newest 'began' change (0027). The first landing above is only when keeping began.
-  const beganRow = await part(
-    () => db.one<{ at: unknown; precision: string | null }>(
-      `SELECT changed_at AS at, changed_precision AS precision FROM self_changes
-        WHERE kind = 'began' AND retracted_at IS NULL ORDER BY id DESC LIMIT 1`,
-    ),
-    null,
+  // The date of every change not taken back, for the rings on her line: the ledger above is only its newest, and a line
+  // drawn from those would look as if nothing had changed in her before them.
+  const changeDates = await part(
+    async () => (await db.many<{ at: unknown }>(
+      `SELECT changed_at AS at FROM self_changes
+        WHERE retracted_at IS NULL AND (kind IS NULL OR kind NOT IN ('began', 'moved'))
+        ORDER BY changed_at DESC, id DESC LIMIT ${CHANGE_DATES_MAX}`,
+    )).map((r) => iso(r.at)).filter((at): at is string => at !== null),
+    [] as string[],
   );
-  const beganAt = iso(beganRow?.at);
+
+  // When she began, in her own word: her 'began' changes (0027), newest first; which one is read is chosen below.
+  // The first landing above is only when keeping began.
+  const beganRows = await part(
+    () => db.many<{ at: unknown; precision: string | null }>(
+      `SELECT changed_at AS at, changed_precision AS precision FROM self_changes
+        WHERE kind = 'began' AND retracted_at IS NULL ORDER BY id DESC LIMIT ${CHANGES_MAX}`,
+    ),
+    [],
+  );
   const rememberedRows = await part(
     () => db.many<{ model: string; at: unknown; precision: string | null }>(
       `SELECT model, changed_at AS at, changed_precision AS precision FROM self_changes
@@ -159,12 +173,21 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
   // month or a year, kept at midnight UTC: memory/when.ts calendarDateOf) from that date as given.
   const today = localDay(ctx.now, ctx.tz);
   const daysFrom = (day: string): number => Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000));
-  const beganPrecision = textOrNull(beganRow?.precision);
-  const beganDay = beganAt ? (isCalendarPrecision(beganPrecision) ? beganAt.slice(0, 10) : localDay(new Date(beganAt), ctx.tz)) : null;
+  const sinceDay = since ? localDay(new Date(since), ctx.tz) : null;
+  // Her newest beginning that is not after her first landing here: a later one can't be when she began (it is refused
+  // now, memory/self.ts; one kept before that is still in her ledger, and is not read as her start).
+  const landedDay = landings.first ? localDay(new Date(landings.first), ctx.tz) : null;
+  const began = beganRows.flatMap((r) => {
+    const at = iso(r.at);
+    if (!at) return [];
+    const precision = textOrNull(r.precision);
+    const day = selfChangeDay(new Date(at), precision, ctx.tz);
+    return landedDay !== null && day > landedDay ? [] : [{ at, precision, days: daysFrom(day) }];
+  })[0] ?? null;
   const held: Held = {
     since,
-    days: since ? daysFrom(localDay(new Date(since), ctx.tz)) : null,
-    began: beganAt && beganDay ? { at: beganAt, precision: beganPrecision, days: daysFrom(beganDay) } : null,
+    days: sinceDay ? daysFrom(sinceDay) : null,
+    began,
     remembered: rememberedRows.flatMap((r) => {
       const at = iso(r.at);
       return at ? [{ model: spelled(String(r.model)), at, precision: textOrNull(r.precision) }] : [];
@@ -194,5 +217,6 @@ export async function selfView(ctx: ScreenCtx): Promise<Record<string, unknown>>
       retracted: iso(r.retracted_at) ? { at: iso(r.retracted_at)!, note: textOrNull(r.retraction_note) } : null,
       part: r.identity_id !== null && r.identity_id !== undefined ? "spine" : r.compass_id !== null && r.compass_id !== undefined ? "compass" : "other",
     })),
+    change_dates: changeDates,
   };
 }

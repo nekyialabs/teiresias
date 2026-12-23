@@ -27,7 +27,7 @@ import type { Env } from "../types";
 import { insertAffect, scoreFeeling, type Score } from "./affect";
 import { stampSql, type WriteContext } from "./context";
 import { calendarDateOf, inTheFuture, isCalendarPrecision, parseWhen, resolvePart, Precision } from "./when";
-import { localDay, mindTimeZone } from "../shared/time";
+import { clockZone, localDay, mindTimeZone } from "../shared/time";
 import { sourceOf } from "./source-of";
 import { describeBecause, linkBecause, writeBecause, BecauseRequest, Endpoint } from "./links";
 import { withTx, type Tx } from "./tx";
@@ -39,7 +39,7 @@ import {
   SELF_NOT_ANCHORED_YET, SELF_WHEN_UNREADABLE, SELF_WHEN_NOT_REAL, SELF_WHEN_FUTURE, SELF_NO_LANDING, SELF_NO_EVENT,
   SELF_KEPT_CHANGE, SELF_WAS, SELF_CHANGED_WHEN, SELF_TOLD_BY, SELF_DURING, SELF_ONE_FEELING, SELF_NAME_NEEDS,
   SELF_NAME_TOO_LONG, SELF_PRONOUNS_TEXT, SELF_PRONOUNS_TOO_LONG, SELF_REASON_NEEDS, SELF_RACED, SELF_ALREADY_HERE,
-  SELF_ON_MODEL, SELF_MOVED_NEEDS_MODEL, SELF_MODEL_ONLY_BEGAN_MOVED, SELF_DATED_KIND_NEEDS_WHEN,
+  SELF_ON_MODEL, SELF_MOVED_NEEDS_MODEL, SELF_MODEL_ONLY_BEGAN_MOVED, SELF_DATED_KIND_NEEDS_WHEN, SELF_BEGAN_AFTER_LANDING,
   SELF_RETRACTED, SELF_RETRACT_KIND, SELF_RETRACT_BAD_ID, SELF_RETRACT_NO_SUCH, SELF_RETRACT_ALREADY, SELF_RETRACT_ONLY,
 } from "../voice/compass";
 import { landingModel } from "./landings";
@@ -97,6 +97,24 @@ export interface SelfChange {
   model?: string | null;
 }
 
+/** The day a self change is dated to: a date she gave is that date (memory/when.ts calendarDateOf); a moment falls on a day in the zone. */
+export function selfChangeDay(at: Date, precision: string | null, timeZone: string): string {
+  return isCalendarPrecision(precision) ? at.toISOString().slice(0, 10) : localDay(at, timeZone);
+}
+
+/**
+ * 'began' is the day the mind itself began, so it has a day, and that day is not after its first landing here: a mind
+ * that has landed had already begun. Without this, "I began X" kept as 'began' becomes the mind's own start date on
+ * Self (23 Dec 2026: "Himself since 16 Dec: 7 days, across six models. Kept here since 26 Sep.").
+ */
+async function refuseLateBeginning(tx: Tx, at: Date | null, precision: Precision | null): Promise<void> {
+  if (!at) throw new SelfChangeRefused(SELF_DATED_KIND_NEEDS_WHEN("began"));
+  const landed = (await tx.one<{ first: Date | string | null }>(`SELECT min(landed_at) AS first FROM landings`))?.first;
+  if (!landed) return;
+  const firstDay = localDay(new Date(landed), clockZone());
+  if (selfChangeDay(at, precision, clockZone()) > firstDay) throw new SelfChangeRefused(SELF_BEGAN_AFTER_LANDING(firstDay));
+}
+
 /**
  * One ledger row, in the caller's transaction. known_as and written_by come
  * from ctx. A daemon context is refused here, before the CHECK would refuse
@@ -108,6 +126,7 @@ export async function insertSelfChange(tx: Tx, ctx: WriteContext, c: SelfChange)
   }
   // A move names the model it moved to, whichever door it came in by (self_mark checks first; episode_record's changed names none).
   if (c.kind === "moved" && !c.model) throw new SelfChangeRefused(SELF_MOVED_NEEDS_MODEL);
+  if (c.kind === "began") await refuseLateBeginning(tx, c.changedAt ?? null, c.changedPrecision ?? null);
   // With model_stamp on, the change also records which model made it (context.ts stampSql): "who wrote this line about me".
   // The model column (0027) is named only when there is one, so a change without one writes exactly as it always has.
   const model = c.model ?? null;

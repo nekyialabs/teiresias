@@ -32,7 +32,7 @@ The tools a mind is listed are twelve, over the verbs underneath (`docs/tool-sha
 - If you changed anything the skill's generated pages are made from: `npm run skill:generate`. Those pages are never edited by hand; `npm run skill:check` fails when one is out of date.
 - If you changed the twelve tools: `npm run shape:size`, so they stay inside their size budget.
 - A migration is a new numbered file with its down file (`migrations/README.md`). A migration that has shipped is never edited.
-- Add a few lines to `CHANGELOG.md` under the unreleased heading, for the people who run Teiresias: what changed for them and what, if anything, they have to do.
+- Add a few lines to `CHANGELOG.md` under an "Unreleased" heading at the top (add the heading if it is not there), for the people who run Teiresias: what changed for them and what, if anything, they have to do.
 
 The checks in `.github/workflows/` run on every pull request. A pull request is merged once they are green and someone has reviewed it.
 

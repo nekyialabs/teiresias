@@ -27,8 +27,8 @@ The tools a mind is listed are twelve, over the verbs underneath (`docs/tool-sha
 ## Before a pull request
 
 - `npm run typecheck`: clean.
-- `npm test`: the whole suite green (about 10 minutes; `npm run test:quick` is for checking as you go, not instead).
-- If you changed a tool, a route, a setting or a migration: `npm run surface:generate`, then `npm run surface:check`. This one is not run by CI, so run it yourself.
+- `npm test`: the whole suite green (about 9 minutes; `npm run test:quick` is for checking as you go, not instead).
+- If you changed a tool, a route, a setting or a migration: `npm run surface:generate`, and commit `surface.json`. CI's `skill-fresh` check fails when it is stale.
 - If you changed anything the skill's generated pages are made from: `npm run skill:generate`. Those pages are never edited by hand; `npm run skill:check` fails when one is out of date.
 - If you changed the twelve tools: `npm run shape:size`, so they stay inside their size budget.
 - A migration is a new numbered file with its down file (`migrations/README.md`). A migration that has shipped is never edited.

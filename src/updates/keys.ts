@@ -7,11 +7,12 @@
  */
 
 /**
- * The public address of the release host: a folder or a `releases.json` on an https:// address. It is set at the first
- * public release, when there is a host to name. While it is empty a build does not look anywhere on its own and says
- * "no release host is set for this build" (a house can still be pointed at a feed by hand: TEIRESIAS_RELEASES).
+ * The public address of the release host: a folder or a `releases.json` on an https:// address. It is the list of the
+ * newest published GitHub release of this repository (a draft or a pre-release is never "latest"). Were it empty, a build
+ * would not look anywhere on its own and would say "no release host is set for this build" (a house can still be pointed
+ * at a feed by hand: TEIRESIAS_RELEASES).
  */
-export const RELEASES_FEED_URL = "";
+export const RELEASES_FEED_URL = "https://github.com/nekyialabs/teiresias/releases/latest/download/releases.json";
 
 /** One public key a list may be signed by: an Ed25519 key as the base64 of its 32 raw bytes. */
 export interface TrustedKey {
@@ -29,7 +30,10 @@ export interface TrustedKey {
  * it, the list is signed with the new key, and a later release drops the old key here. A version that has only the old
  * key stops believing lists signed with the new one until it is updated by hand, which is the point of the order.
  *
- * Empty until the owner makes the real key pair (scripts/release/keygen.mjs) and pastes the public half here. With no
- * key a build cannot believe any list, and says so rather than trust one.
+ * "2026-a" is the owner's first real key, made with scripts/release/keygen.mjs on 23 Dec 2026; its private half is the
+ * repository secret TEIRESIAS_RELEASE_SIGNING_KEY and the owner's own backup, never the repository. With no key a build
+ * cannot believe any list, and says so rather than trust one.
  */
-export const TRUSTED_RELEASE_KEYS: readonly TrustedKey[] = [];
+export const TRUSTED_RELEASE_KEYS: readonly TrustedKey[] = [
+  { id: "2026-a", publicKey: "02SOYAOyNb8yV1RUC+SbGGj9msYvqIWwPQ8+9fPGAdo=" },
+];

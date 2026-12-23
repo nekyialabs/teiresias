@@ -338,11 +338,11 @@ test("verify-feed: a list is believed only with a key this source ships; a wrong
   assert.match(await verifyFolder(folder, [{ id: "ours", publicKey: pair.publicKey }]), /^verify-feed: signed by ours; 1 release\(s\), newest 3\.2\.0, issued /);
   await assert.rejects(verifyFolder(folder, [{ id: "ours", publicKey: other.publicKey }]), (e: unknown) => e instanceof FeedError && e.code === "bad-signature");
   await assert.rejects(verifyFolder(folder, []), (e: unknown) => e instanceof FeedError && e.code === "no-keys");
-  // and as shipped today (no key yet) a real release cannot pass: the script says why and exits 1
+  // and with the keys this source ships, a list signed by any other key (here a throwaway one) cannot pass: the script exits 1
   const run = spawnSync(process.execPath, [path.resolve("node_modules/tsx/dist/cli.mjs"), script("verify-feed.ts"), folder], { encoding: "utf8", windowsHide: true });
   assert.equal(run.status, 1);
-  assert.match(run.stderr, /built without a release key/);
-  assert.match(run.stderr, /keys\.ts has no trusted release key yet/);
+  assert.match(run.stderr, /^verify-feed: /);
+  assert.doesNotMatch(run.stderr, /no trusted release key yet/);
   assert.equal(spawnSync(process.execPath, [path.resolve("node_modules/tsx/dist/cli.mjs"), script("verify-feed.ts")], { encoding: "utf8", windowsHide: true }).status, 2);
 });
 

@@ -418,7 +418,7 @@ Every sentence a person reads calls a mind by its name (the first mind's `MIND_N
 
 ## Not here yet
 
-- A public place to look for releases: the workflow makes a draft GitHub release for a `v<version>` tag and a person publishes it, but the address a house looks at (`RELEASES_FEED_URL`) and the trusted keys are not set in the source yet (`docs/updates.md`, "What is the owner's to do").
+- A published release: the workflow makes a draft GitHub release for a `v<version>` tag and a person publishes it. The address a house looks at (`RELEASES_FEED_URL`) and the trusted key are set in the source from 0.2.0 (`docs/updates.md`, "What is the owner's to do"), but until the first release is published a look there finds nothing.
 - The package-manager switch.
 - Moving a cluster across a Postgres major version (`start` refuses a bundle whose major version differs from the cluster's, and says so).
 - Connector addresses are not printed by `init`: the last step of the first-run guide makes the first mind's connector and shows its secret once. (The older keys in `teiresias.env` are still there, and nothing prints them.)

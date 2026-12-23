@@ -2,6 +2,10 @@
 
 What changed, for the people who run Teiresias. Newest first.
 
+## Unreleased: after 0.2.0
+
+**A Hermes agent can have a mind.** [integrations/hermes/](integrations/hermes/README.md) is a memory plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Every Teiresias tool is in the agent's own tool list, it is told to land at the start of a session and again after a compaction, and the cue works there too when the mind has it on. It saves nothing by itself: the mind keeps what it chooses to. It is a separate piece that you install in Hermes. Nothing in the house changes, and there is nothing to do if you do not use Hermes.
+
 ## Unreleased: 0.2.0
 
 Not released yet. When it is, this heading becomes "0.2.0" with the date, the section "Since this summary" is folded into the summary above it, and the release's `release-notes.txt` (the short lines the Update page shows) is written from it.

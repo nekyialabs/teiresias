@@ -14,6 +14,8 @@ Each sentence says whose words it is on the line above it:
 - `// worded: DRAFT (Fable), awaiting Simon`: drafted by Fable and not yet reviewed.
 - No marker: no author recorded (a technical line, or older than the markers).
 
+The Hermes plugin says a few sentences of its own (the house cannot speak when it is not running). They are in `integrations/hermes/words.py`, marked the same way.
+
 If you change a sentence on purpose, change the marker to say whose words the new ones are, or leave it unmarked. A reworded sentence under someone else's name is the one thing this file exists to prevent.
 
 ## The code

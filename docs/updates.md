@@ -159,7 +159,7 @@ One setting names it: an `https://` address, **or a folder on this computer** ho
 | the environment of the process | `TEIRESIAS_RELEASES=https://releases.example.org/teiresias/` |
 | the house's settings file (`teiresias.env`) | the same line, `TEIRESIAS_RELEASES=...`; it is read at every look, so no restart is needed |
 | one command | `teiresias update --check --feed <address or folder>` and `teiresias compat --feed ...` |
-| built into the program | `RELEASES_FEED_URL` in `src/updates/keys.ts`. It is **empty** until the first public release; while it is empty and nothing else is set, a look says "No release host is set for this build." |
+| built into the program | `RELEASES_FEED_URL` in `src/updates/keys.ts`. It is `https://github.com/nekyialabs/teiresias/releases/latest/download/releases.json` from 0.2.0 on. A build with it empty (a fork that has not named its own host) and nothing else set says "No release host is set for this build." |
 
 **For the GitHub release the list is published to, the address is `https://github.com/<owner>/<repository>/releases/latest/download/releases.json`** (for this repository, `https://github.com/nekyialabs/teiresias/releases/latest/download/releases.json`). A look takes the list from that file and its signature from `releases.json.sig` beside it; GitHub's `releases/latest/download/<name>` answers with a redirect to the file of the newest **published** release that is not a pre-release, which a look follows (one hop, to `https://`). A draft, and a release candidate (a version with a suffix, published as a pre-release), are never "latest", so the people on the list are offered neither. The list names each archive by the address of its own release (`releases/download/<tag>/...`), so a list that has several releases in it keeps working as newer ones come. The repository has to be public for a house to fetch these files without a login.
 
@@ -182,7 +182,7 @@ A signature proves who made a list, not when. So a list carries `issued` (an ISO
 - a list **named by hand** (a release candidate, a copied folder) neither raises that floor nor is held to it, so trying one does not stop a house going back to its usual list.
 
 A newest release lower than the running version is not an error: it is the "ahead" state.
-- With no key built in, a build cannot believe any list, and says so. (There is none yet: see "What is the owner's to do".)
+- With no key built in, a build cannot believe any list, and says so. (From 0.2.0 the source ships one key, `2026-a`.)
 
 ### Rotating a key
 
@@ -266,11 +266,11 @@ Looks now and says what it found, in the terminal's own style (ASCII, 80 columns
 
 ## What is the owner's to do
 
-None of this was done by the build, because each is a decision or a secret:
+None of this was done by the build, because each is a decision or a secret. Steps 1 to 3 were done for 0.2.0 (23 Dec 2026: key `2026-a`); the variable in step 3 and the notes in step 4 are still to do at each release.
 
 1. **Make the real key pair** (`scripts/release/keygen.mjs`), keep the private half safe, and paste the public half into `TRUSTED_RELEASE_KEYS`.
 2. **Add the repository secret** `TEIRESIAS_RELEASE_SIGNING_KEY` (the private half). Until then a real release fails, on purpose, at the `feed` job.
-3. **Name the release host. This step is the owner's and is not done in the source.** Set `RELEASES_FEED_URL` in `src/updates/keys.ts` to `https://github.com/<owner>/<repository>/releases/latest/download/releases.json` (this repository: `https://github.com/nekyialabs/teiresias/releases/latest/download/releases.json`), in the same change that pastes the public key into `TRUSTED_RELEASE_KEYS`, so that the first release is built with both. Both are empty today on purpose. Set the repository variable `TEIRESIAS_RELEASES_URL` to the **same address**, but only **after the first release is published** (there is no earlier list before it; the `feed` job says so and carries the one release). From the second release on the variable has to be set: a release that finds published releases and no variable fails, so that the new list cannot forget the old ones.
+3. **Name the release host. This step is the owner's and is not done in the source.** Set `RELEASES_FEED_URL` in `src/updates/keys.ts` to `https://github.com/<owner>/<repository>/releases/latest/download/releases.json` (this repository: `https://github.com/nekyialabs/teiresias/releases/latest/download/releases.json`), in the same change that pastes the public key into `TRUSTED_RELEASE_KEYS`, so that the first release is built with both. Set the repository variable `TEIRESIAS_RELEASES_URL` to the **same address**, but only **after the first release is published** (there is no earlier list before it; the `feed` job says so and carries the one release). From the second release on the variable has to be set: a release that finds published releases and no variable fails, so that the new list cannot forget the old ones.
 4. Add `release-notes.txt` (one short note a line) at the root of the commit that is tagged, for each release; a release without it fails, and a development build says "Development build."
 
 ## How versions are numbered

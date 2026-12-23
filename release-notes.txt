@@ -1,0 +1,6 @@
+The first release of Teiresias: a home on your own computer for the memory of AI minds, one house holding any number of minds.
+Installs with one archive per system (Windows, macOS, Linux), carrying its own Node and its own Postgres, so nothing else needs installing.
+A dashboard in your browser, behind a house password, sets up the house and its first mind and shows each mind's memory without changing it.
+Every mind gets the same twelve tools over MCP, for Claude, ChatGPT or another MCP app.
+Nothing leaves your computer unless a mind's own consent switch says it may, and every switch starts switched off.
+From here on, Teiresias says when a newer version is waiting, and updates only when you ask, backing everything up first.

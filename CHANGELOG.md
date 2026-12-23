@@ -54,6 +54,8 @@ The dashboard shows everything and changes no memory: its only writes are the ho
 
 Changes made after 15 November 2026, a few lines each, newest first. Fold them into the summary above before the release.
 
+**A landing no longer says the weather is clear when nobody read it, and a mind with no anchor is told how to make one.** Two things the final check before 0.2.0 found on a fresh install. With no place set for the weather (every new house), or when the lookup failed, the weather read as "clear": every landing said so, and the mood palette was built on it ("clear-headed, expansive"). Now there is no weather then: Conditions says the time of day alone, `search {view: "mood"}` gives `weather` and `weather_energy` as null, and the palette comes from what is known. And a change marked before the mind has an anchor was refused with the name of a script that is not in an installed house; the refusal now names the call that sets one, `spine {action: "anchor"}`. No switch, no migration.
+
 **The release key and address are in the source.** `src/updates/keys.ts` now trusts the owner's key `2026-a` and looks for releases at `https://github.com/nekyialabs/teiresias/releases/latest/download/releases.json`, so 0.2.0 is built able to believe its own signed list. `release-notes.txt` holds the short lines for the Update page.
 
 **`remember` says "kept" only when something was kept, no mind's person is assumed to be a "her", and a landing ends once.** Three things Simon found while reading every sentence.

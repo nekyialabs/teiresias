@@ -103,7 +103,7 @@ test("weather: a place the geocoder cannot find is said once in the log, with it
     const env = { WEATHER_LOCATION: "Nowhereville" } as Env;
     const a = await getCurrentWeather(env);
     const b = await getCurrentWeather(env);
-    assert.deepEqual([a.atmosphere, a.temp_f, a.location], ["clear", null, "Nowhereville"]);
+    assert.deepEqual([a.atmosphere, a.temp_f, a.location], [null, null, "Nowhereville"]);
     assert.equal(a.error, "place not found");
     assert.deepEqual(b, a);
     assert.equal(spy.forecasts().length, 0, "no place, so no weather is asked");
@@ -126,7 +126,7 @@ test("weather: a geocoding request that fails is not kept as 'not found': the ne
   try {
     const env = { WEATHER_LOCATION: "Flaky" } as Env;
     const failed = await getCurrentWeather(env);
-    assert.deepEqual([failed.atmosphere, failed.temp_f], ["clear", null]);
+    assert.deepEqual([failed.atmosphere, failed.temp_f], [null, null]);
     assert.match(failed.error ?? "", /^Fetch error/);
     assert.equal(spy.forecasts().length, 0);
     assert.deepEqual(log.said, [], "a failed request is not 'no such place'");
@@ -145,10 +145,10 @@ test("weather: no place set means nothing is asked", async () => {
   try {
     for (const place of [undefined, "", "   "]) {
       const got = await getCurrentWeather({ WEATHER_LOCATION: place } as Env);
-      assert.deepEqual([got.atmosphere, got.temp_f, got.location, got.error], ["clear", null, null, undefined]);
+      assert.deepEqual([got.atmosphere, got.temp_f, got.location, got.error], [null, null, null, undefined]);
     }
-    assert.deepEqual(await getCurrentWeather({} as Env), { atmosphere: "clear", temp_f: null, location: null });
-    assert.deepEqual(await getCurrentWeather(undefined), { atmosphere: "clear", temp_f: null, location: null });
+    assert.deepEqual(await getCurrentWeather({} as Env), { atmosphere: null, temp_f: null, location: null });
+    assert.deepEqual(await getCurrentWeather(undefined), { atmosphere: null, temp_f: null, location: null });
     assert.equal(spy.urls.length, 0, "no request went out");
     assert.equal(weatherLocation({ WEATHER_LOCATION: "  " } as Env), null);
   } finally {
@@ -209,6 +209,36 @@ test("weather units: the preview cache key differs by unit, so a cached fahrenhe
   assert.notEqual(previewWeatherKey({ WEATHER_LOCATION: "3,4", WEATHER_UNITS: "celsius" } as Env), c, "and the place still counts");
 });
 
+test("weather: with no place set, or a failed lookup, neither the landing nor the mood palette says the sky is clear", async () => {
+  const t = await startTestDb({ MIND_API_KEY: "test-key" });
+  const spy = fakeWeather({ forecast: new Response("{}", { status: 500 }) });
+  try {
+    for (const extra of [{}, { WEATHER_LOCATION: "10.5,-20.25" }] as Array<Partial<Env>>) {
+      const env = { ...t.env, WEATHER_LOCATION: undefined, ...extra } as Env;
+      const read = JSON.parse(await handleMindInnerWeather(env));
+      assert.equal(read.conditions.weather, null);
+      assert.equal(read.weather_energy, null);
+      for (const texture of WEATHER_MOODS.clear!.textures) assert.ok(!read.mood_palette.includes(texture), `${texture} is not in the palette`);
+      assert.ok(read.mood_palette.length > 0, "the time of day still gives the palette something");
+      // The line keeps the time of day alone: "**Conditions:** afternoon - sustained".
+      assert.match((await previewOrient(env)).text, /^\*\*Conditions:\*\* [a-z -]+ - [a-z -]+$/m);
+      assert.doesNotMatch((await previewOrient(env)).text, /Conditions:.*(clear|null|undefined)/);
+    }
+    spy.restore();
+    const rain = fakeWeather();
+    try {
+      const read = JSON.parse(await handleMindInnerWeather({ ...t.env, WEATHER_LOCATION: "1,2" } as Env));
+      assert.equal(read.weather_energy, "inward", "a sky that was read still lends its energy and textures");
+      assert.ok(read.mood_palette.includes("reflective"));
+    } finally {
+      rain.restore();
+    }
+  } finally {
+    spy.restore();
+    await t.stop();
+  }
+});
+
 test("weather units: the landing and the inner-weather reading show C for celsius", async () => {
   const t = await startTestDb({ MIND_API_KEY: "test-key" });
   const spy = fakeWeather();
@@ -242,7 +272,7 @@ test("weather units: a reading of 0 is shown as 0F and 0C, not dropped", async (
 });
 
 test("weather: a failed or slow request is no weather this time, with nothing invented", async () => {
-  const noWeather = { atmosphere: "clear", temp_f: null, location: "10.5,-20.25" };
+  const noWeather = { atmosphere: null, temp_f: null, location: "10.5,-20.25" };
   const env = { WEATHER_LOCATION: "10.5,-20.25" } as Env;
   const cases: Array<[string, Stub, RegExp]> = [
     ["the service refuses", new Response("{}", { status: 500 }), /^API status 500$/],
@@ -270,7 +300,7 @@ test("weather: a failed or slow request is no weather this time, with nothing in
     const started = Date.now();
     const got = await getCurrentWeather(env);
     assert.ok(Date.now() - started < 6000, "it did not wait for ever");
-    assert.deepEqual({ atmosphere: got.atmosphere, temp_f: got.temp_f }, { atmosphere: "clear", temp_f: null });
+    assert.deepEqual({ atmosphere: got.atmosphere, temp_f: got.temp_f }, { atmosphere: null, temp_f: null });
     assert.equal(got.error, "Fetch error: AbortError");
   } finally {
     spy.restore();

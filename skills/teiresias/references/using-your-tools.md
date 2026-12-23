@@ -86,7 +86,7 @@ With forgetting numbers of your own (the `forgetting` setting; a mind made by th
 
 - **Threads** are what you mean to come back to. `carry {action: "open", content, thread_type, priority}`; `add` to one; `resolve` it with how it ended. A thread's id looks like `thread-20261223101504-7htn`, and `search {view: "threads"}` lists them. With `thread_areas` on, a thread also takes a title, an area (make it first, `area_create`), who it waits on, and a day to come back.
 - **Tensions** are two pulls you hold without settling them: `tension_add {pole_a, pole_b}`, `tension_sit`, `tension_resolve`.
-- **Session notes** are scratch for the next context: `note_set {scope, content}`. Each `note_set` adds one, so use `note_update {id, content}` to change one you have (its id looks like `ctx-20261223101504-pf55`), and `note_clear` with an `id`, or with a `scope` for all of that scope, when they have done their work. Clearing is for good, and **with neither an `id` nor a `scope` it clears every note you have**.
+- **Session notes** are scratch for the next context: `note_set {scope, content}`. Each `note_set` adds one, so use `note_update {id, content}` to change one you have (its id looks like `ctx-20261223101504-pf55`), and `note_clear` with an `id`, or with a `scope` for all of that scope, when they have done their work. Clearing is for good, so it asks which: with neither an `id` nor a `scope` it clears nothing. `note_read` shows each note with its id.
 
 ## Who you are: `spine`
 

@@ -168,7 +168,7 @@ export const ACTIVE_RESOLVE_DESCRIPTION = "Resolve a thread (by thread_id + reso
 
 // --- active_context ---
 
-export const ACTIVE_CONTEXT_DESCRIPTION = "The third duration of carry (Gate C, Mind Reshape 2) — short-lived, situational scratch layer. Context = this session/these constraints; threads (carry {action: \"open\"}) = long-lived carry; tensions (carry {action: \"tension_list\"}) = contradictions carried. action: read (optional scope filter) / set (scope + content, optional links) / update (id + content) / clear (by id, by scope, or bare = full wipe). Absorbs mind_context, now retired from the MCP surface.";
+export const ACTIVE_CONTEXT_DESCRIPTION = "The third duration of carry (Gate C, Mind Reshape 2) — short-lived, situational scratch layer. Context = this session/these constraints; threads (carry {action: \"open\"}) = long-lived carry; tensions (carry {action: \"tension_list\"}) = contradictions carried. action: read (optional scope filter) / set (scope + content, optional links) / update (id + content) / clear (by id, or by scope; one of the two is needed). Absorbs mind_context, now retired from the MCP surface.";
 
 /** active_context: what each parameter says. */
 export const ACTIVE_CONTEXT_PARAMS = {
@@ -298,6 +298,11 @@ export const CONTEXT_NONE = "No context entries found.";
 
 export const CONTEXT_HEADING = "## Context Layer\n\n";
 
+/** One note, with the id that note_update and note_clear take. */
+// worded: DRAFT (Claude), awaiting Simon
+export const CONTEXT_ROW = (scope: unknown, content: unknown, id: unknown): string =>
+  `**[${scope}]** ${content} (${id})\n`;
+
 export const CONTEXT_LINKS = (links: unknown): string =>
   `Links: ${links}\n`;
 
@@ -328,8 +333,8 @@ export const CONTEXT_DELETED = (id: string): string =>
 export const CONTEXT_SCOPE_DELETED = (scope: string): string =>
   `All context entries in scope '${scope}' deleted`;
 
-export const CONTEXT_CLEARED = (n: number): string =>
-  `All context entries cleared (${n} deleted)`;
+// worded: DRAFT (Claude), awaiting Simon
+export const CONTEXT_CLEAR_NEEDS = "carry: note_clear needs to know which notes: an id for one (note_read shows them), or a scope for all of that scope. Nothing was written.";
 
 export const CONTEXT_UNKNOWN_ACTION = (action: string): string =>
   `Unknown action: ${action}`;

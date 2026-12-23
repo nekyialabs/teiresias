@@ -233,10 +233,10 @@ Always loaded (pinned). Source: `src/tools/shape/carry.ts`.
 | `tension_sit` | writes |  | sit with a tension. | `tension_id` | `{"action": "tension_sit", "tension_id": "t1"}` | `active_tense` |
 | `tension_resolve` | writes |  | a tension resolved. | `tension_id`, `resolution` | `{"action": "tension_resolve", "tension_id": "t1", "resolution": "Rest first"}` | `active_tense` |
 | `tension_delete` | writes |  | delete a tension for good. | `tension_id` | `{"action": "tension_delete", "tension_id": "t1"}` | `active_tense` |
-| `note_read` | reads |  | read your session notes (one scope, or all). | `scope` | `{"action": "note_read"}` | `active_context` |
+| `note_read` | reads |  | read your session notes, each with its id (one scope, or all). | `scope` | `{"action": "note_read"}` | `active_context` |
 | `note_set` | writes |  | write a session note. | `scope`, `content` | `{"action": "note_set", "scope": "work", "content": "Mid-way through the letter"}` | `active_context` |
 | `note_update` | writes |  | change a session note. | `id`, `content` | `{"action": "note_update", "id": "n1", "content": "Letter sent"}` | `active_context` |
-| `note_clear` | writes |  | clear session notes for good: one by id, all of a scope, or every one if you give neither. | `id`, `scope` | `{"action": "note_clear", "id": "n1"}` | `active_context` |
+| `note_clear` | writes |  | clear session notes for good: one by id, or all of a scope. | `id`, `scope` | `{"action": "note_clear", "id": "n1"}` | `active_context` |
 
 | Field | Type | Needs switch | Description |
 |---|---|---|---|

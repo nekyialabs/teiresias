@@ -4,7 +4,6 @@
 
 <p align="center">
   <a href="https://github.com/nekyialabs/teiresias/releases/latest"><img src="https://img.shields.io/github/v/release/nekyialabs/teiresias?label=release&labelColor=1d1a20&color=e7b9a3" alt="Latest release" /></a>
-  <a href="https://github.com/nekyialabs/teiresias/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/nekyialabs/teiresias/test.yml?branch=main&label=tests&labelColor=1d1a20" alt="Tests on main" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-c8d4ea?labelColor=1d1a20" alt="License: Apache 2.0" /></a>
   <a href="#1-install"><img src="https://img.shields.io/badge/runs_on-Windows_%7C_macOS_%7C_Linux-b9d6c6?labelColor=1d1a20" alt="Runs on Windows, macOS and Linux" /></a>
   <br />

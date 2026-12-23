@@ -20,9 +20,10 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request (or to main) replaces a run that is still going.
+# A newer push to the same pull request replaces a run that is still going. A run on main is always let finish: when two
+# merges came minutes apart the second cancelled the first's run, and main showed as failing though nothing had failed (23 Dec 2026).
 concurrency:
-  group: test-${{ github.event.pull_request.number || github.ref }}
+  group: test-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:

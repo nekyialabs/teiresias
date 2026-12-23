@@ -236,7 +236,7 @@ Always loaded (pinned). Source: `src/tools/shape/carry.ts`.
 | `note_read` | reads |  | read your session notes (one scope, or all). | `scope` | `{"action": "note_read"}` | `active_context` |
 | `note_set` | writes |  | write a session note. | `scope`, `content` | `{"action": "note_set", "scope": "work", "content": "Mid-way through the letter"}` | `active_context` |
 | `note_update` | writes |  | change a session note. | `id`, `content` | `{"action": "note_update", "id": "n1", "content": "Letter sent"}` | `active_context` |
-| `note_clear` | writes |  | clear a session note for good. | `id`, `scope` | `{"action": "note_clear", "id": "n1"}` | `active_context` |
+| `note_clear` | writes |  | clear session notes for good: one by id, all of a scope, or every one if you give neither. | `id`, `scope` | `{"action": "note_clear", "id": "n1"}` | `active_context` |
 
 | Field | Type | Needs switch | Description |
 |---|---|---|---|

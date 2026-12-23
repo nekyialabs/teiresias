@@ -56,7 +56,7 @@ test("list says the cue mode as it is, and does not change it", async () => {
 test("allow: the default case is capital, and the reply says how to widen it", async () => {
   const out = await call({ action: "allow", name: "  Hope " });
   assert.match(out, /Added 'Hope'.*only where it starts with a capital/);
-  assert.match(out, /call allow again with case "any"/);
+  assert.match(out, /shape \{action: "name_allow"\} again with case "any"/);
   assert.match(out, /next run/);
   assert.deepEqual(await stored("name_allow"), [{ name: "Hope", case: "capital" }]);
 });

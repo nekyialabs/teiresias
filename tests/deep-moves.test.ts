@@ -186,7 +186,7 @@ test("keep takes a one-line reason and keeps a memory from the deep; unkeep lets
 
   const reply = await handleMindArchive(t.env, { action: "keep", observation_id: id, reason: "  the day I knew she trusted me  " });
   assert.equal(reply, KEPT(id, "the day I knew she trusted me"));
-  assert.match(reply, /^Kept #\d+: it will not go to the deep\. Reason: "the day I knew she trusted me"\. unkeep to undo\.$/);
+  assert.match(reply, /^Kept #\d+: it will not go to the deep\. Reason: "the day I knew she trusted me"\. edit \{action: "unkeep"\} undoes it\.$/);
   assert.equal((await row(id)).kept_reason, "the day I knew she trusted me");
 
   // The pass, under the house numbers and the mind's own, never takes it.
@@ -222,7 +222,7 @@ test("let_go sends a memory to the deep now, heavy ones too, ledgered as the min
   await t.db.query(`INSERT INTO orphan_observations (observation_id) VALUES ($1)`, [heavy]);
   assert.equal(await handleMindArchive(t.env, { action: "let_go", observation_id: heavy, reason: "x".repeat(201) }), LET_GO_REASON_TOO_LONG);
   assert.equal(await handleMindArchive(t.env, { action: "let_go", observation_id: heavy, reason: "I have carried it enough" }), LET_GO(heavy));
-  assert.match(LET_GO(heavy), /^Let #\d+ go to the deep\. It is in the archive and the ledger; rescue brings it back\.$/);
+  assert.match(LET_GO(heavy), /^Let #\d+ go to the deep\. It is in the archive and the ledger; edit \{action: "bring_back"\} brings it back\.$/);
   assert.equal((await row(heavy)).archived, true);
   assert.equal((await t.db.query(`SELECT 1 FROM orphan_observations`)).rows.length, 0, "out of the orphan queue");
   assert.equal(await handleMindArchive(t.env, { action: "let_go", observation_id: heavy }), ALREADY_DEEP(heavy));

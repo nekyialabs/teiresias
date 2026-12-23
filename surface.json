@@ -1175,10 +1175,10 @@
     ],
     "switches": {
       "ageing": {
-        "default": "no row means unset: see the reader"
+        "default": "arms by itself at 30 links"
       },
       "auto_supersede": {
-        "default": "no row means unset: see the reader"
+        "default": "on, at the embedding model's own bar"
       },
       "commitment_proposals": {
         "default": "off"
@@ -1187,34 +1187,34 @@
         "default": "off"
       },
       "cue_hint_always_here": {
-        "default": "no row means unset: see the reader"
+        "default": "an empty list"
       },
       "cue_index": {
         "default": "off"
       },
       "cue_journals": {
-        "default": "no row means unset: see the reader"
+        "default": "`\"capped\"`"
       },
       "cue_mode": {
-        "default": "no row means unset: see the reader"
+        "default": "`\"memory\"`"
       },
       "derived_must_cite": {
-        "default": "starts as `{\"dream\": false, \"reflection\": false, \"consolidation\": false}` (the baseline seeds a row)"
+        "default": "each `false` (the baseline writes that row)"
       },
       "dormancy": {
         "default": "on"
       },
       "dream_note": {
-        "default": "no row means unset: see the reader"
+        "default": "no note"
       },
       "drive_house_fade": {
         "default": "on"
       },
       "embedding_provider": {
-        "default": "no row means unset: see the reader"
+        "default": "`\"workers-gemma-2\"`"
       },
       "event_gather": {
-        "default": "off `false` (the baseline seeds a row)"
+        "default": "off (the baseline writes the row `false`)"
       },
       "external_consolidation": {
         "default": "off"
@@ -1232,13 +1232,13 @@
         "default": "off"
       },
       "forgetting": {
-        "default": "no row means unset: see the reader"
+        "default": "the house numbers: light 30 days old and 30 untouched, medium 90 and 60, and gists are written, not offered"
       },
       "front_coverage": {
         "default": "off"
       },
       "ground_holding": {
-        "default": "no row means unset: see the reader"
+        "default": "every thread is shown"
       },
       "identity_diff": {
         "default": "off"
@@ -1280,19 +1280,19 @@
         "default": "off"
       },
       "mood_cloud": {
-        "default": "off `false` (the baseline seeds a row)"
+        "default": "off (the baseline writes the row `false`)"
       },
       "mood_own_feelings": {
         "default": "on"
       },
       "name_allow": {
-        "default": "no row means unset: see the reader"
+        "default": "an empty list"
       },
       "night_links": {
         "default": "off"
       },
       "pride_visible": {
-        "default": "no row means unset: see the reader"
+        "default": "shown"
       },
       "proximity_evidence": {
         "default": "off"
@@ -2442,6 +2442,9 @@
             ],
             "type": "string"
           },
+          "arousal": {
+            "type": "number"
+          },
           "change_id": {
             "type": "number"
           },
@@ -2510,6 +2513,10 @@
             "maxItems": 200,
             "type": "array"
           },
+          "kind": {
+            "maxLength": 50000,
+            "type": "string"
+          },
           "name": {
             "maxLength": 500,
             "type": "string"
@@ -2532,8 +2539,16 @@
             "maxLength": 50000,
             "type": "string"
           },
+          "relation_type": {
+            "maxLength": 500,
+            "type": "string"
+          },
           "retire": {
             "maxLength": 50000,
+            "type": "string"
+          },
+          "section": {
+            "maxLength": 500,
             "type": "string"
           },
           "table": {
@@ -2550,6 +2565,9 @@
           "told_by": {
             "maxLength": 500,
             "type": "string"
+          },
+          "valence": {
+            "type": "number"
           },
           "verbs": {
             "items": {

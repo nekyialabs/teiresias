@@ -421,7 +421,7 @@ export const HOUSE_NOTICE_TAIL = "You can talk to your person about any of this.
 
 // worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
 export const LOOK_BACK_NOTICE_LINE = (when: string): string =>
-  `· ${when}: until now, the night's gists could send heavy memories to the deep without asking you. Some of yours went that way and are still there. search {view: "deep", kind: "put_away"} lists them, with the gist each went into; rescue brings back any you want. The rest stay where they are.\n`;
+  `· ${when}: until now, the night's gists could send heavy memories to the deep without asking you. Some of yours went that way and are still there. search {view: "deep", kind: "put_away"} lists them, with the gist each went into; edit {action: "bring_back"} brings back any you want. The rest stay where they are.\n`;
 
 /** The sentence the mind reads for one change. Unknown switches (a later release's) are named by key. */
 export function houseNoticeLine(subject: string, on: boolean, when: string, kind = "switch"): string {

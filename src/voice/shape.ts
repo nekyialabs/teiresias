@@ -334,7 +334,7 @@ export const CARRY_ACTIONS: Record<string, ActionWords> = {
   note_read: { line: "read your session notes (one scope, or all).", example: `{"action": "note_read"}` },
   note_set: { line: "write a session note.", example: `{"action": "note_set", "scope": "work", "content": "Mid-way through the letter"}` },
   note_update: { line: "change a session note.", example: `{"action": "note_update", "id": "n1", "content": "Letter sent"}` },
-  note_clear: { line: "clear a session note for good.", example: `{"action": "note_clear", "id": "n1"}` },
+  note_clear: { line: "clear session notes for good: one by id, all of a scope, or every one if you give neither.", example: `{"action": "note_clear", "id": "n1"}` },
 };
 
 // ─── safeword ───────────────────────────────────────────────────────────────

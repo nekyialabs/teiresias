@@ -433,16 +433,16 @@ export const NO_PG_DUMP = "pg_dump could not be run, so no backup was made. Rein
 // worded: DRAFT, awaiting the house
 export const BACKUP_DUMP_UNREADABLE = (label: string): string => `The copy of ${label}'s database was made but cannot be read back, so this is not a backup.`;
 // worded: DRAFT, awaiting the house
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BACKUP_KEEP_BAD = "--keep needs a whole number of backups to keep, 1 or more.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BACKUP_PRUNED = (removed: string[], kept: number): string =>
   removed.length === 0
     ? `Nothing older to remove: ${kept === 1 ? "this is the only backup" : `there are ${kept} or fewer backups`} made by teiresias backup in that folder.`
     : `Removed ${removed.length} older backup${removed.length === 1 ? "" : "s"} (${removed.join(", ")}), keeping the newest ${kept}. Backups an update made (before-<version>) and anything else in the folder are not touched.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BACKUP_PRUNE_LEFT = (name: string): string => `${name} could not be removed; it is left as it is.`;
 
 export const BACKUP_DONE = (dir: string, minds: number, files: number): string =>
@@ -532,20 +532,20 @@ export const RESTORE_DUMP_FAILED = (label: string, why: string): string => `Rest
 export const RESTORE_DONE = (minds: number, movedTo: string | null): string =>
   `Restored ${minds} mind${minds === 1 ? "" : "s"}.${movedTo ? `\nThe home that was here before is in ${movedTo}.` : ""}\nRun "teiresias doctor" to check it, then "teiresias start".`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RESTORE_TRUST = (folder: string): string =>
   `About to restore the backup in ${folder}.\n` +
   "Restoring runs the backup's database dumps with full rights over the database.\n" +
   "The checksums in the backup only catch damage; they do not show that someone changed the backup on purpose.\n" +
   "Only restore a backup that you or this house made, and that nobody else could have changed.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RESTORE_QUESTION = "Restore this backup?";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RESTORE_NEEDS_YES = "There is no terminal to ask in, so this needs --yes (teiresias restore <backup folder> --yes). Nothing was changed.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RESTORE_DECLINED = "Not restored. Nothing was changed.";
 
 // ─── Who a mind is called in a sentence ─────────────────────────────────────
@@ -675,7 +675,7 @@ export const RESTORE_LEFTOVER_DATABASE =
 export const RESTORE_NEWER_POSTGRES = (backup: string, have: string): string =>
   `This backup was taken with Postgres ${backup}, and the Postgres that came with Teiresias is ${have}. A database cannot be restored into an older Postgres, so nothing was changed. Use a newer Teiresias.`;
 
-// worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RESTORE_NEWER_MIGRATIONS = (backup: string, have: string): string =>
   `This backup was taken by a newer Teiresias (its database is at migration ${backup}; this one knows up to ${have}). Nothing was changed. Restore it with that version or newer.`;
 

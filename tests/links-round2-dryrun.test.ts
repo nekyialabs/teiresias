@@ -61,7 +61,7 @@ test("the dry run says what the pass would do: rows by kind, the things that gai
   const before = await everything();
   const out = await walkNames();
   assert.deepEqual(await everything(), before, "not a row, a cursor, a setting or a log line written");
-  assert.match(out, /=== GRAPH: NAMES/);
+  assert.match(out, /=== THINGS: NAMES/);
   assert.match(out, /A dry run: this writes nothing and sends nothing/);
   assert.match(out, /link_names is OFF for you now/);
   assert.match(out, /8 things; \d+ of their names and aliases can be matched, 4 are skipped\./);

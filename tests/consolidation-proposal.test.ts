@@ -1396,7 +1396,7 @@ test("with no gist offered, ritual_tend lists what else waits and no Gists secti
     "  · #3 (Tova) Tova memory 2: the rowan by the gate, the week the rain would not stop",
     "  · #4 (Tova) Tova memory 3: the rowan by the gate, the week the rain would not stop",
     "",
-    "### Not Surfaced in 30+ Days (2 total, showing 2)",
+    "### Not surfaced in 30+ days (2 total, showing 2)",
     "*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*",
     "",
     "**#5** ◼ [medium] queued 0d ago",

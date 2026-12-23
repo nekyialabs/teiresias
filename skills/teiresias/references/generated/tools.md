@@ -95,7 +95,7 @@ Always loaded (pinned). Source: `src/tools/shape/remember.ts`.
 | `felt[].toward` | string · max 500 chars |  | Who the feeling is toward, if anyone |
 | `felt[].at` | string · max 50000 chars |  |  |
 | `expect_by` | string · max 50000 chars |  | claim: when it should be known by |
-| `about` | array<string \| object> · max 20 items | `links` | Optional: what this is about, by name: a list of names, or {name, weight 0 to 1, new: entity_type}. The first is the main one; aliases work. A name that is not a thing yet is not made unless you give new. |
+| `about` | array<string \| object> · max 20 items | `links` | Optional: what this is about, by name: a list of names, or {name, weight 0 to 1, new: type}. The first is the main one; aliases work. A name that is not a thing yet is not made unless you give new. |
 | `about[].name` | string · max 500 chars | `links` |  |
 | `about[].weight` | number · min 0, max 1 | `links` |  |
 | `about[].new` | "concept" \| "project" \| "infrastructure" \| "artifact" \| "moment" \| "session_log" \| "practice" \| "research" \| "journal" \| "community" \| "emotional_pattern" \| "relationship" \| "self" \| "place" \| "object" \| "peer_ai" \| "person" | `links` |  |
@@ -262,7 +262,7 @@ Always loaded (pinned). Source: `src/tools/shape/carry.ts`.
 | `tension_id` | string · max 200 chars |  | The tension |
 | `scope` | string · max 500 chars |  | note_*: which note (work, personal ...); note_set needs one |
 | `id` | string · max 200 chars |  | note_update, note_clear: the note |
-| `about` | array<string \| object> · max 20 items | `links` | Optional: what this is about, by name: a list of names, or {name, weight 0 to 1, new: entity_type}. The first is the main one; aliases work. A name that is not a thing yet is not made unless you give new. |
+| `about` | array<string \| object> · max 20 items | `links` | Optional: what this is about, by name: a list of names, or {name, weight 0 to 1, new: type}. The first is the main one; aliases work. A name that is not a thing yet is not made unless you give new. |
 | `about[].name` | string · max 500 chars | `links` |  |
 | `about[].weight` | number · min 0, max 1 | `links` |  |
 | `about[].new` | "concept" \| "project" \| "infrastructure" \| "artifact" \| "moment" \| "session_log" \| "practice" \| "research" \| "journal" \| "community" \| "emotional_pattern" \| "relationship" \| "self" \| "place" \| "object" \| "peer_ai" \| "person" | `links` |  |
@@ -290,7 +290,7 @@ Found by search. Source: `src/tools/shape/tend.ts`.
 | `action` | Does | Needs switch | What it does | Fields | Example | Verb beneath |
 |---|---|---|---|---|---|---|
 | `list` | reads |  | what is waiting for you, and changes you kept with no kind. |  | `{"action": "list"}` | `ritual_tend` |
-| `accept` | writes |  | accept a proposal. Some need more, and list says which: relation_type for a relation, kind for a compass row or a disagreement, section for a spine line, valence and arousal for a word. | `proposal_id`, `relation_type`, `kind`, `section`, `content`, `valence`, `arousal`, `note`, `title`, `gist` | `{"action": "accept", "proposal_id": 9, "relation_type": "looks after"}` | `ritual_tend` |
+| `accept` | writes |  | accept a proposal. Some need more, and list says which: relation_type for a relation, kind for a value or a disagreement, section for a spine line, valence and arousal for a word. | `proposal_id`, `relation_type`, `kind`, `section`, `content`, `valence`, `arousal`, `note`, `title`, `gist` | `{"action": "accept", "proposal_id": 9, "relation_type": "looks after"}` | `ritual_tend` |
 | `reject` | writes |  | turn a proposal down. | `proposal_id`, `note` | `{"action": "reject", "proposal_id": 9, "note": "Not true of me"}` | `ritual_tend` |
 | `rescue` | writes |  | bring a memory from the not-surfaced list back to the surface. | `observation_id` | `{"action": "rescue", "observation_id": 12}` | `ritual_tend` |
 | `archive` | writes |  | let a memory on the not-surfaced list go to the deep. | `observation_id` | `{"action": "archive", "observation_id": 12}` | `ritual_tend` |
@@ -471,11 +471,11 @@ Found by search. Source: `src/tools/shape/shape.ts`.
 |---|---|---|---|
 | `entity_id` | number |  | Entity ID to modify |
 | `entity_name` | string · max 500 chars |  | Entity name (alternative to ID) |
-| `salience` | "foundational" \| "active" \| "background" \| "archive" |  | New salience level (for set_salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'. |
-| `merge_into_id` | number |  | Target entity ID to merge into (for merge) |
-| `merge_from_id` | number |  | Source entity ID to merge from and delete (for merge) |
+| `salience` | "foundational" \| "active" \| "background" \| "archive" |  | New salience level (for salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'. |
+| `merge_into_id` | number |  | The thing to merge into, by id (for merge) |
+| `merge_from_id` | number |  | The thing to merge from, by id (it is removed) (for merge) |
 | `older_than_days` | number |  | Archive things nothing has happened on for X days (no memory written, touched, sat with or linked on it, no relation, nothing said to be about it), a whole number of at least 1; 30 if left out (for archive_old). The anchored self is never archived. |
-| `entity_type_filter` | string · max 50000 chars |  | Only archive this entity type (for archive_old) |
+| `entity_type_filter` | string · max 50000 chars |  | Only archive things of this type (for archive_old) |
 | `alias` | string · max 500 chars |  | The other name (for alias_add, alias_remove) |
 | `relation_id` | number |  | The relation's id, r#N in search {view: "thing"} (for relation_date) |
 | `happened_at` | string · max 100 chars |  | For relation_date: when it began or held, ISO (2026, 2026-03, 2026-03-14). null clears the date |
@@ -887,10 +887,10 @@ Reached: core. Source: `src/tools/compass/assert.ts`.
 | `source_type` | "observation" \| "journal" \| "thread" \| "event" | no |  |
 | `source_id` | number | no | ID of the source row |
 | `thread_id` | string · max 200 chars | no | With source_type thread: the thread's id (thread-...) |
-| `reason` | string · max 50000 chars | no | Why this source backs the compass row |
+| `reason` | string · max 50000 chars | no | Why this source backs the value |
 | `change_reason` | string · max 50000 chars | no | Optional: why this is a change in you. Given, the act is also kept in your self-change ledger |
-| `kind` | "value" \| "belief" \| "ideology" \| "boundary" \| "commitment" | no | To name a new row: its kind |
-| `weight` | number · min 0, max 1 | no | To name a new row: 0.0 to 1.0 (default 0.7) |
+| `kind` | "value" \| "belief" \| "ideology" \| "boundary" \| "commitment" | no | To name a new value: its kind |
+| `weight` | number · min 0, max 1 | no | To name a new value: 0.0 to 1.0 (default 0.7) |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `compass_calibrate`
@@ -1216,14 +1216,14 @@ Reached: core. Source: `src/tools/graph/shape.ts`.
 | `entity_id` | number | no | Entity ID to modify |
 | `entity_name` | string · max 500 chars | no | Entity name (alternative to ID) |
 | `context` | string · max 50000 chars | no | Context for entity lookup |
-| `salience` | "foundational" \| "active" \| "background" \| "archive" | no | New salience level (for set_salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'. |
-| `new_name` | string · max 50000 chars | no | New name (for edit) |
-| `new_type` | string · max 50000 chars | no | New entity type (for edit) |
-| `new_context` | string · max 50000 chars | no | New context (for edit) |
-| `merge_into_id` | number | no | Target entity ID to merge into (for merge) |
-| `merge_from_id` | number | no | Source entity ID to merge from and delete (for merge) |
+| `salience` | "foundational" \| "active" \| "background" \| "archive" | no | New salience level (for salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'. |
+| `new_name` | string · max 50000 chars | no | New name (for rename) |
+| `new_type` | string · max 50000 chars | no | New type of thing (for rename) |
+| `new_context` | string · max 50000 chars | no | New context (for rename) |
+| `merge_into_id` | number | no | The thing to merge into, by id (for merge) |
+| `merge_from_id` | number | no | The thing to merge from, by id (it is removed) (for merge) |
 | `older_than_days` | number | no | Archive things nothing has happened on for X days (no memory written, touched, sat with or linked on it, no relation, nothing said to be about it), a whole number of at least 1; 30 if left out (for archive_old). The anchored self is never archived. |
-| `entity_type_filter` | string · max 50000 chars | no | Only archive this entity type (for archive_old) |
+| `entity_type_filter` | string · max 50000 chars | no | Only archive things of this type (for archive_old) |
 | `alias` | string · max 500 chars | no | The other name (for alias_add, alias_remove) |
 | `relation_id` | number | no | The relation's id, r#N in search {view: "thing"} (for relation_date) |
 | `happened_at` | string · max 100 chars | no | For relation_date: when it began or held, ISO (2026, 2026-03, 2026-03-14). null clears the date |

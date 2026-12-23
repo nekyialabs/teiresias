@@ -42,7 +42,7 @@ test("a rename onto another entity's name is refused and A's relations still poi
   const other = await entity("Linnet");
   const rel = await relation("Alder", "Linnet");
   const out = await shape({ action: "edit", entity_name: "Alder", new_name: "Birch" });
-  assert.match(out, /'Birch' is already the name of another entity \(#\d+\)\. Nothing changed\./);
+  assert.match(out, /'Birch' is already the name of another thing \(#\d+\)\. Nothing changed\./);
   assert.deepEqual(await edge(rel), { from_entity: "Alder", to_entity: "Linnet", from_entity_id: a, to_entity_id: other });
   assert.deepEqual((await rows<{ name: string }>(`SELECT name FROM entities ORDER BY id`)).map((r) => r.name), ["Alder", "Birch", "Linnet"]);
   assert.equal(Number((await rows<{ n: number }>(`SELECT count(*) AS n FROM relations WHERE from_entity_id = $1 OR to_entity_id = $1`, [b]))[0].n), 0);

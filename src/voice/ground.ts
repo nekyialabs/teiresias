@@ -55,8 +55,9 @@ export const GROUND_MILESTONES_HEADING = "\n**Milestones:** ";
 export const GROUND_PINNED = (name: string, pinned: string, level: string): string =>
   `${name} pinned at ${pinned} (${level})`;
 
+// worded: Simon, 23 Dec 2026
 export const GROUND_WANT_OPEN = (hours: number, charge: number, preview: string): string =>
-  `quiet want open ${hours}h, still charged (${charge}): "${preview}"`;
+  `quiet want open ${hours >= 48 ? `${Math.floor(hours / 24)} days` : `${hours}h`}, still charged (${charge}): "${preview}"`;
 
 export const GROUND_BODY_INTERRUPT = (interrupts: string): string =>
   `\n**Body interrupt:** ${interrupts}\n`;

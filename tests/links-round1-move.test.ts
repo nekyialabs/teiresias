@@ -198,10 +198,10 @@ test("refused, with the reason: superseded, archived, a gist, a closed target, t
   const old = await observe("Wrong", "Old belief.");
   await t.db.query(`UPDATE observations SET superseded_by = $1, valid_until = NOW() WHERE id = $2`, [id, old]);
   assert.equal(await call("mind_edit", { observation_id: old, move_to: "Right" }),
-    `Observation #${old} was superseded by #${id}, so it is history and stays where it was written. Move #${id} if it is the one on the wrong thing.`);
+    `Observation #${old} was replaced by #${id}, so it is history and stays where it was written. Move #${id} if it is the one on the wrong thing.`);
   const resting = await observe("Wrong", "Resting.");
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE id = $1`, [resting]);
-  assert.match(await call("mind_edit", { observation_id: resting, move_to: "Right" }), /rests in the deep archive\. Rescue it \(edit \{action: "bring_back"\}\) first/);
+  assert.match(await call("mind_edit", { observation_id: resting, move_to: "Right" }), /rests in the deep\. Bring it back \(edit \{action: "bring_back"\}\) first/);
   const gist = await observe("Wrong", "A gist of the rest.");
   await t.db.query(`INSERT INTO consolidation_groups (summary, entity_id, source_observation_ids, consolidated_observation_id) VALUES ('s', $1, ARRAY[$2]::int[], $3)`, [wrong, id, gist]);
   assert.match(await call("mind_edit", { observation_id: gist, move_to: "Right" }), /is a gist kept beside the memories of Wrong, and a gist stays with the memories it gathers\./);
@@ -341,7 +341,7 @@ test("a move refused at the locked re-check (the observation was archived meanwh
   const reply = await moveObservation(t.env, mcpContext(), id, { kind: "name", name: "Garden shed", newType: "place", idFallback: null }, {
     beforeLock: async () => { await t.db.query("UPDATE observations SET archived_at = NOW() WHERE id = $1", [id]); },
   });
-  assert.equal(reply, `Observation #${id} changed while it was being moved (edited, superseded, archived or moved already). Nothing was moved; look at it and try again.`);
+  assert.equal(reply, `Observation #${id} changed while it was being moved (edited, replaced, sent to the deep or moved already). Nothing was moved; look at it and try again.`);
   // Moved by another writer in the gap: the same answer.
   const id2 = await observe("Wrong", "Moves too, but elsewhere first.");
   const elsewhere = await entity("Elsewhere");

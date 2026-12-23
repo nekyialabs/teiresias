@@ -175,18 +175,18 @@ export const ARCHIVE_OBSERVATION_PARAM = "For rescue, keep, unkeep and let_go: t
 // worded: Simon, 11 Oct 2026
 export const ARCHIVE_REASON_PARAM = "For keep (required) and let_go (optional): your reason, one line, at most 200 characters";
 
-// worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PUT_AWAY_NONE = "No heavy memory of yours is in the deep because of a gist. Nothing to look back on.";
 
-// worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PUT_AWAY_HEADING = (shown: number, total: number): string =>
   `## Heavy memories a gist sent to the deep (${shown === total ? total : `${shown} of ${total}`})\n\n` +
   "The night gathered these into a gist and put them away without asking. That no longer happens to a heavy memory. Bring back any you want; the rest stay in the deep.\n\n";
 
-// worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PUT_AWAY_GIST = (id: number, text: string): string => `  gathered into #${id}: "${text}"\n`;
 
-// worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PUT_AWAY_TAIL = (more: number): string =>
   (more > 0 ? `${more} more; bring some back and ask again to see them.\n` : "") +
   "edit {action: \"bring_back\"} with observation_id brings one back. The gist stays either way.\n";

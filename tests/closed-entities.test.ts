@@ -158,14 +158,14 @@ test("ritual_tend neither lists nor counts a just-closed entity's orphans before
 
   const before = await handleMindProposals(t.env, { action: "list" });
   assert.deepEqual(listed(before), [a, b]);
-  assert.match(before, /### Not Surfaced in 30\+ Days \(2 total, showing 2\)/);
+  assert.match(before, /### Not surfaced in 30\+ days \(2 total, showing 2\)/);
 
   // Closed, and no tick yet: still in the queue, but not offered or counted.
   await close("The old flat", "we moved out");
   assert.deepEqual(await orphans(), [a, b]);
   const held = await handleMindProposals(t.env, { action: "list" });
   assert.deepEqual(listed(held), [b]);
-  assert.match(held, /### Not Surfaced in 30\+ Days \(1 total, showing 1\)/);
+  assert.match(held, /### Not surfaced in 30\+ days \(1 total, showing 1\)/);
 
   await reopen("The old flat");
   assert.equal(await handleMindProposals(t.env, { action: "list" }), before);

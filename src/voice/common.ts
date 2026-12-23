@@ -15,7 +15,7 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 export const EMBEDDING_GOES_WORKERS =
   "the text of each row written, each search query, the daemon's cues and dream seeds -> Cloudflare Workers AI (embeddinggemma-300m)";
 
-// worded: DRAFT (Fable), awaiting Simon: the 11 Oct line above with the new model's name, for a mind on the default (EmbeddingGemma 2)
+// worded: Simon, 23 Dec 2026
 export const EMBEDDING_GOES_GEMMA2 =
   "the text of each row written, each search query, the daemon's cues and dream seeds -> Cloudflare Workers AI (embeddinggemma-2)";
 
@@ -31,7 +31,7 @@ export const MEANING_LOOKUP_KEPT_HOME =
 export const SURFACE_KEPT_HOME =
   "meaning-search is off for this mind (nothing is sent out to be embedded); this is the surfacing queue, not resonance.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 // What a writer tells the mind when a memory has no vector because the mind's own switch is off. It is not a fault, and
 // it is never worded as one: an outage (the embedder could not be reached) has its own words in each writer's voice.
 export const KEPT_HOME_NO_VECTOR = (n = 1, one = "memory", many = "memories"): string =>
@@ -49,7 +49,7 @@ export const embeddingGoesCustom = (name: string): string =>
 export const LEAVES_LESSON_PROPOSALS =
   "While lesson_proposals is on, up to 6 whole memories that were linked as mistakes or corrections also go to the night's model (Workers AI), to draft a lesson (once a night at most).";
 
-// worded: DRAFT (Fable), awaiting Simon: the mind_health line for the weather, shown only while the house has set WEATHER_LOCATION
+// worded: Simon, 23 Dec 2026
 export const LEAVES_WEATHER_NAME =
   "the place as written in WEATHER_LOCATION, nothing finer -> Open-Meteo's geocoding service (geocoding-api.open-meteo.com), asked once while the setting stays the same; the coordinates it answers with -> Open-Meteo's forecast service (api.open-meteo.com) each time the weather is read. No key, and no memory text, in either request";
 export const LEAVES_WEATHER_COORDINATES =
@@ -57,7 +57,7 @@ export const LEAVES_WEATHER_COORDINATES =
 
 // --- mind helpers ---
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MCP_FAILED_CLASS = (cls: string): string => `it did not work (${cls}). The cause is in the server log, not here.`;
 
 /**
@@ -127,7 +127,7 @@ export const PARAM_MIN = (name: string, min: number): string =>
 
 export const PARAM_BODY_JSON = "body must be valid JSON";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PARAM_BODY_TOO_LARGE = (max: string): string =>
   `body is too large (at most ${max} characters)`;
 

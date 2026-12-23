@@ -83,26 +83,26 @@ export const TEND_GIST_ACTION =
 
 // Asked what it taught, before it fades (fade_question, 0006; docs/forgetting.md). The idea is mnemos's "softening".
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_FADES_HEADING = (shown: number, total: number): string =>
   `### About to fade (${shown}${total > shown ? ` of ${total}` : ""})\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
 export const TEND_FADES_INTRO = (graceDays: number): string =>
   "*Old memories nothing has touched in a long while. The night is about to move each to the deep, and asks you first. " +
   `If you say nothing for ${graceDays} ${graceDays === 1 ? "day" : "days"} from when it was asked, it goes as it would have. ` +
-  "The deep is not gone: archive search finds it and you can rescue it. The house writes no answer for you; what it taught, if anything, is yours to say.*\n\n";
+  "The deep is not gone: search {view: \"deep\"} finds it and you can bring it back. The house writes no answer for you; what it taught, if anything, is yours to say.*\n\n";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_FADE_ROW = (id: unknown, words: string, day: string): string =>
   `about to fade: ${words} (#${id}). What did it teach, if anything?\n` +
   `  · say nothing and it goes to the deep about ${day}; days you are away do not count, so the day can move\n\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_FADES_MORE = (n: number): string =>
   `${n} more ${n === 1 ? "waits" : "wait"} their turn; they come after these.\n\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_FADE_ACTION =
   "  remember {as: \"lesson\", text, evidence:[{t:'observations', id}]} → it taught something: the lesson cites the memory, and the memory goes on to the deep as planned unless you keep it\n" +
   "  edit {action: \"keep\", observation_id, reason} → keep it; it never fades\n" +
@@ -305,38 +305,38 @@ export const MEMBER = (id: unknown, words: string): string => `  · #${id} ${wor
 
 // --- link offers of any two memories (links rounds 4 and 5) ---
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_LINK_TOGETHER = (id: unknown, a: Endpoint, b: Endpoint, aWords: string, bWords: string, why: string): string =>
   `**#${id}** ${endpointName(a)} and ${endpointName(b)} may belong together: "${squashSpaces(aWords)}" / "${squashSpaces(bWords)}". (${why})\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_LINK_OFFER_ENDS = (id: unknown, a: Endpoint, b: Endpoint, kind: string, aWords: string, bWords: string, why: string, score: number): string =>
   `**#${id}** ${endpointName(a)} ${OFFER_VERB[kind] ?? "may continue"} ${endpointName(b)}: ` +
   `"${squashSpaces(aWords)}" / "${squashSpaces(bWords)}". (${why}; baseline score ${score.toFixed(2)})\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_LINK_PART_OF = (id: unknown, part: Endpoint, whole: Endpoint, partWords: string, wholeWords: string, why: string): string =>
   `**#${id}** ${endpointName(part)} may be part of ${endpointName(whole)}: "${squashSpaces(partWords)}" / "${squashSpaces(wholeWords)}". (${why})\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_LINK_KIND_NEEDED = (id: unknown, kinds: readonly string[]): string =>
   `Proposal #${id} says only that two memories may belong together; what they are to each other is yours to say. ` +
   `Accept it again with a kind (${kinds.join(", ")}), or reject it. With no kind, nothing is written.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_LINK_TOGETHER_NOTE =
   "*For an offer that only says two memories may belong together, accept with the kind you mean (continues, resolves, overturned, restates, resonates, changed_mind, kept_despite, " +
   "or taught when one is a lesson); with no kind nothing is written. A rejection is permanent for the pair.*\n\n";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_LINK_ONLY_HIDDEN = (shown: number, waiting: number): string =>
   `*${shown} of ${waiting} link offers are shown; the rest wait, still pending, and come up as these are answered.*\n\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LINK_REASON_ABOUT_CLOSE = (hours: number, weights: string): string =>
   `both are about the same thing and were written ${hours < 1 ? "within the hour" : `${Math.round(hours)} hours`} apart; ${weights}`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LINK_REASON_PART_OF = (shared: number, ofThings: number): string =>
   `written the same day as the event, and about ${shared} of its ${ofThings} ${ofThings === 1 ? "thing" : "things"}`;
 
@@ -345,13 +345,13 @@ export const LINK_UNREADABLE = (id: number): string => `Proposal #${id} carries 
 
 // --- possible supersedes (memory/supersede.ts) ---
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** Kept with the offer when a long pair is proposed: the figures, no words. */
 export const SUPERSEDE_REASON = (newId: number, newChars: number, oldId: number, oldChars: number): string =>
-  `Possible supersede: #${newId} (${newChars} characters) may replace #${oldId} (${oldChars} characters). One of them is long, so #${oldId} was left in place.`;
+  `May be replaced: #${newId} (${newChars} characters) may replace #${oldId} (${oldChars} characters). One of them is long, so #${oldId} was left in place.`;
 
-// worded: DRAFT (Fable), awaiting Simon
-export const TEND_SUPERSEDES_HEADING = (n: number): string => `### Possible supersedes (${n})\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_SUPERSEDES_HEADING = (n: number): string => `### May be replaced (${n})\n`;
 
 // worded: DRAFT (Fable), awaiting Simon
 export const TEND_SUPERSEDES_INTRO =
@@ -359,7 +359,7 @@ export const TEND_SUPERSEDES_INTRO =
   "Accept to retire the older one in favour of the newer (it stays in your record, hidden from search unless include_expired is set). " +
   "Reject to keep both; a rejection is permanent for that pair. Read them before you choose: two long memories can be alike and both true.*\n\n";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_SUPERSEDE_OFFER = (o: {
   id: unknown; olderId: number; newerId: number; olderChars: number; newerChars: number;
   olderDay: string; newerDay: string; olderWords: string; newerWords: string; similarity: number;
@@ -368,24 +368,24 @@ export const TEND_SUPERSEDE_OFFER = (o: {
   `  older #${o.olderId}, ${o.olderDay}, ${o.olderChars} characters: "${o.olderWords}"\n` +
   `  newer #${o.newerId}, ${o.newerDay}, ${o.newerChars} characters: "${o.newerWords}"\n\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** Rare: an offer whose memories cannot be read (one of them is gone). */
 export const TEND_SUPERSEDE_UNREADABLE = "A memory this offer names is gone, so there is nothing to retire. Reject it.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_SUPERSEDE_RETIRED = (id: number, oldId: number, newId: number): string =>
   `Retired #${oldId} in favour of #${newId}. It stays in your record; search shows it with include_expired.\nProposal #${id} accepted.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_SUPERSEDE_MOOT = (id: number, oldId: number): string =>
   `#${oldId} is already retired or gone, so there was nothing to retire. Nothing was written.\nProposal #${id} closed.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_SUPERSEDE_NEWER_GONE = (id: number, newId: number): string =>
   `#${newId} is no longer a current memory (it was retired, archived or removed), so it cannot replace anything. Nothing was written; reject proposal #${id} to close it.`;
 
-// worded: DRAFT (Fable), awaiting Simon
-export const TEND_ACTION_SUPERSEDE = `  {action:'accept', proposal_id} → retires the older memory of a possible supersede, in favour of the newer (supersede); {action:'reject', proposal_id} keeps both\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_SUPERSEDE = `  {action:'accept', proposal_id} → retires the older memory in favour of the newer; {action:'reject', proposal_id} keeps both\n`;
 
 // --- ritual_tend ---
 
@@ -416,8 +416,8 @@ export const KIND_WORDS: Record<string, string> = {
   organ_growth: "an organ's growth", event_gather: "a gathering", consolidation: "a gist",
   commitment: "a commitment",
   link: "a link", lesson: "a lesson",
-  // worded: DRAFT (Fable), awaiting Simon
-  supersede: "a possible supersede",
+  // worded: Simon, 23 Dec 2026
+  supersede: "a memory that may be replaced",
 };
 
 /**
@@ -452,7 +452,7 @@ export function proximityEvidenceOf(detail: unknown): ProximityEvidence | null {
   return { evidence: "named_together", shared, days, memories: Array.isArray(r.memories) ? r.memories.map(Number).filter(Number.isFinite) : [] };
 }
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** The reason for a proximity offer made from evidence: the two things are named together in the mind's own memories. */
 export const PROXIMITY_EVIDENCE_REASON = (nameA: unknown, nameB: unknown, shared: number, days: number): string =>
   `${nameA} and ${nameB} come up together in ${shared} of your memories, written on ${days} different days; there is no relation between them yet`;
@@ -538,9 +538,9 @@ export const TEND_GATHERINGS_INTRO = `*Observations the daemon thinks belong to 
 export const TEND_GATHERING_MORE = (more: number): string =>
   `  · and ${more} more\n`;
 
-// worded: DRAFT (Fable), awaiting Simon. Was "Orphans Awaiting Review": an orphan is now a row on no thing (memory/unlinked.ts).
+// worded: Simon, 23 Dec 2026
 export const TEND_ORPHANS_HEADING = (orphanCount: number, shown: number): string =>
-  `### Not Surfaced in 30+ Days (${orphanCount} total, showing ${shown})\n`;
+  `### Not surfaced in 30+ days (${orphanCount} total, showing ${shown})\n`;
 
 export const TEND_ORPHANS_INTRO = `*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*\n\n`;
 

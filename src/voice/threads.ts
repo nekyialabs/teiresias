@@ -50,7 +50,7 @@ export const THREAD_FORCE_DESCRIPTION = "Open the thread even if it looks like o
 // worded: Simon, 11 Oct 2026
 export const THREAD_DEDUPE_UNCHECKED = "(Couldn't check for a similar thread just now, so it was opened as it is.)";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const THREAD_DEDUPE_KEPT_HOME =
   "(Comparing with the threads you carry is off for this mind (nothing is sent out to be embedded), so this thread was opened without being compared.)";
 
@@ -159,7 +159,7 @@ export const ACTIVE_CARRY_PARAMS = {
 
 // --- active_tense ---
 
-// worded: DRAFT (Fable), awaiting Simon (the last sentence: ids)
+// worded: Simon, 23 Dec 2026
 export const ACTIVE_TENSE_DESCRIPTION = "Tension space — hold productive contradictions. action: list / add / sit / resolve / delete. tension_id is the full id that list shows; sit and resolve also take the start of one if it starts only that tension, and delete needs the full id or at least its first 20 characters.";
 
 // --- active_resolve ---
@@ -190,7 +190,7 @@ export const ACTIVE_APPEND_PARAMS = {
 
 // worded: Simon, 20 Oct 2026; last sentence taken out (system check, 18 Dec 2026, S1): "The earlier version is kept." The earlier
 // version is stored (thread_versions), but no tool shows it, so the mind was promised something it could never see.
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ACTIVE_AMEND_DESCRIPTION = "Change a thread you carry: its title, words, priority, area, who you are waiting on and until when, when it should come back, who it is about.";
 
 /** active_amend: what each parameter says. */
@@ -203,7 +203,7 @@ export const ACTIVE_AMEND_PARAMS = {
   waiting_until: "Until when (YYYY-MM-DD)",
   resurface_at: "The day it should come back (YYYY-MM-DD)",
   people: "Who it is about (entity names)",
-  // worded: DRAFT (Fable), awaiting Simon (was "Optional: why you changed it, kept with the earlier version"; S1, as above)
+  // worded: Simon, 23 Dec 2026
   note: "Optional: why you changed it",
 };
 
@@ -307,17 +307,17 @@ export const CONTEXT_LINKS = (links: unknown): string =>
   `Links: ${links}\n`;
 
 /** set with no scope or no content: the row needs both, and the call used to fail with a database error (tool shape drill, 18 Dec 2026). */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_SET_NEEDS = "carry: note_set needs a scope (which note: work, personal ...) and its content. Nothing was written.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_UPDATE_NEEDS = "carry: note_update needs the note's id and its new content. Nothing was written.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_NO_SUCH = (id: string): string =>
   `carry: there is no session note ${id}. Nothing was written.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_NO_SUCH_SCOPE = (scope: string): string =>
   `carry: there is no session note in the scope "${scope}". Nothing was written.`;
 
@@ -363,11 +363,11 @@ export const TENSION_SIT_NEEDS_ID = "tension_id required for action='sit'";
 export const TENSION_NOT_FOUND = (tensionId: string): string =>
   `Tension '${tensionId}' not found`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TENSION_ID_TOO_SHORT = (tensionId: string): string =>
   `'${tensionId}' is too short to name one tension. Use its full id from carry {action: "tension_list"}. Nothing changed.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TENSION_ID_AMBIGUOUS = (tensionId: string, n: number): string =>
   `'${tensionId}' starts ${n} tensions. Use the full id from carry {action: "tension_list"}. Nothing changed.`;
 

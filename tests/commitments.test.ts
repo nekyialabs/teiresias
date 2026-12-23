@@ -333,11 +333,11 @@ test("shadow: it keeps what it would have offered and offers nothing; ritual_ten
   assert.deepEqual(await rows(`SELECT id FROM threads`), [], "no thread: nothing written without my accept");
   // ritual_tend shows them, read-only, under their own heading: no count of pending, no accept, no reject for them.
   const shown = await handleMindProposals(t.env, { action: "list" });
-  assert.equal(shown, tendBefore.replace("### Not Surfaced in 30+ Days",
+  assert.equal(shown, tendBefore.replace("### Not surfaced in 30+ days",
     TEND_COMMITMENTS_SHADOW_HEADING + TEND_COMMITMENTS_SHADOW_INTRO +
     TEND_COMMITMENT_WOULD_OFFER("I owe Rusty a reply about the thread layout.", "observations", m) +
     TEND_COMMITMENT_WOULD_OFFER("I'll copy the code into my repo after the test, never the door's private URL file.", "journals", j) + "\n" +
-    "### Not Surfaced in 30+ Days"));
+    "### Not surfaced in 30+ days"));
   assert.ok(shown.includes("Would have offered (shadow; nothing is written)"));
   assert.ok(shown.startsWith("## Pending Proposals (0)"));
   assert.ok(!shown.includes(TEND_COMMITMENT_ACTION), "no accept or reject for them");
@@ -491,7 +491,7 @@ test("ritual_tend: a commitment is shown with its sentence and its source; the l
 
   const listed = await handleMindProposals(t.env, { action: "list" });
   assert.ok(listed.startsWith("## Pending Proposals (2)"));
-  const section = listed.slice(listed.indexOf(TEND_COMMITMENTS_HEADING(2)), listed.indexOf("### Not Surfaced in 30+ Days"));
+  const section = listed.slice(listed.indexOf(TEND_COMMITMENTS_HEADING(2)), listed.indexOf("### Not surfaced in 30+ days"));
   assert.equal(section, TEND_COMMITMENTS_HEADING(2) + TEND_COMMITMENTS_INTRO +
     TEND_COMMITMENT_OFFER(pj.id, "I'll copy the code into my repo after the test, never the door's private URL file.", "journals", j) + "\n" +
     TEND_COMMITMENT_OFFER(pm.id, "I owe Rusty a reply about the thread layout.", "observations", m) + "\n");
@@ -654,7 +654,7 @@ test("shadow: tend shows at most 3 would-be offers, newest first, read-only", as
       [JSON.stringify({ sentence: `I'll do shadow item ${i} before the weekend.`, key: `k${i}`, pattern: "will", source: { table: "journals", id: i } }), String(i)]);
   }
   const listed = await handleMindProposals(t.env, { action: "list" });
-  const shown = listed.slice(listed.indexOf(TEND_COMMITMENTS_SHADOW_HEADING), listed.indexOf("### Not Surfaced in 30+ Days"));
+  const shown = listed.slice(listed.indexOf(TEND_COMMITMENTS_SHADOW_HEADING), listed.indexOf("### Not surfaced in 30+ days"));
   assert.equal(shown, TEND_COMMITMENTS_SHADOW_HEADING + TEND_COMMITMENTS_SHADOW_INTRO +
     [1, 2, 3].map((i) => TEND_COMMITMENT_WOULD_OFFER(`I'll do shadow item ${i} before the weekend.`, "journals", i)).join("") + "\n");
 });

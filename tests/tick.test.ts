@@ -459,7 +459,7 @@ test("ritual_tend lists the daemon's proposals and orphans", async () => {
     '**#N** "glimmery"',
     `  *"glimmery" came up 3 times in your emotion words over the last 14 days, and the affect lexicon can't read it.*`,
     "",
-    "### Not Surfaced in 30+ Days (1 total, showing 1)",
+    "### Not surfaced in 30+ days (1 total, showing 1)",
     "*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*",
     "",
     "**#N** ◼ [medium] queued Nd ago",

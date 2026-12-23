@@ -129,7 +129,7 @@ test("Rusty's case: graph_look, bond_enter and weather_log read on 'Tova Lusk' r
 
   // Tova is a person: her skeleton, as by her own name, the clause on its first line.
   const look = await handleGraphLook(t.env, { name: "Tova Lusk" });
-  assert.ok(look.startsWith(`=== GRAPH SKELETON: Tova (person) ===${SAID}\n`), look);
+  assert.ok(look.startsWith(`=== THING: Tova (person) ===${SAID}\n`), look);
   assert.equal(look, onFirstLine(await handleGraphLook(t.env, { name: "Tova" }), SAID));
   assert.match(look, /Observations: 1\n/);
 
@@ -182,7 +182,7 @@ test("graph_walk connections, graph_shape, episode_recall and mind_search follow
   assert.equal(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Tova Lusk", salience: "foundational" }),
     `Set Tova${SAID} salience to 'foundational' (was 'active')`);
   assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_context: "family" }),
-    `Updated entity #${tova}${SAID}:\nprimary_context: default → family`);
+    `Updated thing #${tova}${SAID}:\nprimary_context: default → family`);
   assert.ok((await handleGraphShape(t.env, { action: "close", entity_name: "Tova Lusk", reason: "a test" }))
     .startsWith(`Closed Tova${SAID}. search still finds its memories`));
   assert.ok((await handleGraphShape(t.env, { action: "reopen", entity_name: "Tova Lusk" })).startsWith(`Reopened Tova${SAID}: `));
@@ -253,7 +253,7 @@ test("a rename or a delete by the merged-away name is refused, and the not-found
   assert.equal(await removals(), removedBefore);
   // By her own name, a rename is what it always was.
   assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova", new_name: "Tova Lusk-Smith" }),
-    `Updated entity #${tova}:\nname: Tova → Tova Lusk-Smith`);
+    `Updated thing #${tova}:\nname: Tova → Tova Lusk-Smith`);
 });
 
 // ============================================================================
@@ -264,7 +264,7 @@ test("a live entity of the name always wins over the alias, and one spelled othe
   await rustysMerge();
   // Made again under the old name some other way: it has the name.
   await entity("Tova Lusk");
-  assert.ok((await handleGraphLook(t.env, { name: "Tova Lusk" })).startsWith("=== GRAPH SKELETON: Tova Lusk (person) ===\n"));
+  assert.ok((await handleGraphLook(t.env, { name: "Tova Lusk" })).startsWith("=== THING: Tova Lusk (person) ===\n"));
   assert.ok((await handleBondEnter(t.env, { name: "Tova Lusk" })).startsWith("=== BOND: Tova Lusk ===\n"));
   assert.equal(await handleGraphWalk(t.env, { view: "connections", name: "Tova Lusk" }), "Tova Lusk (person) has 0 relations. Disconnected.");
   assert.equal(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Tova Lusk", salience: "background" }),
@@ -273,7 +273,7 @@ test("a live entity of the name always wins over the alias, and one spelled othe
   // A delete by the name deletes that one, never Tova; then the alias reads again.
   assert.equal(await handleMindDelete(t.env, { entity_name: "Tova Lusk" }), "Deleted entity 'Tova Lusk' with 0 observations [embeddings cleaned]");
   assert.deepEqual(await names(), ["Tova", "Corin"]);
-  assert.ok((await handleGraphLook(t.env, { name: "Tova Lusk" })).startsWith(`=== GRAPH SKELETON: Tova (person) ===${SAID}\n`));
+  assert.ok((await handleGraphLook(t.env, { name: "Tova Lusk" })).startsWith(`=== THING: Tova (person) ===${SAID}\n`));
 
   // A live entity spelled otherwise, where person_entity_id finds it, wins too: the alias is not read.
   await entity("tova lusk");
@@ -351,8 +351,8 @@ async function withoutAlias(label: string): Promise<Record<string, string>> {
   // (edge lines end with the relation's id, r#N, since graph_shape relation_date)
   const noId = (s: string) => s.replace(/ r#\d+/g, "");
   assert.equal(noId(reads["look Tova"]),
-    "=== GRAPH SKELETON: Tova (person) ===\n\nObservations: 1\nRelations (1):\n  → [loves] Corin\n\n" +
-    'This is a person entity — search {view: "thing"} shows structure only. For the felt read (warmth, relational state), use search {view: "person", name: "Tova"}.\n', label);
+    "=== THING: Tova (person) ===\n\nObservations: 1\nRelations (1):\n  → [loves] Corin\n\n" +
+    'This thing is a person: search {view: "thing"} shows its structure only. For the felt read (warmth, relational state), use search {view: "person", name: "Tova"}.\n', label);
   assert.equal(noId(reads["walk Tova"]), "=== GRAPH: Tova (person) — 1 relations ===\n\n**loves** (1)\n  → Corin\n\n", label);
 
   for (const name of ["Tova Lusk", "Tova", "Tov", "Nobody"]) {

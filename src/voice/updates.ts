@@ -39,7 +39,7 @@ export const UPDATES_NEEDS_WHAT = "Say what has been seen: { \"what\": \"put-bac
 
 // ─── A mind's landing ───────────────────────────────────────────────────────
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UPDATE_LANDING_HEADING = "**From the house, an update is waiting**\n";
 
 /** The longest a note may be in a landing's line (a note is a few words; one that is a paragraph is cut). */
@@ -60,7 +60,7 @@ function bringing(notes: readonly string[]): string {
   return `It brings: ${first}${more > 0 ? ` (and ${more} more)` : ""}. `;
 }
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export function updateLandingLine(waiting: { version: string; from: string; kind: string; notes: readonly string[] }): string {
   return (
     `· Version ${waiting.version} of the house is waiting (a ${waiting.kind} update; the house runs ${waiting.from}). ` +
@@ -69,10 +69,10 @@ export function updateLandingLine(waiting: { version: string; from: string; kind
   );
 }
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UPDATED_LANDING_HEADING = "**From the house, it was updated**\n";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export function updatedLandingLine(updated: { version: string; from: string; notes: readonly string[] }): string {
   return (
     `· The house was updated from ${updated.from} to ${updated.version} since you last landed: your person took the update, and it made a backup first. ` +

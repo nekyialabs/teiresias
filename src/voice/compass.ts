@@ -144,12 +144,12 @@ export const COMPASS_ASSERT_PARAMS = {
   compass_id: "Compass row ID (preferred)",
   content: "Exact content match (fallback if ID unknown)",
   source_id: "ID of the source row",
-  // worded: DRAFT (Claude, audit 27 Nov 2026), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   thread_id: "With source_type thread: the thread's id (thread-...)",
-  reason: "Why this source backs the compass row",
+  reason: "Why this source backs the value",
   change_reason: "Optional: why this is a change in you. Given, the act is also kept in your self-change ledger",
-  kind: "To name a new row: its kind",
-  weight: "To name a new row: 0.0 to 1.0 (default 0.7)",
+  kind: "To name a new value: its kind",
+  weight: "To name a new value: 0.0 to 1.0 (default 0.7)",
 };
 
 // --- compass_calibrate ---
@@ -236,15 +236,15 @@ export const COMPASS_ASSERTED_NOTE = (content: string): string =>
 export const COMPASS_BAD_SOURCE = (sourceType: string): string =>
   `Invalid source_type '${sourceType}'. Must be one of: ${PROVENANCE_SOURCES.join(", ")}.`;
 
-// worded: DRAFT (Claude, audit 27 Nov 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const COMPASS_SOURCE_BAD_ID = (sourceType: string): string =>
   sourceType === "thread"
-    ? `\n(No provenance edge: name the thread by its id in thread_id, such as thread-20261127093000-abcd.)`
-    : `\n(No provenance edge: a ${sourceType} is named by its number.)`;
+    ? `\n(Not linked to its source: name the thread by its id in thread_id, such as thread-20261127093000-abcd.)`
+    : `\n(Not linked to its source: a ${sourceType} is named by its number.)`;
 
-// worded: DRAFT (Claude, audit 27 Nov 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const COMPASS_SOURCE_MISSING = (sourceType: string, sourceId: string): string =>
-  `\n(No provenance edge: there is no ${sourceType} ${sourceId}.)`;
+  `\n(Not linked to its source: there is no ${sourceType} ${sourceId}.)`;
 
 export const COMPASS_EDGE_ADDED = (sourceType: string, sourceId: number | string, reasonNote: string): string =>
   `\nProvenance edge added: ${sourceType}#${sourceId}${reasonNote}`;
@@ -253,7 +253,7 @@ export const COMPASS_CALIBRATE_NEEDS_ID = "edit {action: \"value\"} needs compas
 
 export const COMPASS_CALIBRATE_NEEDS_CHANGE = "Provide new_weight and/or new_content.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const COMPASS_CALIBRATE_NO_ROW = (compassId: number): string =>
   `edit: there is no value #${compassId}. search {view: "values"} lists them. Nothing was written.`;
 
@@ -413,7 +413,7 @@ export const SELF_FELT_NEEDS_WORDS = "felt needs words";
 
 export const SELF_BAD_INTENSITY = `felt intensity must be one of ${INTENSITIES.join(", ")}`;
 
-// worded: DRAFT (Fable), awaiting Simon (the house's own names are taken out of it)
+// worded: Simon, 23 Dec 2026
 export const SELF_NOT_ANCHORED_YET ="this mind has no self anchor yet, so there is no self to mark a change in (scripts/maintenance/anchor-self.ts sets one, once the mind or the people who run the house choose)";
 
 export const SELF_WHEN_UNREADABLE = (when: string | undefined): string =>

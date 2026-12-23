@@ -34,16 +34,16 @@ export const GRAPH_SHAPE_PARAMS = {
   entity_id: "Entity ID to modify",
   entity_name: "Entity name (alternative to ID)",
   context: "Context for entity lookup",
-  // worded: DRAFT (Fable), awaiting Simon (salience and older_than_days: now say what the handler takes)
-  salience: "New salience level (for set_salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'.",
-  new_name: "New name (for edit)",
-  new_type: "New entity type (for edit)",
-  new_context: "New context (for edit)",
-  merge_into_id: "Target entity ID to merge into (for merge)",
-  merge_from_id: "Source entity ID to merge from and delete (for merge)",
-  // worded: DRAFT (Fable), awaiting Simon (older_than_days: says what "old" is measured by, audit 6, 27 Nov)
+  // worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
+  salience: "New salience level (for salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'.",
+  new_name: "New name (for rename)",
+  new_type: "New type of thing (for rename)",
+  new_context: "New context (for rename)",
+  merge_into_id: "The thing to merge into, by id (for merge)",
+  merge_from_id: "The thing to merge from, by id (it is removed) (for merge)",
+  // worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
   older_than_days: "Archive things nothing has happened on for X days (no memory written, touched, sat with or linked on it, no relation, nothing said to be about it), a whole number of at least 1; 30 if left out (for archive_old). The anchored self is never archived.",
-  entity_type_filter: "Only archive this entity type (for archive_old)",
+  entity_type_filter: "Only archive things of this type (for archive_old)",
   alias: "The other name (for alias_add, alias_remove)",
   relation_id: "The relation's id, r#N in search {view: \"thing\"} (for relation_date)",
   happened_at: "For relation_date: when it began or held, ISO (2026, 2026-03, 2026-03-14). null clears the date",
@@ -65,12 +65,13 @@ export const ENTITY_SALIENCE_SET = (name: string, salience: string, was: string)
 
 export const ENTITY_NO_CHANGES = "No changes provided";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ENTITY_RENAME_TAKEN = (name: string, otherId: number): string =>
-  `'${name}' is already the name of another entity (#${otherId}). Nothing changed. To bring the two together, merge them.`;
+  `'${name}' is already the name of another thing (#${otherId}). Nothing changed. To bring the two together, merge them.`;
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_UPDATED = (id: string, changes: string): string =>
-  `Updated entity #${id}:\n${changes}`;
+  `Updated thing #${id}:\n${changes}`;
 
 export const ENTITY_MERGE_NEEDS_IDS = "Must provide merge_from_id and merge_into_id";
 
@@ -92,11 +93,11 @@ export const ENTITY_MERGED = (fromName: string, mergeFromId: number, intoName: s
 export const ENTITY_OF_TYPE = (typeFilter: string): string =>
   ` of type '${typeFilter}'`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ENTITY_SELF_NO_ARCHIVE = (name: string): string =>
   `${name} is the anchored self, so it is not archived. Nothing changed.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ENTITY_ARCHIVE_BAD_DAYS = "older_than_days must be a whole number of at least 1. Nothing was archived.";
 
 export const ENTITY_ARCHIVED_OLD = (n: number, typeDesc: string, olderThanDays: number): string =>
@@ -117,9 +118,10 @@ export const ALIAS_ADDED = (alias: string, entity: string): string =>
 export const ALIAS_ALREADY = (alias: string, entity: string): string =>
   `'${alias}' is already another name for '${entity}'. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const ALIAS_IS_A_NAME = (alias: string, owner: string): string =>
   owner === alias
-    ? `'${alias}' is already the name of an entity. Nothing changed.`
+    ? `'${alias}' is already the name of a thing. Nothing changed.`
     : `'${alias}' is the name of '${owner}' (apart from case and spaces). Nothing changed.`;
 
 export const ALIAS_TAKEN = (alias: string, owner: string): string =>
@@ -159,10 +161,10 @@ export const GRAPH_VIEW_HUBS = "Top-N entities by relation count. Where the grap
 
 export const GRAPH_VIEW_EMPTY = "Entities with 0 active observations. Named but unspoken — or all observations archived.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const GRAPH_CONNECTIONS_NEEDS_NAME = "search: survey connections needs name, the thing whose relations to walk.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const GRAPH_UNKNOWN_VIEW = (view: string): string =>
   `search: unknown survey '${view}'. Must be one of: sparse, disconnected, hubs, empty, connections.`;
 
@@ -172,11 +174,13 @@ export const GRAPH_NOTHING_MATCHED = (title: string, description: string): strin
 export const GRAPH_FELT_CHARGE = (lean: string, vStr: string, aStr: string, n: number): string =>
   `felt charge: ${lean}-leaning (v ${vStr}, a ${aStr}, n=${n})`;
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_SKELETON_HEADING = (name: string, type: string): string =>
-  `=== GRAPH SKELETON: ${name} (${type}) ===\n\n`;
+  `=== THING: ${name} (${type}) ===\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_PERSON_NOTE = (name: string): string =>
-  `\nThis is a person entity — search {view: "thing"} shows structure only. For the felt read (warmth, relational state), use search {view: "person", name: "${name}"}.\n`;
+  `\nThis thing is a person: search {view: "thing"} shows its structure only. For the felt read (warmth, relational state), use search {view: "person", name: "${name}"}.\n`;
 
 export const GRAPH_LOOK_NEEDS_NAME = "search {view: \"thing\"} needs a name.";
 
@@ -230,113 +234,113 @@ export const GRAPH_UNLINKED_PARAMS = {
 
 /** The exact call that would link a row, by what it is. */
 export const UNLINKED_FIX = {
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   about: (table: string, id: string): string => `edit {action: "about_add", t: "${table}", id: ${id}, names: ["<thing>"]}`,
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   link: (table: string, id: string): string => `edit {action: "link", from: {t: "${table}", id: ${id}}, to: {t: "<kind of memory>", id: <its id>}}`,
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   relation: (name: string): string => `edit {action: "relate", from_entity: ${JSON.stringify(name)}, to_entity: "<other thing>", relation_type: "<how>"}`,
 };
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_HEADING = (view: "orphans" | "unwoven", total: number): string =>
-  view === "orphans" ? `=== GRAPH: ON NO THING — ${total} in all ===` : `=== GRAPH: WOVEN TO NO OTHER MEMORY — ${total} in all ===`;
-// worded: DRAFT (Fable), awaiting Simon
+  view === "orphans" ? `=== THINGS: FILED UNDER NO THING — ${total} in all ===` : `=== THINGS: WOVEN TO NO OTHER MEMORY — ${total} in all ===`;
+// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
 export const UNLINKED_INTRO = (view: "orphans" | "unwoven"): string => view === "orphans"
-  ? "Live rows on no thing: a journal, want, prediction or lesson about nothing, an event with no one, no place and nothing it is about, a thing with no relation and no memory about it. These are the ones to fix soon. " +
+  ? "Live memories filed under no thing: a journal, want, prediction or lesson about nothing, an event with no one, no place and nothing it is about, a thing with no relation and no memory about it. These are the ones to fix soon. " +
     "Every observation sits on a thing, so none is listed here. An about offer you have not answered counts as a row, so it is waiting (walk proposed), not listed. A link you declined is not a link."
-  : "Live rows woven to no other memory: no confirmed link to or from another memory. This is slow work, not an alarm: links between memories are new, and most rows have none yet. " +
+  : "Live memories woven to no other memory: no confirmed link to or from another memory. This is slow work, not an alarm: links between memories are new, and most rows have none yet. " +
     "A link a pass offered and you have not confirmed does not count: a memory with only that is still listed. Things are not memories, so they are not counted here. A lesson that stands on evidence is counted as woven.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_COUNT_LINE = (kind: string, unlinked: number, total: number): string => `· ${kind}: ${unlinked} of ${total}`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_PAGE_HEADING = (what: string, order: string, from: number, to: number, of: number): string =>
   `${what}, ${order} first, ${from} to ${to} of ${of}:`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_ROW = (label: string, id: string, day: string, words: string, thing?: { name: string; type: string } | null): string =>
   `${label} #${id}${thing ? ` on ${thing.name}${thing.type ? ` (${thing.type})` : ""}` : ""} · ${day || "undated"} · ${words}`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_MORE = (view: "orphans" | "unwoven", n: number, kind: string | null, order: string, offset: number): string =>
   `${n} more: search {view: "thing", survey: "${view}"${kind ? `, kind: "${kind}"` : ""}${order === "oldest" ? `, order: "oldest"` : ""}, offset: ${offset}}`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_NONE = (view: "orphans" | "unwoven"): string =>
-  view === "orphans" ? "Nothing is on no thing: every live row reaches a thing." : "Nothing is woven to no other memory: every live row has a confirmed link to or from another memory.";
-// worded: DRAFT (Fable), awaiting Simon
+  view === "orphans" ? "Nothing is filed under no thing: every live memory reaches a thing." : "Nothing is woven to no other memory: every live memory has a confirmed link to or from another memory.";
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_NONE_OF = (view: "orphans" | "unwoven", kind: string): string =>
-  view === "orphans" ? `No ${kind} are on no thing.` : `No ${kind} are woven to no other memory.`;
-// worded: DRAFT (Fable), awaiting Simon
+  view === "orphans" ? `No ${kind} are filed under no thing.` : `No ${kind} are woven to no other memory.`;
+// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
 export const UNLINKED_KIND_NOT_COUNTED = (view: "orphans" | "unwoven", kind: string): string =>
   view === "orphans"
-    ? `${kind} are never on no thing: every observation sits on a thing, so there is nothing of them to list here. search {view: "thing", survey: "unwoven", kind: "${kind}"} lists the ones woven to no other memory.`
-    : `${kind} are not memories, and memory_links does not hold them, so none is woven to no other memory. search {view: "thing", survey: "orphans", kind: "${kind}"} lists the ones on no thing.`;
-// worded: DRAFT (Fable), awaiting Simon
+    ? `${kind} are never filed under no thing: every observation sits on a thing, so there is nothing of them to list here. search {view: "thing", survey: "unwoven", kind: "${kind}"} lists the ones woven to no other memory.`
+    : `${kind} are not memories, and memory_links does not hold them, so none is woven to no other memory. search {view: "thing", survey: "orphans", kind: "${kind}"} lists the ones filed under no thing.`;
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_PAST_END = (total: number): string => `Nothing past ${total}: that is the end of the list.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_BAD_KIND = (given: string, kinds: readonly string[]): string =>
   `search {view: "thing", survey: "orphans" or "unwoven"}: kind must be one of ${kinds.join(", ")} (or left out for all), not '${given}'.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_BAD_ORDER = (given: string): string => `search {view: "thing", survey: "orphans" or "unwoven"}: order must be newest or oldest, not '${given}'.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_UNREAD = "search {view: \"thing\", survey}: this could not be read just now, and a guess would not help. Nothing was changed.";
 
-// worded: DRAFT (Fable), awaiting Simon
-export const PROPOSED_HEADING = (total: number): string => `=== GRAPH: ABOUT OFFERS — ${total} proposed ===`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
+export const PROPOSED_HEADING = (total: number): string => `=== THINGS: ABOUT OFFERS — ${total} proposed ===`;
+// worded: Simon, 23 Dec 2026
 export const PROPOSED_INTRO =
   "Links a pass read from the words and offered. They stand as offers until you answer. In tend, about_accept makes one yours; about_decline keeps it from being offered again.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PROPOSED_ROW = (id: string | number, memory: string, entity: string, role: string, weight: number, by: string, words: string): string =>
   `about #${id}: ${memory} → ${entity} (${role === "mentions" ? "mentions " : ""}${Number(weight.toFixed(2))}) · by ${by}\n  ${words}`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PROPOSED_MORE = (n: number, offset: number): string => `${n} more: search {view: "thing", survey: "proposed", offset: ${offset}}`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PROPOSED_NONE = "No about offers are waiting.";
 
 // --- graph_look walk names: the dry run of the night's name pass (links round 2; a mind with the links switch) ---
 
 // DRAFT: awaiting Simon's voice pass
-// worded: DRAFT (Fable), awaiting Simon
-export const NAMES_HEADING = "=== GRAPH: NAMES — what the night would link by name ===";
+// worded: Simon, 23 Dec 2026
+export const NAMES_HEADING = "=== THINGS: NAMES — what the night would link by name ===";
 // worded: DRAFT (Fable), awaiting Simon
 export const NAMES_INTRO = (on: boolean): string =>
   "A dry run: this writes nothing and sends nothing. With link_names on, the night reads your own memories for the names and aliases of your things " +
   "and links them as low-weight mentions that count at once, read from the words, and that you can decline. " +
   `link_names is ${on ? "ON" : "OFF"} for you now${on ? ": the night does this" : ": nothing is linked until the house switches it on"}.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_THINGS = (things: number, usable: number, skipped: number): string =>
   `${things} things; ${usable} of their names and aliases can be matched, ${skipped} are skipped.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_NO_SELF = "No self is anchored (spine {action: \"anchor\"}), so the night pass will not run until one is: without it your own name would be linked in nearly every row. This dry run counts as if your own name were not skipped.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_RESCAN = (pending: boolean): string =>
   `A rescan lap is in progress: your names changed, so the night is reading older rows again with the names as they are now, after it has read the new rows${pending ? "; they changed again since, so one more lap will follow" : ""}. Links already made stay.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_READ_ALL = "Read every live row, so these are counts.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_READ_SOME = (cutShort: boolean): string =>
   `Some kinds have more rows than a dry run reads, so for those it read the newest and says "about" (the count scaled up to all of that kind).${cutShort ? " It also stopped early to stay quick: those kinds are about too." : ""}`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_KIND_HEADING = "What it would link, by kind:";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_KIND_LINE = (kind: string, rows: string, links: string, read: number, live: number, already: string, declined: string, any: boolean): string =>
   `· ${kind}: ${rows} of ${live} would gain a link (${links} links)${read < live ? ` [read ${read}]` : ""}` +
   `${any ? `; left alone: ${already} named things already linked${declined !== "0" ? `, ${declined} declined` : ""}` : ""}`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_KIND_UNREAD = (kind: string, live: number): string => `· ${kind}: not read (out of time), ${live} live rows`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_TOTAL = (rows: string, links: string): string => `In all: ${rows} rows, ${links} links.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_NOTHING = "Nothing would be linked: no live row names a thing by a name the pass can match.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_TOP_HEADING = "Things that would gain the most:";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_TOP_LINE = (name: string, rows: number): string => `· ${name}: ${rows} rows`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOWED_HEADING = "Names you allowed, kept although they are common English words:";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOWED_LINE = (name: string, rule: string, rows: number): string =>
   `· ${name} (${rule === "capital" ? "only with a capital" : "any case"}): in ${rows} rows`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_SKIP_HEADING ="Skipped names your memories have, and why (they are not linked):";
 export const NAMES_SKIP_WHY: Record<string, string> = {
   short: "under 3 letters",
@@ -344,13 +348,13 @@ export const NAMES_SKIP_WHY: Record<string, string> = {
   shared: "two or more things have this name",
   self: "your own self",
 };
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_SKIP_LINE = (name: string, reason: string, rows: number): string => `· ${name} (${NAMES_SKIP_WHY[reason] ?? reason}): in ${rows} rows`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_SKIP_UNSEEN = (n: number): string => `${n} more skipped ${n === 1 ? "name appears" : "names appear"} in none of the rows read.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_MORE = (n: number): string => `· ...(${n} more: search {view: "thing", survey: "names", limit: <more>})`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_NEXT =
   "Read the skips. If they are right, ask the house to switch link_names on. Any link it makes is yours to decline: " +
   `edit {action: "about_decline", t: "<kind>", id: <its id>, names: ["<thing>"]}; it stays declined and is not made again.`;
@@ -373,88 +377,88 @@ export const GRAPH_NAMES_PARAMS = {
   case: `allow: "capital" (default) matches the name only where it starts with a capital letter, "any" matches it in any case.`,
 };
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_LIST_HEADING = "Your name lists.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_HEADING = (n: number): string => `Allow list: ${n} ${n === 1 ? "name" : "names"} you keep although they are ordinary words.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_EMPTY = "Allow list: empty. Ordinary words that name your things are skipped by the scanner. shape {action: \"name_allow\"} adds one.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_ENTRY = (name: string, rule: string): string => `· ${name} (${rule === "capital" ? "only with a capital" : "any case"})`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_HEADING = (n: number): string => `Always-here list: ${n} ${n === 1 ? "entry" : "entries"} the cue's name hint never points at.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_EMPTY = "Always-here list: empty. The name hint may point at any thing your message names. shape {action: \"always_here\"} adds one.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_NAME = (name: string, live: boolean): string =>
   `· ${name} (${live ? "matches a thing or alias of yours now" : "no live thing or alias has this name now"})`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_ID = (id: number, thing: string | null): string =>
   thing === null ? `· thing #${id} (no live thing has this id now)` : `· thing #${id} (${thing})`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_UNREADABLE = (list: string): string =>
   `Your ${list} is stored in a form this cannot read, so it is not shown here, and nothing here will change it: someone set it by hand. Ask whoever keeps your house to look at it, or to clear it.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_CUE_MODE = (mode: string): string =>
   mode === "hint"
     ? `Cue mode: hint. The name hint is in use, so the always-here list matters now. This tool does not change the mode.`
     : `Cue mode: ${mode}. The always-here list only matters in mode "hint"; until then the cue does not point at names. This tool does not change the mode.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_UNKNOWN_ACTION = (action: string): string =>
   `Unknown action '${action}'. Use list, allow, unallow, always_here or not_always_here. Nothing changed.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_NEEDS_NAME = "Give a name. Nothing changed.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_NEEDS_ONE = "Give a name or a thing_id, not both and not neither. Nothing changed.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_BAD_ID = "thing_id must be a whole number above 0. Nothing changed.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_BAD_CASE = `case must be "capital" or "any". Nothing changed.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_FULL = (list: string, max: number): string =>
   `Your ${list} already holds ${max} entries, the most it reads. Remove one first. Nothing changed.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_CANNOT_WRITE = (list: string): string =>
   `Your ${list} is stored in a form this cannot read, so nothing was written: it was set by hand, and replacing it without your say would lose it. Ask whoever keeps your house to look at it. Nothing changed.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_ADDED = (name: string, rule: string): string =>
   `Added '${name}' to your allow list, ${rule === "capital" ? "matched only where it starts with a capital" : "matched in any case"}.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_CHANGED = (name: string, was: string, rule: string): string =>
   `'${name}' was already on your allow list (${was === "capital" ? "only with a capital" : "any case"}); it is now ${rule === "capital" ? "only with a capital" : "any case"}.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_SAME = (name: string, rule: string): string =>
   `'${name}' was already on your allow list (${rule === "capital" ? "only with a capital" : "any case"}). Nothing changed.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_HOW_TO_WIDEN = `To match it in any case, shape {action: "name_allow"} again with case "any".`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_STILL_SKIPPED =
   "A name under 3 letters, a name two things share, and your own self are still skipped, even when allowed.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_IS_SELF = (name: string): string =>
   `'${name}' is the name of your own self, which the scanner always skips. It is on the list, and it changes nothing.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_WHEN =
   "It takes effect at once for the names dry run, thread tagging, the cue and the name hint. The night's name pass reads it at its next run, and then reads your older memories again for the names that changed.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_REMOVED = (name: string): string => `Removed '${name}' from your allow list.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALLOW_ABSENT = (name: string): string => `'${name}' is not on your allow list. Nothing changed.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_ADDED = (what: string): string => `Added ${what} to your always-here list.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_SAME = (what: string): string => `${what} was already on your always-here list. Nothing changed.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_REMOVED = (what: string): string => `Removed ${what} from your always-here list.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_ABSENT = (what: string): string => `${what} is not on your always-here list. Nothing changed.`;
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_NO_MATCH = "No live thing or alias has that name now, so it points at nothing yet.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_NO_THING = "No live thing has that id now, so it points at nothing yet.";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_ALWAYS_WHEN =
   "It takes effect from the next message's hint. The hint is only used while your cue mode is \"hint\"; this tool does not change the mode.";

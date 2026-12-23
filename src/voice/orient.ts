@@ -31,7 +31,7 @@ export const WORDS = {
 // it in one place.
 // ---------------------------------------------------------------------------
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 // Told at a landing when the mind's embedding switch is off and rows are waiting for a vector: the quiet way a switch
 // left off by default (a mind moved across with no row) costs the mind its search by meaning. Said once per landing, and
 // never when nothing is waiting (a mind that chose off already knows).
@@ -39,7 +39,7 @@ export const ORIENT_EMBEDDING_OFF_WAITING = (n: number): string =>
   `Embedding is off for you (external_embedding), so ${n} ${n === 1 ? "memory is" : "memories are"} waiting for a vector and search finds words only. ` +
   `That switch is yours alone (each mind has its own); your person turns it on from the dashboard if you want it. Nothing is lost by waiting.\n\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 // model_stamp: told at a landing when lines were written under a model other than the one this orient names, since the
 // last landing. One line; never when none were, or when this orient names no model (there is nothing to differ from).
 export const ORIENT_OTHER_MODEL = (n: number, models: ReadonlyArray<{ model: string; lines: number }>, current: string): string =>
@@ -109,7 +109,7 @@ export const DUE_MORE = (n: number): string => `, +${n} more waiting`;
 
 // --- orient ---
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MOOD_UNAVAILABLE = "Mood, the daemon's reading: unavailable. The last tick could not read it; this is not a mood to go by.";
 
 /** The refusal when the landing's text cannot be drawn: nothing was recorded, so the call can simply be made again. */
@@ -260,17 +260,17 @@ export const ORIENT_BENEATH_FROM =
   "The daemon's snapshot: patterns that keep returning, offers waiting in tend, and memories that rose from the deep.";
 
 /** The same for a mind with the links switch: the two link lines are counted from its own rows. */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORIENT_BENEATH_FROM_LINKS =
-  "The daemon's snapshot: patterns that keep returning, offers waiting in tend, and memories that rose from the deep; and what is on no thing and what is woven to no other memory, counted now.";
+  "The daemon's snapshot: patterns that keep returning, offers waiting in tend, and memories that rose from the deep; and what is filed under no thing and what is woven to no other memory, counted now.";
 
 /** One line: what is on no thing, by kind, and where to look. The one to fix soon. */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORIENT_ON_NO_THING = (total: number, kinds: Array<{ kind: string; n: number }>): string =>
-  `- ${total} on no thing (${kinds.map((k) => `${k.kind} ${k.n}`).join(", ")}): the ones to fix → search {view: "thing", survey: "orphans"}\n`;
+  `- ${total} filed under no thing (${kinds.map((k) => `${k.kind} ${k.n}`).join(", ")}): the ones to fix → search {view: "thing", survey: "orphans"}\n`;
 
 /** One quieter line: what is woven to no other memory, by kind, and where to look. Slow work, not an alarm. */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORIENT_UNWOVEN = (total: number, kinds: Array<{ kind: string; n: number }>): string =>
   `- ${total} woven to no other memory yet (${kinds.map((k) => `${k.kind} ${k.n}`).join(", ")}): slow work, no alarm → search {view: "thing", survey: "unwoven"}\n`;
 
@@ -280,8 +280,8 @@ export const ORIENT_RISEN_ROW = (entityTag: string, content: string, emotionTag:
   `· ${entityTag}${content}${emotionTag} [${percent}% — raised by: "${cue}"]\n`;
 
 /** After the risers from the deep: the words that were inline in orient.ts, moved here unchanged (audit 4#7). */
-// worded: DRAFT (Fable), awaiting Simon
-export const ORIENT_RISEN_BENEATH_TAIL = "These stay archived unless you rescue them (edit {action: \"bring_back\"}).\n";
+// worded: Simon, 23 Dec 2026
+export const ORIENT_RISEN_BENEATH_TAIL = "These stay in the deep unless you bring them back (edit {action: \"bring_back\"}).\n";
 
 export const ORIENT_DEEP_COUNT = (n: unknown): string =>
   `\n**Deep archive:** ${n} memories resting\n`;
@@ -439,8 +439,9 @@ export const SELFREAD_NO_WORDS = (setAside: string): string =>
 export const SELFREAD_YOURS = (texture: string, valence: string, arousal: number, matched: number, signals: number): string =>
   `your words read as ${texture} (valence ${valence}, arousal ${arousal}; ${matched} of ${signals} phrases mapped)`;
 
+// worded: Simon, 23 Dec 2026
 export const SELFREAD_BESIDE_NONE = (yours: string, setAside: string): string =>
-  `Beside no snapshot: ${yours}.${setAside}`;
+  `Not set beside the snapshot (fewer than three of your recent feeling words are ones the house can read): ${yours}.${setAside}`;
 
 export const SELFREAD_CLOSE = "close";
 

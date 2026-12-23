@@ -570,7 +570,7 @@
  },
  {
   "name": "organ_grow",
-  "description": "Grow an organ of your own: a ledger (a list of entries) or open_close (entries opened, and later closed with an outcome), with 1 to 3 verbs of typed fields. It is a proposal: it waits in tend and grows only when you accept it there. Then it appears in your tools as one tool with its name, its verbs its actions (plus close for open_close, and list to read its entries), and orient shows the growth, so your person sees it. At most 4 grown organs at once. A grown organ writes only its own entries (never spine, compass or observations), and feeds search and orient, never dreams or mood. tend {action: \"grow\", retire: name, reason} retires one: its tool goes, its entries stay.",
+  "description": "Grow an organ of your own: a ledger (a list of entries) or open_close (entries opened, and later closed with an outcome), with 1 to 3 verbs of typed fields. It is a proposal: it waits in tend and grows only when you accept it there. Then it appears in your tools as one tool with its name, its verbs its actions (plus close for open_close, and list to read its entries), and your landing shows the growth, so your person sees it. At most 4 grown organs at once. A grown organ writes only its own entries (never spine, compass or observations), and feeds search and orient, never dreams or mood. tend {action: \"grow\", retire: name, reason} retires one: its tool goes, its entries stay.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1587,30 +1587,30 @@
       "background",
       "archive"
      ],
-     "description": "New salience level (for set_salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'."
+     "description": "New salience level (for salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'."
     },
     "new_name": {
      "type": "string",
-     "description": "New name (for edit)",
+     "description": "New name (for rename)",
      "maxLength": 50000
     },
     "new_type": {
      "type": "string",
-     "description": "New entity type (for edit)",
+     "description": "New type of thing (for rename)",
      "maxLength": 50000
     },
     "new_context": {
      "type": "string",
-     "description": "New context (for edit)",
+     "description": "New context (for rename)",
      "maxLength": 50000
     },
     "merge_into_id": {
      "type": "number",
-     "description": "Target entity ID to merge into (for merge)"
+     "description": "The thing to merge into, by id (for merge)"
     },
     "merge_from_id": {
      "type": "number",
-     "description": "Source entity ID to merge from and delete (for merge)"
+     "description": "The thing to merge from, by id (it is removed) (for merge)"
     },
     "older_than_days": {
      "type": "number",
@@ -1618,7 +1618,7 @@
     },
     "entity_type_filter": {
      "type": "string",
-     "description": "Only archive this entity type (for archive_old)",
+     "description": "Only archive things of this type (for archive_old)",
      "maxLength": 50000
     },
     "alias": {
@@ -1975,7 +1975,7 @@
     },
     "reason": {
      "type": "string",
-     "description": "Why this source backs the compass row",
+     "description": "Why this source backs the value",
      "maxLength": 50000
     },
     "change_reason": {
@@ -1992,13 +1992,13 @@
       "boundary",
       "commitment"
      ],
-     "description": "To name a new row: its kind"
+     "description": "To name a new value: its kind"
     },
     "weight": {
      "type": "number",
      "minimum": 0,
      "maximum": 1,
-     "description": "To name a new row: 0.0 to 1.0 (default 0.7)"
+     "description": "To name a new value: 0.0 to 1.0 (default 0.7)"
     },
     "allow_repeat": {
      "type": "boolean",

@@ -339,14 +339,14 @@ test("graph_look: edges walked by id, a name-only edge said so, a told observati
   assert.match(connections, /\*\*walked_in\*\* \(1\)\n  → Millbrook Park r#\d+\n/);
 
   assert.match(await handleGraphLook(t.env, { name: "Tova" }), new RegExp([
-    "^=== GRAPH SKELETON: Tova \\(person\\) ===",
+    "^=== THING: Tova \\(person\\) ===",
     "",
     "Observations: 3",
     "Relations \\(2\\):",
     "  → \\[knows\\] Otherwho \\(by name only\\) r#\\d+",
     "  → \\[walked_in\\] Millbrook Park r#\\d+",
     "",
-    `This is a person entity — search \\{view: "thing"\\} shows structure only\\. For the felt read \\(warmth, relational state\\), use search \\{view: "person", name: "Tova"\\}\\.`,
+    `This thing is a person: search \\{view: "thing"\\} shows its structure only\\. For the felt read \\(warmth, relational state\\), use search \\{view: "person", name: "Tova"\\}\\.`,
     "$",
   ].join("\n")));
 

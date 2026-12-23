@@ -162,7 +162,7 @@ test("the section sits between the gists and the history", async () => {
   const out = await tend();
   const gists = out.indexOf("### Gists (1)");
   const links = out.indexOf("### Links the daemon found (1)");
-  const orphans = out.indexOf("### Not Surfaced in 30+ Days");
+  const orphans = out.indexOf("### Not surfaced in 30+ days");
   assert.ok(gists >= 0 && links > gists && orphans > links, out);
 });
 

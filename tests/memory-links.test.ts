@@ -937,7 +937,7 @@ test("only memory/links.ts writes memory_links; no daemon file calls a link writ
 test("every word mind_link says is a marked constant (Simon's words, accepted): handleMindLink builds no text of its own, and every text and description in its voice is marked", () => {
   // Every line is marked as his on the line above it: "// worded: Simon, <date>" (5 Oct, or 11 Oct for the lines that had waited).
   // Links round 3 added lines Simon has not yet read; they carry the repo's draft marker instead (`worded: DRAFT (Fable), awaiting Simon`).
-  const MARKED = /\/\/ worded: (Simon, \d{1,2} Oct 2026|DRAFT \(Fable\), awaiting Simon)/;
+  const MARKED = /\/\/ worded: (Simon, \d{1,2} Oct 2026|Simon, 23 Dec 2026|DRAFT \(Fable\), awaiting Simon)/;
   const src = readFileSync(join(SRC, "tools", "mind", "link.ts"), "utf8");
   const body = src.slice(src.indexOf("export async function handleMindLink"));
   assert.ok(!body.includes("`"), "no template literal in handleMindLink");

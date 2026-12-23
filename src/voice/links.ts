@@ -41,7 +41,7 @@ export const MIND_LINK_DESCRIPTION_START =
   "with no kind, from rests on to; with a kind, from continues, resolves, overturned, restates, resonates with or changed_mind about to, " +
   "and from must be the later one.";
 
-// worded: DRAFT (Fable), awaiting Simon (links round 3: any memory is an end, and two kinds of structure)
+// worded: Simon, 23 Dec 2026
 export const MIND_LINK_STRUCTURE =
   " Two more kinds say what a memory is to another, not which came later, so from may be the earlier one: taught (from a memory to the " +
   "lesson it taught) and part_of (from a memory to the larger one it belongs to: an observation to its event, a want to its thread). " +
@@ -53,7 +53,7 @@ export const MIND_LINK_DESCRIPTION_REST =
   "day's memories and pick one by id. confirm or decline a link the daemon proposed, retract one of yours (it stays in the history), " +
   "list the links of one memory (from) or your newest. A memory you link counts as touched, if your forgetting numbers count links.";
 
-// worded: DRAFT (Fable), awaiting Simon (what Simon worded, as its two halves, with the round's DRAFT sentences between them)
+// worded: Simon, 23 Dec 2026
 export const MIND_LINK_DESCRIPTION_ACCEPTED = MIND_LINK_DESCRIPTION_START + MIND_LINK_STRUCTURE + MIND_LINK_DESCRIPTION_REST;
 
 // worded: Simon, 11 Oct 2026
@@ -227,11 +227,11 @@ export const LINK_BAD_ID = (table: FromTable, raw: string): string => `${raw} is
 // worded: Simon, 5 Oct 2026
 export const LINK_KIND_UNKNOWN = `kind must be one of ${ALL_LINK_KINDS.join(", ")}`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LINK_TAUGHT_TO_LESSON = (to: Endpoint): string =>
   `kind taught goes from a memory to the lesson it taught, and ${endpointName(to)} is not a lesson`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LINK_PART_OF_BOTH_WAYS = (from: Endpoint, to: Endpoint): string =>
   `${endpointName(to)} is already part of ${endpointName(from)}, so ${endpointName(from)} cannot be part of it too`;
 

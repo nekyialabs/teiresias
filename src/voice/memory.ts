@@ -219,7 +219,7 @@ export const WRITE_VECTORIZED_SOME = (done: number, total: number): string =>
 export const WRITE_ENTITY_DONE = (named: string, count: string, vectorNote: string, ids: string, saidLine: string): string =>
   `Entity ${named} created/updated with ${count} (${vectorNote})${ids}${saidLine}`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const WRITE_OBSERVATIONS_NOT_LIST = "Error: 'observations' must be an array of strings (or a single string). Nothing was written.";
 
 // worded: Simon, 26 Oct 2026
@@ -246,13 +246,13 @@ export const WRITE_ENTITY_NO_VECTOR = "stored without vector — embedding API u
 
 export const WRITE_NOTE_NO_VECTORS = ` (stored without vectors — embedding API unavailable)`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const WRITE_NOTE_KEPT_HOME = (n: number): string => ` (${KEPT_HOME_NO_VECTOR(n)})`;
 
 export const WRITE_SUPERSEDED = (totalSuperseded: number): string =>
   `. Superseded ${totalSuperseded} older observation${totalSuperseded > 1 ? 's' : ''}.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** A long pair that looks alike is not retired on its own; it is offered in ritual_tend (memory/supersede.ts). */
 export const WRITE_SUPERSEDE_PROPOSED = (n: number, afterSuperseded: boolean): string =>
   `${afterSuperseded ? " " : ". "}${n} older observation${n > 1 ? "s" : ""} may be replaced by what you wrote. Nothing was retired; see tend to decide.`;
@@ -366,12 +366,12 @@ export const SEARCH_TAG_ARCHIVED = " [archived]";
 
 export const SEARCH_TAG_SUPERSEDED = " [superseded]";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** model_stamp: the optional `model` on a write verb. Listed only with the switch on. */
 export const MODEL_STAMP_PARAM =
   "The model you are on, for this write only (for example 'Opus 5.5'). Optional. Without it the line carries the model you named at your last land in this session, or none if you named none.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** model_stamp: beside a line written under a model other than the one searching. Never shown for the same model, or for an unsigned line. */
 export const SEARCH_WRITTEN_UNDER = (model: string): string => ` [written under ${model}]`;
 
@@ -454,37 +454,37 @@ export const SEARCH_CONNECTED_KIND_AFTER = (anchor: string, kind: string): strin
 export const SEARCH_CONNECTED_LINE = (other: string, preview: string, how: string, who: string, faded: string, replaced = ""): string =>
   `→ ${other} "${preview}"${replaced} — ${how}, ${who}.${faded}`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** A linked memory that was superseded: history the mind chose to keep, said to be replaced, and by what. */
 export const SEARCH_CONNECTED_REPLACED = (by: number): string =>
   ` (replaced by ${SEARCH_REF_OBS(by)})`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** Links round 6: a structure kind said in words, in Connected, where mind_link says its name. */
 export const SEARCH_CONNECTED_PART_OF = "part of";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** Links round 6: the memory shown is part of the one found. */
 export const SEARCH_CONNECTED_PART_OF_AFTER = (anchor: string): string => `${anchor} is part of it`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** Links round 6: a result is kept as about a thing: the thing, which memory, and how strongly. */
 export const SEARCH_CONNECTED_ABOUT_LINE = (thing: string, memory: string, weight: number): string =>
   `→ ${thing} — ${memory} is about it (${Number(weight.toFixed(2))}).`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** Links round 6: the memories kept as about a thing the query names, in a section of their own. */
 export const SEARCH_ABOUT_NAMED_HEADING = (thing: string): string =>
   `**Kept as about ${thing} (strongest first, not searched for):**\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** The answer holds no current memory but retired ones would match: say so, and how to see them. */
 export const SEARCH_ONLY_RETIRED = (n: number): string =>
   n === 1
     ? "Nothing current matches; 1 older line does: include_expired shows it."
     : `Nothing current matches; ${n} older lines do: include_expired shows them.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** A search with filters whose list came back empty: said, rather than a heading with nothing under it. */
 export const SEARCH_FILTERS_MATCHED_NONE = "No memory matches these filters.";
 
@@ -526,7 +526,7 @@ export const DELETE_OBS_DONE_TEXT = (id: number, words: string): string =>
   `Deleted observation #${id}: "${words}..."`;
 
 /** Said when the deleted one was the newest of a chain: the older stays retired (memory/supersede.ts). "" when there is none. */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DELETE_OBS_LEFT_RETIRED = (ids: number[]): string =>
   ids.length ? `\nIt had replaced ${ids.map((id) => `#${id}`).join(", ")}, which stay${ids.length === 1 ? "s" : ""} out of search. To have ${ids.length === 1 ? "it" : "one"} back, remember it again.` : "";
 
@@ -576,7 +576,7 @@ export const EDIT_REEMBEDDED = '[re-embedded]';
 
 export const EDIT_REEMBED_FAILED = '[re-embed FAILED — search will serve stale text until re-embedded]';
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const EDIT_REEMBED_KEPT_HOME =
   "[not re-embedded: kept home, external_embedding is off for this mind, so the edit is found by its words only. It will be re-embedded if the switch is turned on.]";
 
@@ -589,16 +589,16 @@ export const EDIT_NEEDS_TARGET = "Must provide observation_id, text_match, or jo
 
 export const EDIT_OBS_NOT_FOUND = "Observation not found";
 
-// worded: DRAFT (Fable), awaiting Simon (audit 6, 27 Nov 2026: text_match edits only the one it means)
+// worded: Simon, 23 Dec 2026
 export const EDIT_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
-  `edit: text_match "${textMatch}" is part of ${total} live observations and the whole of none or several, and it edits only one it matches exactly. ` +
-  `Edit the one you mean by observation_id:\n${list}${more}\nNothing was changed.`;
+  `edit: "${textMatch}" appears in ${total} live observations, and text_match only works when it is the whole of exactly one. ` +
+  `Name the one you mean by observation_id:\n${list}${more}\nNothing was changed.`;
 
-// worded: DRAFT (Fable), awaiting Simon (audit 6: the edit reply, moved here from tools/mind/edit.ts, words as they were)
+// worded: Simon, 23 Dec 2026
 export const EDIT_OBS_DONE = (id: number, version: number, embedNote: string, oldWords: string, newWords: string): string =>
   `Observation #${id} updated (v${version}) ${embedNote}\nOld: "${oldWords}..."\nNew: "${newWords}..."`;
 
-// worded: DRAFT (Fable), awaiting Simon (audit 6: a journal's feeling can be changed on its own)
+// worded: Simon, 23 Dec 2026
 export const EDIT_JOURNAL_NEEDS_CHANGE = "A journal edit needs new_content or new_emotion. Nothing was changed.";
 
 // --- mind_sit ---

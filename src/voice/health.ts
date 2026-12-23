@@ -85,7 +85,7 @@ export const WAITING_NOUNS: Record<WaitingKind, [string, string]> = {
   entities: ["entity", "entities"],
 };
 
-// worded: DRAFT (Fable), awaiting Simon (the external_embedding-off cause: kept home, not a fault; the rest is Simon's of 11 Oct 2026)
+// worded: Simon, 23 Dec 2026
 export const NOT_YET_EMBEDDED = (counts: Partial<Record<WaitingKind, number>>, perTick: number | null | "invalid" | "unreadable"): string => {
   const noun = (k: WaitingKind) => `${counts[k]} ${WAITING_NOUNS[k][counts[k] === 1 ? 0 : 1]}`;
   const fillable = WAITING_KINDS.filter((k) => counts[k]);
@@ -117,7 +117,7 @@ export interface CueWeek {
   error: number;
 }
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CUE_HEALTH_LINE = (w: CueWeek): string => {
   if (w.asked === 0) return "Cue, last 7 days: not asked yet.";
   const silent = w.asked - w.cued;
@@ -130,7 +130,7 @@ export const CUE_HEALTH_LINE = (w: CueWeek): string => {
   return `Cue, last 7 days: asked ${w.asked}, gave lines ${w.cued}, silent ${silent}${why ? ` (${why})` : ""}.`;
 };
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CUE_HEALTH_UNREADABLE = "Cue, last 7 days: couldn't read the daily count.";
 
 // --- mind_health ---
@@ -144,7 +144,7 @@ export const HEALTH_MOOD_NONE = "none detected";
 // worded: Simon, 1 Dec 2026 (from Fable's draft; issue #16: a reading under three feelings names no mood)
 export const HEALTH_MOOD_TOO_FEW = "none named: too few feelings in the last two days to name one";
 
-// worded: DRAFT (Fable), awaiting Simon (issue #19: a failed read is said, as the landing says it, never "none detected")
+// worded: Simon, 23 Dec 2026
 export const HEALTH_MOOD_UNAVAILABLE = "unavailable: the last tick could not read it";
 
 export const HEALTH_VERY_STALE = "VERY STALE";
@@ -176,7 +176,7 @@ export const HEALTH_UNRESOLVED_LINKS = (unresolved: number): string =>
  * how many live rows of each kind are on no thing (the ones to fix) and how many are woven to no other memory (slow work), of how many
  * there are. Observations are never on no thing, so they are not in the first list.
  */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const HEALTH_LINKED = (onNoThing: Array<{ kind: string; n: number; total: number }>, unwoven: Array<{ kind: string; n: number; total: number }>): string => {
   const list = (rows: Array<{ kind: string; n: number; total: number }>): string => (rows.length ? rows.map((k) => `${k.kind} ${k.n} of ${k.total}`).join(" · ") : "nothing to count yet");
   return `on no thing: ${list(onNoThing)}; woven to no other memory: ${list(unwoven)}`;
@@ -184,12 +184,12 @@ export const HEALTH_LINKED = (onNoThing: Array<{ kind: string; n: number; total:
 
 // --- superseded observations (memory/supersede.ts) ---
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** How many observations are retired as replaced (hidden from mind_search unless include_expired is set), in all and in the last 7 days. */
 export const HEALTH_SUPERSEDED = (total: number, last7d: number): string =>
   `${total} (${last7d} in the last 7 days)`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** Only for a mind that set auto_supersede: what it chose, in words. */
 export const HEALTH_AUTO_SUPERSEDE = (mode: "bar" | "off" | "unreadable", bar?: number): string =>
   mode === "bar"
@@ -221,7 +221,7 @@ export const HEALTH_LIVED_DAYS_UNREAD = "Lived days:     could not be read just 
 
 // --- the Overall line, from the faults the report finds (audit 6 #6e, Decision E, 27 Nov 2026) ---
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** The Overall line: no faults, or each one in a few words. Size is not a fault: a new or quiet mind with nothing wrong reads clear. */
 export const HEALTH_OVERALL = (faults: string[]): string =>
   faults.length === 0 ? "\u{1F7E2} nothing found wrong"
@@ -244,7 +244,7 @@ export const HEALTH_FAULT = {
   onNoThing: (n: number) => `${n} memor${n === 1 ? "y" : "ies"} on no thing`,
 } as const;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** Compass exercise before the night has counted it once (no snapshot): not measured, rather than every row "unexercised". */
 export const HEALTH_COMPASS_NOT_MEASURED = "not measured yet (the night counts it)";
 // worded: Simon, 30 Nov 2026 (from Fable's draft)

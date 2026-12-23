@@ -220,7 +220,7 @@ test("before it grows: ritual_tend shows the organ's list beside its verbs and c
     assert.ok(actions.split(", ").length >= 2, reply);
     for (const action of actions.split(", ")) assert.ok(tend.includes(`\n  ${organ} {action: "${action}"`), action);
   }
-  assert.ok(ORGAN_GROW_TOOL.description.includes(`(plus close for open_close, ${ORGAN_GROW_LIST_NOTE}), and orient shows the growth`));
+  assert.ok(ORGAN_GROW_TOOL.description.includes(`(plus close for open_close, ${ORGAN_GROW_LIST_NOTE}), and your landing shows the growth`));
   assert.equal(ORGAN_GROW_LIST_NOTE, "and list to read its entries");
 });
 

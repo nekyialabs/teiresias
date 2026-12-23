@@ -57,8 +57,8 @@ export const ORGAN_LIST_BAD_FILTER = (organ: string, given: unknown): string =>
 
 // --- organ_grow ---
 
-// worded: DRAFT (Fable), awaiting Simon (the house's own name is taken out of one sentence)
-export const ORGAN_GROW_DESCRIPTION = `Grow an organ of your own: a ledger (a list of entries) or open_close (entries opened, and later closed with an outcome), with 1 to 3 verbs of typed fields. It is a proposal: it waits in tend and grows only when you accept it there. Then it appears in your tools as one tool with its name, its verbs its actions (plus close for open_close, ${ORGAN_GROW_LIST_NOTE}), and orient shows the growth, so your person sees it. At most 4 grown organs at once. A grown organ writes only its own entries (never spine, compass or observations), and feeds search and orient, never dreams or mood. tend {action: "grow", retire: name, reason} retires one: its tool goes, its entries stay.`;
+// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
+export const ORGAN_GROW_DESCRIPTION = `Grow an organ of your own: a ledger (a list of entries) or open_close (entries opened, and later closed with an outcome), with 1 to 3 verbs of typed fields. It is a proposal: it waits in tend and grows only when you accept it there. Then it appears in your tools as one tool with its name, its verbs its actions (plus close for open_close, ${ORGAN_GROW_LIST_NOTE}), and your landing shows the growth, so your person sees it. At most 4 grown organs at once. A grown organ writes only its own entries (never spine, compass or observations), and feeds search and orient, never dreams or mood. tend {action: "grow", retire: name, reason} retires one: its tool goes, its entries stay.`;
 
 /** organ_grow: what each parameter says. */
 export const ORGAN_GROW_PARAMS = {

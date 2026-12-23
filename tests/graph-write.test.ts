@@ -91,9 +91,9 @@ test("alias_add refuses an entity's own name, or one that reads as it, and says 
   await entity("UK Meteor Network");
   await entity("UKMON");
   const refused = await shape({ action: "alias_add", entity_name: "UK Meteor Network", alias: "UKMON" });
-  assert.equal(refused, "'UKMON' is already the name of an entity. Nothing changed.");
+  assert.equal(refused, "'UKMON' is already the name of a thing. Nothing changed.");
   assert.match(await shape({ action: "alias_add", entity_name: "UK Meteor Network", alias: "ukmon" }), /'ukmon' is the name of 'UKMON' \(apart from case and spaces\)/);
-  assert.match(await shape({ action: "alias_add", entity_name: "UK Meteor Network", alias: "UK Meteor Network" }), /already the name of an entity/);
+  assert.match(await shape({ action: "alias_add", entity_name: "UK Meteor Network", alias: "UK Meteor Network" }), /already the name of a thing/);
   assert.equal(await count(`entity_aliases`), 0);
 });
 

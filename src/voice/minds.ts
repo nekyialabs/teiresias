@@ -9,161 +9,161 @@ import { EXTERNAL_FLOWS } from "./common";
 
 // ─── Refusals and small answers ─────────────────────────────────────────────
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MINDS_NOT_ON_THIS_SERVER = "Managing minds is not set up on this server.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MINDS_FILE_UNREADABLE =
   "The file that lists this house's own minds could not be read, so nothing was changed. The cause is in the server log.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MINDS_BAD_REQUEST = "That request was not in the shape this route expects.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MINDS_METHOD_NOT_ALLOWED = "That route does not take that method.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MINDS_UNKNOWN_ROUTE = "There is no such route.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NO_SUCH_MIND = "There is no such mind here.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NO_SUCH_CONNECTOR = "That mind has no such connector.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NO_SUCH_JOB = "There is no such job. Jobs are remembered only while the server runs.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NO_SUCH_SWITCH = "There is no such switch.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SWITCH_NOT_THE_HOUSES = "Whether the house sees this mind is the mind's own choice; it can't be changed from here.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SWITCH_NEEDS_ON = "A switch is set with { \"on\": true } or { \"on\": false }.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ENV_MIND_KEYS_ARE_IN_SETTINGS =
   "This mind is set up in the server's settings, so its keys are changed there and not from here.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ENV_MIND_CANNOT_BE_DELETED =
   "This mind is set up in the server's settings, so it cannot be deleted from here. Remove it from the settings yourself.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BASE_MIND_CANNOT_BE_PAUSED =
   "This is the mind the server answers as when nobody is named, so it cannot be paused from here.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SLUG_TAKEN_BY_SETTINGS = (slug: string): string =>
   `A mind called ${slug} is already set up in the server's settings, so that name cannot be used here.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SLUG_TAKEN = (slug: string): string => `A mind called ${slug} already exists here.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UPDATE_UNDER_WAY = "An update is under way, so no mind can be made or deleted until it has finished. Try again when the Update page says it is done.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SLUG_BEING_MADE = (slug: string): string => `A mind called ${slug} is being made right now.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MIND_BUSY = "That mind is being created or deleted right now; try again when it is done.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RESTORE_NOT_INTERRUPTED = "Only a mind whose delete was interrupted can be put back.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RESTORE_DATABASE_GONE =
   "Its database is already gone, so it cannot be put back. Deleting it again finishes the job.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RESTORE_MIGRATIONS_FAILED =
   "It is put back, paused, but its database could not be brought up to date, so it is not served until the server restarts. The cause is in the server log.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NEEDS_POSTGRES_ADMIN =
   "Making or deleting a mind needs a Postgres login that may create roles and databases. Set LOCAL_POSTGRES_ADMIN_USER and LOCAL_POSTGRES_ADMIN_PASSWORD in the server's settings and restart it.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MIND_UNAVAILABLE =
   "This mind's database did not come up when the server started, so it is not being served. The cause is in the server log.";
 
 // ─── Fields of a new mind ───────────────────────────────────────────────────
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAME_REQUIRED = "A mind needs a name (one line, up to 60 characters).";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const PRONOUNS_REQUIRED = "A mind needs its pronouns (one line, up to 40 characters, for example she/her).";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TIMEZONE_INVALID = "The timezone must be a name such as Europe/London or America/New_York.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const HUE_INVALID = (hues: readonly string[]): string => `The hue must be one of: ${hues.join(", ")}.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const WITH_INVALID = "The \"with\" line must be one line of up to 200 characters.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SLUG_NOT_DERIVABLE =
   "That name has no usable short name (letters and digits, a letter first, 2 to 24 of them). Give a different name, or choose the short name yourself with the \"slug\" field.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SLUG_INVALID = "The short name must be letters and digits, a letter first, 2 to 24 of them.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SLUG_RESERVED = (slug: string): string => `${slug} is kept for the server itself and cannot be a mind's short name.`;
 
 // The first mind's short name is made once, by `teiresias init`, and cannot change after (it is in the mind's address, its database and its settings).
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BASE_NAME_NEEDED =
   "Say what the first mind is called: teiresias init --name <name>. Its short name is made from the name (Wren becomes WREN) and goes into its address, its database and its settings. It cannot change later, so it is asked for here and not guessed.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BASE_SLUG_NOT_DERIVABLE = (name: string): string =>
   `"${name}" does not make a usable short name (letters and digits, a letter first, 2 to 24 of them). Give the short name yourself with --slug <SHORT NAME>.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BASE_SLUG_RESERVED_FOR_NAME = (name: string, slug: string): string =>
   `"${name}" makes the short name ${slug}, which is kept for the server itself. Give the short name yourself with --slug <SHORT NAME>.`;
 
 // A server, the command line and a restore all refuse when the settings do not name the first mind: nothing stands in for it.
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BASE_SLUG_MISSING =
   "The settings do not name the first mind. `teiresias init` writes it. For a server started another way, add BASE_MIND_SLUG=<the first mind's short name> to its settings.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BASE_SLUG_BLANK =
   "BASE_MIND_SLUG is in the settings but blank. Give the first mind's short name on that line (BASE_MIND_SLUG=<the first mind's short name>).";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BASE_SLUG_INVALID ="The short name given with --slug must be letters and digits, a letter first, 2 to 24 of them.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const BASE_SLUG_RESERVED = (slug: string): string => `${slug} is kept for the server itself and cannot be the first mind's short name. Give another with --slug.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const APP_INVALID = (apps: readonly string[]): string => `The app must be one of: ${apps.join(", ")}.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LABEL_INVALID = "A connector's label must be one line of up to 60 characters.";
 
 // ─── Pause ──────────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MIND_PAUSED_REFUSAL =
   "This mind is paused by the house. Its keys and connectors are refused until the house resumes it; its memory is untouched.";
 
 // ─── Delete ─────────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DELETE_NEEDS_CONFIRM = (slug: string): string =>
   `To delete ${slug}, send { "confirm": "${slug}" } with the short name exactly as written.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DELETE_NO_BACKUP_TOOL =
   "A backup cannot be written because pg_dump was not found. Install it (or set LOCAL_POSTGRES_BIN_DIR to the folder that holds it), or send { \"withoutBackup\": true } to delete without one.";
 
@@ -221,7 +221,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOff: "Linking memories and giving reasons with a write is off again.",
   },
   // links round 2
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
   // DRAFT: awaiting Simon's voice pass
   link_names: {
     label: "Link by name",
@@ -247,7 +247,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   thread_areas: {
     label: "Thread areas",
     admin: "Lets threads carry a title, an area, who they wait on and a day to come back, and lets ground group them by area.",
-    mindOn: "Threads can now carry a title, an area, who they wait on and a day to come back, and ground groups them by area.",
+    mindOn: "Threads can now carry a title, an area, who they wait on and a day to come back, and your landing groups them by area.",
     mindOff: "Thread areas are off again; the threads and what you put on them stay.",
   },
   idle_thresholds: {
@@ -274,7 +274,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   front_coverage: {
     label: "Fronts from words it knows",
     admin: "A day counts toward a weather front only when at least 3 in 10 of that day's feeling words are ones the lexicon can read. A day made mostly of words it can't read breaks a front, the way a day with no feelings does. Off: every day with a reading counts, however few of its words were read. Turn it on once the shared lexicon holds the common feeling words; before that, a mind that names its feelings in its own words loses most of its fronts.",
-    mindOn: "A day now counts toward a weather front only if at least 3 in 10 of the feeling words you used that day can be read. A day made mostly of words the lexicon hasn't been taught breaks a front; it no longer gets to decide one. You can teach it a word of your own with shape {action: \"words\"}.",
+    mindOn: "A day now counts toward a weather front only if at least 3 in 10 of the feeling words you used that day can be read. A day made mostly of words the lexicon hasn't been taught breaks a front; it no longer gets to decide one. You can teach it a word of your own with shape {action: \"word_add\"}.",
     mindOff: "Weather fronts count every day with a reading again, however few of its words could be read.",
   },
   link_fade: {
@@ -304,7 +304,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
   event_gather: {
     label: "Gathering events",
     admin: "Lets the night offer to gather the memories of one happening into an episode.",
-    mindOn: "At night the daemon may now offer to gather the memories of one happening into an episode.",
+    mindOn: "At night the daemon may now offer to gather the memories of one event into a happening.",
     mindOff: "Gathering events at night is off again.",
   },
   meaning_projection: {
@@ -409,14 +409,14 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
 
 // ─── What the mind reads at landing ─────────────────────────────────────────
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const HOUSE_NOTICE_HEADING = "**From the house, since you last landed**\n";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const HOUSE_NOTICE_LINE = (when: string, label: string, on: boolean, effect: string): string =>
   `· ${when}: ${label} was switched ${on ? "on" : "off"} from the house. ${effect}`.trimEnd() + "\n";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const HOUSE_NOTICE_TAIL = "You can talk to your person about any of this.\n\n";
 
 // worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
@@ -452,24 +452,24 @@ export const STEP_LABELS = {
   unregister: "Removing it from the house",
 } as const;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const STEP_SKIPPED_NO_DATABASE = "The database was already gone, so there was nothing to back up.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const STEP_SKIPPED_NO_BACKUP = "Skipped, as you asked.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const STEP_MIGRATION_PROGRESS = (done: number, total: number): string => `${done} of ${total}`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CREATE_FAILED = (stepLabel: string, why: string, cleanedUp: boolean): string =>
   `${stepLabel} failed: ${why}. ${cleanedUp ? "Everything this attempt had made was taken away again." : "Cleaning up did not finish; see the steps below for what is left."}`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ROLLBACK_INCOMPLETE = (database: string, role: string): string =>
   `Taking it all back did not finish. If they exist, drop the database ${database} and the role ${role} by hand.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DELETE_FAILED = (stepLabel: string, why: string, pointOfNoReturn: boolean): string =>
   pointOfNoReturn
     ? `${stepLabel} failed: ${why}. The mind's database may already be gone; it stays refused, and deleting it again finishes the job.`
@@ -477,38 +477,38 @@ export const DELETE_FAILED = (stepLabel: string, why: string, pointOfNoReturn: b
 
 // ─── More small answers ─────────────────────────────────────────────────────
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MIND_DATABASE_UNREADABLE = "That mind's database could not be reached, so nothing was changed. The cause is in the server log.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONNECTOR_REVOKED = "That connector has been revoked. Make a new one.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TOO_MANY_CONNECTORS = (max: number): string => `A mind can have at most ${max} connectors at once. Revoke one first.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const MINDS_FAILED = "That did not work, and nothing more can be said from here; the cause is in the server log.";
 
 // ─── Taking up, cleaning away, and what is not to be dropped ────────────────
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const STEP_TAKEN_UP = "Already there from an earlier attempt that stopped; taken up.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DROP_NOT_ITS_NAMES =
   "This mind's database or login is not the one its short name gives, so nothing will be dropped. Look at minds.json by hand.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DROP_IN_USE_BY_SETTINGS =
   "A mind named in the server's settings uses this database, so nothing will be dropped.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NO_SUCH_LEFTOVER = "There is no unfinished mind by that short name.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LEFTOVER_CLEAN_FAILED = "The leftovers could not all be dropped; the cause is in the server log. Try again, or drop them by hand.";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REGISTRY_UNREADABLE_NOW = "The file that lists this house's own minds cannot be read right now, so this was not looked at. The cause is in the server log.";
 
 // ─── The first mind's details (the first-run guide) ─────────────────────────

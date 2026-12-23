@@ -10,7 +10,7 @@ import { AGEING_ECHO_HOURS, AGEING_REPEAT_LOOKBACK_DAYS, AGEING_REPEAT_ALARM } f
 // The words. Each is one constant, so Simon can reword it in one place.
 // ---------------------------------------------------------------------------
 
-// worded: DRAFT (Fable), awaiting Simon (was Simon's, 5 Oct 2026, round 6, R6-2; the house's own names are taken out of it)
+// worded: Simon, 23 Dec 2026
 export const AGEING_STOP_WHO = (): string => "tell your person, or whoever runs the house, and it is set";
 
 // worded: Simon, 11 Oct 2026

@@ -16,7 +16,7 @@ export const EPISODE_RECORD_DESCRIPTION = "Record an episode. A happening is som
 export const EPISODE_RECORD_PARAMS = {
   entry: "For journal-flavored episode. With a title: the longer telling, kept as a journal of the happening",
   entity_name: "For observation-flavored episode. With a title: the observations become facets about this entity",
-  // worded: DRAFT (Fable), awaiting Simon (the example is neutral now)
+  // worded: Simon, 23 Dec 2026
   title: "The happening's name, e.g. 'A picnic by the lake with Sam'. Makes this the event form",
   kind: "Default happening",
   when: "When it happened: ISO time or date ('2026-09-22T15:10', '2026-09-22'), an interval ('2026-09-22T15:10/16:40'), or approximate ('~2026-08'); the detail given sets the precision. Leave it out if you don't know",
@@ -223,27 +223,27 @@ export const RECALL_NOTHING_ALONG = (out: string): string =>
 export const RECALL_HAPPENING_STRAND = (id: number, title: string, withNames: string | null, knownAs: string, teller: string | null): string =>
   `happening #${id} "${title}"${withNames ? `, with ${withNames}` : ""}${knownAs === "told" ? ` [told by ${teller ?? "someone not recorded"}]` : knownAs === "read" ? ` [${readLabel(teller)}]` : ""}`;
 
-// worded: DRAFT (Fable), awaiting Simon (links round 6: a happening whole, with what it is about and its parts)
+// worded: Simon, 23 Dec 2026
 /** The things a happening is kept as about, strongest first: [name, weight]. */
 export const RECALL_ABOUT = (things: string[], more: number): string =>
   `About: ${things.join("; ")}${more > 0 ? ` (+${more} more)` : ""}\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** One thing a happening is about: its name, the weight, and "mentioned" for a name only found in its words. */
 export const RECALL_ABOUT_ITEM = (name: string, weight: number, mentionsOnly: boolean): string =>
   `${name} (${Number(weight.toFixed(2))}${mentionsOnly ? ", mentioned" : ""})`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** One part of a happening, kept as part_of it: what it is ("observation #4") and a few of its words. */
 export const RECALL_PART_LINE = (name: string, words: string): string => `· ${name}: ${words}\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RECALL_PARTS_HEADING = (n: number): string => `\n**Parts (${n}):**\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const RECALL_PARTS_MORE = (n: number): string => `· ...(${n} more)\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** The larger memory the happening is part of: its name ("event #4") and its words. */
 export const RECALL_PART_OF = (name: string, words: string): string => `\nPart of: ${name} "${words}"\n`;
 

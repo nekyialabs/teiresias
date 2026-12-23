@@ -28,7 +28,7 @@ import { mergeEntities } from "../src/shared/surgery";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 import { FRAGMENT_REMOVED } from "../src/voice/dreams";
 import { DELETE_OBS_DONE, DELETE_OBS_DONE_TEXT, DELETE_OBS_LEFT_RETIRED } from "../src/voice/memory";
-import { CONTEXT_DELETED, CONTEXT_NO_SUCH, CONTEXT_NO_SUCH_SCOPE, CONTEXT_UPDATED, CONTEXT_UPDATE_NEEDS } from "../src/voice/threads";
+import { CONTEXT_CLEAR_NEEDS, CONTEXT_DELETED, CONTEXT_NO_SUCH, CONTEXT_NO_SUCH_SCOPE, CONTEXT_ROW, CONTEXT_UPDATED, CONTEXT_UPDATE_NEEDS } from "../src/voice/threads";
 import { handleActiveContext } from "../src/tools/active/context";
 import { supersede } from "../src/memory/supersede";
 import { withTx } from "../src/memory/tx";
@@ -182,6 +182,11 @@ test("a session note that is not there is said, not reported changed or deleted"
 
   const id = /ctx-\S+/.exec(await handleActiveContext(t.env, { action: "set", scope: "work", content: "the kettle" }))![0];
   assert.equal(await handleActiveContext(t.env, { action: "update", id, content: "the kettle is fixed" }), CONTEXT_UPDATED(id));
+  // Read back with its id; a clear that does not say which clears nothing.
+  assert.ok((await handleActiveContext(t.env, { action: "read" })).includes(CONTEXT_ROW("work", "the kettle is fixed", id)));
+  assert.equal(await handleActiveContext(t.env, { action: "clear" }), CONTEXT_CLEAR_NEEDS);
+  assert.ok(isRefusal(CONTEXT_CLEAR_NEEDS));
+  assert.equal(await count("context_entries"), 1);
   assert.equal(await handleActiveContext(t.env, { action: "clear", id }), CONTEXT_DELETED(id));
   assert.equal(await count("context_entries"), 0);
 });

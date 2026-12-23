@@ -418,10 +418,10 @@ test("mind_health says how many rows wait for a vector, by kind, in the subconsc
   await cover(`img-9999`, "image", 9999); // a vector for no row waits for nothing
 
   assert.deepEqual(await countWaitingVectors(env), { observations: 1, journals: 3, entities: 2 }, "stored images never wait");
-  const line = "Not yet embedded: 1 observation, 3 journals, 2 entities (the daemon fills 20 a tick)";
+  const line = "Not yet embedded: 1 observation, 3 journals, 2 things (the daemon fills 20 a tick)";
   assert.equal(await notYetEmbeddedLine(env), line);
   assert.equal(NOT_YET_EMBEDDED({ observations: 1, journals: 3 }, 20), "Not yet embedded: 1 observation, 3 journals (the daemon fills 20 a tick)");
-  assert.equal(NOT_YET_EMBEDDED({ journals: 1, entities: 2 }, 20), "Not yet embedded: 1 journal, 2 entities (the daemon fills 20 a tick)");
+  assert.equal(NOT_YET_EMBEDDED({ journals: 1, entities: 2 }, 20), "Not yet embedded: 1 journal, 2 things (the daemon fills 20 a tick)");
 
   const report = await handleMindHealth(env);
   assert.ok(report.includes(`\n  ${line}\n`), report);

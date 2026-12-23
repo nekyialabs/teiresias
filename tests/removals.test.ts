@@ -199,7 +199,7 @@ test("text_match is literal and deletes only on exactly one match; several list 
 
   // % is not a wildcard: '50%' matches nothing, where it once matched '500'.
   assert.equal(likeLiteral("50%_\\"), "50\\%\\_\\\\");
-  assert.equal(await handleMindDelete(t.env, { text_match: "50%" }), `No observation found matching "50%"`);
+  assert.equal(await handleMindDelete(t.env, { text_match: "50%" }), `No observation matches "50%". Nothing was deleted.`);
 
   const many = await handleMindDelete(t.env, { text_match: "tea" });
   assert.ok(isRefusal(many), many);
@@ -244,21 +244,21 @@ test("entity_name above 5 observations previews and deletes nothing, unless conf
   assert.ok(isRefusal(await handleMindDelete(t.env, { entity_name: "Garden", confirm: "yes" })));
 
   const done = await handleMindDelete(t.env, { entity_name: "Garden", confirm: "true" });
-  assert.equal(done, "Deleted entity 'Garden' with 6 observations [embeddings cleaned]");
+  assert.equal(done, "Deleted the thing 'Garden' with its 6 observations. Their vectors went with them.");
   assert.deepEqual(await removals(), [
     { table_name: "observations", row_id: null, actor: "self", n_rows: 6 },
     { table_name: "relations", row_id: null, actor: "self", n_rows: 1 },
     { table_name: "entities", row_id: String(big), actor: "self", n_rows: 1 },
   ]);
 
-  assert.equal(await handleMindDelete(t.env, { entity_name: "Shed" }), "Deleted entity 'Shed' with 5 observations [embeddings cleaned]");
+  assert.equal(await handleMindDelete(t.env, { entity_name: "Shed" }), "Deleted the thing 'Shed' with its 5 observations. Their vectors went with them.");
 });
 
 test("weather_log clear, a merge and the HTTP routes record who removed; the delta counts all but retention and the merge", async () => {
   const [{ id: landing }] = await rows<{ id: number }>(`INSERT INTO landings (model, landed_at) VALUES ('Opus 5.5', NOW() - interval '1 hour') RETURNING id`);
   assert.ok(landing);
   await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Tova', 'warm', 'strong'), ('Tova', 'wary', 'whisper')`);
-  assert.match(await handleWeatherLog(t.env, { person: "Tova", clear: true }), /^Cleared 2 relational state entries for Tova$/);
+  assert.match(await handleWeatherLog(t.env, { person: "Tova", clear: true }), /^Cleared 2 feelings toward Tova$/);
 
   const from = await entity("tova");
   const into = await entity("Tova Lusk");
@@ -300,7 +300,7 @@ test("a delete that fails leaves no removals row; one that deletes nothing leave
     /mind_self_entity_id_fkey/);
   assert.equal(await deleteRecorded(dbOf(t.env), `DELETE FROM entities WHERE id = $1`, [99999], { table: "entities", rowId: 99999, actor: "self" }), 0);
   assert.deepEqual(await removals(), []);
-  assert.equal(await handleMindDelete(t.env, { observation_id: 424242 }), "Observation #424242 not found");
+  assert.equal(await handleMindDelete(t.env, { observation_id: 424242 }), "There is no observation #424242. Nothing was deleted.");
   assert.deepEqual(await removals(), []);
 });
 

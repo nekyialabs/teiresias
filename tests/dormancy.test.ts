@@ -147,7 +147,7 @@ test("readDormancy: spans are the quiet past 7 days, from tool_log, as of an inj
   await dormancyOff();
   d = await readDormancy(t.env, at(base, 40));
   assert.deepEqual([d.enabled, d.dormant, d.spans.length], [false, false, 0]);
-  assert.equal(dormancyLine(d), "Dormancy:       off for this mind (mind_settings.dormancy)");
+  assert.equal(dormancyLine(d), "Dormancy:       off for you (mind_settings.dormancy)");
 });
 
 /** t.env, but any statement matching `match` fails as a dropped connection would. */

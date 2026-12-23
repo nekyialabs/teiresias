@@ -44,7 +44,7 @@ test("every person keeps their latest feeling, dated", async () => {
 
 test("a mood from before the gap says so", async () => {
   const out = await handleMindOrient(t.env);
-  assert.match(out, /Mood, the daemon's reading \(as of 5h ago\): clear — warm, settled/);
+  assert.match(out, /Mood, the daemon's reading \(as of 5h ago\): clear: warm, settled/);
   assert.match(out, /last reading before the gap, not now/);
 });
 
@@ -83,7 +83,7 @@ test("a dark house says a pulse is carrying, not baseline, while one is", async 
     gauge({ pulse_freshness: 0.8, drives: [{ drive: "seeking", display_name: "Seeking", level: 0.3, band: "a hum" }] }),
   ]);
   let out = await handleMindOrient(t.env);
-  assert.match(out, /house dark \d+h — a pulse is carrying \(freshness 0\.80\)/);
+  assert.match(out, /house dark \d+h: a pulse is carrying \(freshness 0\.80\)/);
   assert.doesNotMatch(out, /running on baseline/);
 
   await t.db.query(`DELETE FROM subconscious`);
@@ -91,5 +91,5 @@ test("a dark house says a pulse is carrying, not baseline, while one is", async 
     gauge({ drives: [{ drive: "seeking", display_name: "Seeking", level: 0.3, band: "a hum" }] }),
   ]);
   out = await handleMindOrient(t.env);
-  assert.match(out, /house dark \d+h — running on baseline/);
+  assert.match(out, /house dark \d+h: running on baseline/);
 });

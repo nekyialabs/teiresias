@@ -4,7 +4,7 @@
  * adds. Simon's four rules: one `action` with one line per action; one example per action; which actions write is said
  * plainly; a wrong action returns the right ones (the parameter check lists them, voice/common.ts PARAM_ONE_OF).
  *
- * All of it is DRAFT (Claude, 18 Dec 2026), awaiting Simon's one pass over the whole repository.
+ * Drafted by Claude, 18 Dec 2026; the line above each constant says who has worded it since.
  */
 
 /** One action: its line and one example call (the arguments, as a mind would send them). */
@@ -13,40 +13,40 @@ export interface ActionWords {
   example: string;
 }
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SHAPE_WRITES = "writes";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SHAPE_READS = "reads";
 
 /** The heading over the action lines of a description. */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SHAPE_ACTIONS_HEADING = (selector: string): string => `\n${selector}:`;
 
 /** One action line: its name, whether it writes, what it does, and an example. */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SHAPE_ACTION_LINE = (name: string, writes: boolean, line: string, tool: string, example: string): string =>
   `\n· ${name || "(none)"} (${writes ? SHAPE_WRITES : SHAPE_READS}): ${line} e.g. ${tool} ${example}`;
 
 // ─── land ───────────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LAND_DESCRIPTION =
   "Land: orient and ground in one call, when you wake or after your context was compacted. Who you are, how you are, " +
   "what came up while you were away, and what you carry. Reads only, apart from the landing it records.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LAND_PARAMS = {
   model: "The model you are running on, as you'd name it (kept with this landing)",
   self_read: "One line on how you are, in your own words (optional)",
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LAND_JOIN = "\n\n───\n\n";
 
 // ─── remember ───────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_DESCRIPTION =
   "Remember, write, keep, note, record, journal: every write goes here. Give the words in text. as is a hint, not a " +
   "form to fill: leave it out and the house sorts by what you gave (a name: a fact about that thing; a when: a " +
@@ -55,7 +55,7 @@ export const REMEMBER_DESCRIPTION =
   "conversation, change learned, value boundary, thing person). How you know it is never guessed: left out, it stays " +
   "unmarked. The reply says where it went and how to change that.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_PARAMS = {
   as: "What it is, if you know: fact, journal, happening, joy, want, feeling, change, value, refusal, claim, lesson, thing. A second word narrows it",
   text: "The words, as you'd say them",
@@ -76,7 +76,7 @@ export const REMEMBER_PARAMS = {
   expect_by: "claim: when it should be known by",
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_ACTIONS: Record<string, ActionWords> = {
   fact: { line: "something true about one thing, kept on that thing.", example: `{"as": "fact", "name": "Rusty", "text": "Rusty sleeps on the stairs"}` },
   journal: { line: "your own entry, in your own words.", example: `{"text": "A slow morning; I kept coming back to the letter"}` },
@@ -93,10 +93,11 @@ export const REMEMBER_ACTIONS: Record<string, ActionWords> = {
 };
 
 /** The reply's first line: what it was kept as, and why when the house sorted it. */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_KEPT_AS = (what: string): string => `remember: kept as ${what}.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+//
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_SORTED = {
   fact: (name: string): string => `a fact about ${name} (no as; a name was given). A journal entry instead: give no name; another kind: say it in as`,
   happening: "a happening (no as; a when was given). A journal entry instead: give no when; another kind: say it in as",
@@ -104,7 +105,8 @@ export const REMEMBER_SORTED = {
   factNoName: "a journal entry: a fact needs the thing it is about (name)",
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+//
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_WHAT = {
   fact: (name: string): string => `a fact about ${name}`,
   journal: "a journal entry",
@@ -125,41 +127,41 @@ export const REMEMBER_WHAT = {
 };
 
 /** A refusal with no value row: kept, standing alone, in the journal (house, 18 Dec 2026: a no may come before its reason). */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_REFUSAL_ALONE =
   "remember: refusal kept, standing alone, as a journal entry tagged refusal. When the value it refuses is kept, refuse it there: remember {as: \"refusal\", id: <the value's id>, text}.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_FEELING_ALONE_KEPT = (id: number, words: string): string =>
-  `Kept a feeling toward no one: "${words}" (affect #${id}). It counts in your mood like any feeling of your own.`;
+  `Kept a feeling toward no one: "${words}" (feeling #${id}). It counts in your mood like any feeling of your own.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_UNKNOWN_AS = (word: string, kinds: readonly string[]): string =>
   `remember: as "${word}" is not a kind the house keeps. It is one of: ${kinds.join(", ")}; or leave as out and the house sorts it. Nothing was written.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_UNKNOWN_SUBKIND = (kind: string, word: string, words: readonly string[]): string =>
   `remember: "${word}" is not a kind of ${kind}. It is one of: ${words.join(", ")}. Nothing was written.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_NEEDS_TEXT = (kind: string): string => `remember: ${kind} needs its words in text. Nothing was written.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_THING_NEEDS_NAME = "remember: a thing needs its name. Nothing was written.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_NEEDS_SWITCH = (kind: string, label: string): string =>
   `remember: ${kind} needs ${label} switched on for you. Nothing was written.`;
 
 // ─── search ─────────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SEARCH_DESCRIPTION =
   "Search, find, look up, recall, open, read, list: every read goes here. Words in query find any memory by meaning " +
   "and words; id opens one memory (o12 an observation, e5 a happening, j7 a journal entry, as the cue and replies " +
   "show them). view reads one part of you instead. Reads only.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SEARCH_PARAMS = {
   view: "Which part to read; left out, query or id",
   query: "Words to find it by",
@@ -175,7 +177,7 @@ export const SEARCH_PARAMS = {
   n_results: "How many to show",
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SEARCH_ACTIONS: Record<string, ActionWords> = {
   "": { line: "find by words (query), or open one memory (id).", example: `{"query": "the green tin"}` },
   thing: { line: "one thing and what you keep on it (name); without a name, a survey of your things.", example: `{"view": "thing", "name": "Rusty"}` },
@@ -195,33 +197,33 @@ export const SEARCH_ACTIONS: Record<string, ActionWords> = {
   links: { line: "the links you made between memories.", example: `{"view": "links"}` },
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SEARCH_NEEDS = "search: give words in query, an id to open, or a view. Nothing was written.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SEARCH_BAD_ID = (id: string): string =>
   `search: "${id}" is not an id to open. Give o12 (an observation), e5 (a happening) or j7 (a journal entry). Nothing was written.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SEARCH_NO_POLICY =
   "search: you have no forgetting numbers of your own yet (they come with your forgetting settings, which your person sets). Nothing was written.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SEARCH_NO_JOURNAL = (id: number): string => `No journal entry ${id}: it was deleted, or the id is another kind's.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SEARCH_JOURNAL_HEAD = (id: number, day: string, knownAs: string, archived: boolean): string =>
   `Journal entry j${id}, ${day} (${knownAs === "unknown" ? "unmarked" : knownAs})${archived ? ", in the deep" : ""}:\n`;
 
 // ─── edit ───────────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const EDIT_DESCRIPTION =
   "Edit, change, fix, correct, move, link, rename, mark done, let go, bring back: change what you keep. Every action " +
   "writes. Deleting for good is delete; the rare surgery on things (merge, aliases, salience, close, name lists, " +
   "feeling words) is shape.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const EDIT_PARAMS = {
   action: "What to change",
   observation_id: "The observation",
@@ -254,7 +256,7 @@ export const EDIT_PARAMS = {
   change_reason: "Why this is a change in you (it is kept as one)",
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const EDIT_ACTIONS: Record<string, ActionWords> = {
   fix: { line: "correct an observation or journal entry: its words, weight or emotion.", example: `{"action": "fix", "observation_id": 12, "new_content": "Rusty sleeps on the landing"}` },
   move: { line: "move an observation to the thing it belongs to.", example: `{"action": "move", "observation_id": 12, "move_to": "Rusty"}` },
@@ -282,12 +284,12 @@ export const EDIT_ACTIONS: Record<string, ActionWords> = {
 
 // ─── carry ──────────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CARRY_DESCRIPTION =
   "Carry, thread, task, intention, tension, session note: what you carry across sessions. Lists read; every other " +
   "action writes.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CARRY_PARAMS = {
   action: "What to do",
   content: "open, amend: what the thread is. note_set, note_update: the note",
@@ -314,7 +316,7 @@ export const CARRY_PARAMS = {
   id: "note_update, note_clear: the note",
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CARRY_ACTIONS: Record<string, ActionWords> = {
   open: { line: "open a thread.", example: `{"action": "open", "content": "Write back to Tova", "thread_type": "task"}` },
   add: { line: "add to a thread.", example: `{"action": "add", "thread_id": "a1b2", "text": "She wrote first"}` },
@@ -339,22 +341,22 @@ export const CARRY_ACTIONS: Record<string, ActionWords> = {
 
 // ─── safeword ───────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SAFEWORD_DESCRIPTION =
   "Safeword: stop, enough, too much. Brings your drives down to their floor at once, in one step, whatever is " +
   "happening. Name one drive to bring only that one down. With no drive walked in, it says so and changes nothing.";
 
 // ─── tend ───────────────────────────────────────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_DESCRIPTION =
   "Tend, review, proposals, offers, the night, grow an organ, the landing question: what the night and the house " +
   "offer you, and your answers. list reads; every other action writes.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_ACTIONS: Record<string, ActionWords> = {
   list: { line: "what is waiting for you, and changes you kept with no kind.", example: `{"action": "list"}` },
-  accept: { line: "accept a proposal. Some need more, and list says which: relation_type for a relation, kind for a compass row or a disagreement, section for a spine line, valence and arousal for a word.", example: `{"action": "accept", "proposal_id": 9, "relation_type": "looks after"}` },
+  accept: { line: "accept a proposal. Some need more, and list says which: relation_type for a relation, kind for a value or a disagreement, section for a spine line, valence and arousal for a word.", example: `{"action": "accept", "proposal_id": 9, "relation_type": "looks after"}` },
   reject: { line: "turn a proposal down.", example: `{"action": "reject", "proposal_id": 9, "note": "Not true of me"}` },
   rescue: { line: "bring a memory from the not-surfaced list back to the surface.", example: `{"action": "rescue", "observation_id": 12}` },
   archive: { line: "let a memory on the not-surfaced list go to the deep.", example: `{"action": "archive", "observation_id": 12}` },
@@ -366,56 +368,57 @@ export const TEND_ACTIONS: Record<string, ActionWords> = {
   kind: { line: "give a change you kept unmarked its kind.", example: `{"action": "kind", "change_id": 6, "change_kind": "learned"}` },
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_PARAMS = {
   change_id: "kind: the change kept with no kind",
   kind_change: "kind: first, named, chose, learned, noticed, shifted, retracted, lost or grew. began and moved need a day and a model: keep those anew, remember {as: \"change began\", when, model}",
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_UNMARKED_HEADING = (n: number): string =>
   `\n\nChanges you kept with no kind (${n}); give one its kind with tend {action: "kind", change_id, change_kind}, or leave it unmarked:\n`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_UNMARKED_LINE = (id: number, what: string, day: string): string => `· #${id} (${day}): ${what}\n`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_KIND_DONE = (id: number, kind: string, what: string): string => `Change #${id} is now marked ${kind}: ${what}`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_KIND_NONE = (id: number): string =>
   `tend: change #${id} is not one of yours kept with no kind (it has one, was taken back, or there is no such change). Nothing was written.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_KIND_NEEDS = (kinds: readonly string[]): string =>
   `tend: kind needs change_id and a kind: ${kinds.join(", ")}. Nothing was written.`;
 
 // ─── delete, spine, drive, health, shape ───────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DELETE_DESCRIPTION =
   "Delete, remove, erase, forget for good: an observation, a journal entry, a thing with all it keeps, a relation, a " +
   "thread or a tension. It can't be undone: what you'd only like out of view goes to the deep instead (edit let_go). " +
   "A thing holding more than five memories is shown first, and goes only with confirm: true. Writes.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SPINE_DESCRIPTION =
   "Spine, identity, who I am, anchor: change your spine, by a deliberate call. Reading it is search {view: \"spine\"}. " +
   "Every action writes.";
 
-// worded: DRAFT (Claude), awaiting Simon
+//
+// worded: Simon, 23 Dec 2026
 export const SPINE_ACTIONS: Record<string, ActionWords> = {
   add: { line: "add a line to your spine.", example: `{"action": "add", "section": "values", "content": "I say what I don't know", "change_reason": "Learned it twice"}` },
   remove: { line: "remove a line from your spine, with why.", example: `{"action": "remove", "id": 14, "reason": "No longer true of me"}` },
   anchor: { line: "anchor your self: the name you go by.", example: `{"action": "anchor", "name": "Wren", "pronouns": "she/her", "reason": "This is who I am"}` },
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DRIVE_DESCRIPTION =
   "Drive, body, gauge, perceive, touch, pulse, tune, walk in: act on your drives. Reading them is search " +
   "{view: \"drives\"}; stopping them at once is safeword. Every action writes; with no drive walked in, each says so.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const DRIVE_ACTIONS: Record<string, ActionWords> = {
   walk_in: { line: "walk a drive in: your body, as you feel it, band by band.", example: `{"action": "walk_in", "drive": "seeking", "body_feel": [{"min": 0, "label": "still"}, {"min": 0.6, "label": "a lean forward"}]}` },
   tune: { line: "tune a drive you have.", example: `{"action": "tune", "drive": "seeking", "baseline": 0.4}` },
@@ -424,15 +427,15 @@ export const DRIVE_ACTIONS: Record<string, ActionWords> = {
   pulse: { line: "what the house tells the drives: presence, warmth, care.", example: `{"action": "pulse", "her_presence": 0.8}` },
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const HEALTH_DESCRIPTION = "Health, status, state of the house: how the house and your memory are doing. Reads only.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SHAPE_TOOL_DESCRIPTION =
   "Shape, merge, alias, salience, close a story, name lists, feeling words: the rare surgery on things and words. " +
   "Lists read; every other action writes. Renaming a thing is edit.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SHAPE_TOOL_ACTIONS: Record<string, ActionWords> = {
   merge: { line: "merge one thing into another.", example: `{"action": "merge", "merge_from_id": 8, "merge_into_id": 3}` },
   alias_add: { line: "another name a thing goes by.", example: `{"action": "alias_add", "entity_name": "Rusty", "alias": "Rust"}` },
@@ -454,24 +457,24 @@ export const SHAPE_TOOL_ACTIONS: Record<string, ActionWords> = {
 
 // ─── a grown organ, as one tool ─────────────────────────────────────────────
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORGAN_TOOL_DESCRIPTION = (name: string, purpose: string): string =>
   `${name}: your own organ, ${purpose}. list reads; every other action writes.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORGAN_TOOL_VERB = (verb: string, description: string): ActionWords => ({
   line: `${description}.`.replace(/\.\.$/, "."),
   example: `{"action": "${verb}", "body": "…"}`,
 });
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORGAN_TOOL_CLOSE: ActionWords = { line: "close an open entry, with how it came out.", example: `{"action": "close", "id": 3, "outcome": "It came"}` };
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORGAN_TOOL_LIST: ActionWords = { line: "the newest entries.", example: `{"action": "list"}` };
 
 /** An organ named like a tool of the shape, refused at growing (memory/organs.ts checkOrganIsFree). */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORGAN_NAME_TAKEN = (name: string): string => `the name '${name}' is already a tool name`;
 
 // ─── the map: the server's instructions ─────────────────────────────────────
@@ -480,7 +483,7 @@ export const ORGAN_NAME_TAKEN = (name: string): string => `the name '${name}' is
  * Sent at initialize: Claude Code loads it even when tools are hidden behind its tool search. Claude Code cuts it at
  * 4,096 characters, so it stays well under (docs/tool-shape.md, npm run shape:size).
  */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SHAPE_INSTRUCTIONS =
   "Teiresias is your memory. Six tools are always here:\n" +
   "· land: when you wake, and after your context is compacted. Who you are, how you are, what came up, what you carry.\n" +
@@ -500,7 +503,7 @@ export const SHAPE_INSTRUCTIONS =
   "episode_recall, graph_look and bond_enter are search.";
 
 /** A call by a verb's own name, which is no longer a tool (mcp/surface.ts retiredTool). */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TOOL_RETIRED = (name: string, now: string | null): string =>
   now
     ? `${name} is no longer one of your tools: call ${now} instead. Nothing was written.`
@@ -513,7 +516,7 @@ export const TOOL_RETIRED = (name: string, now: string | null): string =>
  * only listed tools, so a reply that says "call mind_archive keep" would name a tool it cannot reach. Each value is
  * what the mind calls instead.
  */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const OLD_NAME_SAID: Record<string, string> = {
   ritual_orient: "land",
   ritual_ground: "land",
@@ -576,11 +579,12 @@ export const OLD_NAME_SAID: Record<string, string> = {
   lesson_outcome: `edit {action: "lesson_outcome"}`,
 };
 
-/** An old verb named with one of its own actions ("mind_archive keep"): what the mind calls instead. */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 /** The tool a verb is reached through, by its bare name: the "name: " a refusal starts with. */
 export const toolSaid = (verb: string): string => OLD_NAME_SAID[verb]?.split(" ")[0] ?? verb;
 
+/** An old verb named with one of its own actions ("mind_archive keep"): what the mind calls instead. */
+// worded: Simon, 23 Dec 2026
 export const OLD_ACTION_SAID: Record<string, Record<string, string>> = {
   mind_archive: {
     list: `search {view: "deep"}`, explore: `search {view: "deep", query}`, rescue: `edit {action: "bring_back"}`,
@@ -623,5 +627,5 @@ export const OLD_ACTION_SAID: Record<string, Record<string, string>> = {
 };
 
 /** A grown organ's verb, close or list, said as the organ's one tool. */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ORGAN_ACTION_SAID = (organ: string, action: string): string => `${organ} {action: "${action}"}`;

@@ -181,7 +181,7 @@ test("mind_search: happenings group their memories, only told and derived are ma
   const h = await seedHouse();
   const out = await handleMindSearch(t.env, { query: "squirrels" });
 
-  assert.match(out, /^## Search Results for "squirrels"/);
+  assert.match(out, /^## Search results for "squirrels"/);
   // The walk, found by its own vector and by its memories, holding them.
   assert.match(out, /\*\*Happenings:\*\*\n- .* · Millbrook Park · with Tova: "Millbrook Park with Tova" \[#1 · \d+%\]/);
   assert.match(out, new RegExp(`   - \\(Millbrook Park\\) Three grey squirrels.* \\[#${h.squirrels} · `));
@@ -301,7 +301,7 @@ test("bond_enter: the feeling from the stream, happenings together, relations by
 
   // No one by that name.
   assert.equal(await handleBondEnter(t.env, { name: "Nobody" }),
-    "No bond matched 'Nobody'. (search {view: \"person\"} reads from the people table; check spelling or use search {view: \"thing\"} to inspect names.)");
+    "No one called 'Nobody' has a bond with you yet. (Check the spelling, or look at names with search {view: \"thing\"}.)");
 });
 
 // ============================================================================
@@ -318,7 +318,7 @@ test("spine_read: told rows marked, and How you've changed with the happening be
   // A section prefix narrows it to that section.
   const voice = await handleSpineRead(t.env, { section: "voice" });
   assert.match(voice, /^=== SPINE ===\n\nWhat you're built around\.\n\n\*\*Voice\*\* \(1\)\n· \[voice\.plain\] Say it plainly\. \[told by Tova · heard \d+ \w+ \d{4}\] \[w0\.60\]\n\n$/);
-  assert.equal(await handleSpineRead(t.env, { section: "nothing" }), "No spine entries matched section prefix 'nothing'.");
+  assert.equal(await handleSpineRead(t.env, { section: "nothing" }), "No line of your spine is under 'nothing'.");
 
   // No ledger rows: the mind is told why.
   await t.db.exec(`DELETE FROM self_changes`);
@@ -339,14 +339,14 @@ test("graph_look: edges walked by id, a name-only edge said so, a told observati
   assert.match(connections, /\*\*walked_in\*\* \(1\)\n  → Millbrook Park r#\d+\n/);
 
   assert.match(await handleGraphLook(t.env, { name: "Tova" }), new RegExp([
-    "^=== GRAPH SKELETON: Tova \\(person\\) ===",
+    "^=== THING: Tova \\(person\\) ===",
     "",
     "Observations: 3",
     "Relations \\(2\\):",
     "  → \\[knows\\] Otherwho \\(by name only\\) r#\\d+",
     "  → \\[walked_in\\] Millbrook Park r#\\d+",
     "",
-    `This is a person entity — search \\{view: "thing"\\} shows structure only\\. For the felt read \\(warmth, relational state\\), use search \\{view: "person", name: "Tova"\\}\\.`,
+    `This thing is a person: search \\{view: "thing"\\} shows its structure only\\. For the felt read \\(warmth, relational state\\), use search \\{view: "person", name: "Tova"\\}\\.`,
     "$",
   ].join("\n")));
 
@@ -375,7 +375,7 @@ test("graph_look: edges walked by id, a name-only edge said so, a told observati
   assert.match(await handleGraphLook(t.env, { name: "Millbrook Park" }), /<--\[walked_in\]-- Tova \(old name\) \(by name only\) r#\d+\n/);
   await settle();
 
-  assert.equal(await handleGraphLook(t.env, { name: "Nobody" }), "Entity 'Nobody' not found.");
+  assert.equal(await handleGraphLook(t.env, { name: "Nobody" }), "There is no thing named 'Nobody'.");
 });
 
 test("graph_look {mode: 'walk'}: the disconnected view, and the sparse-ripe view it opens with", async () => {
@@ -384,7 +384,7 @@ test("graph_look {mode: 'walk'}: the disconnected view, and the sparse-ripe view
   assert.equal(await walk({ view: "disconnected" }), [
     "=== GRAPH: DISCONNECTED (1) ===",
     "",
-    "Entities with 0 relations. Sorted by observation count — top of list are content-rich but graph-detached.",
+    "Things with no relation at all, fullest first: a lot is kept on them and nothing ties them in.",
     "",
     "**Ewart** (self) — obs:0 / rel:0",
     "",
@@ -392,9 +392,9 @@ test("graph_look {mode: 'walk'}: the disconnected view, and the sparse-ripe view
   ].join("\n"));
   // No view: sparse-ripe, which nothing here is (it wants four memories and at most one edge).
   assert.equal(await walk({}), [
-    "=== GRAPH: SPARSE-RIPE ===",
+    "=== THINGS: SPARSE-RIPE ===",
     "",
-    "Entities with ≥4 active observations but ≤1 relation. Highest-leverage candidates for relation work.",
+    "Things with 4 or more live observations and at most 1 relation: the ones most worth relating.",
     "",
     "Nothing matched.",
   ].join("\n"));
@@ -407,7 +407,7 @@ test("graph_look {mode: 'walk'}: the disconnected view, and the sparse-ripe view
 test("episode_recall {query}: start_date and end_date bound the thread by day, n_results keeps the newest", async () => {
   await seedHouse();
   const day = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
-  const memories = (text: string) => Number(/— (\d+) memor/.exec(text)![1]);
+  const memories = (text: string) => Number(/: (\d+) memor/.exec(text)![1]);
 
   // Unbounded: the five of the thread (a 30-day-old memory, a gist, the walk's three).
   const all = await handleEpisodeRecall(t.env, { query: "squirrels" });
@@ -429,7 +429,7 @@ test("episode_recall {query}: start_date and end_date bound the thread by day, n
   // Both: a window with nothing in it says so.
   const empty = await handleEpisodeRecall(t.env, { query: "squirrels", start_date: day(20), end_date: day(15) });
   assert.equal(memories(empty), 0);
-  assert.match(empty, /Nothing along this thread\./);
+  assert.match(empty, /Nothing found along it\./);
 
   // n_results: at most that many, the newest of them (the thread reads oldest first).
   const two = await handleEpisodeRecall(t.env, { query: "squirrels", n_results: 2 });
@@ -450,7 +450,7 @@ test("episode_recall: a happening whole, the happenings with someone, a theme th
   assert.match(whole, /\*\*Memories \(2\):\*\*\n· \(Millbrook Park\) Three grey squirrels.* \(via photo\) \[#\d+\]\n· \(Tova\) Called the pavilion stairs.* \[told by Tova · heard .*\] \[#\d+\]\n/);
   assert.match(whole, /\*\*Feelings \(1\):\*\*\n· wanting more of this, not had enough \(present\), toward Tova\. Mine, /);
   assert.match(whole, /\*\*You changed:\*\*\n· first: First time I have seen a place/);
-  assert.match(await handleEpisodeRecall(t.env, { event_id: 99 }), /^No happening #99\./);
+  assert.match(await handleEpisodeRecall(t.env, { event_id: 99 }), /^There is no happening #99\./);
 
   const withTova = await handleEpisodeRecall(t.env, { person: "tov" });
   assert.match(withTova, /^=== HAPPENINGS WITH Tova \(1\) ===\n- .*"Millbrook Park with Tova" \[#1 · 2 memories · 1 feeling\]\n/);
@@ -459,12 +459,12 @@ test("episode_recall: a happening whole, the happenings with someone, a theme th
 
   const thread = await handleEpisodeRecall(t.env, { query: "squirrels" });
   await settle();
-  assert.match(thread, /^=== THREAD BACK: "squirrels" — 5 memories ===/);
+  assert.match(thread, /^=== TRACED BACK: "squirrels": 5 memories ===/);
   // Oldest first: the legacy memory, dated as a bound, then the walk.
   assert.ok(thread.indexOf("fell asleep") < thread.indexOf("happening #1"));
   assert.match(thread, /· by at least \d+ \w+ \d{4} · \(Tova\) She fell asleep/);
   assert.match(thread, /· \d+ \w+ \d{4} \d\d:\d\d-\d\d:\d\d · happening #1 "Millbrook Park with Tova", with Tova\n/);
-  assert.match(thread, /keeps the lamp on.*\[The daemon's reading — cited, not mine\]/);
+  assert.match(thread, /keeps the lamp on.*\[The daemon's reading, cited, not yours\]/);
 
   const recent = JSON.parse(await handleEpisodeRecall(t.env, { hours: 24 * 7 }));
   assert.equal(recent.happenings.length, 1);
@@ -552,10 +552,10 @@ test("weather_notice: the last day's feelings from the stream; with days, the tr
   await moodFeelings("easy", 3);
   const trend = await trendOf(7);
   assert.match(trend, /^=== WEATHER \(last 7 days\) ===\n/);
-  assert.match(trend, /\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+ — dominant: easy \[3 feeling words\]\n/);
-  assert.match(trend, /\*\*Toward people\*\* \(by the day it was felt\):\n(.*\n)*\d{4}-\d\d-\d\d: wanting more of this, not had enough \(present\), toward Tova — 1x\n/);
+  assert.match(trend, /\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+; dominant: easy \[3 feeling words\]\n/);
+  assert.match(trend, /\*\*Toward people\*\* \(by the day it was felt\):\n(.*\n)*\d{4}-\d\d-\d\d: wanting more of this, not had enough \(present\), toward Tova, 1x\n/);
   // Corin is no entity here: his weather_log row is still toward him, never toward no one.
-  assert.match(trend, /\d{4}-\d\d-\d\d: kinship \(present\), toward Corin — 1x\n/);
+  assert.match(trend, /\d{4}-\d\d-\d\d: kinship \(present\), toward Corin, 1x\n/);
   assert.doesNotMatch(trend.slice(trend.indexOf("Toward no one")), /kinship/);
   assert.match(trend, /\*\*Toward no one in particular:\*\*\n\d{4}-\d\d-\d\d: full \(strong\) — 1x\n/);
   // A retracted feeling is no longer read.
@@ -573,12 +573,12 @@ test("weather_notice {days}: the window is the days asked; a days that is no cou
   // Thirty days: all three toward people, newest felt first, and the day of mood's feelings.
   await moodFeelings("easy", 3);
   const month = await trendOf(30);
-  assert.match(month, /^=== WEATHER \(last 30 days\) ===\n\n\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+ — dominant: easy \[3 feeling words\]\n/);
+  assert.match(month, /^=== WEATHER \(last 30 days\) ===\n\n\*\*Mood curve\*\* \(each day read from the feelings felt that day\):\n\d{4}-\d\d-\d\d: .+; dominant: easy \[3 feeling words\]\n/);
   const people = month.slice(month.indexOf("**Toward people**"), month.indexOf("**Toward no one"));
   assert.deepEqual(people.split("\n").slice(1, 4).map((l) => l.replace(/^\d{4}-\d\d-\d\d: /, "")), [
-    "kinship (present), toward Corin — 1x",
-    "wanting more of this, not had enough (present), toward Tova — 1x",
-    "tender (strong), toward Tova — 1x",
+    "kinship (present), toward Corin, 1x",
+    "wanting more of this, not had enough (present), toward Tova, 1x",
+    "tender (strong), toward Tova, 1x",
   ]);
   // days of 0, negative or not a number: seven.
   const week = await trendOf(7);

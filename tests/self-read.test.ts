@@ -25,11 +25,11 @@ test("a read on the other side of zero is apart, whatever the size", () => {
 
 test("words the lexicon doesn't know are admitted, not guessed", () => {
   assert.equal(scoreSelfRead("zxqv, blorp"), null);
-  assert.match(compareSelfRead("zxqv, blorp", SNAPSHOT), /no scorable words the affect lexicon knows/);
+  assert.match(compareSelfRead("zxqv, blorp", SNAPSHOT), /no feeling words the house can read/);
 });
 
 test("no snapshot still gives the read's own reading", () => {
-  assert.match(compareSelfRead("warm and settled", null), /^Beside no snapshot: your words read as warm, settled/);
+  assert.match(compareSelfRead("warm and settled", null), /^Not set beside the snapshot \(fewer than three of your recent feeling words are ones the house can read\): your words read as warm, settled/);
 });
 
 test("the self-read is stored with the snapshot it met", async () => {

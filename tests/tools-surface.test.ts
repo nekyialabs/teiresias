@@ -418,38 +418,38 @@ test("the merged verbs route: graph_look modes, episode_recall {query}, weather_
   assert.equal(await call("episode_recall", { query: "rowan" }), await handleEpisodeRecall(t.env, { query: "rowan" }));
 
   const created = await call("compass_assert", { content: "tend what grows", kind: "value" });
-  assert.match(created, /Compass row created/);
+  assert.match(created, /Kept as value/);
   assert.equal(await count("compass"), 1);
   // The re-assert names the row it hit and its count, as the create names the id.
-  const id = /id=(\d+)/.exec(created)![1];
-  assert.equal(await call("compass_assert", { content: "tend what grows", kind: "value" }), `Asserted — id=${id}, asserted 2x: tend what grows`);
+  const id = /value #(\d+)/.exec(created)![1];
+  assert.equal(await call("compass_assert", { content: "tend what grows", kind: "value" }), `Stood on value #${id}, 2x now: tend what grows`);
   assert.equal(await count("compass"), 1);
   assert.equal((await rows<{ n: number }>(`SELECT asserted_count AS n FROM compass`))[0].n, 2);
-  assert.match(await call("compass_assert", { content: "nothing like it" }), /No compass row matched/);
+  assert.match(await call("compass_assert", { content: "nothing like it" }), /No value matched/);
 
   // One case-insensitive lookup for the dispatch, the assert and the create:
   // a row that exists in any case is asserted, never "already exists" in a loop.
-  assert.equal(await call("compass_assert", { content: "Tend What Grows", kind: "value" }), `Asserted — id=${id}, asserted 3x: tend what grows`);
-  assert.equal(await call("compass_assert", { content: "  tend what grows  ", kind: "belief" }), `Asserted — id=${id}, asserted 4x: tend what grows`);
-  assert.equal(await call("compass_assert", { content: "TEND WHAT GROWS" }), `Asserted — id=${id}, asserted 5x: tend what grows`);
+  assert.equal(await call("compass_assert", { content: "Tend What Grows", kind: "value" }), `Stood on value #${id}, 3x now: tend what grows`);
+  assert.equal(await call("compass_assert", { content: "  tend what grows  ", kind: "belief" }), `Stood on value #${id}, 4x now: tend what grows`);
+  assert.equal(await call("compass_assert", { content: "TEND WHAT GROWS" }), `Stood on value #${id}, 5x now: tend what grows`);
   assert.equal(await count("compass"), 1);
   // A new row needs a kind, and says compass_assert, not a verb that is gone.
-  assert.match(await call("compass_assert", { content: "something new", kind: "" }), /^remember \{as: "value"\} needs `kind` to name a new row/);
+  assert.match(await call("compass_assert", { content: "something new", kind: "" }), /^remember \{as: "value"\} needs a kind to name a new one/);
   assert.equal(await count("compass"), 1);
   // A because that cannot be kept refuses the create under the tool's own name.
   await setting("links", true);
   assert.match(await call("compass_assert", { content: "a brand new row", kind: "value", because: "nope" }), /^remember: because .*Nothing was written\.$/);
   assert.equal(await count("compass"), 1);
 
-  assert.match(await call("predict", {}), /No open predictions/);
+  assert.match(await call("predict", {}), /No open claims/);
   assert.match(await call("predict", { claim: "the rowan fruits by October", expect_by: "2026-10-31" }), /^Claimed/);
-  assert.match(await call("predict", { limit: 5 }), /OPEN PREDICTIONS .*\n.*the rowan fruits/);
+  assert.match(await call("predict", { limit: 5 }), /OPEN CLAIMS, oldest first .*\n.*the rowan fruits/);
   // A date with no claim is refused, not read as a request to list; nothing is written.
   const refused = await call("predict", { expect_by: "2026-12-01" });
   assert.match(refused, /^remember: expect_by is the date a claim should resolve by, and there is no claim here\. .*Nothing was written\.$/);
   assert.ok(isRefusal(refused));
   assert.equal(await call("predict", { claim: "   ", expect_by: "2026-12-01" }), refused);
-  assert.match(await call("predict", { expect_by: "" }), /OPEN PREDICTIONS/, "an empty date is no date");
+  assert.match(await call("predict", { expect_by: "" }), /OPEN CLAIMS, oldest first/, "an empty date is no date");
   assert.equal(await count("predictions"), 1);
   assert.equal(await call("predict", { limit: 5 }), await handlePredictOpen(t.env, { limit: 5 }));
 });
@@ -492,10 +492,10 @@ test("a growth waits in ritual_tend; only the mind accepts it; then the verbs ap
   assert.ok(!(await listTools(t.env)).some((x) => x.name === "tide_log_note"));
 
   const tend = await handleMindProposals(t.env, {});
-  assert.match(tend, /### Organ Growth \(1\)\n/);
+  assert.match(tend, /### Organs waiting to grow \(1\)\n/);
   assert.match(tend, new RegExp(`\\*\\*#${id}\\*\\* tide_log \\(ledger\\): Keeping the tides`));
   assert.match(tend, /tide_log \{action: "note", body, level: enum \[high\|low\], place: entity\?, height: number\?\}: Note a tide\./);
-  assert.match(tend, /\{action:'accept', proposal_id\} → grows the organ \(organ_growth\)/);
+  assert.match(tend, /\{action:'accept', proposal_id\} → grows the organ/);
   assert.doesNotMatch(tend, /Cross-Entity Relations/);
 
   // Not a person's to accept, or to reject.
@@ -522,7 +522,7 @@ test("a growth waits in ritual_tend; only the mind accepts it; then the verbs ap
   const before = await Promise.all(["observations", "entities", "affect", "identity", "compass", "events", "journals"].map(count));
   assert.match(await call("tide_log_note", { body: "spring tide over the slipway", level: "high", place: "Aberdyfi", height: 5.2 }), /^Kept in tide_log: entry #\d+\.$/);
   assert.match(await call("tide_log_note", { body: "slack water", level: "low", place: "Borth", how_known: "told", told_by: "Tova" }),
-    /Kept in tide_log: entry #\d+, told\.\n\(No entity named 'Borth': kept as a name only\.\)/);
+    /Kept in tide_log: entry #\d+, told\.\n\(No thing named 'Borth': kept as a name only\.\)/);
   assert.deepEqual(await Promise.all(["observations", "entities", "affect", "identity", "compass", "events", "journals"].map(count)), before);
   const entries = await rows<{ known_as: string; written_by: string; entity_id: number | null; fields: any; told_by_note: string | null }>(
     `SELECT known_as, written_by, entity_id, fields, told_by_note FROM organ_entries ORDER BY id`);
@@ -553,7 +553,7 @@ test("open_close organs open and close; a retired organ leaves the tools, keeps 
     verbs: [{ verb: "keep", description: "Begin a watch." }], feeds: { orient: false },
   });
   assert.match(await tendViaSurface({ action: "accept", proposal_id: id }), /with the actions keep, close, list;/);
-  assert.match(await tendViaSurface({ action: "accept", proposal_id: id }), /not found or already resolved/);
+  assert.match(await tendViaSurface({ action: "accept", proposal_id: id }), /it may be answered already/);
   const opened = await call("vigil_keep", { body: "the fox by the shed" });
   const entry = Number(/entry #(\d+)/.exec(opened)![1]);
   assert.match(opened, new RegExp(`Open until vigil \\{action: "close", id: ${entry}\\}`));
@@ -579,7 +579,7 @@ test("an accept that no longer fits is refused and stays pending", async () => {
   await t.db.query(`INSERT INTO organs (name, origin, archetype, purpose, verbs) VALUES ('tide_log', 'grown', 'ledger', 'x', '[{"verb":"x"}]')`);
   const reply = await tendViaSurface({ action: "accept", proposal_id: id });
   assert.match(reply, /tide_log cannot grow now:\n· an organ named 'tide_log' already exists/);
-  assert.match(reply, /still pending/);
+  assert.match(reply, /still waiting/);
   assert.equal((await rows<{ status: string }>(`SELECT status FROM daemon_proposals WHERE id = $1`, [id]))[0].status, "pending");
 });
 

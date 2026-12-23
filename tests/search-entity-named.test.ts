@@ -270,7 +270,7 @@ test(`what is pulled in is what the search would show: archived yes, superseded 
   // With room, it is shown, tagged as any ranked-down archived row is.
   const roomy = await search({ query: ASK, n_results: 10 });
   const archivedHead = roomy.slice(roomy.lastIndexOf("**[", roomy.indexOf("MARKER-G5")), roomy.indexOf("MARKER-G5"));
-  assert.ok(archivedHead.includes("[archived, ranked down]"), archivedHead);
+  assert.ok(archivedHead.includes("[in the deep, ranked down]"), archivedHead);
   // include_expired: the search keeps superseded and expired rows, and so does the pull.
   const withExpired = shownOrder(await search({ query: ASK, n_results: 5, include_expired: true }));
   assert.ok(withExpired.includes("MARKER-G6") && withExpired.includes("MARKER-G7"), `${withExpired}`);
@@ -371,7 +371,7 @@ test("closestTop: with a named set, the nearest live named observation takes the
   const archived = closestTop([...pool.slice(0, 5), c("n3", 0.9, " [archived]")], { named: new Set(["n3"]) });
   assert.deepEqual(archived.map((x) => x.ref), ["a", "b", "n3"]);
   assert.equal(archived[2].tags, ` [archived]${ENTITY_NAMED_TAG}`);
-  assert.deepEqual(closestTop([...pool.slice(0, 5), c("n5", 0.9, " [superseded]")], { named: new Set(["n5"]) }).map((x) => x.ref), ["a", "b", "c"]);
+  assert.deepEqual(closestTop([...pool.slice(0, 5), c("n5", 0.9, " [replaced]")], { named: new Set(["n5"]) }).map((x) => x.ref), ["a", "b", "c"]);
   // Not an observation: not given the seat.
   assert.deepEqual(closestTop([...pool.slice(0, 4), { ...c("n4", 0.9), kind: "journal" }], { named: new Set(["n4"]) }).map((x) => x.ref), ["a", "b", "c"]);
 });

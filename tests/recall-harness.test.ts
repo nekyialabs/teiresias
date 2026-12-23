@@ -246,7 +246,7 @@ test("search text is read by the headings the voice file gives, and memories by 
   const d = "2026-06-03: Left the kiln named marrowby at the studio, as before.";
   const index = new Map([a, b, c, d].map((t, i) => [matchKeyOf(t), `m${i}`]));
   const text =
-    `## Search Results for "kiln"\n\n` +
+    `## Search results for "kiln"\n\n` +
     `${SEARCH_CLOSEST_HEADING}- [memory] obs #2 (61.0%): ${b}\n- [memory] obs #1 (50.0%): ${a}\n${SEARCH_CLOSEST_SCALE}\n\n` +
     `${SEARCH_MEMORIES_HEADING("")}**[observation] Mira** (62.0%)\n${a}...\n\n**[journal] 2026-06-03** (40.0%)\n${d}...\n\n` +
     `${SEARCH_THREADS_HEADING}thread about ${c}\n\n` +
@@ -255,7 +255,7 @@ test("search text is read by the headings the voice file gives, and memories by 
   assert.deepEqual(parsed.memories, ["m0", "m3"], "only the Memories section, in the order shown");
   assert.deepEqual(parsed.closest, ["m1", "m0"], "Closest, in its order");
   assert.deepEqual(parsed.connected, ["m1"]);
-  assert.deepEqual(parseSearch("No results found.", index), { memories: [], closest: [], connected: [] });
+  assert.deepEqual(parseSearch("Nothing found.", index), { memories: [], closest: [], connected: [] });
 });
 
 // ---------------------------------------------------------------------------

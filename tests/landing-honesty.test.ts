@@ -72,14 +72,14 @@ test("a lexicon accept that races a reject writes nothing, and two accepts write
     handleMindProposals(t.env, { action: "accept", proposal_id: id, valence: -0.2, arousal: 0.3 }),
     handleMindProposals(t.env, { action: "accept", proposal_id: id, valence: 0.9, arousal: 0.9 }),
   ]);
-  assert.equal(replies.filter((r) => /not found or already resolved/.test(r)).length, 1, replies.join(" | "));
+  assert.equal(replies.filter((r) => /it may be answered already/.test(r)).length, 1, replies.join(" | "));
   assert.equal(await count(`SELECT COUNT(*)::int AS n FROM mind_lexicon WHERE term = 'brackish'`), 1);
 
   // Already resolved (rejected) by the time the accept comes: the claim fails and the word the mind gave stays as it was.
   const id2 = (await t.db.query<{ id: number }>(
     `INSERT INTO daemon_proposals (proposal_type, lexicon_term, reason, status) VALUES ('lexicon_addition', 'brackish', 'recurs', 'rejected') RETURNING id`)).rows[0].id;
   const before = (await t.db.query(`SELECT valence, arousal FROM mind_lexicon WHERE term = 'brackish'`)).rows[0];
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id2, valence: 0.5, arousal: 0.5 }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id2, valence: 0.5, arousal: 0.5 }), /it may be answered already/);
   assert.deepEqual((await t.db.query(`SELECT valence, arousal FROM mind_lexicon WHERE term = 'brackish'`)).rows[0], before);
 });
 
@@ -89,7 +89,7 @@ test("a spine row accepted in tend cites the memory it was seeded from and the p
     `INSERT INTO daemon_proposals (proposal_type, from_obs_id, reason, confidence, status) VALUES ('identity_addition', $1, 'recurs', 0.65, 'pending') RETURNING id`,
     [obs])).rows[0].id;
   const reply = await handleMindProposals(t.env, { action: "accept", proposal_id: id, section: "texture.lamp" });
-  assert.match(reply, /Spine row added/);
+  assert.match(reply, /Added to your spine/);
   const row = (await t.db.query<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.lamp'`)).rows[0];
   const cites = (await t.db.query<{ source_table: string; source_id: string; role: string }>(
     `SELECT source_table, source_id, role FROM citations WHERE derived_table = 'identity' AND derived_id = $1 ORDER BY role`, [row.id])).rows;

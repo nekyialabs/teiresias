@@ -58,7 +58,7 @@ test("a preview writes nothing: every table, and every sequence, is as it was", 
   assert.deepEqual(await snapshot(w.base), before, "nothing written, changed, deleted or numbered");
 
   // It was the real thing it drew: what a landing would have taken is in the text.
-  assert.match(orient.text, /STARTLE/);
+  assert.match(orient.text, /Startle/);
   assert.match(orient.text, /a crash in the night/);
   assert.match(orient.text, /Due to check:\*\* #\d+ "the kettle is fixed"/);
   assert.equal(steady(orient.text), steady(again.text), "twice the same, so the first took nothing");

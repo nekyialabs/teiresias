@@ -78,7 +78,7 @@ test("accepting a commitment: the claim, the thread and the proposal's note of i
   assert.equal((await rows(`SELECT id FROM threads`)).length, 1);
   assert.equal(await statusOf(id), "accepted");
   assert.equal((await rows(`SELECT id FROM embeddings WHERE source_type = 'thread'`)).length, 1, "carried: its vector follows the commit");
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id }), /it may be answered already/);
   assert.equal((await rows(`SELECT id FROM threads`)).length, 1);
 });
 
@@ -98,10 +98,10 @@ test("accepting a compass addition: claimed first, in one transaction with the r
   assert.equal(await statusOf(id), "pending");
   assert.deepEqual(await rows(`SELECT id FROM compass`), []);
 
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id, content: "tell the truth gently" }), /Compass row created.*\nProposal #\d+ accepted\./);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id, content: "tell the truth gently" }), /Kept as value.*\nProposal #\d+ accepted\./);
   assert.equal(await statusOf(id), "accepted");
   // A second accept makes no second row.
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id, content: "tell the truth gently" }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id, content: "tell the truth gently" }), /it may be answered already/);
   assert.equal((await rows(`SELECT id FROM compass`)).length, 1);
 });
 
@@ -113,10 +113,10 @@ test("accepting an identity addition: claimed first, in one transaction with the
   assert.equal(await statusOf(id), "pending");
   assert.deepEqual(await rows(`SELECT id FROM identity`), []);
 
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id, section: "texture.garden", content: "I tend things" }), /Spine row added to section 'texture.garden'/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id, section: "texture.garden", content: "I tend things" }), /Added to your spine at 'texture.garden'/);
   assert.equal(await statusOf(id), "accepted");
   assert.equal((await rows(`SELECT id FROM embeddings WHERE source_type = 'identity'`)).length, 1);
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id, section: "texture.garden", content: "again" }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: id, section: "texture.garden", content: "again" }), /it may be answered already/);
   assert.equal((await rows(`SELECT id FROM identity`)).length, 1);
 });
 
@@ -165,7 +165,7 @@ test("mind_sit goes through the locked engine: the count, the charge and the not
   assert.match(third, /Sit #3: and again/);
   assert.deepEqual(await one(`SELECT sit_count, charge FROM observations WHERE id = $1`, [obsId]), { sit_count: 3, charge: "processing" });
   assert.equal((await rows(`SELECT id FROM observation_sits`)).length, 3);
-  assert.match(await handleMindSit(t.env, { observation_id: 99999, sit_note: "x" }), /Observation not found/);
+  assert.match(await handleMindSit(t.env, { observation_id: 99999, sit_note: "x" }), /There is no such observation/);
 });
 
 test("the two doors keep their own charge rules on the one engine", async () => {
@@ -185,7 +185,7 @@ test("the two doors keep their own charge rules on the one engine", async () => 
 
 test("resolving a thread twice adds its resolution to the notes once", async () => {
   const reply = await handleActiveCarry(t.env, { content: "water the rowan", force: true });
-  const id = /Thread created: (\S+)/.exec(reply)![1];
+  const id = /Thread opened: (\S+)/.exec(reply)![1];
   const call = () => handleApiThreads(
     new Request(`http://mind/api/active/threads/${id}/resolve`, { method: "POST", body: JSON.stringify({ resolution: "done at dusk" }) }), t.env, ["api", "threads", id, "resolve"]);
   assert.equal((await call()).status, 200);
@@ -198,7 +198,7 @@ test("resolving a thread twice adds its resolution to the notes once", async () 
 
 test("a repeat merge into the same target answers ok and changes nothing; a merge into another target is still refused", async () => {
   await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('thread_areas', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = 'true'::jsonb`);
-  const make = async (content: string) => /Thread created: (\S+)/.exec(await handleActiveCarry(t.env, { content, force: true }))![1];
+  const make = async (content: string) => /Thread opened: (\S+)/.exec(await handleActiveCarry(t.env, { content, force: true }))![1];
   const [a, b, c] = [await make("water the rowan"), await make("water the rowan, early"), await make("something else")];
   assert.deepEqual(await mergeThreads(t.env, mcpContext(), b, a), { ok: true });
   const after = await one(`SELECT content FROM threads WHERE id = $1`, [a]);

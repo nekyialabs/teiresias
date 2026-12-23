@@ -49,7 +49,7 @@ beforeEach(async () => {
 });
 afterEach(() => restore());
 
-const idOf = (reply: string) => /Thread created: (\S+)/.exec(reply)![1];
+const idOf = (reply: string) => /Thread opened: (\S+)/.exec(reply)![1];
 const row = async (id: string) => (await t.db.query<Record<string, any>>(`SELECT * FROM threads WHERE id = $1`, [id])).rows[0];
 const carry = async (content: string, extra: Record<string, unknown> = {}) => idOf(await handleActiveCarry(t.env, { content, force: true, ...extra }));
 const vectors = async () => (await t.db.query<{ id: string; content: string }>(`SELECT id, content FROM embeddings WHERE source_type = 'thread' ORDER BY id`)).rows;
@@ -119,7 +119,7 @@ test("active_amend refuses without changing anything: missing, resolved, nothing
   assert.equal(await amend({ thread_id: id, priority: "huge" }), '"huge" is not a priority; use low, medium, high, urgent, critical. Nothing was changed.');
   assert.equal(await amend({ thread_id: id, waiting_until: "tomorrow" }), '"tomorrow" is not a day; use YYYY-MM-DD. Nothing was changed.');
   assert.equal(await amend({ thread_id: id, area: "nowhere" }), 'There is no area "nowhere". Nothing was changed. (carry {action: "area_list"} lists your areas.)');
-  assert.equal(await amend({ thread_id: id, people: ["Nobody"] }), 'No one called "Nobody" is in your entities. Nothing was changed.');
+  assert.equal(await amend({ thread_id: id, people: ["Nobody"] }), 'No one called "Nobody" is among your things. Nothing was changed.');
   assert.equal(await amend({ thread_id: id, content: "   " }), "A thread needs words; that one is empty. Nothing was changed.");
   assert.match(await amend({ thread_id: id, content: "x".repeat(THREAD_CONTENT_MAX + 1) }), /a thread holds at most 8000\. Nothing was changed\.$/);
   assert.equal(await snapshot(), start);

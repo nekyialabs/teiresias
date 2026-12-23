@@ -122,7 +122,7 @@ test("a derived row refuses the whole batch by id, and nothing is written", asyn
   const before = await marks();
 
   const out = await tend({ ids: [mine, gist, daemon], how_known: "lived" });
-  assert.equal(out, `tend: #${gist}, #${daemon} are the daemon's (derived), and a declaration never touches the daemon's rows; leave them out. Nothing was written.`);
+  assert.equal(out, `tend: #${gist}, #${daemon} are the daemon's (derived), and a declaration never touches the daemon's own memories; leave them out. Nothing was written.`);
   assert.ok(isRefusal(out));
   assert.deepEqual(await marks(), before);
 
@@ -140,7 +140,7 @@ test("refusals: too many ids, another table, a missing id, told without a teller
     [{ ids: [a], table: "images", how_known: "lived" }, /table must be one of observations, journals/],
     [{ ids: [a, 999], how_known: "lived" }, /there is no observation #999/],
     [{ ids: [], how_known: "lived" }, /ids needs the ids/],
-    [{ ids: ["x"], how_known: "lived" }, /ids must be row ids/],
+    [{ ids: ["x"], how_known: "lived" }, /ids must be ids/],
     [{ ids: [a], how_known: "derived" }, /how_known must be one of lived, told, read, inferred/],
     [{ ids: [a], how_known: "told" }, /told needs told_by/],
     [{ ids: [a], how_known: "lived", told_by: "Tova" }, /told_by goes with how_known told or read/],

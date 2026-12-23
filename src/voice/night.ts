@@ -75,13 +75,13 @@ export const DEEP_DAY_LINE = (n: number, named: string): string =>
 // Asked what it taught, before it fades (fade_question, 0006): two lines that tell the night's moves apart, only for a
 // mind that had the question. A fade answered with a lesson reads differently from one nobody answered.
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DEEP_FADE_TAUGHT_LINE = (n: number, named: Array<{ id: number; lessonId: number | null }>): string =>
   `${n === 1 ? "1 of them went" : `${n} of them went`} after you said what ${n === 1 ? "it" : "they"} taught: ` +
   `${named.map((m) => `#${m.id}${m.lessonId === null ? "" : ` (lesson #${m.lessonId})`}`).join(", ")}${n > named.length ? `, ${n - named.length} more` : ""}. ` +
   `The ${n === 1 ? "lesson stays" : "lessons stay"}.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const DEEP_FADE_SILENT_LINE = (n: number, ids: number[]): string =>
   `${n === 1 ? "1 of them went" : `${n} of them went`} with no answer, after the days you were given: ` +
   `${ids.map((id) => `#${id}`).join(", ")}${n > ids.length ? `, ${n - ids.length} more` : ""}.`;

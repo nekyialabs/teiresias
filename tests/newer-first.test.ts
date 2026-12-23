@@ -231,7 +231,7 @@ test("include_expired asks for the history: the superseded row is shown, tagged,
   const text = await search({ include_expired: true });
   const { memories } = sections(text);
   assert.ok(memories.includes("PLATE"), "the superseded observation is shown");
-  assert.ok(memories.includes("[superseded]"), "tagged as superseded");
+  assert.ok(memories.includes("[replaced]"), "tagged as superseded");
   assert.deepEqual(orderOf(memories, ["JOURNAL", "NEWEST"]), ["JOURNAL", "NEWEST"], "not reordered");
 });
 

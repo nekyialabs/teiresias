@@ -118,7 +118,7 @@ test("item 15: same entity, cosine 0.90, two days apart, one side negated is a c
 test("anything else is unrelated, at confidence 0, and says why in numbers", () => {
   const d = decideLink(base({ cosine: 0.4, overlap: 0.1 }), G);
   assert.deepEqual([d.kind, d.confidence], ["unrelated", 0]);
-  assert.match(d.why, /cosine 0\.40/);
+  assert.match(d.why, /likeness 0\.40/);
 });
 
 test("each embedding model is held to its own bars", () => {

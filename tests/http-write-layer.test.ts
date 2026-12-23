@@ -326,7 +326,7 @@ test("accepting a proposal over HTTP records the HTTP actor; ritual_tend records
     `INSERT INTO daemon_proposals (proposal_type, reason, confidence) VALUES ('compass_addition', 'r', 0.8) RETURNING id`
   ))[0].id;
   const out = await handleMindProposals(t.env, { action: "accept", proposal_id: p2, content: "tell the truth gently" });
-  assert.match(out, /Compass row created/);
+  assert.match(out, /Kept as value/);
   assert.deepEqual((await rows(`SELECT content, ${PROV} FROM compass`))[0], {
     content: "tell the truth gently", known_as: "unknown", written_by: "self:tend", channel: null, landing_id: null,
   });

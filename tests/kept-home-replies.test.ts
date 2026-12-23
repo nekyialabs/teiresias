@@ -58,7 +58,7 @@ beforeEach(async () => {
 afterEach(() => restore());
 
 const KEPT_ONE = KEPT_HOME_NO_VECTOR(1);
-const OUTAGE_WORDS = /embedding API unavailable/;
+const OUTAGE_WORDS = /the embedder could not be reached/;
 
 // ---------------------------------------------------------------------------
 // 1. Kept home is said as kept home, on every writer that embeds
@@ -109,7 +109,7 @@ test("mind_write entity with observations, switch off: kept home in the entity's
   await setSwitch(true);
   outage = true;
   const down = await handleMindWrite(env, { type: "entity", name: "Elder", entity_type: "place", observations: ["by the wall", "white in spring"] });
-  assert.match(down, /0\/2 vectorized/);
+  assert.match(down, /0\/2 embedded/);
   assert.doesNotMatch(down, /kept home/);
 });
 
@@ -122,11 +122,11 @@ test("mind_write entity with no observations, switch off: its own vector is kept
 test("mind_write entity with no observations while the embedder is down says the outage, not vectorized", async () => {
   outage = true;
   const reply = await handleMindWrite(env, { type: "entity", name: "Linnet", entity_type: "place" });
-  assert.match(reply, /stored without vector — embedding API unavailable/, reply);
+  assert.match(reply, /kept without a vector: the embedder could not be reached/, reply);
   assert.doesNotMatch(reply, /vectorized|kept home/);
   // Up again: it is vectorized.
   outage = false;
-  assert.match(await handleMindWrite(env, { type: "entity", name: "Elder", entity_type: "place" }), /\(vectorized\)/);
+  assert.match(await handleMindWrite(env, { type: "entity", name: "Elder", entity_type: "place" }), /\(embedded\)/);
 });
 
 test("mind_write journal, switch off: kept home; on: vectorized; outage: stored without vector", async () => {
@@ -136,11 +136,11 @@ test("mind_write journal, switch off: kept home; on: vectorized; outage: stored 
   assert.doesNotMatch(kept, /without vector/);
 
   await setSwitch(true);
-  assert.match(await handleMindWrite(env, { type: "journal", entry: "Another day." }), /\(vectorized\)/);
+  assert.match(await handleMindWrite(env, { type: "journal", entry: "Another day." }), /\(embedded\)/);
 
   outage = true;
   const down = await handleMindWrite(env, { type: "journal", entry: "A day the embedder was down." });
-  assert.match(down, /\(stored without vector\)/);
+  assert.match(down, /\(kept without a vector\)/);
   assert.doesNotMatch(down, /kept home/);
 });
 
@@ -149,12 +149,12 @@ test("episode_record, switch off: the vectors it could not make are kept home; a
   await setSwitch(false);
   const kept = await handleEpisodeRecord(env, record);
   assert.match(kept, /Kept #/);
-  assert.match(kept, /\(3 stored without vector\. kept home: external_embedding is off for this mind, so these items have no vector and are found by their words only\./, kept);
+  assert.match(kept, /\(3 kept without a vector\. kept home: external_embedding is off for this mind, so these items have no vector and are found by their words only\./, kept);
 
   await setSwitch(true);
   outage = true;
   const down = await handleEpisodeRecord(env, { ...record, title: "Tea again" });
-  assert.match(down, / \(3 stored without vector\)/);
+  assert.match(down, / \(3 kept without a vector\)/);
   assert.doesNotMatch(down, /kept home/);
 });
 
@@ -176,9 +176,9 @@ test("mind_edit of an observation and of a journal, switch off: not re-embedded,
   await setSwitch(true);
   outage = true;
   const downObs = await handleMindEdit(env, { observation_id: obs, new_content: "likes black tea" });
-  assert.match(downObs, /\[re-embed FAILED/);
+  assert.match(downObs, /\[re-embedding FAILED/);
   const downJournal = await handleMindEdit(env, { journal_id: journal, new_content: "A quiet, longer day." });
-  assert.match(downJournal, /\[re-embed FAILED/);
+  assert.match(downJournal, /\[re-embedding FAILED/);
 });
 
 test("the read paths: search by meaning with the switch off says word matches only because it is kept home, and an outage says the embedder is down", async () => {
@@ -275,5 +275,5 @@ test("mind_health shows the count and the cause where it reports embeddings: kep
   await setSwitch(false);
   await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea", "walks at dusk"] });
   const report = await handleMindHealth(env);
-  assert.match(report, /Not yet embedded: 2 observations, 1 entity \(kept home: external_embedding is off for this mind, so they have no vector and are found by words only until it is turned on\)/, report);
+  assert.match(report, /Not yet embedded: 2 observations, 1 thing \(kept home: external_embedding is off for this mind, so they have no vector and are found by words only until it is turned on\)/, report);
 });

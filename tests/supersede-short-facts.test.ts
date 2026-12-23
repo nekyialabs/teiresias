@@ -72,7 +72,7 @@ test("two short facts at the bar: the newer retires the older on its own, as it 
   assert.equal(r[0].superseded_by, r[1].id);
   assert.equal(r[1].supersedes, r[0].id);
   assert.ok(r[0].valid_until, "the older is retired");
-  assert.match(reply, /Superseded 1 older observation/);
+  assert.match(reply, /Replaced 1 older observation/);
   assert.deepEqual(await offers(), [], "nothing is offered for a short pair");
 });
 
@@ -158,16 +158,16 @@ test("accepting retires the older; the mind alone may, and the answer is kept", 
   await write("B moved to York");
   const [o] = await offers();
   const list = await handleMindProposals(t.env, { action: "list" });
-  assert.match(list, /### Possible supersedes \(1\)/);
+  assert.match(list, /### May be replaced \(1\)/);
   assert.match(list, new RegExp(`\\*\\*#${o.id}\\*\\* #${o.to_obs_id} may replace #${o.from_obs_id}`));
   assert.match(list, /older #1, .*, 300 characters: "A and so the day went on/);
   assert.match(list, /newer #2, .*, 15 characters: "B moved to York"/);
-  assert.match(list, /retires the older memory of a possible supersede/, "the action line is there while one waits");
+  assert.match(list, /retires the older memory in favour of the newer/, "the action line is there while one waits");
   assert.doesNotMatch(list, /Cross-Entity Relations|Internal Resonances/, "it is not listed as a relation");
 
   const http = httpContext(new Request("http://mind/api"));
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }, http), /only the mind accepts a possible supersede/);
-  assert.match(await handleMindProposals(t.env, { action: "reject", proposal_id: o.id }, http), /only the mind rejects a possible supersede/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }, http), /only the mind accepts a memory that may be replaced/);
+  assert.match(await handleMindProposals(t.env, { action: "reject", proposal_id: o.id }, http), /only the mind rejects a memory that may be replaced/);
   assert.equal((await rows())[0].superseded_by, null, "an HTTP caller changed nothing");
 
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: o.id });
@@ -177,7 +177,7 @@ test("accepting retires the older; the mind alone may, and the answer is kept", 
   assert.equal(r[1].supersedes, r[0].id);
   assert.ok(r[0].valid_until);
   assert.equal((await offers())[0].status, "accepted");
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }), /it may be answered already/);
 });
 
 test("rejecting keeps both, keeps the row, and that pair is never offered again", async () => {
@@ -189,7 +189,7 @@ test("rejecting keeps both, keeps the row, and that pair is never offered again"
   assert.equal(r[0].superseded_by, null);
   assert.equal(r[0].valid_until, null);
   assert.deepEqual((await offers()).map((x) => x.status), ["rejected"], "the declined row is kept");
-  assert.doesNotMatch(await handleMindProposals(t.env, { action: "list" }), /Possible supersedes/);
+  assert.doesNotMatch(await handleMindProposals(t.env, { action: "list" }), /May be replaced/);
 
   // The same pair, offered again by the writer: refused, whatever its answer was.
   const again = await withTx(t.env, (tx) => proposeSupersede(tx, { oldId: o.from_obs_id, newId: o.to_obs_id, entityId: 1, similarity: 0.99, oldLength: 300, newLength: 15 }));
@@ -207,7 +207,7 @@ test("accepting when the newer one is gone leaves the offer pending; when the ol
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE id = $1`, [o.to_obs_id]);
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: o.id });
   assert.match(said, /#2 is no longer a current memory/);
-  assert.match(said, /Proposal #\d+ is still pending/);
+  assert.match(said, /Proposal #\d+ is still waiting/);
   assert.equal((await offers())[0].status, "pending");
   assert.equal((await rows())[0].superseded_by, null);
 

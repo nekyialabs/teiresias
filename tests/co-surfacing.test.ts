@@ -172,7 +172,7 @@ test("dream_surface read twice counts its pairs twice, and the proposals pass th
   const proposed = (await t.db.query<{ proposal_type: string; reason: string }>(
     `SELECT proposal_type, reason FROM daemon_proposals ORDER BY id`)).rows;
   assert.deepEqual(proposed.map((p) => p.proposal_type), ["resonance", "resonance", "resonance"]);
-  assert.ok(proposed.every((p) => p.reason.startsWith("Internal resonance (2x)")), JSON.stringify(proposed));
+  assert.ok(proposed.every((p) => p.reason.startsWith("Within one thing (2x)")), JSON.stringify(proposed));
 });
 
 const REFUSES = "co_surfacing_test_refuses";
@@ -409,7 +409,7 @@ test("a pair the mind accepted is not offered again after its row was pruned and
   assert.equal((await runProposals(t.env)).proposalsCreated, 1);
   const [p] = await proposals();
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: p.id, relation_type: "connects_to" });
-  assert.ok(said.includes("Created relation: **Garden** --[connects_to]--> **Tova**"), said);
+  assert.ok(said.includes("Relation made: **Garden** --[connects_to]--> **Tova**"), said);
   // Accepting made a relation between the entities, a resonates link between the memories, and relation_created.
   assert.equal((await t.db.query(`SELECT 1 FROM relations WHERE from_entity = 'Garden' AND to_entity = 'Tova'`)).rows.length, 1);
   assert.equal((await t.db.query(`SELECT 1 FROM memory_links WHERE kind = 'resonates' AND status = 'confirmed'`)).rows.length, 1);
@@ -535,7 +535,7 @@ test("ritual_tend tells a mind what a rejection of a pair means in Corin's words
   assert.ok(!/never re-proposed/.test(description), description);
   assert.equal(TEND_REJECTED_PAIR_RETURNS, `${SAID}.`);
   const list = await handleMindProposals(t.env, {});
-  assert.ok(list.includes(`  {action:'reject', proposal_id} → dismisses it; ${SAID}. ${TEND_REJECTED_OTHER}\n`), list);
+  assert.ok(list.includes(`  {action:'reject', proposal_id} → turns it down; ${SAID}. ${TEND_REJECTED_OTHER}\n`), list);
   assert.ok(!/never re-proposed/.test(list), list);
 });
 
@@ -568,7 +568,7 @@ test("accepting a pair with no relation between its entities writes the link and
   await runProposals(t.env);
   const [p] = await proposals();
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: p.id, relation_type: "connects_to" });
-  assert.equal(said, `Created relation: **Garden** --[connects_to]--> **Tova**\nProposal #${p.id} accepted.`);
+  assert.equal(said, `Relation made: **Garden** --[connects_to]--> **Tova**\nProposal #${p.id} accepted.`);
   assert.deepEqual(await relations(), [["Garden", "Tova", "connects_to"]]);
   assert.equal(await confirmedLinks(), 1);
   assert.deepEqual((await t.db.query(`SELECT relation_created AS rc FROM co_surfacing`)).rows, [{ rc: 1 }]);
@@ -586,7 +586,7 @@ for (const [label, from, to] of [["from the pair's first entity to its second", 
     const [p] = await proposals();
     const said = await handleMindProposals(t.env, { action: "accept", proposal_id: p.id, relation_type: "connects_to" });
     assert.equal(said, `${TEND_RELATION_EXISTS("Garden", "Tova", ["informs"])} ${TEND_RELATION_EXISTS_LINKED}\nProposal #${p.id} accepted.`);
-    assert.doesNotMatch(said, /Created relation/);
+    assert.doesNotMatch(said, /Relation made/);
     assert.deepEqual(await relations(), [[from, to, "informs"]], "no second relation, and the mind's type is not written");
     assert.equal(await confirmedLinks(), 1);
     assert.deepEqual((await t.db.query(`SELECT relation_created AS rc FROM co_surfacing`)).rows, [{ rc: 1 }]);
@@ -622,7 +622,7 @@ test("a resonance within one entity: only a relation from the entity to itself c
   assert.equal(first.type, "resonance");
   // Relations to another entity are not one from the entity to itself: this one is written.
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: first.id, relation_type: "resonates_with" });
-  assert.equal(said, `Created relation: **Garden** --[resonates_with]--> **Garden**\nProposal #${first.id} accepted.`);
+  assert.equal(said, `Relation made: **Garden** --[resonates_with]--> **Garden**\nProposal #${first.id} accepted.`);
   assert.deepEqual((await relations()).filter((r) => r[0] === "Garden" && r[1] === "Garden"), [["Garden", "Garden", "resonates_with"]]);
 
   // Now it exists: the next resonance in the entity is linked and writes no second.
@@ -686,12 +686,12 @@ test("two accepts of one proposal at once write one relation and one link; the s
   const { id } = await onePair();
   const accept = () => handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "connects_to" });
   const said = await Promise.all([accept(), accept(), accept()]);
-  assert.equal(said.filter((s) => s.startsWith("Created relation")).length, 1, said.join(" | "));
-  assert.equal(said.filter((s) => s === `Proposal #${id} not found or already resolved`).length, 2, said.join(" | "));
+  assert.equal(said.filter((s) => s.startsWith("Relation made")).length, 1, said.join(" | "));
+  assert.equal(said.filter((s) => s === `There is no proposal #${id} waiting (it may be answered already). Nothing was written.`).length, 2, said.join(" | "));
   assert.deepEqual(await relations(), [["Garden", "Tova", "connects_to"]]);
   assert.equal(await confirmedLinks(), 1);
   // And a later accept writes nothing either.
-  assert.equal(await handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "informs" }), `Proposal #${id} not found or already resolved`);
+  assert.equal(await handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "informs" }), `There is no proposal #${id} waiting (it may be answered already). Nothing was written.`);
   assert.equal((await relations()).length, 1);
 });
 
@@ -706,7 +706,7 @@ test("two pairs of the same two entities accepted at once write one relation bet
   const ids = (await proposals()).map((p) => p.id);
   assert.equal(ids.length, 2);
   const said = await Promise.all(ids.map((id) => handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "connects_to" })));
-  assert.equal(said.filter((s) => s.startsWith("Created relation")).length, 1, said.join(" | "));
+  assert.equal(said.filter((s) => s.startsWith("Relation made")).length, 1, said.join(" | "));
   assert.equal(said.filter((s) => s.startsWith("No new relation")).length, 1, said.join(" | "));
   assert.equal((await relations()).length, 1);
   assert.equal(await confirmedLinks(), 2);
@@ -747,12 +747,12 @@ test("a relation is found by entity id, so an entity renamed since is still rela
   const other = await entity("Orchard");
   await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type, from_entity_id, to_entity_id) VALUES ('Garden', 'Tova', 'informs', $1, (SELECT id FROM entities WHERE name = 'Tova'))`, [other]);
   const notThat = await handleMindProposals(t.env, { action: "accept", proposal_id: third.id, relation_type: "connects_to" });
-  assert.ok(notThat.startsWith("Created relation: **Garden** --[connects_to]--> **Tova**"), notThat);
+  assert.ok(notThat.startsWith("Relation made: **Garden** --[connects_to]--> **Tova**"), notThat);
 });
 
 test("a relation_type is asked for only when a relation will be written; asked for, nothing is claimed", async () => {
   const { id } = await onePair();
-  const NEED = "relation_type required (e.g., 'connects_to', 'resonates_with', 'informs', 'tensions_with')";
+  const NEED = "This one needs relation_type: how the two are related, in a word or two (e.g. 'looks after'). Nothing was written.";
   // No relation between the entities: it is needed, and the proposal stays pending.
   assert.equal(await handleMindProposals(t.env, { action: "accept", proposal_id: id }), NEED);
   assert.equal((await proposals())[0].status, "pending");

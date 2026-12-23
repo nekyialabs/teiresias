@@ -96,11 +96,11 @@ test("parseSearchQueries: strings, or objects whose other keys are mind_search p
 
 test("parseSearchText: result lines by section, scores, the Closest block kept apart", () => {
   const text = [
-    `## Search Results for "x"`, "",
+    `## Search results for "x"`, "",
     "**Closest (across every kind):**",
     "- [memory] obs #12 (91.0%) [archived]: a thing",
     "- [thread] owe-1 (80.5%): I owe", "",
-    "**Entities:**", "- **Tova** (person) [76%]", "",
+    "**Things:**", "- **Tova** (person) [76%]", "",
     "**Happenings:**", `- 22 Sep 2026: "Dinner" [#7 · 62%]`, "   - (Tova) she cooked [#12 · 55.0%]", "",
     "**Memories:**", "**[observation] Tova** (72.3%)", "Tova said the gateway was home...", "",
     "**Images:**", "**img-4** (68.0%) -> Tova", "a photo", "",
@@ -110,7 +110,7 @@ test("parseSearchText: result lines by section, scores, the Closest block kept a
   assert.equal(p.text, "results");
   assert.deepEqual(p.lines.map((l) => [l.section, l.ref, l.score]), [
     ["Closest", "obs #12", "91.0%"], ["Closest", "owe-1", "80.5%"],
-    ["Entities", "entity Tova", "76%"],
+    ["Things", "entity Tova", "76%"],
     ["Happenings", "event-7", "62%"], ["Happenings", "obs #12", "55.0%"],
     ["Memories", "observation Tova", "72.3%"],
     ["Images", "img-4", "68.0%"],
@@ -122,15 +122,15 @@ test("parseSearchText: result lines by section, scores, the Closest block kept a
 
 test("parseSearchText: a bold 'Name:' line inside a memory is not a section, and its words are never a section's name", () => {
   const text = [
-    `## Search Results for "x"`, "",
+    `## Search results for "x"`, "",
     "**Memories:**",
     "**[journal] 24 Oct** (47.7%)", "**What I told Tova on Friday:**", "",
     "**[journal] 20 Oct** (35.8%)", "the rest", "",
-    "**The daemon's reading — cited, not mine:**", "**[dream] dream #51** (21.4%)", "a dream", "",
+    "**The daemon's reading, cited, not yours:**", "**[dream] dream #51** (21.4%)", "a dream", "",
   ].join("\n");
   const p = parseSearchText(text);
   assert.deepEqual(p.lines.map((l) => [l.section, l.score]), [
-    ["Memories", "47.7%"], ["Memories", "35.8%"], ["The daemon's reading — cited, not mine", "21.4%"],
+    ["Memories", "47.7%"], ["Memories", "35.8%"], ["The daemon's reading, cited, not yours", "21.4%"],
   ]);
   assert.ok(p.lines.every((l) => !/Friday/.test(l.section)));
 });
@@ -140,7 +140,7 @@ test("parseSearchText: a bold 'Name:' line inside a memory is not a section, and
 test("every result is resolved to its vector id, in the order printed", async () => {
   const { tova, obs, j, d } = await seed();
   const [r] = await runSearches(t.env, [{ query: "gateway", params: {} }]);
-  assert.equal(r.text, "results"); // the parser's name for the title `## Search Results for "..."`
+  assert.equal(r.text, "results"); // the parser's name for the title `## Search results for "..."`
   const refs = r.lines.map((l) => l.ref);
   for (const id of [`obs-${tova}-${obs}`, `journal-${j}`, `dream-${d}`, "thread-owe-1"]) assert.ok(refs.includes(id), `${id} in ${refs.join(", ")}`);
   assert.equal(r.top.length, new Set(r.top).size);
@@ -151,7 +151,7 @@ test("every result is resolved to its vector id, in the order printed", async ()
 test("no results: the text is kept, not parsed", async () => {
   const [r] = await runSearches(t.env, [{ query: "zzqx", params: {} }]);
   assert.deepEqual(r.lines, []);
-  assert.match(r.raw ?? "", /No results found/);
+  assert.match(r.raw ?? "", /Nothing found/);
 });
 
 // ---- no writes ----

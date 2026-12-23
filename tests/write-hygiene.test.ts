@@ -75,7 +75,7 @@ test("a relation between existing entities is still created", async () => {
   const out = await handleMindWrite(t.env, {
     type: "relation", from_entity: "Tova", to_entity: "Corin", relation_type: "knows",
   });
-  assert.match(out, /^Relation created: Tova --\[knows\]--> Corin/);
+  assert.match(out, /^Relation made: Tova --\[knows\]--> Corin/);
   assert.equal((await t.db.query(`SELECT 1 FROM relations`)).rows.length, 1);
 });
 
@@ -88,7 +88,7 @@ test("deleting an entity removes the proposals that name it", async () => {
   const kept = await proximity(b, c);
 
   const out = await handleMindDelete(t.env, { entity_name: "Old" });
-  assert.match(out, /^Deleted entity 'Old'/);
+  assert.match(out, /^Deleted the thing 'Old'/);
   assert.deepEqual((await proposals()).map((p) => p.id), [kept]);
 });
 
@@ -127,7 +127,7 @@ test("proximity proposals render live names and counts, not the stored reason", 
   const b = await entity("Tova", 2);
   await proximity(a, b, "Entity proximity: Corin Lusk (22 obs) and Tova (2 obs) — stale");
   const out = await handleMindProposals(t.env, { action: "list" });
-  assert.match(out, /Entity proximity: Corin \(3 obs\) and Tova \(2 obs\)/);
+  assert.match(out, /Two things with no relation yet: Corin \(3 observations\) and Tova \(2 observations\)/);
   assert.doesNotMatch(out, /Corin Lusk/);
 });
 
@@ -137,7 +137,7 @@ test("merging an entity into itself is refused and changes nothing", async () =>
     `INSERT INTO entities (name, entity_type) VALUES ('Selfsame', 'concept') RETURNING id`
   )).rows[0].id;
   const out = await handleMindEntity(t.env, { action: "merge", merge_from_id: id, merge_into_id: id });
-  assert.match(String(out), /same entity; nothing to merge/);
+  assert.match(String(out), /same thing, so there is nothing to merge/);
   const still = await t.db.query(`SELECT id FROM entities WHERE id = $1`, [id]);
   assert.equal(still.rows.length, 1);
 });

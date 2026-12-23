@@ -290,7 +290,7 @@ const recurrenceLine = (out: string) => out.split("\n").find((l) => l.startsWith
 test("orient says a recurrence plainly, and, when the dream it returned to cannot be found, that it was a real return", async () => {
   const root = await recurringLastNight();
   assert.equal(recurrenceLine(await handleMindOrient(t.env)),
-    `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_COUNTED_V2}.`);
+    `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_COUNTED_V2}.`);
   assert.equal(RECURRENCE_COUNTED_V2, " (a real return: the same memories, 4 to 30 nights apart)");
 });
 
@@ -307,18 +307,18 @@ test("orient names a return plainly, the dream it returned to found again by the
   await insert(0, SEVEN, root, 3);
 
   assert.equal(recurrenceLine(await handleMindOrient(t.env)),
-    `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_RETURNS(9)}.`);
+    `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_RETURNS(9)}.`);
   assert.equal(RECURRENCE_RETURNS(9), " (returns to a dream from 9 nights ago)");
   assert.doesNotMatch(RECURRENCE_RETURNS(9), /Jaccard|shared|3 or more|4 to 30/, "no overlap maths");
 
   // The nearer dream deleted: the rule finds the root itself, under the same root.
   await t.db.query(`DELETE FROM dreams WHERE id = $1`, [echo]);
   assert.equal(recurrenceLine(await handleMindOrient(t.env)),
-    `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_RETURNS(20)}.`);
+    `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_RETURNS(20)}.`);
   // A dream the night pass never saw, under another root: no return is named that the count does not stand behind.
   await insert(5, SEVEN);
   assert.equal(recurrenceLine(await handleMindOrient(t.env)),
-    `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_COUNTED_V2}.`);
+    `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_COUNTED_V2}.`);
 });
 
 test("a dream not labelled v2 (imported or older) is counted the old way in orient, never described with the v2 sentence", async () => {
@@ -331,7 +331,7 @@ test("a dream not labelled v2 (imported or older) is counted the old way in orie
       `INSERT INTO dreams (dream_date, content, fragments, recurring_dream_id, recurrence_count, recurrence_formula, emotional_seed)
        VALUES (to_char(NOW(), 'YYYY-MM-DD'), 'A stair that keeps arriving.', '[]', $1, 3, $2, 'tender')`, [root, formula]);
     const line = recurrenceLine(await handleMindOrient(t.env));
-    assert.equal(line, `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_COUNTED_OLD}.`, String(formula));
+    assert.equal(line, `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_COUNTED_OLD}.`, String(formula));
     assert.doesNotMatch(String(line), /real return|returns to a dream/);
   }
   assert.equal(RECURRENCE_COUNTED_OLD, " (counted the old way)");

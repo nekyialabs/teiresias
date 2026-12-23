@@ -263,9 +263,9 @@ She types `https://<door>/mcp/<that secret>` into the arriving mind's harness. T
 **What goes out through a switch: nothing, until you switch it on.** All four flows are off, and `health` lists them under "What leaves this box". What goes out with no switch is your short notes, above; `health` lists them as "No switch".
 
 What each flow would send, and where, in the words `health` shows once it is on:
-- Embeddings: the text of each row written, each search query, the daemon's cues and dream seeds -> Cloudflare Workers AI (embeddinggemma-2)
-- Reflection: every memory of the last 35 minutes filed under an entity, whole, with its entity name and feeling, no cap on how many (when there are at least 5) -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b). The reading it writes is then embedded by Cloudflare Workers AI, under Embeddings
-- Consolidation: groups of 3 or more related memories, whole, with their entity name (not the feeling) -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b). The gist it writes is then embedded by Cloudflare Workers AI, under Embeddings
+- Embeddings: the text of each memory written, each search query, the daemon's cues and dream seeds -> Cloudflare Workers AI (embeddinggemma-2)
+- Reflection: every memory of the last 35 minutes filed under a thing, whole, with the thing's name and its feeling, no cap on how many (when there are at least 5) -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b). The reading it writes is then embedded by Cloudflare Workers AI, under Embeddings
+- Consolidation: groups of 3 or more related memories, whole, with the name of their thing (not the feeling) -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b). The gist it writes is then embedded by Cloudflare Workers AI, under Embeddings
 - Dreams: your name and pronouns, your dream_note if you have set one, the night's feeling words (or, with none, a few lines of recent memories or the last journal), up to 7 memory fragments, your drive readings, open wants and small joys -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b)
 
 And what happens while each is off:

@@ -40,12 +40,12 @@ test("archive_old leaves a thing written to today, archives a quiet one with no 
   await q(`INSERT INTO relations (from_entity, to_entity, relation_type, created_at) VALUES ('Old Thing', 'Shed', 'near', now() - interval '1 day')`);
   await q(`UPDATE relations SET from_entity_id = NULL WHERE from_entity = 'Old Thing'`);
 
-  assert.match(await handleGraphShape(t.env, { action: "archive_old" }), /^Archived 0 entities/);
+  assert.match(await handleGraphShape(t.env, { action: "archive_old" }), /^Archived 0 things/);
   assert.equal(await salienceOf("Nora"), "active", "written to today: not old");
   assert.equal(await salienceOf("Shed"), "active", "a relation to it yesterday: not old");
   // The relation went by name to Old Thing too; take it away and Old Thing is quiet. No salience counts as active, so it goes.
   await q(`DELETE FROM relations`);
-  assert.match(await handleGraphShape(t.env, { action: "archive_old" }), /^Archived 2 entities/);
+  assert.match(await handleGraphShape(t.env, { action: "archive_old" }), /^Archived 2 things/);
   assert.equal(await salienceOf("Old Thing"), "archive");
   assert.equal(await salienceOf("Shed"), "archive");
   assert.equal(await salienceOf("Nora"), "active");
@@ -69,13 +69,13 @@ test("mind_edit text_match: literal, live rows only, and one memory or a list of
 
   // % is a percent sign, not "anything".
   await q(`INSERT INTO observations (entity_id, content) VALUES ($1, 'Sam owes 100 pounds.')`, [e]);
-  assert.equal(await handleMindEdit(t.env, { text_match: "100%", new_weight: "light" }), "Observation not found");
+  assert.equal(await handleMindEdit(t.env, { text_match: "100%", new_weight: "light" }), "There is no such observation. Nothing was changed.");
 
   // Part of two live ones and the whole of neither: listed, nothing changed.
   const lunch = Number((await q(`INSERT INTO observations (entity_id, content) VALUES ($1, 'Sam likes tea.') RETURNING id`, [e]))[0].id);
   const lunch2 = Number((await q(`INSERT INTO observations (entity_id, content) VALUES ($1, 'Sam likes tea with honey.') RETURNING id`, [e]))[0].id);
   const listed = await handleMindEdit(t.env, { text_match: "likes tea", new_weight: "heavy" });
-  assert.match(listed, /^edit: text_match "likes tea" is part of 2 live observations/);
+  assert.match(listed, /^edit: "likes tea" appears in 2 live observations/);
   assert.match(listed, new RegExp(`#${lunch}: "Sam likes tea\\."`));
   assert.match(listed, /Nothing was changed\.$/);
   assert.deepEqual((await q(`SELECT weight FROM observations WHERE id = ANY($1::int[])`, [[lunch, lunch2]])).map((r: any) => r.weight), ["medium", "medium"]);

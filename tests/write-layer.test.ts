@@ -124,13 +124,13 @@ test("the count beside a new id is the observations held, the deep apart, and an
   await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["walks at dusk", "keeps a list"] });
   await t.db.query(`UPDATE observations SET archived_at = now() WHERE content = 'keeps a list'`);
   const out = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["hums while cooking"] });
-  assert.equal(out, `Added 1 observation to 'Tova' (vectorized): observation id 10001 (an id, not a count: you hold 2 in reach and 1 in the deep)`);
+  assert.equal(out, `Added 1 observation to 'Tova' (embedded): observation id 10001 (an id, not a count: you hold 2 in reach and 1 in the deep)`);
 });
 
 test("a count that cannot be read leaves its note out, and the write stands", async () => {
   const refusing = { ...t.env, DB_OVERRIDE: failWhen(dbOf(t.env), /AS held/, () => new Error("count refused")) } as typeof t.env;
   const out = await handleMindWrite(refusing, { type: "observation", entity_name: "Tova", observations: ["likes the rain"] });
-  assert.match(out, /^Added 1 observation to 'Tova' \(vectorized\): observation id \d+$/);
+  assert.match(out, /^Added 1 observation to 'Tova' \(embedded\): observation id \d+$/);
   assert.equal((await rows(`SELECT 1 FROM observations WHERE content = 'likes the rain'`)).length, 1);
 });
 
@@ -141,7 +141,7 @@ test("mind_write observation: legacy columns as before, provenance beside them",
     type: "observation", entity_name: "Tova", observations: ["likes the rain"], emotion: "tender!",
   });
   const [{ id: rain }] = await rows<{ id: number }>(`SELECT id FROM observations WHERE content = 'likes the rain'`);
-  assert.equal(out, `Added 1 observation to 'Tova' (vectorized): observation id ${rain} (an id, not a count: you hold 1 in reach)`);
+  assert.equal(out, `Added 1 observation to 'Tova' (embedded): observation id ${rain} (an id, not a count: you hold 1 in reach)`);
 
   const [obs] = await rows<Record<string, unknown>>(
     `SELECT o.id, o.entity_id, e.name, e.entity_type, e.primary_context, o.content, o.salience, o.emotion, o.weight,
@@ -173,7 +173,7 @@ test("mind_write entity: observations carry provenance, the old path's shape is 
     type: "entity", name: "Linnet", entity_type: "person", observations: ["a cat", "orange"], weight: "heavy",
   });
   const ids = (await rows<{ id: number }>(`SELECT id FROM observations ORDER BY id`)).map((r) => r.id);
-  assert.equal(out, `Entity 'Linnet' created/updated with 2 observations (vectorized): observation ids ${ids.join(", ")} (ids, not a count: you hold 2 in reach)`);
+  assert.equal(out, `Thing 'Linnet' made or updated, with 2 observations (embedded): observation ids ${ids.join(", ")} (ids, not a count: you hold 2 in reach)`);
 
   const obs = await rows<Record<string, unknown>>(
     `SELECT content, weight, valid_from, known_as, written_by, channel FROM observations ORDER BY id`
@@ -193,7 +193,7 @@ test("mind_write entity: observations carry provenance, the old path's shape is 
 
 test("mind_write journal and relation: provenance written, legacy shape kept", async () => {
   const j = await handleMindWrite(t.env, { type: "journal", entry: "a quiet evening", emotion: "calm" });
-  assert.match(j, /^Journal entry recorded for \d{4}-\d{2}-\d{2} \(vectorized\)$/);
+  assert.match(j, /^Journal entry recorded for \d{4}-\d{2}-\d{2} \(embedded\)$/);
   const [journal] = await rows<Record<string, unknown>>(
     // The mind's own today, not the database's UTC one: they differ in the first hour of a summer night (#24).
     `SELECT content, tags, emotion, journal_type, entry_date = $1 AS today, ${PROVENANCE} FROM journals`, [localDay(new Date(), mindTimeZone(t.env))],
@@ -207,7 +207,7 @@ test("mind_write journal and relation: provenance written, legacy shape kept", a
   const corin = await entity("Corin");
   assert.equal(
     await handleMindWrite(t.env, { type: "relation", from_entity: "Tova", to_entity: "Corin", relation_type: "knows" }),
-    "Relation created: Tova --[knows]--> Corin"
+    "Relation made: Tova --[knows]--> Corin"
   );
   const [rel] = await rows<Record<string, unknown>>(
     `SELECT from_entity, to_entity, relation_type, from_context, to_context, store_in, from_entity_id, to_entity_id,
@@ -253,7 +253,7 @@ test("a repeated observation supersedes the old one, both pointers in one transa
   await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["lives in Norway"] });
   const out = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["lives in Norway"] });
   const [{ id: newest }] = await rows<{ id: number }>(`SELECT MAX(id) AS id FROM observations`);
-  assert.equal(out, `Added 1 observation to 'Tova' (vectorized): observation id ${newest} (an id, not a count: you hold 2 in reach). Superseded 1 older observation.`);
+  assert.equal(out, `Added 1 observation to 'Tova' (embedded): observation id ${newest} (an id, not a count: you hold 2 in reach). Replaced 1 older observation.`);
 
   const [old, fresh] = await rows<{ id: number; valid_until: Date | null; superseded_by: number | null; supersedes: number | null }>(
     `SELECT id, valid_until, superseded_by, supersedes FROM observations ORDER BY id`
@@ -303,8 +303,8 @@ test("mind_edit journal: messages and columns as before", async () => {
   await handleMindWrite(t.env, { type: "journal", entry: "draft one", emotion: "calm" });
   const [{ id }] = await rows<{ id: number }>(`SELECT id FROM journals`);
   assert.equal(await handleMindEdit(t.env, { journal_id: id }), "A journal edit needs new_content or new_emotion. Nothing was changed.");
-  assert.equal(await handleMindEdit(t.env, { journal_id: id + 1000, new_content: "x" }), `Journal #${id + 1000} not found`);
-  assert.equal(await handleMindEdit(t.env, { journal_id: id + 1000 }), `Journal #${id + 1000} not found`);
+  assert.equal(await handleMindEdit(t.env, { journal_id: id + 1000, new_content: "x" }), `There is no journal entry #${id + 1000}. Nothing was changed.`);
+  assert.equal(await handleMindEdit(t.env, { journal_id: id + 1000 }), `There is no journal entry #${id + 1000}. Nothing was changed.`);
   const out = await handleMindEdit(t.env, { journal_id: id, new_content: "draft two" });
   assert.equal(out, `Journal #${id} updated [re-embedded]\nOld: "draft one..."\nNew: "draft two..."`);
   assert.deepEqual(await rows(`SELECT content, emotion FROM journals`), [{ content: "draft two", emotion: "calm" }]);

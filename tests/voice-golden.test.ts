@@ -36,13 +36,13 @@ test("the rarer sentences of the voice are what they were", () => {
   assert.equal(SELF_ALREADY_HERE(", a person"), "already here, a person");
   assert.equal(
     DREAM_DISCARD_NEEDS,
-    "tend {action: \"reject\"} needs `observation_id`. Orphan archive and proposal rejection both moved to tend.",
+    "tend {action: \"archive\"} needs observation_id; a proposal is turned down with tend {action: \"reject\", proposal_id}.",
   );
   assert.equal(DRIVES_NOTE_NL("held for the night"), "\n  note: held for the night");
   assert.equal(RECALL_TELLER_UNKNOWN, "someone not recorded");
   assert.equal(GROUND_HERE, "\n**Ground here.**\n");
   assert.equal(HEALTH_DORMANCY_NEVER, "Dormancy:       no tool use on record, so never counted dormant");
-  assert.equal(LESSON_EVIDENCE_BAD_ID, "id must be a row id");
+  assert.equal(LESSON_EVIDENCE_BAD_ID, "id must be a memory's id");
   assert.equal(
     VOCAB_KEPT_ENDING("s", "3, 4", 2),
     "Observation ids 3, 4 were kept before it; nothing after them was written.",
@@ -69,22 +69,22 @@ test("the rarer sentences of the voice are what they were", () => {
   );
   assert.equal(
     WRITE_OBSERVATION_NOT_TEXT(2),
-    "Error: observation 2 is empty or is not text. Each one needs words of its own. Nothing was written.",
+    "observation 2 is empty or is not text. Each one needs words of its own. Nothing was written.",
   );
   assert.equal(BY_HAND_LINE("http", 4), "moved by hand (http): 4");
   assert.equal(
     ORGAN_LIST_TOOL_DESCRIPTION("garden", "ledger", "the beds", "Reads the newest entries."),
     "[Grown organ garden, ledger: the beds] Reads the newest entries.",
   );
-  assert.equal(PREDICT_OPEN_HEADING(3, 0), "=== OPEN PREDICTIONS — oldest first (3) ===\n");
-  assert.equal(PREDICT_OPEN_HEADING(3, 2), "=== OPEN PREDICTIONS — oldest first (3, 2 overdue) ===\n");
+  assert.equal(PREDICT_OPEN_HEADING(3, 0), "=== OPEN CLAIMS, oldest first (3) ===\n");
+  assert.equal(PREDICT_OPEN_HEADING(3, 2), "=== OPEN CLAIMS, oldest first (3, 2 overdue) ===\n");
   assert.equal(
     ALLOW_REPEAT_DESCRIPTION,
     "Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice.",
   );
   assert.equal(
     TEND_PROXIMITY_REASON("Tova", 5, "Ray", 7, 12),
-    "Entity proximity: Tova (5 obs) and Ray (7 obs) — 12 combined observations, no existing relation",
+    "Two things with no relation yet: Tova (5 observations) and Ray (7 observations), 12 together",
   );
   assert.equal(THREAD_DEDUPE_LIKE("t-1"), "This looks like thread t-1");
   assert.equal(

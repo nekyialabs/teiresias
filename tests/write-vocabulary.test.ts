@@ -89,7 +89,7 @@ test("an unknown context is refused, listing the words, and nothing is written (
     type: "observation", entity_name: "Brand New", observations: ["one"], context: "relationship",
   });
   assert.equal(out,
-    "remember: context 'relationship' is not one I keep. Use one of: default, emotional-processing, " +
+    "remember: context 'relationship' is not one the house keeps. Use one of: default, emotional-processing, " +
     "interests-curiosities, creative-space, relational-models, episodic, values-ethics, research (or leave it out). " +
     "Nothing was written.");
   assert.deepEqual(await counts(), { e: 0, o: 0 });
@@ -97,13 +97,13 @@ test("an unknown context is refused, listing the words, and nothing is written (
 
 test("salience, weight, certainty, source and entity_type are each refused by name before anything is written", async () => {
   const cases: Array<[Record<string, unknown>, RegExp]> = [
-    [{ type: "observation", salience: "urgent" }, /^remember: salience 'urgent' is not one I keep\. Use one of: active, high, background, foundational, medium, heavy \(or leave it out\)\. Nothing was written\.$/],
-    [{ type: "observation", weight: "crushing" }, /^remember: weight 'crushing' is not one I keep\. Use one of: light, medium, heavy/],
-    [{ type: "observation", certainty: "sure" }, /^remember: certainty 'sure' is not one I keep\. Use one of: tentative, believed, known/],
-    [{ type: "observation", source: "dream" }, /^remember: source 'dream' is not one I keep\. Use one of: conversation, realization, external, inferred, journal \(/],
-    [{ type: "observation", weight: 3 }, /^remember: weight 3 is not one I keep/],
-    [{ type: "entity", entity_type: "pet" }, /^remember: entity_type 'pet' is not one I keep\. Use one of: concept, project/],
-    [{ type: "entity", context: "feelings" }, /^remember: context 'feelings' is not one I keep/],
+    [{ type: "observation", salience: "urgent" }, /^remember: salience 'urgent' is not one the house keeps\. Use one of: active, high, background, foundational, medium, heavy \(or leave it out\)\. Nothing was written\.$/],
+    [{ type: "observation", weight: "crushing" }, /^remember: weight 'crushing' is not one the house keeps\. Use one of: light, medium, heavy/],
+    [{ type: "observation", certainty: "sure" }, /^remember: certainty 'sure' is not one the house keeps\. Use one of: tentative, believed, known/],
+    [{ type: "observation", source: "dream" }, /^remember: source 'dream' is not one the house keeps\. Use one of: conversation, realization, external, inferred, journal \(/],
+    [{ type: "observation", weight: 3 }, /^remember: weight 3 is not one the house keeps/],
+    [{ type: "entity", entity_type: "pet" }, /^remember: entity_type 'pet' is not one the house keeps\. Use one of: concept, project/],
+    [{ type: "entity", context: "feelings" }, /^remember: context 'feelings' is not one the house keeps/],
   ];
   for (const [bad, re] of cases) {
     const out = await handleMindWrite(t.env, { entity_name: "Somewhere", name: "Somewhere", observations: ["x"], ...bad });
@@ -154,7 +154,7 @@ test("valid fields still write, with the defaults as before", async () => {
     type: "entity", name: "Garden", entity_type: "place", observations: ["roses"], context: "creative-space",
     salience: "background", weight: "light", certainty: "known", source: "realization",
   });
-  assert.match(out, /^Entity 'Garden' created\/updated with 1 observation/);
+  assert.match(out, /^Thing 'Garden' made or updated, with 1 observation/);
   const plain = await handleMindWrite(t.env, { type: "observation", entity_name: "Kitchen", observations: ["bread"] });
   assert.match(plain, /^Added 1 observation to 'Kitchen'/);
   const r = await t.db.query<Record<string, string>>(
@@ -168,13 +168,13 @@ test("valid fields still write, with the defaults as before", async () => {
 
 test("episode_record refuses an unknown context in its own name where it reaches observations, and writes nothing", async () => {
   const old = await handleEpisodeRecord(t.env, { entity_name: "Park", observations: ["swings"], context: "outdoors" });
-  assert.match(old, /^remember: context 'outdoors' is not one I keep\. Use one of: default, /);
+  assert.match(old, /^remember: context 'outdoors' is not one the house keeps\. Use one of: default, /);
   const facet = await handleEpisodeRecord(t.env, { title: "Millbrook", facets: [{ about: "Park", note: "swings" }], context: "outdoors" });
   assert.match(facet, /^remember: context 'outdoors'/);
   const oldInEvent = await handleEpisodeRecord(t.env, { title: "Millbrook", entity_name: "Park", observations: ["swings"], context: "outdoors" });
   assert.match(oldInEvent, /^remember: context 'outdoors'/);
   const weight = await handleEpisodeRecord(t.env, { entity_name: "Park", observations: ["swings"], weight: "enormous" });
-  assert.match(weight, /^remember: weight 'enormous' is not one I keep/);
+  assert.match(weight, /^remember: weight 'enormous' is not one the house keeps/);
   assert.deepEqual(await counts(), { e: 0, o: 0 });
   assert.equal((await t.db.query(`SELECT 1 FROM events`)).rows.length, 0);
 });
@@ -248,7 +248,7 @@ test("backstop after a partial write: the ids already kept are named, and a new 
 
 test("an entity with no observations is still written, and one with observations is embedded as before", async () => {
   const bare = await handleMindWrite(t.env, { type: "entity", name: "Just A Name", entity_type: "place" });
-  assert.match(bare, /^Entity 'Just A Name' created\/updated with 0 observations/);
+  assert.match(bare, /^Thing 'Just A Name' made or updated, with 0 observations/);
   const row = await t.db.query<{ entity_type: string }>(`SELECT entity_type FROM entities WHERE name = 'Just A Name'`);
   assert.equal(row.rows[0].entity_type, "place");
 });
@@ -257,7 +257,7 @@ test("an observation to a new name that nearly matches a kept one asks 'did you 
   // Review 2026-09-29 item 12d, the suggest-only half: 'tova' beside 'Tova Lusk'.
   await handleMindWrite(t.env, { type: "entity", name: "Tova Lusk", entity_type: "person" });
   const short = await handleMindWrite(t.env, { type: "observation", entity_name: "tova", observations: ["tea at four"] });
-  assert.match(short, /^Added 1 observation to 'tova' \(vectorized\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)\. 'tova' is a new entity; did you mean 'Tova Lusk'\?$/);
+  assert.match(short, /^Added 1 observation to 'tova' \(embedded\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)\. 'tova' is a new thing; did you mean 'Tova Lusk'\?$/);
   // Apart from case and spaces it is the same name: it goes to the kept one
   // (Corin, 2 Oct, decision 2), and the reply says so.
   const spaced = await handleMindWrite(t.env, { type: "observation", entity_name: "tova  lusk", observations: ["x"] });
@@ -285,7 +285,7 @@ test("an observation to a new name that nearly matches a kept one asks 'did you 
 
 test("a refused context is refused in words, for the mind's writes and for someone else's, and nothing is written", async () => {
   const refusal = (tool: string, word: string) =>
-    `${tool}: context '${word}' is not one I keep. Use one of: default, emotional-processing, ` +
+    `${tool}: context '${word}' is not one the house keeps. Use one of: default, emotional-processing, ` +
     "interests-curiosities, creative-space, relational-models, episodic, values-ethics, research (or leave it out). " +
     "Nothing was written.";
   assert.equal(await handleMindWrite(t.env, { type: "observation", entity_name: "Garden", observations: ["x"], context: "gardening" }),
@@ -293,7 +293,7 @@ test("a refused context is refused in words, for the mind's writes and for someo
   assert.equal(await handleEpisodeRecord(t.env, { title: "Planting", facets: [{ about: "Garden", note: "x" }], context: "outdoors" }),
     refusal("remember", "outdoors"));
   const http = checkWriteFields("mind_write", { type: "observation", context: "from-the-dashboard" }, { actor: "http:dashboard", channel: null, landingId: null, knownAs: "unknown" });
-  assert.match(String(http), /^remember: context 'from-the-dashboard' is not one I keep/);
+  assert.match(String(http), /^remember: context 'from-the-dashboard' is not one the house keeps/);
   // A known context writes.
   await handleMindWrite(t.env, { type: "observation", entity_name: "Garden", observations: ["roses"], context: "creative-space" });
   // Still refused: the policy is unchanged.

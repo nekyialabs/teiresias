@@ -36,8 +36,8 @@ for (const [name, apply] of [["no row", absent], ["explicit off", explicitOff]] 
   test(`commitment_proposals off (${name}): tend lists as before, a pending commitment proposal is shown nowhere`, async () => {
     await apply();
     const baseline = await handleMindProposals(t.env, { action: "list" });
-    assert.match(baseline, /## Pending Proposals \(0\)/);
-    assert.match(baseline, /\*\*Actions \(tend\):\*\*/);
+    assert.match(baseline, /## Waiting for your answer \(0\)/);
+    assert.match(baseline, /\*\*What you can do \(tend\):\*\*/);
     // A commitment proposal would be listed as a relation if it showed: off hides it, so the text stays what it was without it.
     await t.db.query(
       `INSERT INTO daemon_proposals (proposal_type, status, reason, detail) VALUES ('commitment', 'pending', 'a sentence', $1::jsonb)`,

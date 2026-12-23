@@ -273,7 +273,7 @@ export async function handleMindSearch(env: Env, params: Record<string, unknown>
   await stampSeenInSearch(env, top);
   const found = said && !shown.includes(said) ? onFirstLine(shown, said) : shown;
   const organs = await organSection(env, params);
-  const out = !organs ? found : found === "No results found." ? organs : `${found.trimEnd()}\n\n${organs}`;
+  const out = !organs ? found : found === SEARCH_NO_RESULTS ? organs : `${found.trimEnd()}\n\n${organs}`;
   const quiet = await quietRendered(env, rendered);
   return quiet ? `${out.trimEnd()}\n\n${quiet}` : out;
 }

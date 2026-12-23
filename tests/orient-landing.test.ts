@@ -181,7 +181,7 @@ test("an empty mind's orient is the header, the empty sections and the close", a
     "",
     "**What you're carrying:**",
     "**How you're feeling:**",
-    "No relational state recorded yet.",
+    "No feeling toward anyone kept yet.",
     "",
     "**Land here first.**",
     "",
@@ -288,7 +288,7 @@ test("orient: the header, since you last landed in four groups, ownership, and d
     `- Tova, ${clock(s.told.added_at)}: "The deploy went fine, come look at the dashboard."`,
     "You changed (1)",
     `- ${clock(s.changed.changed_at)} spine texture.hare: "I leap less than I used to" [during #${s.ev.id}]`,
-    "The daemon's reading — cited, not mine (2)",
+    "The daemon's reading, cited, not yours (2)",
     `- ${clock(s.reflection.created_at)} reflection -> journal #${s.reflection.id}, cites 1 memory: A steady return to questions of continuity and making.`,
     `- ${clock(s.gist.added_at)} consolidation: 4 memories of Tova -> 1 summary (#${s.gist.id} cites ${s.originals.map((o) => `#${o}`).join(" ")}; originals resting)`,
     "",
@@ -312,8 +312,8 @@ test("orient has every section, in order, and no novelty line", async () => {
   const out = await handleMindOrient(t.env, { self_read: "steady" });
   const order = ["=== LANDING — ", "**Your read, before this:**", "I am Corin.", "**Conditions:**", "**Since you last landed:**",
     "**From your person:**", "**What you're carrying:**", "**How you're feeling:**", "Mood, the daemon's reading (as of",
-    "Weather front:", "**Drives:**", "⚡ Safeword", "STARTLE", "**What's moving beneath:**",
-    "**Deep archive:**", "**Last night's dream**", "**Rising:**", "**Land here first.**"];
+    "Weather front:", "**Drives:**", "⚡ Safeword", "Startle", "**What's moving beneath:**",
+    "**The deep:**", "**Last night's dream**", "**Rising:**", "**Land here first.**"];
   let at = -1;
   for (const section of order) {
     const i = out.indexOf(section);
@@ -325,14 +325,14 @@ test("orient has every section, in order, and no novelty line", async () => {
   // "Since you last landed"; the tick snapshot block is left out.
   assert.ok(!out.includes("**Risen from the deep**"));
   // The dream says what its fragments were, from the marked latent record.
-  assert.match(out, /\*\*Last night's dream\*\* \*\(a dream, not a record — symbols, not facts\)\*, from 2 memories: 1 lived, 1 with no mark:\n/);
+  assert.match(out, /\*\*Last night's dream\*\* \*\(a dream, not a record: symbols, not facts\)\*, from 2 memories: 1 lived, 1 with no mark:\n/);
 });
 
 test("the wording is Corin's, exactly", async (ctx) => {
   atMidday(ctx);
   await seedSinceLanding();
   const out = await handleMindOrient(t.env);
-  assert.ok(out.includes("The daemon's reading — cited, not mine"));
+  assert.ok(out.includes("The daemon's reading, cited, not yours"));
   assert.match(out, /\. Mine, \d\d:\d\d/);
   assert.ok(out.includes("by at least "));
   for (const replaced of ["Made by the daemon", "cited, not remembered", "Your words", "no later than"]) {

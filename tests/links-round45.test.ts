@@ -253,7 +253,7 @@ test("an offer that only says two memories belong together needs the mind's kind
   for (const kind of [undefined, "part_of", "nonsense"]) {
     const said = await tend({ action: "accept", proposal_id: p.id, ...(kind ? { kind } : {}) });
     assert.match(said, /what they are to each other is yours to say/);
-    assert.match(said, new RegExp(`Proposal #${p.id} is still pending`));
+    assert.match(said, new RegExp(`Proposal #${p.id} is still waiting`));
   }
   assert.equal((await links()).length, 0);
   assert.equal((await proposals())[0].status, "pending");
@@ -749,7 +749,7 @@ test("with night_links off nothing of the new kinds is read; with links off the 
   assert.equal((await rows(`SELECT 1 FROM night_link_cursor`)).length, 0);
   await setMode(null);
   assert.equal(await readNightLinksMode(t.env, { fresh: true }), "off");
-  assert.match(await tend(), /Pending Proposals \(0\)/, "off shows none");
+  assert.match(await tend(), /Waiting for your answer \(0\)/, "off shows none");
 });
 
 test("audit 5, finding 6: about_close holds to the same 0.6 bar: a light pair far apart in time is kept, not offered", async () => {

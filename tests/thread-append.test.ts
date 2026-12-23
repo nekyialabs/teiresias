@@ -68,7 +68,7 @@ async function call(name: string, params: Record<string, unknown> = {}): Promise
   return handler(t.env, params);
 }
 
-const idOf = (reply: string) => /Thread created: (\S+)/.exec(reply)![1];
+const idOf = (reply: string) => /Thread opened: (\S+)/.exec(reply)![1];
 const threads = async () => (await t.db.query<{ id: string; content: string; status: string; updated_at: Date }>(
   `SELECT id, content, status, updated_at FROM threads ORDER BY created_at, id`)).rows;
 const vectors = async () => (await t.db.query<{ id: string; content: string }>(`SELECT id, content FROM embeddings WHERE source_type = 'thread' ORDER BY id`)).rows;

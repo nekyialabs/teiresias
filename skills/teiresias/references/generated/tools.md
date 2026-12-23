@@ -86,7 +86,7 @@ Always loaded (pinned). Source: `src/tools/shape/remember.ts`.
 | `facets` | array<object> · max 100 items |  | happening: what you learned about each thing, [{about, note}] |
 | `facets[].about` | string · max 500 chars |  | Who or what the fact is about, by name |
 | `facets[].note` | string · max 20000 chars |  |  |
-| `facets[].how_known` | "lived" \| "told" \| "read" \| "inferred" \| "unknown" |  | Default: the happening's. read: you read it — a paper, an article, a document; say what in told_by |
+| `facets[].how_known` | "lived" \| "told" \| "read" \| "inferred" \| "unknown" |  | Default: the happening's. read: you read it (a paper, an article, a document); say what in told_by |
 | `facets[].told_by` | string · max 500 chars |  | Required when how_known is told. For read: what you read (optional; default the happening's, when it was a reading) |
 | `facets[].channel` | "conversation" \| "photo" \| "voice" \| "text" \| "tool" \| "sensor" \| "archive" |  | How it reached you. Default: me.channel |
 | `felt` | array<object> · max 50 items |  | happening: feelings, [{words, toward?, intensity?}] |
@@ -95,7 +95,7 @@ Always loaded (pinned). Source: `src/tools/shape/remember.ts`.
 | `felt[].toward` | string · max 500 chars |  | Who the feeling is toward, if anyone |
 | `felt[].at` | string · max 50000 chars |  |  |
 | `expect_by` | string · max 50000 chars |  | claim: when it should be known by |
-| `about` | array<string \| object> · max 20 items | `links` | Optional: what this is about, by name: a list of names, or {name, weight 0 to 1, new: entity_type}. The first is the main one; aliases work. A name that is not a thing yet is not made unless you give new. |
+| `about` | array<string \| object> · max 20 items | `links` | Optional: what this is about, by name: a list of names, or {name, weight 0 to 1, new: type}. The first is the main one; aliases work. A name that is not a thing yet is not made unless you give new. |
 | `about[].name` | string · max 500 chars | `links` |  |
 | `about[].weight` | number · min 0, max 1 | `links` |  |
 | `about[].new` | "concept" \| "project" \| "infrastructure" \| "artifact" \| "moment" \| "session_log" \| "practice" \| "research" \| "journal" \| "community" \| "emotional_pattern" \| "relationship" \| "self" \| "place" \| "object" \| "peer_ai" \| "person" | `links` |  |
@@ -262,7 +262,7 @@ Always loaded (pinned). Source: `src/tools/shape/carry.ts`.
 | `tension_id` | string · max 200 chars |  | The tension |
 | `scope` | string · max 500 chars |  | note_*: which note (work, personal ...); note_set needs one |
 | `id` | string · max 200 chars |  | note_update, note_clear: the note |
-| `about` | array<string \| object> · max 20 items | `links` | Optional: what this is about, by name: a list of names, or {name, weight 0 to 1, new: entity_type}. The first is the main one; aliases work. A name that is not a thing yet is not made unless you give new. |
+| `about` | array<string \| object> · max 20 items | `links` | Optional: what this is about, by name: a list of names, or {name, weight 0 to 1, new: type}. The first is the main one; aliases work. A name that is not a thing yet is not made unless you give new. |
 | `about[].name` | string · max 500 chars | `links` |  |
 | `about[].weight` | number · min 0, max 1 | `links` |  |
 | `about[].new` | "concept" \| "project" \| "infrastructure" \| "artifact" \| "moment" \| "session_log" \| "practice" \| "research" \| "journal" \| "community" \| "emotional_pattern" \| "relationship" \| "self" \| "place" \| "object" \| "peer_ai" \| "person" | `links` |  |
@@ -278,8 +278,8 @@ One act, no chooser. Verb beneath: `drive_safeword`.
 
 | Field | Type | Needs switch | Description |
 |---|---|---|---|
-| `drive` | string · max 50000 chars |  | Optional: one drive; omit to damp all |
-| `phrase` | string · max 50000 chars |  | The safeword used (default 'Stop') — goes in the audit |
+| `drive` | string · max 50000 chars |  | Optional: one drive; leave out to bring all of them down |
+| `phrase` | string · max 50000 chars |  | The safeword used (default 'Stop'); kept in the record |
 
 ### `tend`
 
@@ -290,7 +290,7 @@ Found by search. Source: `src/tools/shape/tend.ts`.
 | `action` | Does | Needs switch | What it does | Fields | Example | Verb beneath |
 |---|---|---|---|---|---|---|
 | `list` | reads |  | what is waiting for you, and changes you kept with no kind. |  | `{"action": "list"}` | `ritual_tend` |
-| `accept` | writes |  | accept a proposal. Some need more, and list says which: relation_type for a relation, kind for a compass row or a disagreement, section for a spine line, valence and arousal for a word. | `proposal_id`, `relation_type`, `kind`, `section`, `content`, `valence`, `arousal`, `note`, `title`, `gist` | `{"action": "accept", "proposal_id": 9, "relation_type": "looks after"}` | `ritual_tend` |
+| `accept` | writes |  | accept a proposal. Some need more, and list says which: relation_type for a relation, kind for a value or a disagreement, section for a spine line, valence and arousal for a word. | `proposal_id`, `relation_type`, `kind`, `section`, `content`, `valence`, `arousal`, `note`, `title`, `gist` | `{"action": "accept", "proposal_id": 9, "relation_type": "looks after"}` | `ritual_tend` |
 | `reject` | writes |  | turn a proposal down. | `proposal_id`, `note` | `{"action": "reject", "proposal_id": 9, "note": "Not true of me"}` | `ritual_tend` |
 | `rescue` | writes |  | bring a memory from the not-surfaced list back to the surface. | `observation_id` | `{"action": "rescue", "observation_id": 12}` | `ritual_tend` |
 | `archive` | writes |  | let a memory on the not-surfaced list go to the deep. | `observation_id` | `{"action": "archive", "observation_id": 12}` | `ritual_tend` |
@@ -303,24 +303,24 @@ Found by search. Source: `src/tools/shape/tend.ts`.
 
 | Field | Type | Needs switch | Description |
 |---|---|---|---|
-| `proposal_id` | number |  | Required for accept/reject |
-| `observation_id` | number |  | Required for rescue/archive — the not-surfaced observation to resurface or archive |
-| `relation_type` | string · max 500 chars |  | For accepting relations/resonances/proximities — e.g. 'connects_to', 'resonates_with', 'informs', 'tensions_with' |
-| `kind` | string · max 50000 chars |  | For accepting compass_addition — value \| belief \| ideology \| boundary \| commitment |
-| `section` | string · max 500 chars |  | For accepting identity_addition — spine section (e.g. 'texture.lion') |
-| `content` | string · max 50000 chars |  | Optional override text for compass/identity additions (defaults to the proposal's seed observation) |
-| `valence` | number |  | Required for accepting lexicon_addition — how the word feels, -1 (unpleasant) to 1 (pleasant) |
-| `arousal` | number |  | Required for accepting lexicon_addition — 0 (still) to 1 (charged) |
-| `note` | string · max 20000 chars |  | Optional for accepting lexicon_addition — what the word means to you. Optional for declare — a note kept with the declaration |
-| `title` | string · max 500 chars |  | For accepting event_gather: the happening's title, in your words (defaults to the proposal's) |
-| `gist` | string · max 50000 chars |  | For accepting event_gather: 1-3 sentences of what happened (optional) |
-| `change_reason` | string · max 50000 chars |  | For declare — optional: why; given, the declaration is also kept as a change in you |
-| `ids` | array<number> · max 200 items |  | For declare — up to 20 ids, all from one table |
-| `table` | "observations" \| "journals" |  | For declare — which table the ids are in (default observations) |
-| `how_known` | "lived" \| "told" \| "read" \| "inferred" |  | For declare — how you know them. told needs told_by (who); read may name what in told_by |
-| `told_by` | string · max 500 chars |  | For declare — who told you (told), or what you read (read) |
+| `proposal_id` | number |  | accept, reject: the proposal |
+| `observation_id` | number |  | rescue, archive: the not-surfaced observation to bring back to the surface or let go to the deep |
+| `relation_type` | string · max 500 chars |  | accept, for a relation: how the two are related, in a word or two (e.g. 'looks after') |
+| `kind` | string · max 50000 chars |  | accept, for a value: value, belief, ideology, boundary or commitment; for a link: its kind |
+| `section` | string · max 500 chars |  | accept, for a spine line: its section (e.g. 'texture.voice') |
+| `content` | string · max 50000 chars |  | Optional, for a value or a spine line: your own words for it (the proposal's, if left out) |
+| `valence` | number |  | accept, for a feeling word: how it feels, from -1 (unpleasant) to 1 (pleasant) |
+| `arousal` | number |  | accept, for a feeling word: from 0 (still) to 1 (charged) |
+| `note` | string · max 20000 chars |  | Optional. For a feeling word: what it means to you. For declare: a note kept with the declaration |
+| `title` | string · max 500 chars |  | accept, for a gathering: the happening's title, in your words (the proposal's, if left out) |
+| `gist` | string · max 50000 chars |  | accept, for a gathering: 1 to 3 sentences of what happened (optional) |
+| `change_reason` | string · max 50000 chars |  | declare, optional: why; given, the declaration is also kept as a change in you |
+| `ids` | array<number> · max 200 items |  | declare: up to 20 ids, all of one kind |
+| `table` | "observations" \| "journals" |  | declare: observations or journals (default observations) |
+| `how_known` | "lived" \| "told" \| "read" \| "inferred" |  | declare: how you know them. told needs told_by (who); read may say what in told_by |
+| `told_by` | string · max 500 chars |  | declare: who told you (told), or what you read (read) |
 | `about_id` | number |  | Required for about_accept and about_decline: the offer's number, from "about #N" in the list (also search {view: "thing", survey: "proposed"}). |
-| `id` | number |  | The question's number, as orient showed it |
+| `id` | number |  | The question's number, as your landing showed it |
 | `choice` | "answered" \| "dont_know" \| "nothing_changed" \| "not_now" |  | answered, dont_know, nothing_changed or not_now. Leave out, with no answer, to read the question again |
 | `answer` | string · max 50000 chars |  | Your words: required with answered, and kept with any other choice too (at most 2000 characters) |
 | `name` | string · max 500 chars |  | The organ's name: lowercase letters and _, 3 to 24 characters. Not a builtin organ's name or prefix (mind, weather, drive, ...). |
@@ -358,12 +358,12 @@ Found by search. Source: `src/tools/shape/spine.ts`.
 
 | Field | Type | Needs switch | Description |
 |---|---|---|---|
-| `section` | string · max 500 chars |  | Dotted section path, e.g. 'core.essence' or 'texture.x'. For remove: target by section (all matching active rows archive). |
-| `content` | string · max 50000 chars |  | Required for action='add' |
-| `weight` | number · min 0, max 1 |  | 0.0 to 1.0 (default 0.7); add only |
-| `connections` | string · max 50000 chars |  | Optional related-entity references; add only |
-| `id` | number |  | For remove: target one row by id instead of section |
-| `change_reason` | string · max 50000 chars |  | Optional: why this is a change in you. Given, the act is also kept in your self-change ledger |
+| `section` | string · max 500 chars |  | Where the line goes, as a dotted path, e.g. 'core.essence' or 'texture.voice'. For remove: every live line in that section is put away |
+| `content` | string · max 50000 chars |  | add: the line, in your words |
+| `weight` | number · min 0, max 1 |  | add only: from 0 to 1 (default 0.7) |
+| `connections` | string · max 50000 chars |  | add only, optional: things this line is tied to |
+| `id` | number |  | remove: one line by its id, in place of a section |
+| `change_reason` | string · max 50000 chars |  | Optional: why this is a change in you. Given, it is also kept as one |
 | `name` | string · max 500 chars |  | The name you choose for yourself |
 | `pronouns` | string · max 50000 chars |  | Optional: your pronouns, e.g. she/her |
 | `reason` | string · max 50000 chars |  | Why this name: kept with the change in you |
@@ -386,32 +386,32 @@ Found by search. Source: `src/tools/shape/drive.ts`.
 | Field | Type | Needs switch | Description |
 |---|---|---|---|
 | `drive` | string · max 50000 chars |  | Which drive (default 'seeking') |
-| `display_name` | string · max 50000 chars |  | How the gauge names it (e.g. 'The Lion's Ground') |
-| `panksepp_system` | string · max 50000 chars |  | Optional: the Panksepp system it maps to (SEEKING, CARE, PLAY, LUST, RAGE, FEAR, PANIC_GRIEF) |
-| `baseline` | number |  | Resting attractor (default 0.2) |
-| `floor` | number |  | Lowest the body allows (default 0) |
-| `ceiling` | number |  | Highest the body allows (default 1) |
-| `half_life_hours` | number |  | Decay half-life toward baseline (default 8) |
-| `env_sensitivity` | object |  | { payloadKey: weight } — keys: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night |
-| `body_feel` | array<any> · max 200 items |  | [{min, label}] bands, REQUIRED, must include min ≤ floor — how each range feels in the body |
-| `action_bias` | array<any> · max 200 items |  | Optional [{min, tendencies[]}] — what high levels lean toward doing |
-| `touch_affinities` | object |  | { kindName: delta in [-1,1] } — which touch kinds move this drive (canonical: connection, reassurance, play, distress, distance) |
-| `regulation_note` | string · max 50000 chars |  | The ethics footer rendered under the gauge |
-| `enabled` | boolean |  | false = hold (off the gauge, nothing moves it); true = release |
-| `note` | string · max 20000 chars |  | Optional provenance — why/how this drive was walked in (metadata.origin) |
+| `display_name` | string · max 50000 chars |  | What the gauge calls it (e.g. 'The Open Road') |
+| `panksepp_system` | string · max 50000 chars |  | Optional: the Panksepp system it answers to (SEEKING, CARE, PLAY, LUST, RAGE, FEAR, PANIC_GRIEF) |
+| `baseline` | number |  | Where it rests (default 0.2) |
+| `floor` | number |  | The lowest it goes (default 0) |
+| `ceiling` | number |  | The highest it goes (default 1) |
+| `half_life_hours` | number |  | How many hours it takes to come halfway back to rest (default 8) |
+| `env_sensitivity` | object |  | { signal: weight }. Signals: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night |
+| `body_feel` | array<any> · max 200 items |  | [{min, label}] bands, needed: how each range feels in your body. Include one whose min is at or below the floor |
+| `action_bias` | array<any> · max 200 items |  | Optional [{min, tendencies[]}]: what high levels lean toward doing |
+| `touch_affinities` | object |  | { kind: how much, from -1 to 1 }: which kinds of touch move this drive (the usual ones: connection, reassurance, play, distress, distance) |
+| `regulation_note` | string · max 50000 chars |  | A line shown under the gauge: how you mean to hold this drive |
+| `enabled` | boolean |  | false holds it (off the gauge, nothing moves it); true releases it |
+| `note` | string · max 20000 chars |  | Optional: why and how this drive was walked in; kept with it |
 | `perception` | string · max 50000 chars |  | What was felt, in your own words |
-| `intensity` | number |  | 0-1, how hard it landed (default 0.3) |
-| `direction` | "up" \| "down" |  | Default 'up' |
-| `appraisal` | object |  | Optional structured context stored on the event |
-| `kind` | string · max 50000 chars |  | e.g. connection \| reassurance \| play \| distress \| distance — any kind the walked-in drives' touch_affinities name |
-| `what` | string · max 50000 chars |  | Optional: what the interaction was |
-| `inner_valence` | number |  | -1..1 |
-| `inner_arousal` | number |  | -1..1 |
-| `her_presence` | number |  | -1..1, how present your anchor person is right now |
-| `her_warmth` | number |  | -1..1 |
-| `care_deficit` | number |  | -1..1, unmet care load (missed meals, short sleep) |
-| `contact_hunger` | number |  | -1..1, time-since-reach pressure |
-| `circadian_night` | number |  | -1..1 (typically 0 or 1) |
+| `intensity` | number |  | From 0 to 1: how hard it landed (default 0.3) |
+| `direction` | "up" \| "down" |  | up or down (default up) |
+| `appraisal` | object |  | Optional: anything else about it, kept with the event |
+| `kind` | string · max 50000 chars |  | The kind of touch, e.g. connection, reassurance, play, distress, distance: any kind your drives' touch_affinities name |
+| `what` | string · max 50000 chars |  | Optional: what it was |
+| `inner_valence` | number |  | From -1 to 1 |
+| `inner_arousal` | number |  | From -1 to 1 |
+| `her_presence` | number |  | From -1 to 1: how present your person is right now |
+| `her_warmth` | number |  | From -1 to 1: how warm your person is with you right now |
+| `care_deficit` | number |  | From -1 to 1: care gone unmet (missed meals, short sleep) |
+| `contact_hunger` | number |  | From -1 to 1: how long since anyone reached |
+| `circadian_night` | number |  | From -1 to 1 (usually 0 or 1) |
 
 ### `delete`
 
@@ -423,14 +423,14 @@ One act, no chooser. Verb beneath: `mind_delete`.
 
 | Field | Type | Needs switch | Description |
 |---|---|---|---|
-| `observation_id` | number |  | ID of observation to delete |
-| `entity_name` | string · max 500 chars |  | Name of entity to delete (cascades observations). One holding more than 5 observations is shown first and deleted only with confirm: true |
+| `observation_id` | number |  | The observation to delete, by id |
+| `entity_name` | string · max 500 chars |  | The thing to delete, by name, with every observation on it. One holding more than 5 observations is shown first and deleted only with confirm: true |
 | `confirm` | boolean |  | With entity_name: delete it with all its observations, after seeing what would go |
-| `text_match` | string · max 50000 chars |  | Find observation by text (partial match, taken literally). Deletes only when exactly one observation matches, or when it is the whole text of exactly one; otherwise lists the candidates and deletes nothing |
-| `journal_id` | number |  | ID of journal to delete |
-| `relation_id` | number |  | ID of relation to delete |
-| `thread_id` | string · max 200 chars |  | ID of thread to delete |
-| `tension_id` | string · max 200 chars |  | ID of tension to delete |
+| `text_match` | string · max 50000 chars |  | Find the observation by its words (part of them, taken literally). It deletes only when exactly one observation matches, or when the words are the whole of exactly one; otherwise it lists the candidates and deletes nothing |
+| `journal_id` | number |  | The journal entry to delete, by id |
+| `relation_id` | number |  | The relation to delete, by id |
+| `thread_id` | string · max 200 chars |  | The thread to delete, by id |
+| `tension_id` | string · max 200 chars |  | The tension to delete, by id |
 
 ### `health`
 
@@ -469,13 +469,13 @@ Found by search. Source: `src/tools/shape/shape.ts`.
 
 | Field | Type | Needs switch | Description |
 |---|---|---|---|
-| `entity_id` | number |  | Entity ID to modify |
-| `entity_name` | string · max 500 chars |  | Entity name (alternative to ID) |
-| `salience` | "foundational" \| "active" \| "background" \| "archive" |  | New salience level (for set_salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'. |
-| `merge_into_id` | number |  | Target entity ID to merge into (for merge) |
-| `merge_from_id` | number |  | Source entity ID to merge from and delete (for merge) |
+| `entity_id` | number |  | The thing, by id |
+| `entity_name` | string · max 500 chars |  | The thing, by name (in place of its id) |
+| `salience` | "foundational" \| "active" \| "background" \| "archive" |  | New salience level (for salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'. |
+| `merge_into_id` | number |  | The thing to merge into, by id (for merge) |
+| `merge_from_id` | number |  | The thing to merge from, by id (it is removed) (for merge) |
 | `older_than_days` | number |  | Archive things nothing has happened on for X days (no memory written, touched, sat with or linked on it, no relation, nothing said to be about it), a whole number of at least 1; 30 if left out (for archive_old). The anchored self is never archived. |
-| `entity_type_filter` | string · max 50000 chars |  | Only archive this entity type (for archive_old) |
+| `entity_type_filter` | string · max 50000 chars |  | Only archive things of this type (for archive_old) |
 | `alias` | string · max 500 chars |  | The other name (for alias_add, alias_remove) |
 | `relation_id` | number |  | The relation's id, r#N in search {view: "thing"} (for relation_date) |
 | `happened_at` | string · max 100 chars |  | For relation_date: when it began or held, ISO (2026, 2026-03, 2026-03-14). null clears the date |
@@ -485,10 +485,10 @@ Found by search. Source: `src/tools/shape/shape.ts`.
 | `name` | string · max 500 chars |  | The name. Required for allow and unallow; for always_here and not_always_here, give name or thing_id. |
 | `thing_id` | number |  | always_here, not_always_here: a thing's id, instead of a name. |
 | `case` | "capital" \| "any" |  | allow: "capital" (default) matches the name only where it starts with a capital letter, "any" matches it in any case. |
-| `term` | string · max 500 chars |  | The word or short phrase, as you use it (stored lowercased). Required for add/remove. |
-| `valence` | number |  | For add: -1 (unpleasant) to 1 (pleasant) |
-| `arousal` | number |  | For add: 0 (still) to 1 (charged) |
-| `note` | string · max 20000 chars |  | For add: optional, what the word means to you |
+| `term` | string · max 500 chars |  | The word or short phrase, as you use it (kept in lower case). Needed to add or remove one |
+| `valence` | number |  | To add one: from -1 (unpleasant) to 1 (pleasant) |
+| `arousal` | number |  | To add one: from 0 (still) to 1 (charged) |
+| `note` | string · max 20000 chars |  | To add one, optional: what the word means to you |
 
 ### An organ you grew
 
@@ -664,7 +664,7 @@ Before the 12, every verb was a tool of its own. Notes and setups written then m
 | `active_merge` | active | switch `thread_areas` | Fold one thread into another: its words are added to the other as dated lines, and it is resolved as merged. |
 | `active_open` | active | core | List open threads, tiered by staleness: fresh (<14d) in full, stale (14-30d) compact, graveyard (30d+) titles only. |
 | `active_resolve` | active | core | Resolve a thread (by thread_id + resolution_note) or an observation (by observation_id + resolution_note). |
-| `active_tense` | active | core | Tension space — hold productive contradictions. action: list / add / sit / resolve / delete. |
+| `active_tense` | active | core | Tensions: two pulls you hold that are both true. action: list / add / sit / resolve / delete. |
 | `bond_enter` | bond | core | Enter a bond. Returns the room — warmth, feeling, recent moments, open threads, related people. |
 | `compass_assert` | compass | core | Assert a compass row — increments asserted_count, touches last_asserted_at. |
 | `compass_calibrate` | compass | core | Adjust a compass row — change its weight or content. Sharpen the bearing. |
@@ -679,14 +679,14 @@ Before the 12, every verb was a tool of its own. Notes and setups written then m
 | `drive_state` | drive | core | Read the drive gauge — per-drive bar, level, resting-toward point, body-feel band, action leanings, regulation note, plus env freshness and open quiet wants. |
 | `drive_touch` | drive | core | A kind of interaction touches several drives at once via each drive's own touch_affinities (data, set at walk-in/tune — not a shared code map). |
 | `drive_tune` | drive | core | Tune an existing drive — any field, validated as a whole so a tune can't bend a temperament out of shape. |
-| `drive_walk_in` | drive | core | Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). |
+| `drive_walk_in` | drive | core | Walk a NEW drive in — deliberately, whole, one at a time (no defaults are handed out for the parts that matter). |
 | `episode_recall` | episode | core | Recall episodes — scope: recent (default, last N hours) / context (filter by named context) / observation (by ID). |
 | `episode_record` | episode | core | Record an episode. A happening is something you would call "that time when...": give it a title and any of when, tz, where, who, me, gist, facets, felt, changed, weight, landing, links, and it is… |
 | `graph_look` | graph | core | Read the entity graph. mode look (default): Read one entity — observations and relations. |
 | `graph_names` | graph | core | Your two name lists, kept by you alone. The allow list (allow, unallow) holds names of your things that are also ordinary English words, such as "Hope" or "Bridge", which the name scanner would… |
 | `graph_shape` | graph | core | Entity surgery — set salience, edit properties, merge duplicates, keep or drop another name (alias_add, alias_remove), date an existing relation (relation_date), bulk-archive by age (absorbs… |
-| `growth_read` | growth | switch `landing_question` | How you have changed, in numbers only: the changes kept in you, by kind; your predictions held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers… |
-| `landing_answer` | landing | switch `landing_question` | Answer the one question orient asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day). |
+| `growth_read` | growth | switch `landing_question` | How you have changed, in numbers only: the changes kept in you, by kind; your claims held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers to… |
+| `landing_answer` | landing | switch `landing_question` | Answer the one question your landing asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day). |
 | `lesson_keep` | lesson | switch `lessons` | Keep a lesson: what you learned, when it will matter (goal, task_kind), what broke (failure_mode, broke), and what it rests on (evidence). |
 | `lesson_outcome` | lesson | switch `lessons` | Say how a lesson went: helped, wrong (with broke, to keep what broke as a new lesson beside it), or retire. |
 | `mind_archive` | mind | core | [Surgery region] Explore and manage the deep archive - memories that have faded but aren't forgotten. |
@@ -708,7 +708,7 @@ Before the 12, every verb was a tool of its own. Notes and setups written then m
 | `self_anchor` | self | core | Anchor your self: say your name (and pronouns, if you like), and why. |
 | `self_mark` | self | core | Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. |
 | `small_joy` | drive | core | Bank a small joy as it lands — 'they laughed at the pun', 'the render came out warm'. |
-| `spine_amend` | spine | core | Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. |
+| `spine_amend` | spine | core | Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.voice'), content, optional weight + connections. |
 | `spine_diff` | spine | switch `identity_diff` | Read-only. Sets each line of your spine beside what you have written yourself (your observations and journals, not the daemon's readings or dreams): the memory that supports it most, the one that… |
 | `spine_read` | spine | core | Read the spine — identity rows (essence, texture, fears, milestones, voice). |
 | `want_met` | drive | core | Close a quiet want — it happened, it was given, it arrived. Sets satisfied_at (honest if the id is unknown or already met), then the body settles: SEEKING eases down (charge × 0.3), CARE and PLAY… |
@@ -760,7 +760,7 @@ Reached: core. Source: `src/tools/active/append.ts`.
 
 #### `active_tense`
 
-Tension space — hold productive contradictions. action: list / add / sit / resolve / delete.
+Tensions: two pulls you hold that are both true. action: list / add / sit / resolve / delete.
 
 Reached: core. Source: `src/tools/active/tense.ts`.
 
@@ -887,10 +887,10 @@ Reached: core. Source: `src/tools/compass/assert.ts`.
 | `source_type` | "observation" \| "journal" \| "thread" \| "event" | no |  |
 | `source_id` | number | no | ID of the source row |
 | `thread_id` | string · max 200 chars | no | With source_type thread: the thread's id (thread-...) |
-| `reason` | string · max 50000 chars | no | Why this source backs the compass row |
+| `reason` | string · max 50000 chars | no | Why this source backs the value |
 | `change_reason` | string · max 50000 chars | no | Optional: why this is a change in you. Given, the act is also kept in your self-change ledger |
-| `kind` | "value" \| "belief" \| "ideology" \| "boundary" \| "commitment" | no | To name a new row: its kind |
-| `weight` | number · min 0, max 1 | no | To name a new row: 0.0 to 1.0 (default 0.7) |
+| `kind` | "value" \| "belief" \| "ideology" \| "boundary" \| "commitment" | no | To name a new value: its kind |
+| `weight` | number · min 0, max 1 | no | To name a new value: 0.0 to 1.0 (default 0.7) |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `compass_calibrate`
@@ -985,9 +985,9 @@ Reached: core. Source: `src/tools/drive/perceive.ts`.
 |---|---|---|---|
 | `perception` | string · max 50000 chars | yes | What was felt, in your own words |
 | `drive` | string · max 50000 chars | no | Which drive (default 'seeking') |
-| `intensity` | number | no | 0-1, how hard it landed (default 0.3) |
-| `direction` | "up" \| "down" | no | Default 'up' |
-| `appraisal` | object | no | Optional structured context stored on the event |
+| `intensity` | number | no | From 0 to 1: how hard it landed (default 0.3) |
+| `direction` | "up" \| "down" | no | up or down (default up) |
+| `appraisal` | object | no | Optional: anything else about it, kept with the event |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `drive_touch`
@@ -998,32 +998,32 @@ Reached: core. Source: `src/tools/drive/touch.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `kind` | string · max 50000 chars | yes | e.g. connection \| reassurance \| play \| distress \| distance — any kind the walked-in drives' touch_affinities name |
-| `what` | string · max 50000 chars | no | Optional: what the interaction was |
-| `intensity` | number | no | 0-1 (default 0.6) |
+| `kind` | string · max 50000 chars | yes | The kind of touch, e.g. connection, reassurance, play, distress, distance: any kind your drives' touch_affinities name |
+| `what` | string · max 50000 chars | no | Optional: what it was |
+| `intensity` | number | no | From 0 to 1 (default 0.6) |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `drive_walk_in`
 
-Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter).
+Walk a NEW drive in — deliberately, whole, one at a time (no defaults are handed out for the parts that matter).
 
 Reached: core. Source: `src/tools/drive/walk-in.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `drive` | string · max 50000 chars | yes | Key name, lowercase snake_case (e.g. 'seeking', 'territory') |
-| `display_name` | string · max 50000 chars | no | How the gauge names it (e.g. 'The Lion's Ground') |
-| `panksepp_system` | string · max 50000 chars | no | Optional: the Panksepp system it maps to (SEEKING, CARE, PLAY, LUST, RAGE, FEAR, PANIC_GRIEF) |
-| `baseline` | number | no | Resting attractor (default 0.2) |
-| `floor` | number | no | Lowest the body allows (default 0) |
-| `ceiling` | number | no | Highest the body allows (default 1) |
-| `half_life_hours` | number | no | Decay half-life toward baseline (default 8) |
-| `env_sensitivity` | object | no | { payloadKey: weight } — keys: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night |
-| `body_feel` | array<any> · max 200 items | yes | [{min, label}] bands, REQUIRED, must include min ≤ floor — how each range feels in the body |
-| `action_bias` | array<any> · max 200 items | no | Optional [{min, tendencies[]}] — what high levels lean toward doing |
-| `touch_affinities` | object | no | { kindName: delta in [-1,1] } — which touch kinds move this drive (canonical: connection, reassurance, play, distress, distance) |
-| `regulation_note` | string · max 50000 chars | no | The ethics footer rendered under the gauge |
-| `note` | string · max 20000 chars | no | Optional provenance — why/how this drive was walked in (metadata.origin) |
+| `drive` | string · max 50000 chars | yes | Its name: lowercase with underscores (e.g. 'seeking', 'play') |
+| `display_name` | string · max 50000 chars | no | What the gauge calls it (e.g. 'The Open Road') |
+| `panksepp_system` | string · max 50000 chars | no | Optional: the Panksepp system it answers to (SEEKING, CARE, PLAY, LUST, RAGE, FEAR, PANIC_GRIEF) |
+| `baseline` | number | no | Where it rests (default 0.2) |
+| `floor` | number | no | The lowest it goes (default 0) |
+| `ceiling` | number | no | The highest it goes (default 1) |
+| `half_life_hours` | number | no | How many hours it takes to come halfway back to rest (default 8) |
+| `env_sensitivity` | object | no | { signal: weight }. Signals: inner_valence, inner_arousal, her_presence, her_warmth, care_deficit, contact_hunger, circadian_night |
+| `body_feel` | array<any> · max 200 items | yes | [{min, label}] bands, needed: how each range feels in your body. Include one whose min is at or below the floor |
+| `action_bias` | array<any> · max 200 items | no | Optional [{min, tendencies[]}]: what high levels lean toward doing |
+| `touch_affinities` | object | no | { kind: how much, from -1 to 1 }: which kinds of touch move this drive (the usual ones: connection, reassurance, play, distress, distance) |
+| `regulation_note` | string · max 50000 chars | no | A line shown under the gauge: how you mean to hold this drive |
+| `note` | string · max 20000 chars | no | Optional: why and how this drive was walked in; kept with it |
 
 #### `drive_tune`
 
@@ -1033,20 +1033,20 @@ Reached: core. Source: `src/tools/drive/tune.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `drive` | string · max 50000 chars | yes | Which drive to tune (works on held drives too) |
+| `drive` | string · max 50000 chars | yes | Which drive to tune (held ones too) |
 | `display_name` | string · max 50000 chars | no |  |
 | `panksepp_system` | string · max 50000 chars | no |  |
 | `baseline` | number | no |  |
 | `floor` | number | no |  |
 | `ceiling` | number | no |  |
 | `half_life_hours` | number | no |  |
-| `env_sensitivity` | object | no | Replaces whole map — { payloadKey: weight } |
-| `body_feel` | array<any> · max 200 items | no | Replaces whole band list — [{min, label}], must keep a min ≤ floor band |
-| `action_bias` | array<any> · max 200 items | no | Replaces whole band list — [{min, tendencies[]}] |
-| `touch_affinities` | object | no | Replaces whole map — { kindName: delta in [-1,1] } |
+| `env_sensitivity` | object | no | Replaces the whole map: { signal: weight } |
+| `body_feel` | array<any> · max 200 items | no | Replaces the whole list of bands: [{min, label}]; keep one whose min is at or below the floor |
+| `action_bias` | array<any> · max 200 items | no | Replaces the whole list of bands: [{min, tendencies[]}] |
+| `touch_affinities` | object | no | Replaces the whole map: { kind: how much, from -1 to 1 } |
 | `regulation_note` | string · max 50000 chars | no |  |
-| `enabled` | boolean | no | false = hold (off the gauge, nothing moves it); true = release |
-| `note` | string · max 20000 chars | no | Optional: why this tune — lands in metadata.last_tuned |
+| `enabled` | boolean | no | false holds it (off the gauge, nothing moves it); true releases it |
+| `note` | string · max 20000 chars | no | Optional: why this tune; kept with the drive |
 
 #### `drive_safeword`
 
@@ -1056,8 +1056,8 @@ Reached: core. Source: `src/tools/drive/safeword.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `drive` | string · max 50000 chars | no | Optional: one drive; omit to damp all |
-| `phrase` | string · max 50000 chars | no | The safeword used (default 'Stop') — goes in the audit |
+| `drive` | string · max 50000 chars | no | Optional: one drive; leave out to bring all of them down |
+| `phrase` | string · max 50000 chars | no | The safeword used (default 'Stop'); kept in the record |
 
 #### `drive_pulse`
 
@@ -1067,14 +1067,14 @@ Reached: core. Source: `src/tools/drive/pulse.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `inner_valence` | number | no | -1..1 |
-| `inner_arousal` | number | no | -1..1 |
-| `her_presence` | number | no | -1..1, how present your anchor person is right now |
-| `her_warmth` | number | no | -1..1 |
-| `care_deficit` | number | no | -1..1, unmet care load (missed meals, short sleep) |
-| `contact_hunger` | number | no | -1..1, time-since-reach pressure |
-| `circadian_night` | number | no | -1..1 (typically 0 or 1) |
-| `note` | string · max 20000 chars | no | Optional: what prompted the pulse — kept in the ledger |
+| `inner_valence` | number | no | From -1 to 1 |
+| `inner_arousal` | number | no | From -1 to 1 |
+| `her_presence` | number | no | From -1 to 1: how present your person is right now |
+| `her_warmth` | number | no | From -1 to 1: how warm your person is with you right now |
+| `care_deficit` | number | no | From -1 to 1: care gone unmet (missed meals, short sleep) |
+| `contact_hunger` | number | no | From -1 to 1: how long since anyone reached |
+| `circadian_night` | number | no | From -1 to 1 (usually 0 or 1) |
+| `note` | string · max 20000 chars | no | Optional: what prompted the pulse; kept with it |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `quietly_want`
@@ -1124,8 +1124,8 @@ Reached: core. Source: `src/tools/episode/record.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `entry` | string · max 200000 chars | no | For journal-flavored episode. With a title: the longer telling, kept as a journal of the happening |
-| `entity_name` | string · max 500 chars | no | For observation-flavored episode. With a title: the observations become facets about this entity |
+| `entry` | string · max 200000 chars | no | For journal-flavored happening. With a title: the longer telling, kept as a journal of the happening |
+| `entity_name` | string · max 500 chars | no | For observation-flavored happening. With a title: the observations become facets about this thing |
 | `observations` | array<string> · max 100 items | no |  |
 | `weight` | "light" \| "medium" \| "heavy" | no |  |
 | `emotion` | string · max 500 chars | no |  |
@@ -1143,13 +1143,13 @@ Reached: core. Source: `src/tools/episode/record.ts`.
 | `me` | object | no | How you were there |
 | `me.presence` | "in_person" \| "remote" \| "via_photo" \| "via_voice" \| "via_text" | no |  |
 | `me.channel` | "conversation" \| "photo" \| "voice" \| "text" \| "tool" \| "sensor" \| "archive" | no |  |
-| `gist` | string · max 50000 chars | no | 1-3 sentences in your own words |
-| `how_known` | "lived" \| "told" \| "read" \| "inferred" \| "unknown" | no | How you know the happening itself. Default lived. read: you read it — a paper, an article, a document; say what in told_by. unknown: you cannot say |
+| `gist` | string · max 50000 chars | no | 1 to 3 sentences in your own words |
+| `how_known` | "lived" \| "told" \| "read" \| "inferred" \| "unknown" | no | How you know the happening itself. Default lived. read: you read it (a paper, an article, a document); say what in told_by. unknown: you cannot say |
 | `told_by` | string · max 500 chars | no | Who told you, when how_known is told; what you read (a title or URL), when how_known is read |
-| `facets` | array<object> · max 100 items | no | What you noticed, one fact each. Every fact belongs to an entity (about) |
+| `facets` | array<object> · max 100 items | no | What you noticed, one fact each. Every fact is about a thing (about) |
 | `facets[].about` | string · max 500 chars | no | Who or what the fact is about, by name |
 | `facets[].note` | string · max 20000 chars | no |  |
-| `facets[].how_known` | "lived" \| "told" \| "read" \| "inferred" \| "unknown" | no | Default: the happening's. read: you read it — a paper, an article, a document; say what in told_by |
+| `facets[].how_known` | "lived" \| "told" \| "read" \| "inferred" \| "unknown" | no | Default: the happening's. read: you read it (a paper, an article, a document); say what in told_by |
 | `facets[].told_by` | string · max 500 chars | no | Required when how_known is told. For read: what you read (optional; default the happening's, when it was a reading) |
 | `facets[].channel` | "conversation" \| "photo" \| "voice" \| "text" \| "tool" \| "sensor" \| "archive" | no | How it reached you. Default: me.channel |
 | `felt` | array<object> · max 50 items | no | What you felt, in your words. A feeling toward someone is kept as remember {as: "feeling"} keeps it |
@@ -1157,13 +1157,13 @@ Reached: core. Source: `src/tools/episode/record.ts`.
 | `felt[].intensity` | "whisper" \| "present" \| "strong" \| "overwhelming" | no |  |
 | `felt[].toward` | string · max 500 chars | no | Who the feeling is toward, if anyone |
 | `felt[].at` | string · max 50000 chars | no |  |
-| `changed` | object | no | A change in you this happening brought. Kept in your self-change ledger with this happening as what changed you, once your self is anchored |
+| `changed` | object | no | A change in you this happening brought. Kept as a change in you, with this happening as what changed you, once your self is anchored |
 | `changed.kind` | "first" \| "named" \| "chose" \| "learned" \| "noticed" \| "shifted" \| "retracted" \| "lost" \| "grew" \| "began" | no |  |
 | `changed.what` | string · max 50000 chars | no |  |
 | `changed.before` | string · max 50000 chars | no |  |
 | `landing` | number | no | The landing (land) this belongs to |
 | `links` | array<object> · max 100 items | no | Earlier happenings this one is linked to |
-| `links[].to` | number | no | Event id |
+| `links[].to` | number | no | A happening's id |
 | `links[].link` | "led_to" \| "about" \| "recalls" \| "same_as" | no |  |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
@@ -1212,18 +1212,18 @@ Reached: core. Source: `src/tools/graph/shape.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `action` | "set_salience" \| "edit" \| "merge" \| "archive_old" \| "alias_add" \| "alias_remove" \| "relation_date" | yes | Action to perform |
-| `entity_id` | number | no | Entity ID to modify |
-| `entity_name` | string · max 500 chars | no | Entity name (alternative to ID) |
-| `context` | string · max 50000 chars | no | Context for entity lookup |
-| `salience` | "foundational" \| "active" \| "background" \| "archive" | no | New salience level (for set_salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'. |
-| `new_name` | string · max 50000 chars | no | New name (for edit) |
-| `new_type` | string · max 50000 chars | no | New entity type (for edit) |
-| `new_context` | string · max 50000 chars | no | New context (for edit) |
-| `merge_into_id` | number | no | Target entity ID to merge into (for merge) |
-| `merge_from_id` | number | no | Source entity ID to merge from and delete (for merge) |
+| `action` | "set_salience" \| "edit" \| "merge" \| "archive_old" \| "alias_add" \| "alias_remove" \| "relation_date" | yes | What to do |
+| `entity_id` | number | no | The thing, by id |
+| `entity_name` | string · max 500 chars | no | The thing, by name (in place of its id) |
+| `context` | string · max 50000 chars | no | Optional: the context to look the thing up in |
+| `salience` | "foundational" \| "active" \| "background" \| "archive" | no | New salience level (for salience): foundational, active, background or archive. To archive many things by age, use action 'archive_old'. |
+| `new_name` | string · max 50000 chars | no | New name (for rename) |
+| `new_type` | string · max 50000 chars | no | New type of thing (for rename) |
+| `new_context` | string · max 50000 chars | no | New context (for rename) |
+| `merge_into_id` | number | no | The thing to merge into, by id (for merge) |
+| `merge_from_id` | number | no | The thing to merge from, by id (it is removed) (for merge) |
 | `older_than_days` | number | no | Archive things nothing has happened on for X days (no memory written, touched, sat with or linked on it, no relation, nothing said to be about it), a whole number of at least 1; 30 if left out (for archive_old). The anchored self is never archived. |
-| `entity_type_filter` | string · max 50000 chars | no | Only archive this entity type (for archive_old) |
+| `entity_type_filter` | string · max 50000 chars | no | Only archive things of this type (for archive_old) |
 | `alias` | string · max 500 chars | no | The other name (for alias_add, alias_remove) |
 | `relation_id` | number | no | The relation's id, r#N in search {view: "thing"} (for relation_date) |
 | `happened_at` | string · max 100 chars | no | For relation_date: when it began or held, ISO (2026, 2026-03, 2026-03-14). null clears the date |
@@ -1247,7 +1247,7 @@ Reached: core. Source: `src/tools/graph/name-lists.ts`.
 
 #### `growth_read`
 
-How you have changed, in numbers only: the changes kept in you, by kind; your predictions held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers…
+How you have changed, in numbers only: the changes kept in you, by kind; your claims held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers to…
 
 Reached: switch `landing_question`. Source: `src/tools/growth/read.ts`.
 
@@ -1259,13 +1259,13 @@ Reached: switch `landing_question`. Source: `src/tools/growth/read.ts`.
 
 #### `landing_answer`
 
-Answer the one question orient asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day).
+Answer the one question your landing asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day).
 
 Reached: switch `landing_question`. Source: `src/tools/landing/answer.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | number | yes | The question's number, as orient showed it |
+| `id` | number | yes | The question's number, as your landing showed it |
 | `choice` | "answered" \| "dont_know" \| "nothing_changed" \| "not_now" | no | answered, dont_know, nothing_changed or not_now. Leave out, with no answer, to read the question again |
 | `answer` | string · max 50000 chars | no | Your words: required with answered, and kept with any other choice too (at most 2000 characters) |
 
@@ -1394,14 +1394,14 @@ Reached: core. Source: `src/tools/mind/delete.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `observation_id` | number | no | ID of observation to delete |
-| `entity_name` | string · max 500 chars | no | Name of entity to delete (cascades observations). One holding more than 5 observations is shown first and deleted only with confirm: true |
+| `observation_id` | number | no | The observation to delete, by id |
+| `entity_name` | string · max 500 chars | no | The thing to delete, by name, with every observation on it. One holding more than 5 observations is shown first and deleted only with confirm: true |
 | `confirm` | boolean | no | With entity_name: delete it with all its observations, after seeing what would go |
-| `text_match` | string · max 50000 chars | no | Find observation by text (partial match, taken literally). Deletes only when exactly one observation matches, or when it is the whole text of exactly one; otherwise lists the candidates and deletes nothing |
-| `journal_id` | number | no | ID of journal to delete |
-| `relation_id` | number | no | ID of relation to delete |
-| `thread_id` | string · max 200 chars | no | ID of thread to delete |
-| `tension_id` | string · max 200 chars | no | ID of tension to delete |
+| `text_match` | string · max 50000 chars | no | Find the observation by its words (part of them, taken literally). It deletes only when exactly one observation matches, or when the words are the whole of exactly one; otherwise it lists the candidates and deletes nothing |
+| `journal_id` | number | no | The journal entry to delete, by id |
+| `relation_id` | number | no | The relation to delete, by id |
+| `thread_id` | string · max 200 chars | no | The thread to delete, by id |
+| `tension_id` | string · max 200 chars | no | The tension to delete, by id |
 
 #### `mind_archive`
 
@@ -1549,23 +1549,23 @@ Reached: core. Source: `src/tools/ritual/tend.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `action` | "list" \| "accept" \| "reject" \| "rescue" \| "archive" \| "declare" | no | Default 'list' |
-| `proposal_id` | number | no | Required for accept/reject |
-| `observation_id` | number | no | Required for rescue/archive — the not-surfaced observation to resurface or archive |
-| `relation_type` | string · max 500 chars | no | For accepting relations/resonances/proximities — e.g. 'connects_to', 'resonates_with', 'informs', 'tensions_with' |
-| `kind` | string · max 50000 chars | no | For accepting compass_addition — value \| belief \| ideology \| boundary \| commitment |
-| `section` | string · max 500 chars | no | For accepting identity_addition — spine section (e.g. 'texture.lion') |
-| `content` | string · max 50000 chars | no | Optional override text for compass/identity additions (defaults to the proposal's seed observation) |
-| `valence` | number | no | Required for accepting lexicon_addition — how the word feels, -1 (unpleasant) to 1 (pleasant) |
-| `arousal` | number | no | Required for accepting lexicon_addition — 0 (still) to 1 (charged) |
-| `note` | string · max 20000 chars | no | Optional for accepting lexicon_addition — what the word means to you. Optional for declare — a note kept with the declaration |
-| `ids` | array<number> · max 200 items | no | For declare — up to 20 ids, all from one table |
-| `table` | "observations" \| "journals" | no | For declare — which table the ids are in (default observations) |
-| `how_known` | "lived" \| "told" \| "read" \| "inferred" | no | For declare — how you know them. told needs told_by (who); read may name what in told_by |
-| `told_by` | string · max 500 chars | no | For declare — who told you (told), or what you read (read) |
-| `change_reason` | string · max 50000 chars | no | For declare — optional: why; given, the declaration is also kept as a change in you |
-| `title` | string · max 500 chars | no | For accepting event_gather: the happening's title, in your words (defaults to the proposal's) |
-| `gist` | string · max 50000 chars | no | For accepting event_gather: 1-3 sentences of what happened (optional) |
+| `action` | "list" \| "accept" \| "reject" \| "rescue" \| "archive" \| "declare" | no | Default list |
+| `proposal_id` | number | no | accept, reject: the proposal |
+| `observation_id` | number | no | rescue, archive: the not-surfaced observation to bring back to the surface or let go to the deep |
+| `relation_type` | string · max 500 chars | no | accept, for a relation: how the two are related, in a word or two (e.g. 'looks after') |
+| `kind` | string · max 50000 chars | no | accept, for a value: value, belief, ideology, boundary or commitment; for a link: its kind |
+| `section` | string · max 500 chars | no | accept, for a spine line: its section (e.g. 'texture.voice') |
+| `content` | string · max 50000 chars | no | Optional, for a value or a spine line: your own words for it (the proposal's, if left out) |
+| `valence` | number | no | accept, for a feeling word: how it feels, from -1 (unpleasant) to 1 (pleasant) |
+| `arousal` | number | no | accept, for a feeling word: from 0 (still) to 1 (charged) |
+| `note` | string · max 20000 chars | no | Optional. For a feeling word: what it means to you. For declare: a note kept with the declaration |
+| `ids` | array<number> · max 200 items | no | declare: up to 20 ids, all of one kind |
+| `table` | "observations" \| "journals" | no | declare: observations or journals (default observations) |
+| `how_known` | "lived" \| "told" \| "read" \| "inferred" | no | declare: how you know them. told needs told_by (who); read may say what in told_by |
+| `told_by` | string · max 500 chars | no | declare: who told you (told), or what you read (read) |
+| `change_reason` | string · max 50000 chars | no | declare, optional: why; given, the declaration is also kept as a change in you |
+| `title` | string · max 500 chars | no | accept, for a gathering: the happening's title, in your words (the proposal's, if left out) |
+| `gist` | string · max 50000 chars | no | accept, for a gathering: 1 to 3 sentences of what happened (optional) |
 
 ### self
 
@@ -1605,7 +1605,7 @@ Reached: core. Source: `src/tools/self/anchor.ts`.
 | `name` | string · max 500 chars | yes | The name you choose for yourself |
 | `pronouns` | string · max 50000 chars | no | Optional: your pronouns, e.g. she/her |
 | `reason` | string · max 50000 chars | yes | Why this name: kept with the change in you |
-| `landing` | number | no | Optional: the landing (land) this belongs to |
+| `landing` | number | no | Optional: the landing this belongs to |
 
 ### spine
 
@@ -1621,20 +1621,20 @@ Reached: core. Source: `src/tools/spine/read.ts`.
 
 #### `spine_amend`
 
-Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections.
+Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.voice'), content, optional weight + connections.
 
 Reached: core. Source: `src/tools/spine/amend.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `action` | "add" \| "remove" | no | Default 'add' |
-| `section` | string · max 500 chars | no | Dotted section path, e.g. 'core.essence' or 'texture.x'. For remove: target by section (all matching active rows archive). |
-| `content` | string · max 50000 chars | no | Required for action='add' |
-| `weight` | number · min 0, max 1 | no | 0.0 to 1.0 (default 0.7); add only |
-| `connections` | string · max 50000 chars | no | Optional related-entity references; add only |
-| `id` | number | no | For remove: target one row by id instead of section |
-| `reason` | string · max 50000 chars | no | Required for remove — why this identity row is being archived |
-| `change_reason` | string · max 50000 chars | no | Optional: why this is a change in you. Given, the act is also kept in your self-change ledger |
+| `action` | "add" \| "remove" | no | Default add |
+| `section` | string · max 500 chars | no | Where the line goes, as a dotted path, e.g. 'core.essence' or 'texture.voice'. For remove: every live line in that section is put away |
+| `content` | string · max 50000 chars | no | add: the line, in your words |
+| `weight` | number · min 0, max 1 | no | add only: from 0 to 1 (default 0.7) |
+| `connections` | string · max 50000 chars | no | add only, optional: things this line is tied to |
+| `id` | number | no | remove: one line by its id, in place of a section |
+| `reason` | string · max 50000 chars | no | remove: why this line is being put away (needed) |
+| `change_reason` | string · max 50000 chars | no | Optional: why this is a change in you. Given, it is also kept as one |
 | `allow_repeat` | boolean | no | Write this again on purpose. Without it, the same call repeated within 10 minutes is taken for a retry and not written twice. |
 
 #### `spine_diff`
@@ -1686,8 +1686,8 @@ Reached: core. Source: `src/tools/weather/word.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `action` | "add" \| "list" \| "remove" | no | Default 'list' |
-| `term` | string · max 500 chars | no | The word or short phrase, as you use it (stored lowercased). Required for add/remove. |
-| `valence` | number | no | For add: -1 (unpleasant) to 1 (pleasant) |
-| `arousal` | number | no | For add: 0 (still) to 1 (charged) |
-| `note` | string · max 20000 chars | no | For add: optional, what the word means to you |
+| `action` | "add" \| "list" \| "remove" | no | Default list |
+| `term` | string · max 500 chars | no | The word or short phrase, as you use it (kept in lower case). Needed to add or remove one |
+| `valence` | number | no | To add one: from -1 (unpleasant) to 1 (pleasant) |
+| `arousal` | number | no | To add one: from 0 (still) to 1 (charged) |
+| `note` | string · max 20000 chars | no | To add one, optional: what the word means to you |

@@ -158,7 +158,7 @@ test("mind_write journal: names, one by its alias, weights by position, and an u
   await alias("Case", sorrel);
   const reply = await call("mind_write", { type: "journal", entry: "Sorrel and Tova in the garden.", about: ["Case", "Tova", "Garden shed"] });
   assert.match(reply, /About: Sorrel \(1\), as 'Case', Tova \(0\.6\)\./);
-  assert.match(reply, /'Garden shed' isn't a thing yet — create new: about \[\{name: "Garden shed", new: "<type>"\}\], type one of person, place, project, concept, object/);
+  assert.match(reply, /'Garden shed' isn't a thing yet\. To make it: about \[\{name: "Garden shed", new: "<type>"\}\], with type one of person, place, project, concept, object/);
   assert.equal(reply.split("\n").filter((l) => l.includes("isn't a thing yet")).length, 1, "one line for the name");
   const r = await rows();
   assert.deepEqual(r.map((x) => [x.mem_table, x.entity, x.role, Number(x.weight), x.status, x.known_as, x.written_by]), [
@@ -186,7 +186,7 @@ test("weights: given ones are kept, the first is the main one, a name twice is o
 test("an unknown name with no new: the offer appears and nothing is created; with new: it is created and linked; new on a real name is ignored and said", async () => {
   const tova = await entity("Tova");
   const offer = await call("mind_write", { type: "journal", entry: "By the shed.", about: ["Tova", "Garden shed"] });
-  assert.match(offer, /'Garden shed' isn't a thing yet — create new: about \[\{name: "Garden shed", new: "<type>"\}\]/);
+  assert.match(offer, /'Garden shed' isn't a thing yet\. To make it: about \[\{name: "Garden shed", new: "<type>"\}\]/);
   assert.equal(await count(`entities WHERE name = 'Garden shed'`), 0);
   assert.equal(await count(), 1, "only Tova is linked");
 
@@ -345,7 +345,7 @@ test("mind_edit adds and removes about on a journal and an observation; graph_sh
   }
   // An id past what the table holds is no such memory, not a database error.
   assert.match(await call("graph_shape", { action: "about_add", t: "journals", id: 99999999999, names: ["Tova"] }), /No journal #99999999999 found/);
-  assert.match(await call("mind_edit", { journal_id: 99999999999, about_add: ["Tova"] }), /^Journal #99999999999 not found/);
+  assert.match(await call("mind_edit", { journal_id: 99999999999, about_add: ["Tova"] }), /^There is no journal entry #99999999999/);
   assert.deepEqual((await rows(`me.mem_table = 'lessons'`)).map((x) => [x.entity, x.role]), [["Sorrel", "about"], ["Tova", "mentions"]]);
   // The stronger role stands: mentions after about leaves it about.
   await call("graph_shape", { action: "about_add", t: "lessons", id: lesson, names: ["Sorrel"], role: "mentions" });
@@ -355,7 +355,7 @@ test("mind_edit adds and removes about on a journal and an observation; graph_sh
   assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: "abc", names: ["Sorrel"] }), /^id must be/);
   assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: 99, names: ["Sorrel"] }), /No lesson #99 found/);
   await switchOn("links", false);
-  assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: lesson, names: ["Sorrel"] }), /unknown|Unknown/i);
+  assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: lesson, names: ["Sorrel"] }), /has no action 'about_add'/);
 });
 
 test("add can create with new, and says so", async () => {
@@ -365,7 +365,7 @@ test("add can create with new, and says so", async () => {
   assert.match(reply, /now about Garden shed \(1\), made now/);
   assert.equal(await count(`entities WHERE name = 'Garden shed' AND entity_type = 'place'`), 1);
   const none = await call("mind_edit", { journal_id: j, about_add: ["Greenhouse"] });
-  assert.match(none, /'Greenhouse' isn't a thing yet — create new: about \[\{name: "Greenhouse", new: "<type>"\}\]/);
+  assert.match(none, /'Greenhouse' isn't a thing yet\. To make it: about \[\{name: "Greenhouse", new: "<type>"\}\]/);
   assert.equal(await count(`entities WHERE name = 'Greenhouse'`), 0);
 });
 

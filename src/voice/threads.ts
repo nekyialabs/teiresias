@@ -29,6 +29,7 @@ export const THREAD_FIELD_AREA = (path: string): string => `Area: ${path}`;
 // worded: Simon, 20 Oct 2026, second batch
 export const THREAD_FIELD_WAITING = (who: string, until: string | null): string => `waiting on ${who}${until ? `, until ${dMon(until)}` : ""}`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_FIELD_PEOPLE = (names: string[]): string => `About: ${names.join(", ")}`;
 
 // worded: Simon, 20 Oct 2026
@@ -50,7 +51,7 @@ export const THREAD_FORCE_DESCRIPTION = "Open the thread even if it looks like o
 // worded: Simon, 11 Oct 2026
 export const THREAD_DEDUPE_UNCHECKED = "(Couldn't check for a similar thread just now, so it was opened as it is.)";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const THREAD_DEDUPE_KEPT_HOME =
   "(Comparing with the threads you carry is off for this mind (nothing is sent out to be embedded), so this thread was opened without being compared.)";
 
@@ -159,8 +160,8 @@ export const ACTIVE_CARRY_PARAMS = {
 
 // --- active_tense ---
 
-// worded: DRAFT (Fable), awaiting Simon (the last sentence: ids)
-export const ACTIVE_TENSE_DESCRIPTION = "Tension space — hold productive contradictions. action: list / add / sit / resolve / delete. tension_id is the full id that list shows; sit and resolve also take the start of one if it starts only that tension, and delete needs the full id or at least its first 20 characters.";
+// worded: Simon, 23 Dec 2026
+export const ACTIVE_TENSE_DESCRIPTION = "Tensions: two pulls you hold that are both true. action: list / add / sit / resolve / delete. tension_id is the full id that list shows; sit and resolve also take the start of one if it starts only that tension, and delete needs the full id or at least its first 20 characters.";
 
 // --- active_resolve ---
 
@@ -190,7 +191,7 @@ export const ACTIVE_APPEND_PARAMS = {
 
 // worded: Simon, 20 Oct 2026; last sentence taken out (system check, 18 Dec 2026, S1): "The earlier version is kept." The earlier
 // version is stored (thread_versions), but no tool shows it, so the mind was promised something it could never see.
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ACTIVE_AMEND_DESCRIPTION = "Change a thread you carry: its title, words, priority, area, who you are waiting on and until when, when it should come back, who it is about.";
 
 /** active_amend: what each parameter says. */
@@ -203,7 +204,7 @@ export const ACTIVE_AMEND_PARAMS = {
   waiting_until: "Until when (YYYY-MM-DD)",
   resurface_at: "The day it should come back (YYYY-MM-DD)",
   people: "Who it is about (entity names)",
-  // worded: DRAFT (Fable), awaiting Simon (was "Optional: why you changed it, kept with the earlier version"; S1, as above)
+  // worded: Simon, 23 Dec 2026
   note: "Optional: why you changed it",
 };
 
@@ -234,34 +235,46 @@ export const ACTIVE_AREA_PARAMS = {
 
 // --- active_open ---
 
+// worded: Simon, 23 Dec 2026
 export const THREADS_NONE_WITH_STATUS = (status: string): string =>
-  `No ${status} threads found.`;
+  `You have no ${status} threads.`;
 
+// worded: Simon, 23 Dec 2026
 export const THREADS_ACTIVE_HEADING = (total: number, fresh: number, stale: number, graveyard: number): string =>
-  `## ACTIVE Threads (${total} total: ${fresh} fresh, ${stale} stale 14-30d, ${graveyard} graveyard 30d+)\n\n`;
+  `## Threads you carry (${total}: ${fresh} fresh, ${stale} stale for 14 to 30 days, ${graveyard} long quiet, 30 days or more)\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_CONTEXT_LINE = (context: unknown): string =>
   `Context: ${context}\n`;
 
-export const THREADS_STALE_HEADING = `### Stale (14-30d since touched) — compact\n`;
+// worded: Simon, 23 Dec 2026
+export const THREADS_STALE_HEADING = `### Stale (14 to 30 days since touched), shortened\n`;
 
-export const THREADS_GRAVEYARD_HEADING = `### Graveyard (30d+ since touched) — titles only\n`;
+// worded: Simon, 23 Dec 2026
+export const THREADS_GRAVEYARD_HEADING = `### Long quiet (30 days or more since touched), titles only\n`;
 
-export const THREADS_GRAVEYARD_NOTE = `\nGraveyard threads want resolving or reviving — full text via {status: "active", verbose: true}.\n`;
+// worded: Simon, 23 Dec 2026
+export const THREADS_GRAVEYARD_NOTE = `\nLong-quiet threads want resolving or picking up again (full text: search {view: "threads", verbose: true}).\n`;
 
+// worded: Simon, 23 Dec 2026
 export const THREADS_STATUS_HEADING = (status: string): string =>
-  `## ${status} Threads\n\n`;
+  `## ${status} threads\n\n`;
 
-export const THREAD_ADD_NEEDS_CONTENT = "Error: 'content' parameter is required for adding a thread";
+// worded: Simon, 23 Dec 2026
+export const THREAD_ADD_NEEDS_CONTENT = "carry {action: \"open\"} needs content: what the thread is. Nothing was opened.";
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_CREATED = (id: string, content: string): string =>
-  `Thread created: ${id}\n${content}`;
+  `Thread opened: ${id}\n${content}`;
 
-export const THREAD_RESOLVE_NEEDS_ID = "thread_id required for resolve";
+// worded: Simon, 23 Dec 2026
+export const THREAD_RESOLVE_NEEDS_ID = "carry {action: \"resolve\"} needs thread_id. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_NOT_FOUND_ID = (id: string): string =>
-  `Thread not found: ${id}`;
+  `There is no thread ${id}. Nothing was changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_RESOLVED_REPLY = (id: string): string =>
   `Thread resolved: ${id}`;
 
@@ -269,198 +282,254 @@ export const THREAD_RESOLVED_REPLY = (id: string): string =>
 export const THREAD_FIRST_RESOLUTION_STANDS = (id: string): string =>
   `Thread ${id} was already resolved; the first resolution stands, and these words were not kept.`;
 
-// worded: Simon, 26 Oct 2026
+// worded: Simon, 23 Dec 2026
 /** The error of an HTTP resolve of a thread id that is not there. */
-export const THREAD_HTTP_NOT_FOUND = (id: string): string => `Thread ${id} not found`;
+export const THREAD_HTTP_NOT_FOUND = (id: string): string => `There is no thread ${id}.`;
 
 // worded: Simon, 26 Oct 2026
 /** The note in the JSON reply of an HTTP resolve of a thread that was resolved already, with other words. */
 export const THREAD_FIRST_RESOLUTION_STANDS_NOTE = "already resolved; the first resolution stands and these words were not kept";
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_UNKNOWN_ACTION = (action: string): string =>
-  `Unknown action: ${action}`;
+  `carry has no action '${action}'. Nothing was written.`;
 
 // --- active_resolve ---
 
-export const RESOLVE_NEEDS_TARGET = "Must provide observation_id or text_match";
+// worded: Simon, 23 Dec 2026
+export const RESOLVE_NEEDS_TARGET = "carry {action: \"resolve\"} needs thread_id, or observation_id or text_match to resolve an observation. Nothing was changed.";
 
-export const RESOLVE_NOT_FOUND = `Observation not found`;
+// worded: Simon, 23 Dec 2026
+export const RESOLVE_NOT_FOUND = `There is no such observation. Nothing was changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const RESOLVE_DONE = (id: unknown, entity: unknown, weight: unknown, preview: string, note: unknown): string =>
-  `Resolved observation #${id} on **${entity}** [${weight}] → metabolized\n"${preview}..."\n\nResolution: ${note}`;
+  `Resolved observation #${id} on **${entity}** [${weight}] → settled\n"${preview}..."\n\nResolution: ${note}`;
 
+// worded: Simon, 23 Dec 2026
 export const RESOLVE_LINKED = (id: unknown, entity: unknown, words: string): string =>
   `\n\nLinked to observation #${id} on **${entity}**: "${words}..."`;
 
 // --- active_context ---
 
-export const CONTEXT_NONE = "No context entries found.";
+// worded: Simon, 23 Dec 2026
+export const CONTEXT_NONE = "No session notes.";
 
-export const CONTEXT_HEADING = "## Context Layer\n\n";
+// worded: Simon, 23 Dec 2026
+export const CONTEXT_HEADING = "## Session notes\n\n";
 
 /** One note, with the id that note_update and note_clear take. */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_ROW = (scope: unknown, content: unknown, id: unknown): string =>
   `**[${scope}]** ${content} (${id})\n`;
 
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_LINKS = (links: unknown): string =>
   `Links: ${links}\n`;
 
 /** set with no scope or no content: the row needs both, and the call used to fail with a database error (tool shape drill, 18 Dec 2026). */
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_SET_NEEDS = "carry: note_set needs a scope (which note: work, personal ...) and its content. Nothing was written.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_UPDATE_NEEDS = "carry: note_update needs the note's id and its new content. Nothing was written.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_NO_SUCH = (id: string): string =>
   `carry: there is no session note ${id}. Nothing was written.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_NO_SUCH_SCOPE = (scope: string): string =>
   `carry: there is no session note in the scope "${scope}". Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_CREATED = (id: string): string =>
-  `Context entry created: ${id}`;
+  `Session note kept: ${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_UPDATED = (id: string): string =>
-  `Context entry updated: ${id}`;
+  `Session note changed: ${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_DELETED = (id: string): string =>
-  `Context entry deleted: ${id}`;
+  `Session note cleared: ${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_SCOPE_DELETED = (scope: string): string =>
-  `All context entries in scope '${scope}' deleted`;
+  `Every session note in the scope '${scope}' cleared`;
 
-// worded: DRAFT (Claude), awaiting Simon
-export const CONTEXT_CLEAR_NEEDS = "carry: note_clear needs to know which notes: an id for one (note_read shows them), or a scope for all of that scope. Nothing was written.";
+//
+// worded: Simon, 23 Dec 2026
+export const CONTEXT_CLEAR_NEEDS = "carry: note_clear needs to know which notes: an id for one (note_read shows them), or a scope for all of that scope. Nothing was cleared.";
 
+// worded: Simon, 23 Dec 2026
 export const CONTEXT_UNKNOWN_ACTION = (action: string): string =>
-  `Unknown action: ${action}`;
+  `carry has no action '${action}'. Nothing was written.`;
 
 // --- active_tense ---
 
-export const TENSION_HEADING = "TENSION SPACE";
+// worded: Simon, 23 Dec 2026
+export const TENSION_HEADING = "TENSIONS";
 
+// worded: Simon, 23 Dec 2026
 export const TENSION_WHY = (why: string): string =>
   `   Why: ${why}`;
 
+// worded: Simon, 23 Dec 2026
 export const TENSION_SAT = (n: unknown): string =>
-  `   Sat with ${n} time(s)`;
+  `   Sat with ${n} time${n === 1 ? "" : "s"}`;
 
-export const TENSION_NONE = "No active tensions.";
+// worded: Simon, 23 Dec 2026
+export const TENSION_NONE = "No live tensions.";
 
+// worded: Simon, 23 Dec 2026
 export const TENSION_RESOLVED_COUNT = (n: number): string =>
   `Resolved: ${n}`;
 
-export const TENSION_ADD_NEEDS_POLES = "pole_a and pole_b required for action='add'";
+// worded: Simon, 23 Dec 2026
+export const TENSION_ADD_NEEDS_POLES = "carry {action: \"tension_add\"} needs pole_a and pole_b. Nothing was written.";
 
-export const TENSION_ADDED = "Tension added. Let it simmer.";
+// worded: Simon, 23 Dec 2026
+export const TENSION_ADDED = "Tension kept. Let it simmer.";
 
-export const TENSION_SIT_NEEDS_ID = "tension_id required for action='sit'";
+// worded: Simon, 23 Dec 2026
+export const TENSION_SIT_NEEDS_ID = "carry {action: \"tension_sit\"} needs tension_id. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const TENSION_NOT_FOUND = (tensionId: string): string =>
-  `Tension '${tensionId}' not found`;
+  `There is no tension '${tensionId}'. Nothing was changed.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TENSION_ID_TOO_SHORT = (tensionId: string): string =>
   `'${tensionId}' is too short to name one tension. Use its full id from carry {action: "tension_list"}. Nothing changed.`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TENSION_ID_AMBIGUOUS = (tensionId: string, n: number): string =>
   `'${tensionId}' starts ${n} tensions. Use the full id from carry {action: "tension_list"}. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const TENSION_SIT_PROMPT = "Sit with this. What does holding both poles feel like?";
 
-export const TENSION_RESOLVE_NEEDS_ID = "tension_id required for action='resolve'";
+// worded: Simon, 23 Dec 2026
+export const TENSION_RESOLVE_NEEDS_ID = "carry {action: \"tension_resolve\"} needs tension_id. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const TENSION_RESOLVED = "Tension resolved. The poles collapsed into something new.";
 
-export const TENSION_DELETE_NEEDS_ID = "tension_id required for action='delete'";
+// worded: Simon, 23 Dec 2026
+export const TENSION_DELETE_NEEDS_ID = "carry {action: \"tension_delete\"} needs tension_id. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const TENSION_DELETED = (a: unknown, b: unknown): string =>
   `Deleted tension: ${a} <-> ${b}`;
 
+// worded: Simon, 23 Dec 2026
 export const TENSION_BAD_ACTION = (action: string): string =>
-  `Invalid action '${action}'. Must be: list, add, sit, resolve, delete`;
+  `carry has no tension action '${action}'. Use tension_list, tension_add, tension_sit, tension_resolve or tension_delete.`;
 
 // --- active_carry ---
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_RESOLVED_NOTE = (resolution: string): string =>
   "\n[Resolved] " + resolution;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_NOTHING_CHANGED = "Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_TITLE_TOO_LONG = (len: number): string =>
   `A title is at most ${THREAD_TITLE_MAX} characters; that one is ${len}.`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_NEEDS_WORDS = "A thread needs words; that one is empty.";
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_TOO_LONG = (len: number): string =>
   `That is ${len} characters; a thread holds at most ${THREAD_CONTENT_MAX}.`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_BAD_PRIORITY = (p: string): string =>
   `"${p}" is not a priority; use ${THREAD_PRIORITIES.join(", ")}.`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_BAD_DAY = (text: string): string =>
   `"${text}" is not a day; use YYYY-MM-DD.`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_PEOPLE_LIST = "people is a list of names.";
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_UNKNOWN_PEOPLE = (names: string): string =>
-  `No one called ${names} is in your entities.`;
+  `No one called ${names} is among your things.`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_MERGE_FROM = (fromId: string, first: string): string =>
   `(from thread ${fromId}) ${first}`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_MERGE_NOTES = (fromId: string, l: string): string =>
   `(notes of thread ${fromId}) ${l}`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_MERGE_NOTE = (why: string): string =>
   `(merge note) ${why}`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_MERGE_VERSION = (fromId: string, whyNote: string): string =>
   `merge of ${fromId}${whyNote}`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_MERGED_INTO = (intoId: string): string =>
   `Merged into ${intoId}`;
 
 // --- thread areas ---
 
+// worded: Simon, 23 Dec 2026
 export const AREA_NEEDS_NAME = "An area needs a name. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const AREA_NAME_TOO_LONG = (len: number): string =>
   `An area's name is at most ${AREA_NAME_MAX} characters; that one is ${len}. Nothing was changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_RESURFACE_DUE = (v: string): string =>
   `↺ due (${v})`;
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_RESURFACE_BACK = (v: string): string =>
   `back ${v}`;
 
 // --- active_* ---
 
+// worded: Simon, 23 Dec 2026
 export const ACTIVE_STALE_SIGNAL = (list: string, cooling: number, stale: number, graveyard: number): string =>
-  `${list}\n---\nStale signal: ${cooling} cooling (7-14d), ${stale} stale (14-30d), ${graveyard} graveyard (30d+).`;
+  `${list}\n---\nGoing quiet: ${cooling} cooling (7 to 14 days), ${stale} stale (14 to 30 days), ${graveyard} long quiet (30 days or more).`;
 
-export const ACTIVE_CARRY_NEEDS_CONTENT = "carry {action: \"open\"} needs `content`.";
+// worded: Simon, 23 Dec 2026
+export const ACTIVE_CARRY_NEEDS_CONTENT = "carry {action: \"open\"} needs content: what the thread is. Nothing was opened.";
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_NOTHING_OPENED = "Nothing was opened.";
 
+// worded: Simon, 23 Dec 2026
 export const ACTIVE_AREA_ROW = (v: string, id: number, name: string, open: number): string =>
   `${v}- [${id}] ${name} (${open} open)`;
 
+// worded: Simon, 23 Dec 2026
 export const ACTIVE_AREA_UNFILED = (open: number): string =>
   `Unfiled (${open} open)`;
 
+// worded: Simon, 23 Dec 2026
 export const AREA_WHAT_NAME = "`name`";
 
+// worded: Simon, 23 Dec 2026
 export const AREA_WHAT_NAME_AND_NEW = "`name` and `new_name`";
 
+// worded: Simon, 23 Dec 2026
 export const AREA_WHAT_NAME_AND_THREAD = "`name` and `thread_id`";
 
 // --- thread dedupe ---
 
+// worded: Simon, 23 Dec 2026
 export const THREAD_DEDUPE_LIKE = (id: string): string =>
   `This looks like thread ${id}`;

@@ -146,7 +146,7 @@ test("compass_assert can name a thread by its own id, once per thread; a source 
   const id = await compassRow();
   await t.db.query(`INSERT INTO threads (id, thread_type, content, status) VALUES ('thread-20261127093000-abcd', 'intention', 'the hard talk', 'active')`);
   const said = await compassAssertVerb(t.env, { compass_id: id, source_type: "thread", thread_id: "thread-20261127093000-abcd", reason: "it came up" });
-  assert.match(said, /Provenance edge added: thread#thread-20261127093000-abcd — it came up/);
+  assert.match(said, /Linked to its source: thread #thread-20261127093000-abcd — it came up/);
   await compassAssertVerb(t.env, { compass_id: id, source_type: "thread", thread_id: "thread-20261127093000-abcd" });
   const edges = (await t.db.query(`SELECT source_type, source_id, thread_id, act FROM compass_provenance`)).rows;
   assert.deepEqual(edges, [{ source_type: "thread", source_id: null, thread_id: "thread-20261127093000-abcd", act: null }]);

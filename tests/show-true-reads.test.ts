@@ -148,7 +148,7 @@ test("R4 graph_look lists a memory still valid until next month, tags the deep, 
   const out = await graphLookVerb(t.env, { name: "Harbour Flat" });
   assert.match(out, /until the new year/, out);
   assert.match(out, /Observations \(4\)/, out);
-  assert.match(out, /the blue shutters \[archived\]/, out);
+  assert.match(out, /the blue shutters \[in the deep\]/, out);
   assert.doesNotMatch(out, /boiler/, out);
 });
 
@@ -188,8 +188,8 @@ test("episode_recall on a theme tags a replaced line and one in the deep, and sh
   const edited = await obs(e, "Wren", "the lighthouse was white", 4);
   await t.db.query(`UPDATE observations SET content = 'the lighthouse was painted red' WHERE id = $1`, [edited]);
   const out = await handleEpisodeRecall(t.env, { query: "the lighthouse" });
-  assert.match(out, /keeper is Kai \[superseded\]/, out);
-  assert.match(out, /in fog \[archived\]/, out);
+  assert.match(out, /keeper is Kai \[replaced\]/, out);
+  assert.match(out, /in fog \[in the deep\]/, out);
   assert.match(out, /keeper is Juno now \[#/, out);
   assert.match(out, /painted red/, out);
   assert.doesNotMatch(out, /was white/, out);

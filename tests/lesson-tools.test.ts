@@ -160,7 +160,7 @@ test("lesson_keep checks the evidence exists, as predict_resolve does, and keeps
   assert.match(missing, /^Not kept: there is no journals #77 to rest it on\. Nothing changed\.$/);
   assert.match(await call("lesson_keep", { text: "c", evidence: [{ t: "dreams", id: 1 }] }), /^Not kept: evidence is a list of \{t: observations \| journals \| events \| predictions, id\}, and t must be one of/);
   assert.match(await call("lesson_keep", { text: "c", evidence: "nonsense" }), /it is not a list of \{t, id\}/);
-  assert.match(await call("lesson_keep", { text: "c", evidence: [{ t: "events", id: -1 }] }), /id must be a row id/);
+  assert.match(await call("lesson_keep", { text: "c", evidence: [{ t: "events", id: -1 }] }), /id must be a memory's id/);
   assert.equal((await rows(`SELECT 1 FROM lessons`)).length, 2, "the refusals wrote nothing");
 });
 

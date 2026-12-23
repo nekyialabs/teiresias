@@ -83,8 +83,8 @@ test("tend: an offer made before shows a memory gone to the deep or replaced sin
   await rows(`UPDATE observations SET archived_at = NOW() WHERE id = $1`, [deep]);
   await rows(`UPDATE observations SET superseded_by = $1 WHERE id = $2`, [newer, replaced]);
   const listed = await handleMindProposals(t.env, { action: "list" }, mcpContext({ actor: "self:tend" }));
-  assert.match(listed, /"the thimble was silver once\.\.\." \[archived\]/, listed);
-  assert.match(listed, /"the ladle lives in the drawer\.\.\." \[superseded\]/, listed);
+  assert.match(listed, /"the thimble was silver once\.\.\." \[in the deep\]/, listed);
+  assert.match(listed, /"the ladle lives in the drawer\.\.\." \[replaced\]/, listed);
 });
 
 test("P10: a proximity offer says how many live memories each thing has, not the deep or the replaced", async () => {
@@ -99,7 +99,7 @@ test("P10: a proximity offer says how many live memories each thing has, not the
     reason: "Entity proximity: Thimble (6 obs) and Ladle (5 obs) — 11 combined observations, no existing relation",
   });
   const listed = await handleMindProposals(t.env, { action: "list" }, mcpContext({ actor: "self:tend" }));
-  assert.equal(/Thimble \((\d+) obs\)/.exec(listed)?.[1], "6", listed);
+  assert.equal(/Thimble \((\d+) observations\)/.exec(listed)?.[1], "6", listed);
 });
 
 test("X8: the dashboard's states call a fact past its end date replaced, not live, in the counts and the Database", async () => {

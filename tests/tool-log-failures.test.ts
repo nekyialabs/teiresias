@@ -45,11 +45,11 @@ const handlers: MCPToolHandlerMap = {
     traceCall("co_surfacing:23514");
     return `${MEANING_SEARCH_DOWN}
 
-## Search Results
+## Search results
 
 ${SECRET}`;
   },
-  degraded: async () => `${MEANING_SEARCH_DOWN}\n\n## Search Results\n\n${SECRET}`,
+  degraded: async () => `${MEANING_SEARCH_DOWN}\n\n## Search results\n\n${SECRET}`,
 };
 
 async function call(name: string, args: Record<string, unknown> = { content: SECRET }, env = t.env): Promise<any> {
@@ -184,7 +184,7 @@ test("err never holds content: every class written is a short token without the 
 test("isRefusal: the two refusal forms, and nothing else", () => {
   assert.equal(isRefusal("mind_write: weight 'huge' is not one I keep. Use one of: light (or leave it out). Nothing was written."), true);
   assert.equal(isRefusal("Error: Entity 'x' not found"), true);
-  assert.equal(isRefusal("## Search Results\n\nNothing was written. was in a memory"), false);
+  assert.equal(isRefusal("## Search results\n\nNothing was written. was in a memory"), false);
   assert.equal(isRefusal("Errors of mine I keep coming back to"), false);
   assert.equal(isRefusal("Stored observation #4 on Tova."), false);
   // The phrase has to end the text; a reading that quotes it is an answer.

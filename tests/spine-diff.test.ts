@@ -228,7 +228,7 @@ test("the reply: says words alone in one line, names what supports and pulls aga
   assert.ok(reply.includes('    supports: "Kept my promise to Tova about the garden fence, finished it today" (observation #1, 3 days ago) (+1 more)\n'));
   assert.match(reply, /pulls against: "I never answered honestly/);
   assert.match(reply, /\*\*Stated, not lately lived \(1\)\*\*\n· \[texture\.habits\] last bore on it 200 days ago\n/);
-  assert.match(reply, /\*\*Lived, not stated \(1\)\*\*\n· "landing" \(with "lantern", "tonight"\) is in 10 of your memories over 10 days \(last 2 days ago\) and in no spine row or compass line\./);
+  assert.match(reply, /\*\*Lived, not stated \(1\)\*\*\n· "landing" \(with "lantern", "tonight"\) is in 10 of your memories over 10 days \(last 2 days ago\) and in no line of your spine or your values\./);
   assert.match(reply, /^2 memories that touch these lines were not written by you \(the daemon's readings and consolidations, imports\) and are left out/m);
   assert.match(reply, /no distinctive word to look for/);
   assert.match(reply, /too new to call/);

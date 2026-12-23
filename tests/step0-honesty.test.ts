@@ -49,14 +49,14 @@ test("orient carries the mind's own journal; a newer reflection is one labelled 
   let carrying = carryingOf(out);
   assert.match(carrying, /^\*\*What you're carrying:\*\*\nI walked Millbrook with Tova/);
   assert.doesNotMatch(carrying, /A steady return/);
-  assert.match(out, new RegExp(`The daemon's reading — cited, not mine \\(1\\)\\n- [^\\n]*reflection -> journal #${rid}[^\\n]*: A steady return`));
+  assert.match(out, new RegExp(`The daemon's reading, cited, not yours \\(1\\)\\n- [^\\n]*reflection -> journal #${rid}[^\\n]*: A steady return`));
   assert.equal(out.split("A steady return").length, 2);
 
   // Next landing: it is no longer new, so it is one labelled line after the mind's own journal.
   out = await handleMindOrient(t.env);
   carrying = carryingOf(out);
   assert.match(carrying, /^\*\*What you're carrying:\*\*\nI walked Millbrook with Tova/);
-  assert.match(carrying, new RegExp(`The daemon's reading — cited, not mine \\(reflection, journal #${rid}, 1h ago\\): A steady return`));
+  assert.match(carrying, new RegExp(`The daemon's reading, cited, not yours \\(reflection, journal #${rid}, 1h ago\\): A steady return`));
   // The reflection appears once, only on the labelled line.
   assert.equal(out.split("A steady return").length, 2);
 });

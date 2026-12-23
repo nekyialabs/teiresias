@@ -188,7 +188,7 @@ test("a thread, a tension, a want, a prediction or an image can be linked to by 
   await linksOn();
   const earlier = await make.predictions(10);
   const later = await make.observations(0);
-  assert.match(await linkOf(later, earlier, "continues"), /^Linked: observation #1 → prediction #1 \(continues\)/);
+  assert.match(await linkOf(later, earlier, "continues"), /^Linked: observation #1 → claim #1 \(continues\)/);
   // The direction of time is still held for a history kind, now for the new ends too.
   const out = await linkOf(earlier, later, "resonates");
   assert.match(out, /was written before/);

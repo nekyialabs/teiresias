@@ -110,7 +110,7 @@ export function parseSearchQueries(json: unknown): SearchQuery[] {
 // --- reading the rendered text ---
 
 export interface ResultLine {
-  /** The section the line sits in: "Closest", "Entities", "Memories", "Happenings", "Images", ... */
+  /** The section the line sits in: "Closest", "Things", "Memories", "Happenings", "Images", ... */
   section: string;
   /** The vector id (obs-1-2, journal-5, dream-3, thread-x, img-4, event-7) or a readable ref; "a|b" when the text matched several rows. */
   ref: string;
@@ -123,7 +123,7 @@ export interface ResultLine {
 }
 
 export interface ParsedSearch {
-  /** "results" when the text has the results title (Search Results for "..."), "other" for no results and the like. */
+  /** "results" when the text has the results title (Search results for "..."), "other" for no results and the like. */
   text: "results" | "other";
   lines: ResultLine[];
 }
@@ -135,7 +135,7 @@ const HEADER = /^\*\*([^*]+):\*\*\s*$/;
  * heading) looks the same: it is not a section, and its words are never kept.
  */
 export const SEARCH_SECTIONS: ReadonlySet<string> = new Set([
-  "Entities", "Happenings", "Memories", "Images", "Open threads", "Spine", WORDS.derivedGroup, SEARCH_CLOSEST_HEADER, CONNECTED_HEADING,
+  "Things", "Happenings", "Memories", "Images", "Open threads", "Spine", WORDS.derivedGroup, SEARCH_CLOSEST_HEADER, CONNECTED_HEADING,
 ]);
 
 function lastScore(line: string): string {
@@ -154,7 +154,7 @@ const clip = (s: string, n = 110) => (s.length > n ? `${s.slice(0, n - 1)}…` :
  */
 export function parseSearchText(text: string): ParsedSearch {
   const rows = text.split("\n");
-  const kind: ParsedSearch["text"] = /^## Search Results for "/.test(text) ? "results" : "other";
+  const kind: ParsedSearch["text"] = /^## Search results for "/.test(text) ? "results" : "other";
   const lines: ResultLine[] = [];
   let section = "";
   /** The first line of what a memory prints under its heading, or "". */
@@ -179,7 +179,7 @@ export function parseSearchText(text: string): ParsedSearch {
       if (m) lines.push({ section, ref: m[2], score: m[3], text: clip(row) });
       continue;
     }
-    if (section === "Entities") {
+    if (section === "Things") {
       const m = /^- \*\*(.+?)\*\* \((.*?)\) \[(\d+%)\]/.exec(row);
       if (m) lines.push({ section, ref: `entity ${m[1]}`, score: m[3], text: clip(row) });
       continue;

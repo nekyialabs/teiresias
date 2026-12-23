@@ -107,7 +107,7 @@ export function resetToolLogForTests(): void {
  */
 export function isRefusal(text: string): boolean {
   if (text.startsWith("Error: ")) return true;
-  return /^[a-z][a-z0-9_.]*: /.test(text) && /(Nothing|nothing after (it|them)) was written\.$/.test(text.trimEnd());
+  return /^[a-z][a-z0-9_.]*: /.test(text) && /((Nothing|nothing after (it|them)) was written|Nothing was cleared)\.$/.test(text.trimEnd());
 }
 
 /** The class of a thrown error (shared/err-class.ts): never its message. */

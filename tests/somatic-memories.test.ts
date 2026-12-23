@@ -121,5 +121,5 @@ test("graph_look of a non-person entity shows the felt charge only from two memo
   assert.doesNotMatch(await handleGraphLook(t.env, { name: "the garden" }), /felt charge/);
   await remember(garden, "calm", "light");
   await computeSomaticMarkers(t.env);
-  assert.match(await handleGraphLook(t.env, { name: "the garden" }), /felt charge: \w+-leaning \(v \+0\.6\d?, a 0\.15, n=2\)/);
+  assert.match(await handleGraphLook(t.env, { name: "the garden" }), /felt charge: leans \w+ \(valence \+0\.6\d?, arousal 0\.15, from 2\)/);
 });

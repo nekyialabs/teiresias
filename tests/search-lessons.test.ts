@@ -175,7 +175,7 @@ test(`the line, in Corin's words: the date, what broke, what was kept, the lesso
     `Last time (${dayOf(12)}): quote a price. You kept: "write the number down when you say it" (lesson #${second}, helped 3 times).`,
   ]);
   // Advice before results: after the title, before everything the search found.
-  assert.match(out, /^## Search Results[^\n]*\n\nLast time \(/);
+  assert.match(out, /^## Search results[^\n]*\n\nLast time \(/);
   assert.ok(out.indexOf("Last time") < out.indexOf("**Memories:**"));
 });
 

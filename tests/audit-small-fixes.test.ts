@@ -53,15 +53,15 @@ test("archive_old needs a whole number of days from 1, and never archives the an
     assert.match(await handleGraphShape(t.env, { action: "archive_old", older_than_days: bad }), /older_than_days must be a whole number of at least 1\. Nothing was archived\./, String(bad));
   }
   assert.equal(await salienceOf("Shed"), "active");
-  assert.match(await handleGraphShape(t.env, { action: "archive_old", older_than_days: 30 }), /^Archived 1 entities/);
+  assert.match(await handleGraphShape(t.env, { action: "archive_old", older_than_days: 30 }), /^Archived 1 thing /);
   assert.equal(await salienceOf("Shed"), "archive");
   assert.equal(await salienceOf("Odessa"), "active", "the self stays");
   assert.equal(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Odessa", salience: "archive" }), "Odessa is the anchored self, so it is not archived. Nothing changed.");
   assert.equal(await salienceOf("Odessa"), "active");
-  assert.match(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Odessa", salience: "background" }), /^Set Odessa salience/);
+  assert.match(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Odessa", salience: "background" }), /^Odessa's salience is now/);
   // Left out, it is 30 days, as it was.
   await entity("Barn"); await old("Barn");
-  assert.match(await handleGraphShape(t.env, { action: "archive_old" }), /older than 30 days/);
+  assert.match(await handleGraphShape(t.env, { action: "archive_old" }), /nothing has happened on for 30 days/);
   assert.equal(await salienceOf("Barn"), "archive");
 });
 
@@ -72,7 +72,7 @@ test("the salience enum is what set_salience accepts, and nothing else", async (
   await entity("Hedge");
   for (const value of ["foundational", "active", "high", "background", "medium", "heavy", "archive", "loud"]) {
     const reply = await handleGraphShape(t.env, { action: "set_salience", entity_name: "Hedge", salience: value });
-    assert.equal(!/^Must provide valid salience/.test(reply), listed.includes(value), `${value}: ${reply}`);
+    assert.equal(!/^salience must be /.test(reply), listed.includes(value), `${value}: ${reply}`);
   }
   assert.deepEqual(listed.slice().sort(), ["active", "archive", "background", "foundational"]);
 });

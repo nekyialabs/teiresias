@@ -62,7 +62,7 @@ const vectorCount = async (type: string) =>
 
 test("mind_write of three observations is ONE embed request carrying the three texts, and each is stored with its vector", async () => {
   const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["likes tea", "walks at dusk", "keeps a rowan"] });
-  assert.match(reply, /Added 3 observations to 'Tova' \(vectorized\)/);
+  assert.match(reply, /Added 3 observations to 'Tova' \(embedded\)/);
   assert.equal(calls.length, 1, "one request, not six");
   assert.deepEqual(calls[0].texts, ["Tova: likes tea", "Tova: walks at dusk", "Tova: keeps a rowan"]);
   assert.equal(calls[0].task, "document");
@@ -90,7 +90,7 @@ test("the contradiction check still runs on the one vector: an identical earlier
 test("mind_write while Workers AI is down: the row is kept, the contradiction check is not waited on, one request is tried and no per-text retry follows", async () => {
   behaviour = async () => { throw new EmbedBreakerOpen(30_000); };
   const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["a", "b", "c"] });
-  assert.match(reply, /stored without vectors/);
+  assert.match(reply, /kept without vectors/);
   assert.equal(calls.length, 1, "the batch failed as an outage: nothing more was tried");
   assert.equal(Number((await t.db.query<{ n: string }>(`SELECT COUNT(*) AS n FROM observations`)).rows[0].n), 3, "the memories were kept");
   assert.equal(await vectorCount("observation"), 0, "their vectors wait for the backfill");
@@ -99,14 +99,14 @@ test("mind_write while Workers AI is down: the row is kept, the contradiction ch
 test("a batch refused for a reason that is not an outage falls back to one request per text, and one bad text costs only itself", async () => {
   behaviour = async (texts) => { if (texts.length > 1 || texts[0].includes("bad")) throw new Error("the embedder refused a text"); };
   const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["good one", "bad one", "good two"] });
-  assert.match(reply, /2 vectorized, 1 stored without vector/);
+  assert.match(reply, /2 embedded, 1 kept without a vector/);
   assert.equal(calls.length, 1 + 3, "the batch, then each text alone");
   assert.equal(await vectorCount("observation"), 2);
 });
 
 test("an entity write embeds its observations together, then the entity's own vector: 2 requests, not N + 1", async () => {
   const reply = await handleMindWrite(t.env, { type: "entity", name: "Linnet", entity_type: "place", observations: ["by the gate", "red in autumn", "older than the house"] });
-  assert.match(reply, /\(vectorized\)/);
+  assert.match(reply, /\(embedded\)/);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].texts.length, 3);
   assert.equal(calls[1].texts.length, 1);
@@ -116,7 +116,7 @@ test("an entity write embeds its observations together, then the entity's own ve
 
 test("active_carry embeds the thread once: the dedupe check's vector is the thread's own", async () => {
   const reply = await handleActiveCarry(t.env, { content: "finish the deck", context: "for Corin" });
-  assert.match(reply, /^Thread created: /);
+  assert.match(reply, /^Thread opened: /);
   assert.equal(calls.length, 1, "was two");
   assert.equal(calls[0].texts[0], "finish the deck\nfor Corin");
   assert.equal(await vectorCount("thread"), 1);

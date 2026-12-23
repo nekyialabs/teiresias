@@ -79,6 +79,6 @@ test("tend's not-surfaced queue (the snapshot counts it by the same SQL): live, 
   ]) ids.push(Number((await q(sql, [e]))[0].id));
   for (const id of ids) await q(`INSERT INTO orphan_observations (observation_id) VALUES ($1)`, [id]);
   const listed = await handleMindProposals(t.env, { action: "list" });
-  assert.match(listed, /### Not Surfaced in 30\+ Days \(1 total, showing 1\)/);
+  assert.match(listed, /### Not surfaced in 30\+ days \(1 total, showing 1\)/);
   assert.doesNotMatch(listed, /Orphans Awaiting Review|orphaned/);
 });

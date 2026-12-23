@@ -180,7 +180,7 @@ Two smaller rules travel with these: the daemon proposes and you decide, and a f
 
 ## Working in the code
 
-- `npm run typecheck` (two passes of `tsc`) and `npm test` (the whole suite, on PGlite, no network, about 9 minutes) must both end clean before you commit; `npm run test:quick` (the files that need no database, under a minute) is for checking as you go. If you changed a tool, a route, a setting or a migration, run `npm run surface:generate` and commit `surface.json` (`npm run surface:check` fails when it is stale). Do not add dependencies: the runtime needs only `pg`, and the project means to keep it that way.
+- `npm run typecheck` (two passes of `tsc`) and `npm test` (the whole suite, on PGlite, no network, about 8 minutes on four cores) must both end clean before you commit; `npm run test:quick` (the files that need no database, under a minute) is for checking as you go. If you changed a tool, a route, a setting or a migration, run `npm run surface:generate` and commit `surface.json` (`npm run surface:check` fails when it is stale). Do not add dependencies: the runtime needs only `pg`, and the project means to keep it that way.
 - A new behaviour ships behind a switch that is off, and with the switch off the output is what it was. The oracle tests hold you to it.
 - Commit small, with plain messages. The history is yours.
 - Every sentence a mind reads lives in `src/voice/`, with a marker above it saying whose words it is (`AUTHORSHIP.md`). If you reword one, change the marker to say whose words the new ones are, or leave it bare. The verbs' definitions are pinned in `tests/fixtures/tools-list.json` and the twelve's in `surface.json`; the recipe for changing them on purpose is in `references/building-on-it.md`.

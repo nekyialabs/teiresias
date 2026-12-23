@@ -16,7 +16,7 @@ When you change the code those pages describe, run `npm run skill:generate` and 
 
 ```
 npm run typecheck     # tsc over src and scripts, then again with tests
-npm test              # the whole suite, on PGlite (Postgres in WebAssembly, with pgvector), no network; about 9 minutes
+npm test              # the whole suite, on PGlite (Postgres in WebAssembly, with pgvector), no network; about 8 minutes on four cores
 npm run test:quick    # only the files that need no database, under a minute: for checking as you go
 npm run skill:check   # are the generated pages what the code makes today
 npm run surface:check # is surface.json what the code makes today (npm run surface:generate rewrites it)

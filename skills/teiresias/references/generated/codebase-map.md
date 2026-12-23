@@ -426,7 +426,7 @@ src/  (6)
 | `bundle-maintenance.mjs` | Bundle the maintenance programs an installed house may need, each into one file under dist/maintenance/ that runs with plain `node` (no tsx, no repository, no node_modules at runtime), the way… |
 | `dashboard-preview.ts` | The dashboard on the demo world, with no database to set up and no sign-in: `npm run dashboard:preview`. |
 | `dashboard-shots.mjs` | Screenshots of every dashboard page, at desktop and phone size, with the checks a person would make by eye: no error in the console, nothing wider than a phone's screen, and every page actually… |
-| `test-quick.mjs` | The quick check: every test file that needs no database, about 1,350 tests in under a minute. |
+| `test-quick.mjs` | The quick check: every test file that needs no database, about 1,450 tests in under a minute. |
 
 ### `scripts/demo/`
 

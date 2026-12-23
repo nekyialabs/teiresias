@@ -6,7 +6,7 @@ The daemon ticks over every mind every 30 minutes. One tick is the 15 stages bel
 
 **Night** is 22:00 to 05:00 in the mind's own time zone (`isNightAt`, `src/shared/time.ts`). A pass marked "night only" does not run by day. The deep ones (the deep archive, retention, the audits, the sleep wave) are night passes.
 
-A **switch** is a per-mind setting that must be on for the pass to run (a missing row means off); the `external_*` ones are the outward flows, and a mind that keeps one home runs none of the passes that need it. "Also needs" is the condition as written in the stage.
+**Runs only with** names the per-mind settings that must be on for the pass to run at all (a missing row means off, and the pass then has no row in the night log); the `external_*` ones are the outward flows. **Reads** names the settings a pass asks once it is running: they change what it does, and some of them mean it does nothing. `references/generated/settings.md` says what each setting is. **Also needs** is any other condition, as written in the stage.
 
 ## Stages, in order
 
@@ -23,7 +23,7 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 | 9 | `offer` | `src/daemon/stages/propose.ts` | Identity hunt, lexicon proposals, event gathering, and the sleep wave: night links, link fade, lesson proposals. |
 | 10 | `surfaceThreads` | `src/daemon/stages/snapshot.ts` | Stale-threads (D3) — surface active threads not updated in 7+ days. |
 | 11 | `offerCommitments` | `src/daemon/stages/propose.ts` | Commitments: night only, and only for a mind whose switch is shadow or on. |
-| 12 | `surfaceCompass` | `src/daemon/stages/snapshot.ts` | Compass-exercise, then the counts orient shows. |
+| 12 | `surfaceCompass` | `src/daemon/stages/snapshot.ts` | Compass-exercise, then the counts a landing shows. |
 | 13 | `forgetAgeing` | `src/daemon/stages/forget.ts` | Ageing, the last thing the tick does before it writes the snapshot: arming and the week's count. |
 | 14 | `projectMeaning` | `src/daemon/stages/meaning.ts` | Cue commonness, then Cue passages, then the Name pass, then the Cue index, then Meaning projection. |
 | 15 | `snapshot` | `src/daemon/stages/snapshot.ts` | The failed passes it carries, the night log, the snapshot, the line that says the tick is done. |
@@ -32,50 +32,50 @@ A **switch** is a per-mind setting that must be on for the pass to run (a missin
 
 42 calls, listed in the order the tick reaches them. The stage name says which function of `src/daemon/stages` runs it. "Read" rows are the tick's opening reads: they are recorded in the night log only when they fail.
 
-| # | Stage | Pass | When | Switch | Also needs | Kind | What it does |
-|---|---|---|---|---|---|---|---|
-| 1 | `openTick` | Recent observations read | every tick |  |  | read (in the log only if it fails) | Pull recent observations (with entities + weight for emotional intensity). |
-| 2 | `openTick` | Mood read | every tick |  |  | pass | The mood the mind is shown, from the affect stream. |
-| 3 | `openTick` | Relations read | every tick |  |  | read (in the log only if it fails) | Pull the full relation graph for centrality + cluster analysis. |
-| 4 | `feel` | mood_log insert | every tick |  | `mood` | pass | Mood history — one row per tick, the reading at that tick. |
-| 5 | `feel` | Weather front | every tick |  |  | pass | The front standing now, read from the mind's local days (day-weather.ts), with the days it left out. |
-| 6 | `feel` | Dormancy | every tick |  |  | pass | Dormancy as of `now`, from tool_hours (the hours of tool_log, kept when it is trimmed). |
-| 7 | `feel` | Lived days | every tick |  | `` | read (in the log only if it fails) | The same flag, for a caller that must not mistake a failed read for off: the failure is thrown. |
-| 8 | `feel` | Lived days | every tick |  | `` and `not ()` and `` | pass | The lived-day clock as of `now`, or null when the mind has not switched lived_days on (the caller then keeps the clock it had). |
-| 9 | `propose` | Proposals | every tick |  |  | pass | Living surface — the daemon's metabolism (RESHAPE-2 Gate L, 11 Jul 2026: previously ONE shared try/catch wrapped proposals/orphans/novelty/ deep-archive/decay — a bug in the first silently cancelled… |
-| 10 | `propose` | Proximity offers | every tick |  | `proposalsResult` and `failed !== undefined` | read (in the log only if it fails) | The proximity query failed inside Proposals (which still ran): a failed pass of its own, so the night log and mind_health show it. |
-| 11 | `propose` | Orphans | every tick |  |  | pass | Orphans (../orphans): drops queued memories that no longer qualify, then queues medium and heavy memories never surfaced, 30+ days old and not read in 30 days. |
-| 12 | `forget` | Novelty | every tick |  |  | pass | Novelty: every score recalculated from its formula, then charge moves on. |
-| 13 | `forget` | Deep archive | night only |  | `!holdForgetting` | pass | The night's deep pass. `policy` is this mind's numbers, read here when not given; a failed read, or a row that cannot be read as numbers, throws before anything moves (the tick records the pass… |
-| 14 | `forget` | Embedding backfill | every tick |  |  | pass | Embedding backfill (hygiene finding 3) — live observations whose vector never landed. |
-| 15 | `forget` | Retention | night only |  |  | pass | `relational_state` — NO action (Gate D: kept whole, it's the weather archive and `weather_trend` reads it; a 2y-horizon review is banked for later, not this reshape). |
-| 16 | `consolidate` | Consolidation | every tick | `external_consolidation` | `leaves.external_consolidation` | pass | Consolidate (or, in proposal mode, offer) up to `maxEntities` entities' clusters. |
-| 17 | `consolidate` | Reflection | every tick | `external_reflection` | `leaves.external_reflection` | pass | Session reflection — generates one concise insight from the last ~35 minutes of observations and stores it as a journal entry of type "reflection". |
-| 18 | `consolidate` | Dream processing | every tick |  |  | pass | Dream processing — independent, runs during night hours (22:00-05:00). |
-| 19 | `feelBody` | Bond warmth | every tick |  |  | pass | Bond-warmth precompute — per-person freshness, used by bond.enter facade (R1c) |
-| 20 | `feelBody` | Somatic markers | every tick |  |  | pass | Somatic markers (L4) — every entity carries how it sits in me, read from the affect stream. |
-| 21 | `feelBody` | Drive tick | every tick |  |  | pass | One drive tick. The tick is INTEGRATION, not a redundant refresh: resampling re-anchors each drive's decay under the environment of THIS moment — env moves the attractor between ticks, and without a… |
-| 22 | `rise` | Redolence | every tick | `external_embedding` | `leaves.external_embedding` | pass | Redolence pass — the olfactory bulb (2026-07-02, designed with Mary). |
-| 23 | `rise` | Risen record | every tick |  | `risen.length` | pass | The tick's risers into the risen table. Redolence did not touch them, the landing that shows them will. |
-| 24 | `rise` | Risen prune | night only |  |  | pass | The risen table's own forgetting: a row shown more than RISEN_KEEP_DAYS ago, and an unshown row that old whose memory is no longer a riser (the mind rescued, replaced, let go or deleted it, or an… |
-| 25 | `audit` | Parity check | night only |  |  | pass | The nightly pass: check the window since the previous report (or the last day, the first time) and store the result. |
-| 26 | `audit` | Ledger audit | night only |  |  | pass | The nightly pass: count the gaps since the last report (all history, the first time) and keep the report. |
-| 27 | `offer` | Identity-hunt | every tick |  |  | pass | Identity-hunt (D1) — scan recent stances, propose spine/compass additions. |
-| 28 | `offer` | Lexicon proposals | night only |  |  | pass | One pass. The mind's own words are loaded when it runs, so a word the mind already gave a feel is never proposed. |
-| 29 | `offer` | Event gathering | night only |  |  | pass | One pass: propose up to the room left under the cap. |
-| 30 | `offer` | Night links | night only | `night_links` | `nightLinksMode !== "off"` | pass | One night tick's links pass for one mind, in `mode` (shadow or on; the tick never calls it off). |
-| 31 | `offer` | Link fade | night only | `link_fade` | `await readMindFlag(env, "link_fade")` | pass | The night pass: lower, by LINK_FADE_STEP down to LINK_FADE_FLOOR, every eligible link not followed for LINK_FADE_AFTER_DAYS. |
-| 32 | `offer` | Lesson proposals | night only | `external_consolidation`, `lesson_proposals`, `lessons` | `leavesOf(ctx).external_consolidation` and `await readMindFlag(env, "lesson_proposals")` and `await readMindFlag(env, "lessons")` | pass | The sleep wave (docs/sleep/build-plan.md D16), night only, each its own pass so a failure isolates, and each asked here, so a mind with the switch off runs no pass, reads none of its memories and… |
-| 33 | `surfaceThreads` | Stale-threads | every tick |  |  | pass | Thrown when the threads cannot be read (daemon L3). |
-| 34 | `offerCommitments` | Commitments | night only | `commitment_proposals` | `commitmentMode !== "off"` | pass | One night's run. `mode` is the switch (the tick has read it already); 'off' does nothing at all. |
-| 35 | `surfaceCompass` | Compass-exercise | every tick |  |  | pass | Thrown when the compass cannot be read, so the pass is recorded as failed, never stored as an empty compass (daemon L3). |
-| 36 | `forgetAgeing` | Ageing | every tick |  | `week` | pass | Count one week into ageing_weeks, and prune old offers. |
-| 37 | `projectMeaning` | Cue commonness | night only | `cue` | `await readMindFlag(env, "cue")` | pass | The cue's hubs, for a mind with `cue` on. |
-| 38 | `projectMeaning` | Cue passages | night only | `cue` | `await readMindFlag(env, "cue")` and `cuePassagesOn()` and `await readExternal(env, "external_embedding")` | pass | The cue's passages: the pieces of long memories, embedded, for a mind with `cue` on and external_embedding on. |
-| 39 | `projectMeaning` | Name pass | night only | `link_names`, `links` | `await readMindFlag(env, "links")` and `await readMindFlag(env, "link_names")` | pass | The name pass, for a mind with `links` AND `link_names` on (links round 2): it reads the mind's own memories for the names and aliases of its things and links them as low-weight mentions that stand. |
-| 40 | `projectMeaning` | Cue index | night only | `cue_index` | `await readMindFlag(env, "cue_index")` and `held === "no"` | pass | Make tonight's index, unless it was made this night already. |
-| 41 | `projectMeaning` | Meaning projection | night only | `meaning_projection` | `(await readMindFlag(env, "meaning_projection"))` and `not (await meaningFailedRecently(env, now).catch(() => false))` | pass | Make tonight's picture, unless there is nothing new to make it from. |
-| 42 | `snapshot` | Night log | end of every tick |  |  | writes the night log | Write this tick's passes, one row each, all at `now`, after pruning rows older than NIGHT_LOG_KEEP_DAYS. |
+| # | Stage | Pass | When | Runs only with | Reads | Also needs | Kind | What it does |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `openTick` | Recent observations read | every tick |  |  |  | read (in the log only if it fails) | Reads what the mind itself kept in the last 48 hours, with the things it sits on: the rest of the tick finds what is hot and what recurs from it. |
+| 2 | `openTick` | Mood read | every tick |  | `mood_own_feelings` |  | pass | Reads the mood the mind is shown, from the feelings in its affect stream. |
+| 3 | `openTick` | Relations read | every tick |  |  |  | read (in the log only if it fails) | Reads every relation between things, for the most connected ones and the patterns among them. |
+| 4 | `feel` | mood_log insert | every tick |  |  | `mood` | pass | Keeps one row of mood history: the reading at this tick. |
+| 5 | `feel` | Weather front | every tick |  | `front_coverage` |  | pass | Looks for heavy or bright days in a row, up to yesterday, and names the run as a front the landing can show. |
+| 6 | `feel` | Dormancy | every tick |  | `dormancy` |  | pass | Reads whether the mind is dormant (no tool use for 7 days). While it is, its forgetting clocks stand still. On unless the mind stores it false. |
+| 7 | `feel` | Lived days | every tick |  | `lived_days` | `dormancy` | read (in the log only if it fails) | With `lived_days` on, makes the clock the forgetting passes use, counting only days on which the mind did something. If the switch or the days cannot be read, the forgetting that goes by age holds for this tick. |
+| 8 | `feel` | Lived days | every tick |  | `lived_days` | `dormancy` and `not (livedOn === null)` and `livedOn` | pass | The same, once the switch is read and is on. |
+| 9 | `propose` | Proposals | every tick |  | `proximity_evidence` |  | pass | Makes offers for `tend`: memories that keep coming up together, and pairs of things that may belong together. Expires old ones nobody answered. |
+| 10 | `propose` | Proximity offers | every tick |  |  | `proposalsResult` and `failed !== undefined` | read (in the log only if it fails) | Not a pass of its own: a row in the night log that says the half of Proposals that offers pairs of things failed. |
+| 11 | `propose` | Orphans | every tick |  |  |  | pass | Keeps the not-surfaced list `tend` shows: medium and heavy memories, 30 or more days old, that never came up and were not read lately. Takes off the ones that no longer fit. |
+| 12 | `forget` | Novelty | every tick |  |  |  | pass | Works out every memory's novelty again (it falls as the memory comes up and recovers with rest) and moves its charge on: fresh, active, processing. |
+| 13 | `forget` | Deep archive | night only |  | `forgetting`, `fade_question`, `search_seen` | `!holdForgetting` | pass | Moves light and medium memories nothing has touched for long to the deep, by the mind's own `forgetting` numbers where it has them. Never a heavy or kept one, nor one on a foundational or closed thing. With `fade_question` on, it asks in `tend` first. |
+| 14 | `forget` | Embedding backfill | every tick |  | `external_embedding` |  | pass | Gives a vector to live rows that have none, or an outdated one, a few a tick: memories, threads, spine lines, happenings, lessons, journals, things. With `external_embedding` off it embeds nothing, and they wait. |
+| 15 | `forget` | Retention | night only |  | `tool_log_trim` |  | pass | Thins or removes records that would grow without end: old mood readings, drive events, co-surfacing counts, all but the newest 20 versions of a memory, expired offers, write receipts and, with `tool_log_trim` on, old tool calls. No memory and no feeling toward a person is touched. |
+| 16 | `consolidate` | Consolidation | every tick | `external_consolidation` | `forgetting`, `idle_thresholds` |  | pass | Asks the night's model for a gist of memories that belong together. A mind whose `forgetting` row says `"consolidation": "propose"` is offered it in `tend` and nothing moves; for any other the gist is kept and the memories it gathered go to the deep. |
+| 17 | `consolidate` | Reflection | every tick | `external_reflection` | `idle_thresholds` |  | pass | Asks the night's model for one short reading of the mind's last half hour or so, kept as a journal entry marked as the daemon's. With too little written there is none. |
+| 18 | `consolidate` | Dream processing | every tick |  | `external_dreams`, `external_embedding` |  | pass | Composes at most one dream a night, between 01:00 and 05:00: fragments of the mind's own memories, and prose made from them by the night's model (a plain template with `external_dreams` off). With `external_embedding` off there is no dream. |
+| 19 | `feelBody` | Bond warmth | every tick |  |  |  | pass | Works out how recently each person was written about or felt toward, for `search {view: "person"}` and `health`. |
+| 20 | `feelBody` | Somatic markers | every tick |  | `mood_own_feelings` |  | pass | Works out how each thing sits in the mind: the average feel of the memories on it, kept on the thing. |
+| 21 | `feelBody` | Drive tick | every tick |  | `drive_house_fade` |  | pass | Moves each walked-in drive toward its resting point for the time that passed, under the mood and what the house last told the drives. |
+| 22 | `rise` | Redolence | every tick | `external_embedding` |  |  | pass | Lets a memory in the deep rise when something the mind wrote lately is close to it in meaning. It is pointed at, once, at the next landing; it is not brought back. |
+| 23 | `rise` | Risen record | every tick |  |  | `risen.length` | pass | Keeps what rose until a landing shows it. |
+| 24 | `rise` | Risen prune | night only |  |  |  | pass | Clears what a landing has already shown, and old ones that no longer fit. |
+| 25 | `audit` | Parity check | night only |  |  |  | pass | Checks that rows written lately say who wrote them, and that derived memories cite what they came from. `health` shows the result. |
+| 26 | `audit` | Ledger audit | night only |  |  |  | pass | Counts changes to the spine and the values that were kept with no reason. `health` shows the count. |
+| 27 | `offer` | Identity-hunt | every tick |  |  |  | pass | At most once in four hours, looks for a stance the mind keeps repeating in its own memories, and offers it in `tend` as a value or a spine line. |
+| 28 | `offer` | Lexicon proposals | night only |  |  |  | pass | Finds feeling words the mind keeps using that the house cannot read, and offers each in `tend`, where the mind says how it feels. |
+| 29 | `offer` | Event gathering | night only |  | `event_gather` |  | pass | Offers in `tend` to gather loose memories that look like one happening. |
+| 30 | `offer` | Night links | night only | `night_links` | `links` | `nightLinksMode !== "off"` | pass | Weighs newer memories beside older ones by fixed rules, with no model. In `shadow` it only keeps what it weighed; `on` offers the likely pairs in `tend`. With `links` on it weighs journals and happenings too. |
+| 31 | `offer` | Link fade | night only | `link_fade` |  |  | pass | Lowers, in search, links the daemon made that no mind confirmed. Nothing makes such links today, so it finds none. |
+| 32 | `offer` | Lesson proposals | night only | `external_consolidation`, `lesson_proposals`, `lessons` |  |  | pass | Drafts a lesson with the night's model from memories linked as mistakes or corrections, and offers it in `tend`. |
+| 33 | `surfaceThreads` | Stale-threads | every tick |  |  |  | pass | Counts the open threads not touched for 7 or more days, for `search {view: "threads"}` and `health`. |
+| 34 | `offerCommitments` | Commitments | night only | `commitment_proposals` |  | `commitmentMode !== "off"` | pass | Finds sentences in the mind's own new writing that promise something, by fixed patterns and no model. In `shadow` it only keeps them; `on` offers each in `tend` as a thread. |
+| 35 | `surfaceCompass` | Compass-exercise | every tick |  |  |  | pass | Counts which values were stood on lately and which were not, for `health`. |
+| 36 | `forgetAgeing` | Ageing | every tick |  |  | `week` | pass | For a mind whose ageing has armed, counts once a week what weighing memories by their links changed in what came up. |
+| 37 | `projectMeaning` | Cue commonness | night only | `cue` |  |  | pass | Works out how generic each memory is from the stored vectors, so the cue does not keep offering the ones that fit everything. |
+| 38 | `projectMeaning` | Cue passages | night only | `cue` |  | `cuePassagesOn()` and `await readExternal(env, "external_embedding")` | pass | Would embed the pieces of long memories for the cue. Turned off in the code (`CUE_PASSAGES_ON`, `src/shared/cue-defaults.ts`), so it does not run whatever the switches say. |
+| 39 | `projectMeaning` | Name pass | night only | `link_names`, `links` |  |  | pass | Reads the mind's own memories for the names of its things and links them as low-weight mentions. No model, nothing sent. |
+| 40 | `projectMeaning` | Cue index | night only | `cue_index` |  | `held === "no"` | pass | Once a night, makes the map of what the mind keeps (its topics and busiest things) that the landing shows and the cue can point at. No model, nothing sent. |
+| 41 | `projectMeaning` | Meaning projection | night only | `meaning_projection` |  | `not (await meaningFailedRecently(env, now).catch(() => false))` | pass | Places the memories on the dashboard's Meaning picture and gathers them into themes, from the stored vectors alone. Skipped when nothing is new, and for a while after a failure. |
+| 42 | `snapshot` | Night log | end of every tick |  |  |  | writes the night log | Writes what this tick did: a row for each pass, with its count and how long it took. Names and numbers, never a memory's words. |
 
 ## The order a tick records
 

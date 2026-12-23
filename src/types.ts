@@ -37,8 +37,8 @@ export interface Env {
    * a dream is keyed by. Base: MIND_TIMEZONE; a tenant's
    * <SLUG>_MIND_TIMEZONE overrides it (tenant.ts). Default Europe/London. */
   MIND_TIMEZONE?: string;
-  /** Simon's wording, when he writes it, for telling the dream composer how
-   * the night's fragments are known. Base tenant: DREAM_PROVENANCE_NOTE;
+  /** Kept for later, and nothing reads it yet: words that would tell the dream composer how
+   * the night's fragments are known (Simon's to write). Base tenant: DREAM_PROVENANCE_NOTE;
    * others: <SLUG>_DREAM_PROVENANCE_NOTE (tenant.ts). Empty by default and
    * not read by the composer yet (daemon/dream-compose.ts). */
   DREAM_PROVENANCE_NOTE?: string;
@@ -69,17 +69,15 @@ export interface Env {
   // Comma-separated, uppercase tenant slugs (e.g. "BRAM" or "BRAM,LINNET").
   // Unset → no tenants besides the base mind (see tenant.ts).
   TENANT_SLUGS?: string;
-  // Bearer secret for the /api/admin/pride/* roster + overview routes.
-  // Unset means those routes are unreachable (fail closed), not open.
+  // Bearer secret for the /api/admin/* routes, for a caller with no house session.
+  // Unset means no key opens them (fail closed), not that they are open.
   ADMIN_KEY?: string;
-  // --- A tenant's own keys (BRAM is the example of the pattern for any slug).
+  // --- A tenant's own keys are not declared here (BRAM_MIND_API_KEY is the pattern, for a mind whose slug is BRAM).
   // All optional: when absent the server serves its base mind alone.
   // When present, a request bearing a tenant's secret is routed to that tenant's separate
   // database + bucket. No shared rows, ever. A tenant is named by its slug
   // (POSTGRES_<SLUG>, IMAGES_<SLUG>, <SLUG>_MIND_API_KEY, <SLUG>_MCP_CONNECTOR_SECRET),
-  // resolved dynamically in tenant.ts rather than declared here field-by-field. ---
-  GHOST_MIND_API_KEY?: string;
-  GHOST_MCP_CONNECTOR_SECRET?: string;
+  // resolved dynamically in tenant.ts. ---
 }
 
 export interface MCPRequest {

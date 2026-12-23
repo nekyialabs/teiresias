@@ -1,6 +1,7 @@
 /**
- * references/generated/tools.md: the twelve tools every mind is listed (src/tools/shape/, docs/tool-shape.md), and
- * every verb beneath them, read from the real definitions. The always-on verbs are the registry's
+ * references/generated/tools.md: the twelve tools every mind is listed (src/tools/shape/, docs/tool-shape.md), each
+ * with its actions (what each does, the switch it needs, its fields, its example, and the verb it becomes, found by
+ * asking the action's own route), and every verb beneath them, read from the real definitions. The always-on verbs are the registry's
  * (src/mcp/registry.ts); the switched ones are the definitions the surface allows only for a mind with the switch on
  * (src/mcp/surface.ts); what a switch adds to a verb that is always there is found by running the surface's own
  * layers over the registry and comparing.
@@ -26,8 +27,9 @@ import { SPINE_DIFF_TOOL } from "../../src/tools/spine/diff";
 import { ORGAN_GROW_TOOL } from "../../src/tools/organ/grow";
 import { SHAPE_TOOLS } from "../../src/tools/shape/index";
 import { shapedList } from "../../src/mcp/shape";
-import { ALL_FLAGS, shapeSpec } from "../../src/tools/shape/kit";
-import type { MCPToolDefinition } from "../../src/types";
+import { ALL_FLAGS, availableActions, shapeSpec, shapeSpecs, type Params, type ShapeAction, type ShapeFlags, type ShapeSpec } from "../../src/tools/shape/kit";
+import { OLD_ACTION_SAID, OLD_NAME_SAID } from "../../src/voice/shape";
+import type { Env, MCPToolDefinition } from "../../src/types";
 import { byCodePoint, leadSentences, page, parseSource, posix, table, walkFiles } from "./lib";
 import path from "node:path";
 
@@ -216,6 +218,102 @@ export function toolsBySwitch(): Map<string, string[]> {
 }
 
 // ---------------------------------------------------------------------------
+// The twelve: each action, the switch it needs and the verb it becomes
+// ---------------------------------------------------------------------------
+
+/** Each switch a listing depends on (tools/shape/kit.ts ShapeFlags), as the mind_settings key that sets it (mcp/surface.ts reads them). */
+const FLAG_KEYS: Record<keyof ShapeFlags, string> = {
+  links: "links", lessons: "lessons", lessonTriggers: "lesson_triggers", threadAreas: "thread_areas", forgetting: "forgetting",
+  landingQuestion: "landing_question", identityDiff: "identity_diff", modelStamp: "model_stamp",
+};
+
+/** The switches without which something is not listed, found by turning each off in turn. */
+function switchesNeeded(listed: (flags: ShapeFlags) => boolean): string[] {
+  return (Object.keys(FLAG_KEYS) as Array<keyof ShapeFlags>).filter((flag) => !listed({ ...ALL_FLAGS, [flag]: false })).map((flag) => FLAG_KEYS[flag]);
+}
+
+const asSwitches = (keys: string[]): string => keys.map((k) => (k === "forgetting" ? "a `forgetting` row (or `fade_question`)" : `\`${k}\``)).join(" and ");
+
+/**
+ * The verbs an action can become: its example, routed, whole and without each of its fields, and each of those with
+ * each field it could also take. A route only turns arguments into a call, so nothing is read or written here.
+ */
+function verbsOf(spec: ShapeSpec, action: ShapeAction): string[] {
+  const example = JSON.parse(action.words.example) as Params;
+  const without = (key: string): Params => Object.fromEntries(Object.entries(example).filter(([k]) => k !== key));
+  const bases = [example, ...Object.keys(example).filter((key) => key !== spec.selector).map(without)];
+  const probes = bases.flatMap((base) => [base, ...(action.fields ?? []).filter((f) => !(f in base)).map((f) => ({ ...base, [f]: f === "id" ? 1 : "x" }))]);
+  const verbs = new Set<string>();
+  for (const probe of probes) {
+    const routed = action.route(probe, ALL_FLAGS, {} as Env);
+    if (routed instanceof Promise) throw new Error(`tools: ${spec.name} ${action.name} finds its call by waiting on something, which this page can't read`);
+    if ("calls" in routed) for (const call of routed.calls) verbs.add(call.verb);
+  }
+  if (!verbs.size) throw new Error(`tools: ${spec.name} ${action.name}: no call was found for its example ${action.words.example}`);
+  return [...verbs];
+}
+
+/** One of the twelve: what it is for, its actions, and its fields. */
+function shapeSection(spec: ShapeSpec, def: MCPToolDefinition, home: Home): string {
+  const parts = [`### \`${spec.name}\``, `${spec.description}\n\n${spec.pinned ? "Always loaded (pinned)" : "Found by search"}. Source: \`${home.file}\`.`];
+  if (spec.selector) {
+    const rows: string[][] = [];
+    for (const action of spec.actions) {
+      const needs = switchesNeeded((flags) => availableActions(spec, flags).includes(action));
+      const shown = action.name || (spec.selector === "as" ? "(left out: the house sorts)" : "(left out)");
+      rows.push([
+        action.name ? `\`${action.name}\`` : shown,
+        action.writes ? "writes" : "reads",
+        asSwitches(needs),
+        action.name || spec.selector !== "as" ? action.words.line : "a `when` makes a happening, a `name` a fact about that thing, neither a journal entry.",
+        (action.fields ?? []).map((f) => `\`${f}\``).join(", "),
+        `\`${action.words.example}\``,
+        verbsOf(spec, action).map((v) => `\`${v}\``).join(", "),
+      ]);
+    }
+    parts.push(table([`\`${spec.selector}\``, "Does", "Needs switch", "What it does", "Fields", "Example", "Verb beneath"], rows));
+  } else {
+    const verbs = verbsOf(spec, spec.actions[0]);
+    parts.push(`One act, no chooser. ${verbs.length > 1 ? "Verbs" : "Verb"} beneath: ${verbs.map((v) => `\`${v}\``).join(", ")}.`);
+  }
+  // The chooser's words are in the table above.
+  const fields = fieldsOf(asSchema(def.inputSchema)).filter((f) => f.path !== spec.selector);
+  if (fields.length) {
+    const top = (f: Field): string => f.path.split(/[.[]/)[0];
+    const need = (f: Field): string => asSwitches(switchesNeeded((flags) => !spec.fieldNeeds?.[top(f)] || spec.fieldNeeds[top(f)](flags)));
+    parts.push(table(["Field", "Type", "Needs switch", "Description"], fields.map((f) => [`\`${f.path}\``, f.type, need(f), f.description])));
+  } else {
+    parts.push("_No input fields._");
+  }
+  return parts.join("\n\n");
+}
+
+/** For each mind_settings key, the calls of the twelve that are listed only with it on, as a mind writes them. */
+export function shapeCallsBySwitch(): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const add = (keys: string[], said: string): void => { for (const key of keys) out.set(key, [...(out.get(key) ?? []), said]); };
+  for (const spec of shapeSpecs()) {
+    for (const action of spec.actions) add(switchesNeeded((flags) => availableActions(spec, flags).includes(action)), `\`${spec.name} {${spec.selector}: "${action.name}"}\``);
+    for (const [field, needs] of Object.entries(spec.fieldNeeds ?? {})) add(switchesNeeded(needs), `the field \`${field}\` on \`${spec.name}\``);
+  }
+  // readTellsOfForgetting (src/shared/mind-settings.ts): a mind that is asked about fading has the calls a mind with its own row has.
+  out.set("fade_question", [...(out.get("forgetting") ?? [])]);
+  return out;
+}
+
+/** Each verb's own name, and its actions where it had some, with the call that replaced it (the words its refusal gives). */
+function oldNamesTable(verbs: string[]): string {
+  const missing = verbs.filter((v) => !Object.hasOwn(OLD_NAME_SAID, v));
+  if (missing.length) throw new Error(`tools: ${missing.join(", ")} has no new call in OLD_NAME_SAID (src/voice/shape.ts), so its refusal would name none`);
+  const rows: string[][] = [];
+  for (const verb of verbs.slice().sort(byCodePoint)) {
+    rows.push([`\`${verb}\``, `\`${OLD_NAME_SAID[verb]}\``]);
+    for (const [action, said] of Object.entries(OLD_ACTION_SAID[verb] ?? {})) rows.push([`\`${verb}\` with \`${action}\``, `\`${said}\``]);
+  }
+  return table(["Old name", "Call now"], rows);
+}
+
+// ---------------------------------------------------------------------------
 // The page
 // ---------------------------------------------------------------------------
 
@@ -249,15 +347,15 @@ export function renderTools(root: string): string {
     rows.push({ def, home: home ?? { file: "?", area: "?" }, gate });
   };
   for (const def of TOOLS) add(def, "core");
-  for (const def of ALWAYS_BESIDE_REGISTRY) add(limitInput(def), "core (listed after `mind_health`, outside the registry)");
+  for (const def of ALWAYS_BESIDE_REGISTRY) add(limitInput(def), "core (outside the registry)");
   for (const group of SWITCHED) for (const def of group.tools) add(limitInput(def), `switch \`${group.switch}\``);
-  const verbCount = rows.length;
-  for (const def of SHAPE_TOOLS) add(limitInput(def), shapeSpec(def.name)?.pinned ? "listed, pinned" : "listed, found by search");
+  // The twelve are defined in src/tools too: they are known, and have the first half of the page to themselves.
+  for (const def of SHAPE_TOOLS) seen.add(def.name);
   classify(homes, seen);
 
   const areas = [...new Set(rows.map((r) => r.home.area))].sort(byCodePoint);
   const coreCount = rows.filter((r) => r.gate.startsWith("core")).length;
-  const switchedCount = verbCount - coreCount;
+  const switchedCount = rows.length - coreCount;
   const listedTable = table(
     ["Tool", "Loaded", "Chooser", "What it is for"],
     LISTED.map((def) => {
@@ -265,9 +363,10 @@ export function renderTools(root: string): string {
       return [`\`${def.name}\``, def._meta ? "always (pinned)" : "found by search", spec.selector ? `\`${spec.selector}\`` : "none", leadSentences(def.description) ?? ""];
     }),
   );
+  const listedSections = LISTED.map((def) => shapeSection(shapeSpec(def.name)!, def, homes.get(def.name)!));
 
   const index = table(
-    ["Tool", "Area", "Available", "What it is for"],
+    ["Verb", "Area", "Reached", "What it is for"],
     rows
       .slice()
       .sort((a, b) => byCodePoint(a.def.name, b.def.name))
@@ -280,7 +379,7 @@ export function renderTools(root: string): string {
       const purpose = leadSentences(r.def.description) ?? "_No description._";
       return [
         `#### \`${r.def.name}\``,
-        `${purpose}\n\nAvailable: ${r.gate}. Source: \`${r.home.file}\`.`,
+        `${purpose}\n\nReached: ${r.gate}. Source: \`${r.home.file}\`.`,
         tableOfFields(fieldsOf(asSchema(r.def.inputSchema))),
       ].join("\n\n");
     });
@@ -298,7 +397,7 @@ export function renderTools(root: string): string {
     grouped.set(key, group);
   }
   const changeTable = table(
-    ["Switch", "Tools", "What changes"],
+    ["Switch", "Verbs", "What changes"],
     [...grouped.values()].map((g) => [g.switch, g.tools.map((t) => `\`${t}\``).join(", "), g.what]),
   );
 
@@ -310,27 +409,41 @@ export function renderTools(root: string): string {
   return page(
     "# Tools",
     [
-      `Every mind is listed the same ${SHAPE_TOOLS.length} tools (\`src/tools/shape/\`, \`docs/tool-shape.md\`), and each organ it grew as one tool more. A call of one becomes a call of one or more of the ${verbCount} verbs below: ${coreCount} every mind's tools reach, and ${switchedCount} reached only with a switch on. The verbs are not listed, and a call by a verb's own name is refused with the call that replaced it.`,
+      `Every mind is listed the same ${SHAPE_TOOLS.length} tools (\`src/tools/shape/\`, \`docs/tool-shape.md\`), and each organ it grew as one tool more. A call of one becomes a call of one or more of the ${rows.length} verbs in the second half of this page: ${coreCount} every mind's tools reach, and ${switchedCount} reached only with a switch on. The verbs are not listed, and a call by a verb's own name is refused with the call that replaced it.`,
+      "**If you use Teiresias**, the first half is yours: the tools, their actions, and the old names. What each part of a mind is for, and which call to reach for, is in `references/using-your-tools.md`. **If you change it**, the second half is what the first half calls.",
       `The verbs are the registry in \`src/mcp/registry.ts\` (${registryNames.length}), \`organ_grow\` and the switched ones. Which verbs and fields a mind's switches allow is worked out per call by \`src/mcp/surface.ts\` (\`listTools\`); what it is listed, by \`toolList\`. Descriptions are worded in \`src/voice/\` (the twelve's in \`src/voice/shape.ts\`); \`tests/fixtures/tools-list.json\` pins the verbs' definitions.`,
     ].join("\n\n"),
     "## What every mind is listed",
     listedTable,
-    "Each tool's actions and fields are in its section under `shape` below. An action whose verb a mind's switches do not allow is not listed for it, and only the fields of listed actions are in its schema.",
-    "## How a verb is reached",
+    [
+      "Each tool is below with every switch on. **Needs switch** names the `mind_settings` key an action or a field waits for: a mind without it is not listed that action or field, and a call of the action is refused with the actions it does have. Every action and field with nothing there is every mind's. `references/generated/settings.md` says what each switch does.",
+      "**Verb beneath** is the verb the call becomes. It is the name `tool_log` and the dashboard's Logs keep, so a `remember` shows there as `mind_write` or `episode_record`.",
+      "- A write may also carry `allow_repeat: true`. The same write with the same arguments inside ten minutes is taken for a client's retry: it is not written twice, and the first reply is said again. `allow_repeat` says you mean it a second time. It is not in the twelve's own schemas, and it is read all the same (`src/memory/receipts.ts`).\n" +
+      "- Any other field a verb beneath takes passes through too, if you name it: the verb's own table in the second half says what it takes.\n" +
+      "- Every string and array has a ceiling (`src/mcp/input-limits.ts`), shown as `max N`.",
+    ].join("\n\n"),
+    ...listedSections,
+    "### An organ you grew",
+    "Listed as one tool under the organ's own name, with `action` choosing one of its verbs, `list` (the newest entries, the only one that reads), and `close` for an organ of the `open_close` kind. `tend {action: \"grow\"}` asks for one; a mind's organs are its own, so none are on this page (`src/tools/shape/organ.ts`).",
+    "## The old names",
+    [
+      `Before the ${SHAPE_TOOLS.length}, every verb was a tool of its own. Notes and setups written then may still name them. None is listed now, and a call by one writes nothing and is answered with the call in the right-hand column (\`src/voice/shape.ts\`).`,
+      oldNamesTable(rows.map((r) => r.def.name)),
+    ].join("\n\n"),
+    "## The verbs beneath",
     [
       "- **Core:** every mind's tools reach it.",
       "- **Switch:** reached (and answered) only for a mind that has switched it on in `mind_settings`. A missing row means off.",
       `- **Drive verbs** (${DRIVE_VERBS.map((v) => `\`${v}\``).join(", ")}) answer before any drive is walked in, and say there is none: \`drive\` and \`safeword\` list every action from the start, so nothing appears mid-session.`,
-      "- **Organs:** `organ_grow` (`tend grow`) is always there; an organ a mind has grown is listed as one tool under its own name, with its verbs, `close` and `list` as actions. They are not in this page because they are made by the mind.",
-      "- A tool that writes also takes `allow_repeat` (a retried call is not written twice, see `src/memory/receipts.ts`), and every string and array in a schema has a ceiling (`src/mcp/input-limits.ts`); the limits are shown as `max N`.",
+      "- **Organs:** `organ_grow` (`tend {action: \"grow\"}`) is always there; the verbs of an organ a mind has grown are made from what the mind asked for, so they are not on this page.",
     ].join("\n"),
-    "## Switched verbs",
+    "### Switched verbs",
     switchedTable,
-    "## What a switch changes in a verb that is always there",
+    "### What a switch changes in a verb that is always there",
     changeTable,
-    "## All tools and verbs",
+    "### All verbs",
     index,
-    "## By area",
+    "## The verbs, by area",
     sections.join("\n\n"),
   );
 }

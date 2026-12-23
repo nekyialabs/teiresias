@@ -159,8 +159,12 @@ export const GRAPH_VIEW_HUBS = "Top-N entities by relation count. Where the grap
 
 export const GRAPH_VIEW_EMPTY = "Entities with 0 active observations. Named but unspoken — or all observations archived.";
 
+// worded: DRAFT (Claude), awaiting Simon
+export const GRAPH_CONNECTIONS_NEEDS_NAME = "search: survey connections needs name, the thing whose relations to walk.";
+
+// worded: DRAFT (Claude), awaiting Simon
 export const GRAPH_UNKNOWN_VIEW = (view: string): string =>
-  `mind_graph: unknown view '${view}'. Must be one of: sparse, disconnected, hubs, empty, connections.`;
+  `search: unknown survey '${view}'. Must be one of: sparse, disconnected, hubs, empty, connections.`;
 
 export const GRAPH_NOTHING_MATCHED = (title: string, description: string): string =>
   `=== GRAPH: ${title} ===\n\n${description}\n\nNothing matched.`;

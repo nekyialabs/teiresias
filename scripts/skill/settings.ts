@@ -7,19 +7,25 @@
  *  - The per-mind switches: every key the server and daemon read from
  *    `mind_settings`, found by reading the source for the calls that read
  *    them, with the default a mind has when it has no row (a missing row
- *    means off unless the code says otherwise), the tools each switch lists
- *    and the passes it gates (from the tools and night pages' own readings).
+ *    means off unless the code says otherwise), what it does (the dashboard's
+ *    own words, src/voice/minds.ts, or ./words.ts where the dashboard has
+ *    none; a key with neither stops the generator), the calls each switch
+ *    opens and the passes it gates (from the tools and night pages' own
+ *    readings).
  */
 
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
+import { switchDef } from "../../src/minds/switches";
 import { EXTERNAL_FLOWS } from "../../src/voice/common";
+import { SWITCH_WORDS } from "../../src/voice/minds";
 import { calleeName, findFunction, resolveString, source, stringUnion, unwrap } from "./ast";
 import { byCodePoint, commentsAbove, firstSentence, page, posix, readText, table, walkFiles } from "./lib";
-import { readStages } from "./night";
-import { toolsBySwitch } from "./tools";
+import { readStages, settingsAsked } from "./night";
+import { shapeCallsBySwitch, toolsBySwitch } from "./tools";
+import { SETTING_WORDS } from "./words";
 
 // ---------------------------------------------------------------------------
 // The example env files
@@ -69,6 +75,8 @@ function parseExample(root: string, rel: string): { note: string; keys: EnvKey[]
       continue;
     }
     inRun = false;
+    // A wording mark is a note between the house's writers, not something the example says.
+    if (/^#\s*worded:/.test(line)) continue;
     if (line.startsWith("#")) buffer.push(line.replace(/^#\s?/, ""));
     else buffer = [];
   }
@@ -116,7 +124,7 @@ function envProperties(root: string): EnvProperty[] {
 // The per-mind switches
 // ---------------------------------------------------------------------------
 
-const SETTING_READERS = new Set(["readMindFlag", "readMindSwitch", "readMindSwitchStrict", "readMindSettingJson"]);
+const SETTING_READERS = new Set(["readMindFlag", "readMindFlagStrict", "readMindSwitch", "readMindSwitchStrict", "readMindSettingJson"]);
 const SQL_CALLS = new Set(["one", "many", "exec"]);
 
 interface Seen {
@@ -182,6 +190,10 @@ function scanSettings(root: string): Seen[] {
       if (ts.isStringLiteralLike(n) || ts.isNoSubstitutionTemplateLiteral(n)) {
         if (/mind_settings/.test(n.text)) {
           for (const m of n.text.matchAll(/\bkey\s*=\s*'([a-z_]+)'/g)) out.push({ key: m[1], file: rel, via: "sql", modes: [] });
+          // One statement that reads two settings together: key IN ('fade_question', 'lessons').
+          for (const list of n.text.matchAll(/\bkey\s+IN\s*\(([^)]*)\)/g)) {
+            for (const m of list[1].matchAll(/'([a-z_]+)'/g)) out.push({ key: m[1], file: rel, via: "sql", modes: [] });
+          }
         }
       }
       ts.forEachChild(n, visit);
@@ -251,16 +263,37 @@ function collectSettings(root: string): Setting[] {
       defaultIs = orderedModes.includes("off") ? "off" : "see the reader";
     } else {
       kind = "stored value";
-      defaultIs = "no row means unset: see the reader";
+      defaultIs = "unset";
     }
-    if (seeded.has(key)) defaultIs = `${defaultIs === "off" ? "off" : "starts as"} \`${seeded.get(key)}\` (the baseline seeds a row)`;
+    const words = Object.hasOwn(SETTING_WORDS, key) ? SETTING_WORDS[key] : undefined;
+    if (words?.takes) kind = words.takes;
+    if (words?.noRow) defaultIs = words.noRow;
+    else if (seeded.has(key)) defaultIs = `${defaultIs === "off" ? "off" : "unset"} (the baseline writes the row \`${seeded.get(key)}\`)`;
     const readFiles = reads.map((r) => r.file);
     if (outward.has(key)) readFiles.push("src/shared/leaves.ts");
     const readBy = [...new Set(readFiles)].sort(byCodePoint);
     out.push({ key, kind, defaultIs, readBy });
   }
+  const gone = Object.keys(SETTING_WORDS).filter((key) => !keys.has(key));
+  if (gone.length) throw new Error(`settings: scripts/skill/words.ts (SETTING_WORDS) words ${gone.join(", ")}, which nothing reads from mind_settings`);
   return out;
 }
+
+/** What a setting does, and what it needs beside it. A key nobody has worded stops the generator: a name alone tells a reader nothing. */
+function saysOf(key: string): string {
+  const says = (Object.hasOwn(SETTING_WORDS, key) ? SETTING_WORDS[key].says : undefined) ?? SWITCH_WORDS[key]?.admin;
+  if (!says) throw new Error(`settings: ${key} is read from mind_settings and has no words: give it some in scripts/skill/words.ts (SETTING_WORDS), or in src/voice/minds.ts (SWITCH_WORDS) if the dashboard offers it`);
+  const needs = switchDef(key)?.needs ?? [];
+  // Many of the dashboard's own words end by naming what the switch needs.
+  return needs.length && !needs.every((n) => says.includes(SWITCH_WORDS[n]?.label ?? n)) ? `${says} It does nothing without ${needs.map((n) => `\`${n}\``).join(" and ")}.` : says;
+}
+
+/** Who can change a setting: the dashboard offers the ones in src/minds/switches.ts, and all but one of those can be set there. */
+const setWhere = (key: string): string => {
+  const def = switchDef(key);
+  if (!def) return "its row";
+  return def.editable ? "the dashboard, or its row" : "its row (the dashboard shows it and cannot set it)";
+};
 
 // ---------------------------------------------------------------------------
 // Where an env key is read
@@ -312,15 +345,19 @@ export function renderSettings(root: string): string {
   const settings = collectSettings(root);
   const bySwitch = toolsBySwitch();
   const { entries } = readStages(root);
-  const passesBy = (key: string): string[] => [...new Set(entries.filter((e) => e.switches.includes(key)).map((e) => e.name))];
+  const calls = shapeCallsBySwitch();
+  const passesBy = (key: string): string[] => [...new Set(entries.filter((e) => settingsAsked(e).includes(key)).map((e) => e.name))];
   const settingRows = settings.map((s) => {
-    const tools = bySwitch.get(s.key) ?? [];
+    const opens = calls.get(s.key) ?? [];
+    const verbs = bySwitch.get(s.key) ?? [];
     const passes = passesBy(s.key);
-    const gates = [
-      tools.length ? `tools: ${tools.map((t) => `\`${t}\``).join(", ")}` : "",
-      passes.length ? `passes: ${passes.join(", ")}` : "",
+    const touches = [
+      opens.length ? `opens ${opens.join(", ")}` : "",
+      // Where the switch opens calls of the twelve, those say it; a verb alone is said only when nothing else is.
+      !opens.length && verbs.length ? `changes the verbs ${verbs.map((t) => `\`${t}\``).join(", ")}` : "",
+      passes.length ? `the daemon's ${passes.join(", ")}` : "",
     ].filter(Boolean).join("; ");
-    return [`\`${s.key}\``, s.kind, s.defaultIs, gates, s.readBy.slice(0, 4).map((f) => `\`${f}\``).join(", ")];
+    return [`\`${s.key}\``, saysOf(s.key), s.kind, s.defaultIs, setWhere(s.key), touches, s.readBy.slice(0, 4).map((f) => `\`${f}\``).join(", ")];
   });
 
   const flowRows = EXTERNAL_FLOWS.map((f) => [`\`${f.key}\``, f.label, f.goes, f.off]);
@@ -341,15 +378,15 @@ export function renderSettings(root: string): string {
     ].join("\n\n"),
     "## Per-mind switches",
     [
-      "Every key the server and the daemon read from a mind's `mind_settings` table, found by reading the source for the calls that read them (`readMindFlag`, `readMindSwitch`, `readMindSettingJson`, and the statements that ask for one key). **A missing row means off** unless the Default column says otherwise, and a read that fails reads as off: nothing leaves, and nothing new switches on, on a guess.",
+      "Every key the server and the daemon read from a mind's `mind_settings` table, found by reading the source for the calls that read them (`readMindFlag`, `readMindSwitch`, `readMindSettingJson`, and the statements that ask for one key). **A missing row means off** unless the _With no row_ column says otherwise, and a read that fails reads as off: nothing leaves, and nothing new switches on, on a guess.",
       "To change one, write it in that mind's own database (never another mind's):",
       "```sql\nINSERT INTO mind_settings (key, value) VALUES ('links', 'true')\nON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();\n```",
-      "The surface (which tools are listed) is kept for about a minute, so a flip shows on the next list. The passes read their switches fresh each tick.",
-      table(["Key", "Kind", "Default with no row", "What it gates", "Read in"], settingRows),
+      "Which tools and actions a mind is shown is kept for about a minute, so a flip shows on the next list. The passes read their settings fresh each tick.",
+      table(["Key", "What it does", "Takes", "With no row", "Changed in", "What it touches", "Read in"], settingRows),
     ].join("\n\n"),
     "### The outward flows",
     [
-      "The four switches that let a mind's own words leave the machine. All start off; a mind reads these same lines in its own `mind_health`.",
+      "The four switches that let a mind's own words leave the machine. All start off; a mind reads these same lines in its own `health`.",
       table(["Key", "Name", "What goes, and where", "While off"], flowRows),
     ].join("\n\n"),
   );

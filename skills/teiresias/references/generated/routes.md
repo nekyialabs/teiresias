@@ -11,7 +11,7 @@ A request is for one mind: its key (or connector secret) picks the mind, and the
 | Who | Meaning |
 |---|---|
 | `public` | no credential is asked (a door may still refuse: first-run only, a wrong password, a Host it does not answer to). |
-| `mind-key` | that mind's own key (Bearer or Basic), or the internal key. |
+| `mind-key` | that mind's own key (Bearer or Basic), and nothing else. |
 | `mind` | that mind's own key; for GET and HEAD a session for that mind works too. Which mind is chosen by the key. |
 | `connector` | the connector secret in the path, or the mind's key. |
 | `admin` | the admin key, or a house session. Reads across minds. |

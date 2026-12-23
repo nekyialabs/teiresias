@@ -292,7 +292,7 @@ test("home: the status strip on a card says each number, and says trouble in wor
   assert.equal(bad[0].tone, "bad");
   assert.equal(bad[0].note, "1 pass failed");
   assert.deepEqual([bad[1].value, bad[1].tone, bad[1].note], ["1", "bad", "said above"]);
-  const never = cardFacts(card({ slug: "NEW", name: "New", last_tick: null }), NOW);
+  const never = cardFacts(card({ slug: "NEW", name: "New", last_tick: null, attention: [{ kind: "tick_never", text: "The daemon has never ticked for this mind." }] }), NOW);
   assert.deepEqual([never[0].value, never[0].note, never[0].tone], ["none", "never ran", "bad"]);
 });
 

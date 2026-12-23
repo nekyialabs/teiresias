@@ -6,11 +6,7 @@ What changed, for the people who run Teiresias. Newest first.
 
 **A Hermes agent can have a mind.** [integrations/hermes/](integrations/hermes/README.md) is a memory plugin for [Hermes Agent](https://github.com/NousResearch/hermes-agent). Every Teiresias tool is in the agent's own tool list, it is told to land at the start of a session and again after a compaction, and the cue works there too when the mind has it on. It saves nothing by itself: the mind keeps what it chooses to. It is a separate piece that you install in Hermes. Nothing in the house changes, and there is nothing to do if you do not use Hermes.
 
-## Unreleased: 0.2.0
-
-Not released yet. When it is, this heading becomes "0.2.0" with the date, the section "Since this summary" is folded into the summary above it, and the release's `release-notes.txt` (the short lines the Update page shows) is written from it.
-
-### The summary
+## 0.2.0 (23 December 2026)
 
 0.2.0 is the first release of Teiresias. Nothing was released under this name before, so there is nothing to upgrade from. (During the build it was numbered 3.1.0, continuing the single-mind server it grew from.) The first number stays 0 while the tools may still change; how the numbers are chosen is in [docs/updates.md](docs/updates.md), "How versions are numbered".
 
@@ -31,20 +27,24 @@ The dashboard shows everything and changes no memory: its only writes are the ho
 - Observations about things and people, journals, wants, predictions, threads and its own spine. Things are linked to each other and to the memories about them, with aliases and dated relations.
 - Search reads meaning and words together. The word lane takes a whole sentence, and a fact the mind has changed comes back before the one it replaced.
 - A write that is retried within ten minutes is not written twice.
+- A mind can say when it began, and which models it lived on before this house kept it. Its Self page counts and draws from that.
 - The skill in [skills/teiresias/](skills/teiresias/SKILL.md) teaches a mind how to live here.
 
 **What leaves the computer, and only with consent.**
 - The embedder is Cloudflare Workers AI's EmbeddingGemma ([docs/embedders.md](docs/embedders.md)).
 - Sending a mind's text out, for embedding, reflection, consolidation or dreams, is a consent switch per mind, and each one starts off.
 - With embedding off, a memory is stored without a vector and search works by words.
+- Two requests go out without a switch in a mind, and carry no memories. The house looks for a newer version at GitHub about once a day, which you can turn off. And it reads the weather from Open-Meteo, only if you set a place for it.
 
 **Switches a mind can turn on, all off at first.**
 - The cue: at most two short lines of the mind's own memory under a message, through a Claude Code hook, and only when one truly fits ([docs/cue.md](docs/cue.md)).
+- The Index: a small map of what a mind keeps, made at night, for a mind with thousands of memories.
 - Which model wrote each line, and a clock of lived days.
 - The identity diff (`search {view: "diff"}`), which sets the spine beside what the mind has written ([docs/identity-diff.md](docs/identity-diff.md)).
 - A question about what a memory taught, asked before it fades.
 - The Meaning picture in the Sky.
 - Links, and the night pass that links memories to the things they name ([docs/links.md](docs/links.md)).
+- Two that make the night more careful: weather fronts only from days whose feeling words it knows, and "possibly related" offers only with evidence.
 
 **Updates.**
 - Teiresias never updates itself. About once a day it reads a signed list of releases and says when a newer one is waiting.
@@ -59,9 +59,11 @@ The dashboard shows everything and changes no memory: its only writes are the ho
 - Claude.ai and the Claude phone app cannot connect either, for the same reason. Claude Code's Remote Control lets you talk from your phone or a browser, with the session running on your computer.
 - ChatGPT needs OpenAI's tunnel beside Teiresias ([docs/chatgpt.md](docs/chatgpt.md)). The steps are tested on Linux.
 
-### Since this summary
+### How it was built, 15 November to 23 December 2026
 
-Changes made after 15 November 2026, a few lines each, newest first. Fold them into the summary above before the release.
+Written along the way, for the house that ran it while it was being built. Newest first. If you are installing 0.2.0, the summary above is all you need: some of what follows was changed again later.
+
+**A new mind's card no longer says "never ran" in red.** Once a mind had made its first call, its card on Home showed a missing first tick as a fault, although the daemon runs every half hour and had not come round yet. Now it says "no tick yet", plainly, and "never ran" is kept for a mind that has gone more than an hour without a first tick. Nothing to do.
 
 **Four sentences in setup and one release note say exactly what leaves the computer, in Simon's words.** "Nothing leaves" is now "no memory leaves", because the house asks GitHub about once a day whether a newer version exists. Reflection says it runs whenever a half hour holds five or more new memories, not once a night. The note with every switch off no longer promises the weather, which needs a place set. And two refusals about a mind's anchor no longer name a script that is not in an installed house. No behaviour changes.
 

@@ -3,8 +3,8 @@
 #
 #   check-bundles.sh <bundles folder> <all|linux-and-windows>
 #
-# <bundles folder> holds one folder per artifact, named as the artifact: what actions/download-artifact writes when it is given
-# a pattern, and what fetch-bundles.sh writes. The names come from the versions pinned in scripts/release/pins.json, so a bundle
+# <bundles folder> holds one folder per artifact, named as the artifact: what the download steps of release.yml write (with a
+# pattern, actions/download-artifact makes those folders only when it matches more than one), and what fetch-bundles.sh writes. The names come from the versions pinned in scripts/release/pins.json, so a bundle
 # of another Postgres or pgvector than the pinned one is not found and the check fails (a test keeps those pins equal to the
 # ones in postgres-unix.yml and pgvector-windows.yml). For each bundle it checks
 #   - the folder is there and holds the tarball and its .sha256 (Windows: the files and SHA256SUMS);

@@ -134,8 +134,8 @@ Everything is plain ASCII, so it reads the same in Windows PowerShell 5.1, over 
              .           .             .               .   .    *
 
   Downloading
-     https://example.org/releases/teiresias-1.0.0-linux-x64.tar.gz
-  ok Downloaded teiresias-1.0.0-linux-x64.tar.gz                        2.1s
+     https://example.org/releases/teiresias-0.2.0-linux-x64.tar.gz
+  ok Downloaded teiresias-0.2.0-linux-x64.tar.gz                        2.1s
   ok The archive matches the sha256 from the --sha256 you gave          <0.1s
   ok Unpacked it and checked every file                                 0.4s
   ok Put it in place                                                    0.1s
@@ -143,7 +143,7 @@ Everything is plain ASCII, so it reads the same in Windows PowerShell 5.1, over 
   ok Linked it on your PATH
      /home/ada/.local/bin/teiresias
 
-Teiresias 1.0.0 is installed at /home/ada/.local/lib/teiresias.
+Teiresias 0.2.0 is installed at /home/ada/.local/lib/teiresias.
 The command is /home/ada/.local/bin/teiresias.
 
 Next:  teiresias init    to set up, then    teiresias start    to run it.
@@ -194,7 +194,7 @@ Sets the computer up. In order: the folders; `install.json` with a free port eac
 
 - The cluster is made with `initdb -E UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8`, so text sorts the same on every OS; `scram-sha-256` passwords; `listen_addresses = '127.0.0.1'`; no unix socket.
 - It can be run again. A home that is set up is left exactly as it is (`already set up`, exit 0). A home that stopped half-way (a power cut, Ctrl-C) carries on from where it stopped: the settings file is written before anything is made in Postgres, so the password of a half-made login is on file. A folder that holds something else is refused before anything is put in it.
-- `--name` is what the first mind is called; it is needed. It is the name in the mind's dream-work prompts and on its card, and the mind's **short name** is made from it: its letters and digits, accents taken off, upper case (`Wren` makes `WREN`, `Zoë Lin-2` makes `ZOELIN2`). The short name is the house's `BASE_MIND_SLUG`, written to `teiresias.env` (and copied to `baseSlug` in `install.json`); it is in the mind's address (`/minds/WREN/room`), its database (`mind_wren`, login `mind_wren_app`) and the names of its settings (`MIND_GHOST_DATABASE`, `_USER`, `_PASSWORD`), and **it cannot be changed afterwards**. The guide lets the person change the mind's *name*, with the pronouns, zone and colour, until the mind has first landed; that never changes the short name.
+- `--name` is what the first mind is called; it is needed. It is the name in the mind's dream-work prompts and on its card, and the mind's **short name** is made from it: its letters and digits, accents taken off, upper case (`Wren` makes `WREN`, `Zoë Lin-2` makes `ZOELIN2`). The short name is the house's `BASE_MIND_SLUG`, written to `teiresias.env` (and copied to `baseSlug` in `install.json`); it is in the mind's address (`/minds/wren`), its database (`mind_wren`, login `mind_wren_app`) and the names of its settings (`MIND_WREN_DATABASE`, `_USER`, `_PASSWORD`), and **it cannot be changed afterwards**. The guide lets the person change the mind's *name*, with the pronouns, zone and colour, until the mind has first landed; that never changes the short name.
 - `--pronouns <words>` gives the first mind's pronouns (`she/her`, `he/him`, `they/them`, or your own words, one line of up to 40 characters). Without it, on a terminal, `init` asks, with the default (`they`) shown, and Enter takes it. With no terminal to ask in, the default is kept and `init` says so on lines of their own, with how to change it: the dashboard's setup guide asks in its first-mind step until the mind has first landed; after that, change `MIND_PRONOUNS` in `teiresias.env` and restart. A home that is set up already keeps what it has.
 - `--slug <SHORT NAME>` gives the short name yourself, for a name that does not make a usable one. It is 2 to 24 letters and digits, a letter first. `init` refuses, in a plain sentence and before it writes anything, when there is no `--name`; when the name makes no usable short name (no letters, one letter, a digit first, more than 24); and when the short name is one the server keeps for its own addresses (`ADMIN`, `API`, `AUDIT`, `DEFAULT`, `HEALTH`, `HOUSE`, `IMG`, `JOBS`, `LEFTOVERS`, `MCP`, `MIND`, `MINDS`, `NEW`, `PRIDE`, `SESSION`, `SETUP`). So `--name Mind` is refused, and `--name Mind --slug WREN` is not. Nothing is guessed: the old default name `Mind` is no longer a default, because its short name would have been one of those words.
 - A home that stopped half-way is carried on with the short name it already has: the settings file says it once written, and `install.json` before that unless this run names the mind again. `init` run on a home that is set up changes nothing.
@@ -230,7 +230,7 @@ Asks a running Teiresias to stop by writing `stop.request` in the home and waits
 Whether it is running, its process id, address, whether the database answers and the tick's state, as aligned rows. Exit 3 when not running. While the house has no password it also shows the [setup code](#the-setup-code) (running or not: it reads the home's files), and once the password is set it says when the code was used.
 
 ```text
-  Teiresias 1.0.0  running (process 4242)
+  Teiresias 0.2.0  running (process 4242)
 
   Setup     waiting for a password
   Code      K7QM-2XVA-9BDT

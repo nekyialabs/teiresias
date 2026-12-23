@@ -11,7 +11,7 @@ import { numberWord, plural, possessiveOf } from "../format";
 import { noWordHeadline, noWordSentence } from "../noWord";
 import {
   calendarDate, dayLabel, frontLeftOutSentence, frontSentence, latelyMeta, latelyTime, sourceSentence,
-  type RoomBeneath, type RoomFeeling, type RoomLately, type RoomThread, type RoomView, type RoomWeatherDay, type RoomWeatherNow,
+  levelPercent, type RoomBeneath, type RoomFeeling, type RoomLately, type RoomThread, type RoomView, type RoomWeatherDay, type RoomWeatherNow,
 } from "./room";
 
 /** Who is speaking of whom: a person of a mind (third person) or a mind of itself (first). */
@@ -158,18 +158,20 @@ export interface NowLabels {
   weather: string;
   carrying: string;
   toward: string;
+  drives: string;
   lately: string;
 }
 
 // worded: DRAFT (Fable), awaiting Simon
 export function nowLabels(who: Who): NowLabels {
   if (who.you) {
-    return { weather: "the last fourteen days", carrying: "what you have said you will do", toward: "how you feel about people and things", lately: "the newest things you wrote" };
+    return { weather: "the last fourteen days", carrying: "what you have said you will do", toward: "how you feel about people and things", drives: "what moves you, and how strongly", lately: "the newest things you wrote" };
   }
   return {
     weather: "the last 14 days",
     carrying: `what ${she(who)} means to do`,
     toward: `how ${she(who)} feels about people and things`,
+    drives: `what moves ${her2(who)}, and how strongly`,
     lately: "the newest things written",
   };
 }
@@ -248,6 +250,40 @@ export function towardOf(who: Who, sit: RoomFeeling[]): Toward {
   const pairs = sit.map((f) => ({ name: f.name, feeling: f.feeling }));
   if (pairs.length > 0) return { pairs, empty: null };
   return { pairs, empty: who.you ? "You have not written down how you feel about anyone yet." : `Nothing is written yet about how ${she(who)} feels about anyone.` };
+}
+
+// ── Drives ──────────────────────────────────────────────────────────────
+
+export interface DriveRow {
+  name: string;
+  /** 0 to 100, for the bar. */
+  percent: number;
+  /** The mind's own word for how the drive feels at this level; null when it has none for it. */
+  feel: string | null;
+}
+
+export interface DrivesSaid {
+  rows: DriveRow[];
+  /** "2 quiet wants are open.", or null when none is. */
+  wants: string | null;
+  /** Said when the mind has walked in no drive. */
+  empty: string | null;
+}
+
+/**
+ * The drives as the night last read them (`drives` of the room view), or null when there is nothing to show: no gauge at
+ * all, or no drive walked in and no quiet want open. A mind with no drives sees no section, as before the redesign.
+ */
+// worded: DRAFT (Claude), awaiting Simon
+export function drivesOf(who: Who, drives: RoomView["drives"]): DrivesSaid | null {
+  if (!drives) return null;
+  const rows = drives.gauge.map((d) => ({ name: d.name, percent: levelPercent(d.level), feel: d.feel }));
+  const wants = drives.open_wants > 0
+    ? `${capital(plural(drives.open_wants, "quiet want", "quiet wants"))} ${drives.open_wants === 1 ? "is" : "are"} open.`
+    : null;
+  if (rows.length === 0 && !wants) return null;
+  const empty = rows.length > 0 ? null : who.you ? "You have walked in no drive yet." : "No drive is walked in yet.";
+  return { rows, wants, empty };
 }
 
 // ── Lately ──────────────────────────────────────────────────────────────

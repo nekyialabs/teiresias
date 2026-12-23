@@ -665,7 +665,7 @@ test("run-pass --pass night-links: refuses by day, says off for a mind that did 
   assert.deepEqual(await proposals(), []);
   await setMode("on");
   await rows(`UPDATE judgments SET call_id = 'night-20260101'`);
-  assert.match((await runOnePass(t.env, args, night))[0], /night links \(on\): 1 pair weighed from 1 candidate, 1 offered in ritual_tend/);
+  assert.match((await runOnePass(t.env, args, night))[0], /night links \(on\): 1 pair weighed from 1 candidate, 1 offered in tend/);
   assert.equal((await proposals()).length, 1);
 });
 

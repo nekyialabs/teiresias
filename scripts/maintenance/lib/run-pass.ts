@@ -217,7 +217,7 @@ export async function runOnePass(
       }
       case "event-gather": {
         const r = await deps.eventGather(env);
-        say(r.skipped ? `event gathering skipped (${r.skipped})` : `event gathering: +${r.proposed} proposals for ritual_tend`);
+        say(r.skipped ? `event gathering skipped (${r.skipped})` : `event gathering: +${r.proposed} proposals for tend`);
         break;
       }
       case "backfill": {
@@ -233,7 +233,7 @@ export async function runOnePass(
           break;
         }
         const r = await (deps.nightLinks ?? runNightLinks)(env, now, mode);
-        say(`night links (${mode}): ${r.weighed} pair${r.weighed === 1 ? "" : "s"} weighed from ${r.candidates} candidate${r.candidates === 1 ? "" : "s"}${mode === "on" ? `, ${r.offered} offered in ritual_tend` : ", nothing offered (shadow)"}${r.expired ? `, ${r.expired} expired` : ""}${r.stopped ? ` (stopped at a cap: ${r.stopped})` : ""}`);
+        say(`night links (${mode}): ${r.weighed} pair${r.weighed === 1 ? "" : "s"} weighed from ${r.candidates} candidate${r.candidates === 1 ? "" : "s"}${mode === "on" ? `, ${r.offered} offered in tend` : ", nothing offered (shadow)"}${r.expired ? `, ${r.expired} expired` : ""}${r.stopped ? ` (stopped at a cap: ${r.stopped})` : ""}`);
         break;
       }
     }

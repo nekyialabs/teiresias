@@ -12,7 +12,7 @@ import type { SelfChangeKind } from "../memory/self";
  */
 
 /** The version this program is: the command line, the dashboard, the update check and the surface all read it. */
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "0.2.0";
 
 // Surface pool configuration
 export const SURFACE_POOL_RATIOS = { core: 0.5, novelty: 0.2, dormant: 0.2, edge: 0.1 };

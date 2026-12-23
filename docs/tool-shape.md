@@ -58,7 +58,7 @@ Measured with every switch on, the most a mind can be sent: `npm run shape:size`
 
 ## Moving a house over
 
-A house takes this with an update, so its minds' setups have to name the new tools by then (the rewrite guide for a house is `teiresias-audit/tool-surface-rewrite-guide.md` in the project files; the steps are these):
+A house takes this with an update, so its minds' setups have to name the new tools by then (every old name and the call that replaced it is `OLD_NAME_SAID` in `src/voice/shape.ts`, and a call by an old name is refused with that call; the steps are these):
 
 1. Move each mind's wake prompts, CLAUDE.md lines and any script that calls a tool to the new names.
 2. Copy the new `skills/teiresias/hooks/cue.mjs` onto each mind's machine: its compaction line now says "Land again: call land."

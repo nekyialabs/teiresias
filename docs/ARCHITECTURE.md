@@ -321,7 +321,7 @@ It is a pass of the night log (`Meaning projection`, `n` = memories placed, none
 **Safety rails:**
 - A text voice that fails, times out or returns broken text means the pass writes nothing that tick. The dream is the one exception, by design: it falls to the template floor (`composed_by` 'template') rather than a dreamless night.
 - Model calls are cancelled when their caller's deadline passes.
-- Derived rows must cite their sources, or the whole pass rolls back.
+- Derived rows must cite their sources: `insertDerived` (`src/memory/derive.ts`) refuses one with none, and the write it was part of rolls back. The database trigger that refuses one too (`derived_must_cite`) ships disabled and is turned on per mind by `scripts/maintenance/tighten.ts`.
 - A mind's embedding setting that can't be read fails closed. It never guesses a provider.
 
 ---
@@ -478,7 +478,7 @@ How lessons work:
 
 ## 16. Testing
 
-- **About 4,300 tests** (about 380 files under `tests/`), run with `node:test` through `tsx` against PGlite (Postgres in WebAssembly) with pgvector. `npm test` runs them all (about 9 minutes; each file starts from a cached copy of a migrated database); `npm run test:quick` runs only the files that need no database (about 1,300 tests, under a minute), for checking as you go.
+- **About 4,700 tests** (about 400 files under `tests/`), run with `node:test` through `tsx` against PGlite (Postgres in WebAssembly) with pgvector. `npm test` runs them all (about 9 minutes; each file starts from a cached copy of a migrated database); `npm run test:quick` runs only the files that need no database (about 1,400 tests, under a minute), for checking as you go.
 - **Oracle tests:** frozen reference copies of earlier code. With every new switch off, today's tick, search, ground, tend and tool list must match them byte for byte.
 - **Schema tests:** the runner's own (order, checksums, rollback, the lock, no-transaction files) and the baseline's behaviour (`tests/baseline-*.test.ts`: what each constraint refuses, what each trigger does).
 - **The wording is pinned three ways:** the tool tests assert the replies they read; `tests/fixtures/tools-list.json` pins every description; `tests/voice-golden.test.ts` holds the rarer sentences no other test reaches, and `tests/voice-imports.test.ts` the rule that a voice file imports no tool.

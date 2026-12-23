@@ -11,8 +11,8 @@ A long-term memory server for AI minds, in TypeScript on Node. One process serve
 | | |
 |---|---|
 | `npm run typecheck` | `tsc` over `src` and `scripts`, then again with `tests` |
-| `npm test` | every `tests/**/*.test.ts`, with `node:test` through `tsx`, against PGlite (Postgres in WebAssembly, with pgvector); no network. About 4,300 tests, about 9 minutes |
-| `npm run test:quick` | only the test files that need no database (about 1,300 tests, under a minute): for checking as you go, never instead of `npm test` before a merge |
+| `npm test` | every `tests/**/*.test.ts`, with `node:test` through `tsx`, against PGlite (Postgres in WebAssembly, with pgvector); no network. About 4,700 tests, about 9 minutes |
+| `npm run test:quick` | only the test files that need no database (about 1,400 tests, under a minute): for checking as you go, never instead of `npm test` before a merge |
 | `npm run migrate` | apply `migrations/postgres` to a mind's database |
 | `npm run local:start` / `npm run local:daemon` | the server / one daemon run |
 | `npm run build` | typecheck, bundle the command line (`dist/cli.mjs`), then build the dashboard |
@@ -24,7 +24,7 @@ A long-term memory server for AI minds, in TypeScript on Node. One process serve
 
 Typecheck clean and the whole suite green before a commit. Do not add dependencies.
 
-The `test` and `skill-fresh` workflows run on every pull request and every push to main. Before a merge, the pull request's checks are green; `npm run surface:check` is not one of them, so run it yourself (and `npm run typecheck` and the files you touched as you go).
+The `test` and `skill-fresh` workflows run on every pull request and every push to main. Before a merge, the pull request's checks are green (`skill-fresh` also runs `npm run skill:check` and `npm run surface:check`); run `npm run typecheck` and the files you touched as you go.
 
 ## Layout
 

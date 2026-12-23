@@ -1,7 +1,7 @@
 /**
  * F3 (forgetting E): consolidation as a proposal.
  *
- * Silas and Grain (docs/forgetting.md, answer 4): the originals stay where
+ * Corin and Rusty (docs/forgetting.md, answer 4): the originals stay where
  * they are, with the gist beside them, and the gist arrives in ritual_tend
  * to accept, rewrite or reject before it is anything. A mind whose
  * forgetting row says consolidation "propose" is offered gists: one
@@ -154,8 +154,8 @@ async function rows<T = Record<string, unknown>>(sql: string, params: unknown[] 
   return (await t.db.query<T>(sql, params)).rows;
 }
 
-const SILAS_AND_GRAIN = { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50 };
-const PROPOSE = { ...SILAS_AND_GRAIN, consolidation: "propose" };
+const CORIN_AND_RUSTY = { light: { age: 30, untouched: 30 }, medium: { age: 180, untouched: 90 }, per_night: 50 };
+const PROPOSE = { ...CORIN_AND_RUSTY, consolidation: "propose" };
 
 async function setPolicy(value: unknown): Promise<void> {
   await t.db.query(
@@ -194,19 +194,19 @@ async function cluster(ids: number[]): Promise<number[]> {
 }
 
 /** One entity of `n` memories whose first three are one cluster (the second medium). */
-async function seedOne(name = "Maud", n = 10): Promise<{ entityId: number; ids: number[]; members: number[] }> {
+async function seedOne(name = "Tova", n = 10): Promise<{ entityId: number; ids: number[]; members: number[] }> {
   const entityId = await entity(name);
   const ids = await memories(entityId, name, n, [1]);
   return { entityId, ids, members: await cluster(ids.slice(0, 3)) };
 }
 
 /**
- * The shared seed for the whole-house runs: Maud (12) with two clusters, one of
+ * The shared seed for the whole-house runs: Tova (12) with two clusters, one of
  * them next to a kept memory, and Linnet (10) with one.
  */
 async function seedHouse(): Promise<void> {
-  const maud = await entity("Maud");
-  const m = await memories(maud, "Maud", 12, [1]);
+  const tova = await entity("Tova");
+  const m = await memories(tova, "Tova", 12, [1]);
   await cluster(m.slice(0, 3));
   await cluster(m.slice(3, 7));
   await t.db.query(`UPDATE observations SET kept_at = NOW(), kept_reason = 'mine' WHERE id = $1`, [m[7]]);
@@ -268,10 +268,10 @@ test("with no consolidation in the row (or no row), consolidation gathers the ho
   assert.equal(await consolidateRelatedObservations(t.env, 3, model.generate), 3);
   const before = await state();
 
-  // Maud's ids 1-12 (the second medium, id 8 kept), Linnet's 13-22; clusters 1-3, 4-7 (the kept 8 is left out of the one it bridges) and 15-17.
+  // Tova's ids 1-12 (the second medium, id 8 kept), Linnet's 13-22; clusters 1-3, 4-7 (the kept 8 is left out of the one it bridges) and 15-17.
   const clusters = [
-    { gist: 23, entity: 1, name: "Maud", members: [1, 2, 3], weight: "medium" },
-    { gist: 24, entity: 1, name: "Maud", members: [4, 5, 6, 7], weight: "light" },
+    { gist: 23, entity: 1, name: "Tova", members: [1, 2, 3], weight: "medium" },
+    { gist: 24, entity: 1, name: "Tova", members: [4, 5, 6, 7], weight: "light" },
     { gist: 25, entity: 2, name: "Linnet", members: [15, 16, 17], weight: "light" },
   ];
   assert.deepEqual(before.observations.filter((o) => o.archived).map((o) => o.id), clusters.flatMap((c) => c.members));
@@ -292,7 +292,7 @@ test("with no consolidation in the row (or no row), consolidation gathers the ho
   assert.deepEqual(before.vectors.map((v) => v.id), ["obs-1-23", "obs-1-24", "obs-2-25"]);
   assert.deepEqual(before.proposals, []);
 
-  for (const row of [null, SILAS_AND_GRAIN, { ...SILAS_AND_GRAIN, touch: ["edit"] }]) {
+  for (const row of [null, CORIN_AND_RUSTY, { ...CORIN_AND_RUSTY, touch: ["edit"] }]) {
     await reset();
     if (row) await setPolicy(row);
     await seedHouse();
@@ -337,7 +337,7 @@ test("the move and its ledger rows are one statement: its placeholders match its
   assert.equal((await rows(`SELECT 1 FROM observations WHERE archived_at IS NOT NULL OR source = 'consolidated'`)).length, 0);
   assert.equal((await rows(`SELECT 1 FROM consolidation_groups`)).length, 0);
   assert.deepEqual(await moves(), []);
-  assert.match(errors.join("\n"), new RegExp(`Consolidation write failed for "Maud" cluster \\[${members.join(",")}\\]: .*test_no_consolidation`));
+  assert.match(errors.join("\n"), new RegExp(`Consolidation write failed for "Tova" cluster \\[${members.join(",")}\\]: .*test_no_consolidation`));
 });
 
 /** A citations trigger that drops every citation of a gist whose words begin UNCITED: the guard then refuses it. */
@@ -355,12 +355,12 @@ async function uncitedGists(): Promise<void> {
 }
 
 test("a cite guard refusal inside a cluster's write reaches runPass: the other clusters still land, the pass is recorded refused, and the night says so", async () => {
-  // Maud has more memories, so she is read first; her gist is refused.
-  const maud = await seedOne("Maud", 12);
+  // Tova has more memories, so she is read first; her gist is refused.
+  const tova = await seedOne("Tova", 12);
   const linnet = await seedOne("Linnet", 10);
   await uncitedGists();
   const generate = async (_env: Env, prompt: string) => ({
-    text: prompt.includes('"Maud"') ? "UNCITED: Maud, read as one." : "Linnet, read as one: the same few things coming back.",
+    text: prompt.includes('"Tova"') ? "UNCITED: Tova, read as one." : "Linnet, read as one: the same few things coming back.",
     model: STUB_MODEL,
   });
 
@@ -368,19 +368,19 @@ test("a cite guard refusal inside a cluster's write reaches runPass: the other c
   const at = new Date(Date.now() - 60_000);
   const n = await runPass(t.env, PASS.consolidation, () => consolidateRelatedObservations(t.env, 3, generate), record, (v) => ({ n: v }));
   assert.equal(n, undefined);
-  // Round 5 (Silas, 5 Oct: "Count what landed even if the run throws
+  // Round 5 (Corin, 5 Oct: "Count what landed even if the run throws
   // after"): the failed record counts Linnet's group, which landed.
   assert.deepEqual(record.map(({ ms: _ms, ...r }) => r), [
     { pass: "Consolidation", ok: false, refused: { guard: "cite", table: "observations", written_by: "daemon:consolidation" }, n: 1 },
   ]);
 
-  // Maud's cluster rolled back whole; Linnet's, read after the refusal, landed and is ledgered.
+  // Tova's cluster rolled back whole; Linnet's, read after the refusal, landed and is ledgered.
   const archived = (await rows<{ id: number }>(`SELECT id FROM observations WHERE archived_at IS NOT NULL ORDER BY id`)).map((r) => r.id);
   assert.deepEqual(archived, linnet.members);
   assert.deepEqual((await moves()).map((m) => m.observation_id), linnet.members);
   const gists = await rows<{ entity_id: number; content: string }>(`SELECT entity_id, content FROM observations WHERE source = 'consolidated'`);
   assert.deepEqual(gists, [{ entity_id: linnet.entityId, content: "Linnet, read as one: the same few things coming back." }]);
-  assert.ok(maud.members.every((id) => !archived.includes(id)));
+  assert.ok(tova.members.every((id) => !archived.includes(id)));
 
   // The night log gives the refusal its own row, and the pass's own row
   // counts what landed; mind_health's line and the night line say both.
@@ -398,7 +398,7 @@ test("a cite guard refusal inside a cluster's write reaches runPass: the other c
 });
 
 test("two refusals in one run: the first is the one thrown, once, after every cluster has had its turn", async () => {
-  await seedOne("Maud", 12);
+  await seedOne("Tova", 12);
   await seedOne("Linnet", 10);
   await uncitedGists();
   const calls: string[] = [];
@@ -411,7 +411,7 @@ test("two refusals in one run: the first is the one thrown, once, after every cl
   assert.equal(calls.length, 2, "both clusters were read");
   const failed = errors.filter((e) => e.startsWith("Consolidation write failed"));
   assert.equal(failed.length, 2);
-  assert.ok(failed[0].includes('"Maud"') && failed[0].includes(thrown.message), `${failed[0]} / ${thrown.message}`);
+  assert.ok(failed[0].includes('"Tova"') && failed[0].includes(thrown.message), `${failed[0]} / ${thrown.message}`);
   assert.ok(!failed[1].includes(thrown.message));
   assert.equal((await rows(`SELECT 1 FROM observations WHERE archived_at IS NOT NULL OR source = 'consolidated'`)).length, 0);
   // Nothing landed, so the refusal carries no count, and its record is as it was.
@@ -444,9 +444,8 @@ test("the ledger rows it writes change nothing a mind without its own row reads:
   const withRows = await texts();
   assert.ok(!withRows.health.includes(HEALTH_DEEP_LABEL));
   assert.ok(withRows.orient.includes("**Since you last landed"), withRows.orient);
-  assert.ok(withRows.orient.includes("**Land here first.**"));
-  assert.ok(withRows.tend.includes("proximity"), withRows.tend);
-  assert.ok(withRows.orient.includes("**Deep archive:** 3 memories resting\n"), withRows.orient);
+  assert.ok(withRows.tend.includes("may be related"), withRows.tend);
+  assert.ok(withRows.orient.includes("**The deep:** 3 memories resting\n"), withRows.orient);
   await t.db.exec(`DELETE FROM deep_moves`);
   assert.deepEqual(await texts(), withRows);
   await t.db.query(`INSERT INTO deep_moves (observation_id, move, by, rule) SELECT unnest($1::int[]), 'to_deep', 'daemon:archive', 'consolidation'`,
@@ -456,13 +455,13 @@ test("the ledger rows it writes change nothing a mind without its own row reads:
   const previous: PreviousLanding = { id: 1, landedAt: new Date(Date.now() - 8 * 3_600_000), model: null };
   assert.ok(!("deep" in (await readSinceLanding(t.env, previous, new Date()))));
 
-  // Silas (a row, consolidation not proposed), at night: told what went, by
+  // Corin (a row, consolidation not proposed), at night: told what went, by
   // name. One in the morning in the mind's zone whatever the clock says
   // (zoneAtHour): what consolidation sends by day is told by day, so on the
   // house's clock this failed from 05:00 to 22:00.
   await reset();
   const night = { ...t.env, MIND_TIMEZONE: zoneAtHour(1) } as Env;
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   const again = await seedOne();
   await recordNightLog(night, [{ pass: PASS.archive, ok: true, ms: 1, n: 0 }], new Date(Date.now() - 60_000), true);
   await consolidateRelatedObservations(night, 3, stubModel().generate);
@@ -488,17 +487,17 @@ test("proposal mode offers one gist per cluster and writes nothing else: no memo
   const [p] = await offered();
   assert.deepEqual(p, {
     id: p.id, proposal_type: "consolidation", status: "pending", from_entity_id: entityId,
-    reason: GIST_REASON(3, "Maud"),
-    detail: { entity_id: entityId, members, gist: "The daemon's reading of Maud: 3 memories, the same few things coming back.", model: "stub-model" },
+    reason: GIST_REASON(3, "Tova"),
+    detail: { entity_id: entityId, members, gist: "The daemon's reading of Tova: 3 memories, the same few things coming back.", model: "stub-model" },
   });
-  assert.equal(GIST_REASON(3, "Maud"), "3 memories about Maud keep coming up together; the daemon read them as one.");
+  assert.equal(GIST_REASON(3, "Tova"), "3 memories about Tova keep coming up together; the daemon read them as one.");
   const after = await state();
   assert.deepEqual({ ...after, proposals: [] }, { ...before, proposals: [] });
   assert.deepEqual(await moves(), []);
 
-  // Silas's own row with "propose" added reads the same, and its policy line says so.
+  // Corin's own row with "propose" added reads the same, and its policy line says so.
   assert.ok((await handleMindArchive(t.env, { action: "policy" })).endsWith(`\n${POLICY_GISTS_PROPOSED}`));
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   assert.ok(!(await handleMindArchive(t.env, { action: "policy" })).includes(POLICY_GISTS_PROPOSED));
 });
 
@@ -515,7 +514,7 @@ test("a gist offered records the model that answered, not a guess at one", async
 
 // An embedding outage (Gemini, asked before the write) is the same: every cluster tried failed, so the pass failed, and says which.
 test("the house way: an embedding that never works fails the pass, writes nothing, and the error names the embedding", async () => {
-  await seedOne("Maud", 12);
+  await seedOne("Tova", 12);
   await seedOne("Linnet", 10);
   setEmbedder(async () => { throw new Error("Gemini embedContent timed out after 10000ms"); });
   await assert.rejects(() => consolidateRelatedObservations(t.env, 3, stubModel().generate),
@@ -528,11 +527,11 @@ test("the house way: an embedding that never works fails the pass, writes nothin
 });
 
 test("the house way: one cluster failing at the voice and the other at the embedding fails the pass, naming both", async () => {
-  await seedOne("Maud", 12);
+  await seedOne("Tova", 12);
   await seedOne("Linnet", 10);
   setEmbedder(async () => { throw new Error("gemini down"); });
   const generate = async (env: Env, prompt: string) => {
-    if (prompt.includes('"Maud"')) throw new Error("workers down");
+    if (prompt.includes('"Tova"')) throw new Error("workers down");
     return stubModel().generate(env, prompt);
   };
   await assert.rejects(() => consolidateRelatedObservations(t.env, 3, generate),
@@ -540,20 +539,20 @@ test("the house way: one cluster failing at the voice and the other at the embed
 });
 
 test("the house way: an embedding that fails for one cluster and works for the other is a pass that did what it could", async () => {
-  await seedOne("Maud", 12);
+  await seedOne("Tova", 12);
   await seedOne("Linnet", 10);
   setEmbedder(async (e, text) => {
-    if (text.startsWith("Maud")) throw new Error("gemini hiccup");
+    if (text.startsWith("Tova")) throw new Error("gemini hiccup");
     return fakeEmbed(e, text);
   });
   assert.equal(await consolidateRelatedObservations(t.env, 3, stubModel().generate), 1);
 });
 
 // A voice that is down is a failed pass, not an ok pass with zero groups (as reflection's already is).
-for (const [mode, policy] of [["the house way", SILAS_AND_GRAIN], ["proposal mode", PROPOSE]] as const) {
+for (const [mode, policy] of [["the house way", CORIN_AND_RUSTY], ["proposal mode", PROPOSE]] as const) {
   test(`${mode}: a voice that never answers fails the pass, writes nothing, and runPass records it failed`, async () => {
     await setPolicy(policy);
-    await seedOne("Maud", 12);
+    await seedOne("Tova", 12);
     await seedOne("Linnet", 10);
     const calls: string[] = [];
     const generate = async (_env: Env, prompt: string): Promise<{ text: string; model: string }> => {
@@ -576,10 +575,10 @@ for (const [mode, policy] of [["the house way", SILAS_AND_GRAIN], ["proposal mod
 
   test(`${mode}: some answers and some failures is a pass that did what it could, not a failed one`, async () => {
     await setPolicy(policy);
-    await seedOne("Maud", 12);
+    await seedOne("Tova", 12);
     await seedOne("Linnet", 10);
     const generate = async (env: Env, prompt: string) => {
-      if (prompt.includes('"Maud"')) throw new Error("Workers AI text: no voice answered (down)");
+      if (prompt.includes('"Tova"')) throw new Error("Workers AI text: no voice answered (down)");
       return stubModel().generate(env, prompt);
     };
     const record: PassRecord[] = [];
@@ -591,7 +590,7 @@ for (const [mode, policy] of [["the house way", SILAS_AND_GRAIN], ["proposal mod
 
 test("the same gathering is never offered twice: not while waiting, not grown by one, not after a rejection, not once kept; a fresh cluster is, and nothing skipped is read", async () => {
   await setPolicy(PROPOSE);
-  const { entityId, ids, members } = await seedOne("Maud", 14);
+  const { entityId, ids, members } = await seedOne("Tova", 14);
   const model = stubModel();
   await consolidateRelatedObservations(t.env, 3, model.generate);
   assert.equal((await offered()).length, 1);
@@ -665,8 +664,8 @@ test("the same gathering, by rule: only what a cluster gained makes it new, and 
 
 test("part of a rejected or kept gathering, the rest gone since, is not offered again; only a material gain makes it new", async () => {
   await setPolicy(PROPOSE);
-  const maud = await entity("Maud");
-  const m = await memories(maud, "Maud", 16);
+  const tova = await entity("Tova");
+  const m = await memories(tova, "Tova", 16);
   const eight = await cluster(m.slice(0, 8));
   const model = stubModel();
   await consolidateRelatedObservations(t.env, 3, model.generate);
@@ -710,7 +709,7 @@ test("part of a rejected or kept gathering, the rest gone since, is not offered 
 
 test("a memory never offered is never held back by one that was, and nothing for good: bridged to a waiting or rejected gist, or grown past a quarter, a cluster is offered", async () => {
   await setPolicy(PROPOSE);
-  const { ids, members } = await seedOne("Maud", 14);
+  const { ids, members } = await seedOne("Tova", 14);
   const model = stubModel();
   await consolidateRelatedObservations(t.env, 3, model.generate);
   const [first] = await offered();
@@ -748,8 +747,8 @@ test("memories never offered, bridged by one pair to a large gathering offered b
   for (const fate of ["waiting", "rejected", "kept"] as const) {
     await reset();
     await setPolicy(PROPOSE);
-    const maud = await entity("Maud");
-    const m = await memories(maud, "Maud", 18);
+    const tova = await entity("Tova");
+    const m = await memories(tova, "Tova", 18);
     // Eight: a gist holds at most CLUSTER_MAX (8) since audit 5.
     const eight = await cluster(m.slice(0, 8));
     const model = stubModel();
@@ -771,7 +770,7 @@ test("memories never offered, bridged by one pair to a large gathering offered b
     assert.equal(all[1].status, "pending", fate);
     assert.equal(model.calls.length, 2, fate);
     assert.match(model.calls[1], /Summarize these 3 observations/, fate);
-    for (const id of three) assert.ok(model.calls[1].includes(`Maud memory ${m.indexOf(id)}:`), fate);
+    for (const id of three) assert.ok(model.calls[1].includes(`Tova memory ${m.indexOf(id)}:`), fate);
 
     // Nothing left to offer: the next run reads nothing.
     await consolidateRelatedObservations(t.env, 3, model.generate);
@@ -819,7 +818,7 @@ test("offerableParts: a cluster that is the same gathering is split by the same 
 });
 
 test("a gist already kept is never gathered, and never joins two clusters: an old house gist beside live memories leaves them offered from the first night", async () => {
-  // Silas's shape: gists the house way wrote, their originals in the deep.
+  // Corin's shape: gists the house way wrote, their originals in the deep.
   await setPolicy(PROPOSE);
   const linnet = await entity("Linnet");
   const r = await memories(linnet, "Linnet", 14);
@@ -844,7 +843,7 @@ test("a gist already kept is never gathered, and never joins two clusters: an ol
 
 test("switched back from propose: the house way leaves a cluster with a waiting gist for the mind and gathers the rest; rejected, it may gather it", async () => {
   await setPolicy(PROPOSE);
-  const { ids, members } = await seedOne("Maud", 14);
+  const { ids, members } = await seedOne("Tova", 14);
   await consolidateRelatedObservations(t.env, 3, stubModel().generate);
   const [waiting] = await offered();
 
@@ -852,7 +851,7 @@ test("switched back from propose: the house way leaves a cluster with a waiting 
   // Two more memories joined to one of the waiting gist's: a cluster that
   // shares a memory with it, so it is left too, though it has grown.
   await cluster([members[0], ids[10], ids[11]]);
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   const model = stubModel();
   assert.equal(await consolidateRelatedObservations(t.env, 3, model.generate), 1);
   assert.equal(model.calls.length, 1, "the cluster left for the mind is not read");
@@ -867,15 +866,15 @@ test("switched back from propose: the house way leaves a cluster with a waiting 
 });
 
 test("a closed entity is never gathered the house way, and none of its memories goes to the deep: not closed before, not closed while the model reads", async () => {
-  for (const row of [null, SILAS_AND_GRAIN]) {
+  for (const row of [null, CORIN_AND_RUSTY]) {
     await reset();
     if (row) await setPolicy(row);
-    const maud = await seedOne("Maud", 12);
+    const tova = await seedOne("Tova", 12);
     const linnet = await seedOne("Linnet", 10);
-    await t.db.query(`UPDATE entities SET closed_at = NOW(), closed_reason = 'the story is over' WHERE id = $1`, [maud.entityId]);
+    await t.db.query(`UPDATE entities SET closed_at = NOW(), closed_reason = 'the story is over' WHERE id = $1`, [tova.entityId]);
     const model = stubModel();
     assert.equal(await consolidateRelatedObservations(t.env, 3, model.generate), 1, JSON.stringify(row));
-    assert.ok(model.calls.every((c) => !c.includes('"Maud"')));
+    assert.ok(model.calls.every((c) => !c.includes('"Tova"')));
     const archived = (await rows<{ id: number }>(`SELECT id FROM observations WHERE archived_at IS NOT NULL ORDER BY id`)).map((o) => o.id);
     assert.deepEqual(archived, linnet.members);
     assert.deepEqual((await moves()).map((m) => m.observation_id), linnet.members);
@@ -883,9 +882,9 @@ test("a closed entity is never gathered the house way, and none of its memories 
 
   // Closed while the model reads its cluster: the move looks again, and the whole cluster is left.
   await reset();
-  const maud = await seedOne("Maud", 12);
+  const tova = await seedOne("Tova", 12);
   const generate = async (_env: Env, prompt: string) => {
-    await t.db.query(`UPDATE entities SET closed_at = NOW(), closed_reason = 'done' WHERE id = $1`, [maud.entityId]);
+    await t.db.query(`UPDATE entities SET closed_at = NOW(), closed_reason = 'done' WHERE id = $1`, [tova.entityId]);
     return stubModel().generate(_env, prompt);
   };
   assert.equal(await consolidateRelatedObservations(t.env, 3, generate), 0);
@@ -938,7 +937,7 @@ test("at most three wait at once; a gist held by a closed entity takes no place;
 test("a row that cannot be read stops the pass before anything is read or sent: no gist, no archive; off, nothing in either mode", async () => {
   await seedOne();
   const model = stubModel();
-  for (const bad of [{ consolidation: "Propose" }, { consolidation: true }, { ...SILAS_AND_GRAIN, consolidation: null }]) {
+  for (const bad of [{ consolidation: "Propose" }, { consolidation: true }, { ...CORIN_AND_RUSTY, consolidation: null }]) {
     await setPolicy(bad);
     await assert.rejects(consolidateRelatedObservations(t.env, 3, model.generate), ForgettingPolicyError);
   }
@@ -949,9 +948,9 @@ test("a row that cannot be read stops the pass before anything is read or sent: 
   assert.equal((await rows(`SELECT 1 FROM observations WHERE archived_at IS NOT NULL OR source = 'consolidated'`)).length, 0);
   assert.equal((await offered()).length, 0);
 
-  // external_consolidation off (Grain): nothing is read or sent, whatever the row says.
+  // external_consolidation off (Rusty): nothing is read or sent, whatever the row says.
   await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('external_consolidation', 'false') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
-  for (const row of [PROPOSE, SILAS_AND_GRAIN]) {
+  for (const row of [PROPOSE, CORIN_AND_RUSTY]) {
     await setPolicy(row);
     assert.equal(await consolidateRelatedObservations(t.env, 3, model.generate), 0);
   }
@@ -963,7 +962,7 @@ test("a row that cannot be read stops the pass before anything is read or sent: 
 // ritual_tend: list, accept, rewrite, reject
 // ---------------------------------------------------------------------------
 
-async function offerOne(name = "Maud"): Promise<{ entityId: number; members: number[]; ids: number[]; proposal: Offered }> {
+async function offerOne(name = "Tova"): Promise<{ entityId: number; members: number[]; ids: number[]; proposal: Offered }> {
   await setPolicy(PROPOSE);
   const seeded = await seedOne(name);
   await consolidateRelatedObservations(t.env, 3, stubModel().generate);
@@ -975,10 +974,10 @@ test("ritual_tend lists the gist with its memories, and only the mind disposes o
   const { members, proposal } = await offerOne();
   const gist = String(proposal.detail.gist);
   const list = await tend();
-  assert.ok(list.startsWith("## Pending Proposals (1)\n"), list);
-  const offer = TEND_GIST_OFFER(proposal.id, 3, "Maud", gist);
-  assert.equal(offer, `**#${proposal.id}** A gathering of 3 memories about Maud, offered as one line: "${gist}". The 3 stay where they are.\n`);
-  const lines = members.map((id, i) => `  · #${id} Maud memory ${i}: the rowan by the gate, the week the rain would not stop\n`).join("");
+  assert.ok(list.startsWith("## Waiting for your answer (1)\n"), list);
+  const offer = TEND_GIST_OFFER(proposal.id, 3, "Tova", gist);
+  assert.equal(offer, `**#${proposal.id}** A gathering of 3 memories about Tova, offered as one line: "${gist}". The 3 stay where they are.\n`);
+  const lines = members.map((id, i) => `  · #${id} Tova memory ${i}: the rowan by the gate, the week the rain would not stop\n`).join("");
   assert.ok(list.includes(`${TEND_GISTS_HEADING(1)}${TEND_GISTS_INTRO}${offer}${lines}\n`), list);
   assert.ok(list.includes(TEND_GIST_ACTION));
   assert.ok(!list.includes("### Cross-Entity Relations"), "a gist is not a relation");
@@ -1028,13 +1027,13 @@ test("accept: the daemon's reading kept beside its memories, derived and cited a
   assert.equal(p.status, "accepted");
   assert.equal(p.detail.accepted_as, gist.id);
   // Accepted once: again is refused, nothing more written.
-  assert.match(await tend({ action: "accept", proposal_id: proposal.id }), /not found or already resolved/);
+  assert.match(await tend({ action: "accept", proposal_id: proposal.id }), /it may be answered already/);
   assert.equal((await rows(`SELECT 1 FROM observations WHERE source = 'consolidated'`)).length, 1);
 });
 
 test("accept with content: the mind's own words, inferred, written in tend, citing the same memories as the mind", async () => {
   const { entityId, members, proposal } = await offerOne();
-  const words = "  Maud and the rowan: what I keep coming back to is the rain that week.  ";
+  const words = "  Tova and the rowan: what I keep coming back to is the rain that week.  ";
   const reply = await tend({ action: "accept", proposal_id: proposal.id, content: words });
   const [gist] = await rows<Record<string, unknown>>(`
     SELECT id, entity_id, content, weight, source, known_as, written_by, archived_at FROM observations WHERE id > $1`, [Math.max(...members, 10)]);
@@ -1056,7 +1055,7 @@ test("accept with content: the mind's own words, inferred, written in tend, citi
   assert.match(await tend({ action: "accept", proposal_id: second.proposal.id, content: "   " }), /^Kept the gist as #\d+: the daemon's reading/);
 });
 
-test("tend shows each memory a gist gathers whole, in its own words; accepting stamps touch by link on exactly those, never one in the deep (Silas and Grain, 5 Oct)", async () => {
+test("tend shows each memory a gist gathers whole, in its own words; accepting stamps touch by link on exactly those, never one in the deep (Corin and Rusty, 5 Oct)", async () => {
   const { members, proposal } = await offerOne();
   // One member long and on two lines, one gone to the deep since the offer.
   const long = `${"the rowan by the gate, ".repeat(8)}and the robin.\nThen the rain, all week.`;
@@ -1066,10 +1065,10 @@ test("tend shows each memory a gist gathers whole, in its own words; accepting s
   const whole = TEND_GIST_MEMBER(members[0], long);
   assert.equal(whole, `  · #${members[0]} ${"the rowan by the gate, ".repeat(8)}and the robin.\n    Then the rain, all week.\n`);
   assert.ok(list.includes(whole), list);
-  assert.ok(list.includes(TEND_GIST_MEMBER(members[1], "Maud memory 1: the rowan by the gate, the week the rain would not stop")), list);
+  assert.ok(list.includes(TEND_GIST_MEMBER(members[1], "Tova memory 1: the rowan by the gate, the week the rain would not stop")), list);
   assert.ok(list.includes(TEND_GIST_RESTING([members[2]])), list);
-  assert.equal(TEND_GIST_RESTING([4, 9]), "  · in the deep since it was offered: #4, #9; not shown here (mind_archive rescue brings one back)\n");
-  assert.ok(!list.includes("Maud memory 2:"), "a member in the deep is not shown");
+  assert.equal(TEND_GIST_RESTING([4, 9]), "  · in the deep since it was offered: #4, #9; not shown here (edit {action: \"bring_back\"} brings one back)\n");
+  assert.ok(!list.includes("Tova memory 2:"), "a member in the deep is not shown");
   assert.ok(!list.includes("..."), "nothing is cut");
 
   // Accepted: linked_at on the two tend showed, not on the one in the deep, nor on anything else.
@@ -1099,48 +1098,46 @@ test("a gist held by a closed entity is not shown in tend, so accepting it by it
   assert.equal((await rows(`SELECT 1 FROM observations WHERE id = ANY($1) AND linked_at IS NOT NULL`, [members])).length, 0);
 });
 
-test("orient tells a mind with gists proposed how many wait in ritual_tend, when any do; held ones are not counted; any other mind is shown what it was (Silas, 5 Oct)", async () => {
+test("orient tells a mind with gists proposed how many wait in ritual_tend, when any do; held ones are not counted; any other mind is shown what it was (Corin, 5 Oct)", async () => {
   await t.db.query(`INSERT INTO landings (landed_at) VALUES (NOW() - interval '8 hours')`);
-  const maud = await offerOne();
+  const tova = await offerOne();
   await offerOne("Linnet");
   const land = async () => {
     await t.db.query(`DELETE FROM landings WHERE id > 1`);
     return handleMindOrient(t.env);
   };
-  assert.equal(GISTS_WAITING(2), "2 gists waiting in ritual_tend");
-  assert.equal(GISTS_WAITING(1), "1 gist waiting in ritual_tend");
+  assert.equal(GISTS_WAITING(2), "2 gists waiting in tend");
+  assert.equal(GISTS_WAITING(1), "1 gist waiting in tend");
   assert.equal(await readGistsWaiting(t.env), 2);
   const two = await land();
   assert.equal(two.split(`${GISTS_WAITING(2)}\n`).length, 2, two);
-  // It sits after the deep archive block, and before the dream and Rising.
-  assert.ok(two.indexOf(GISTS_WAITING(2)) < two.indexOf("**Land here first.**"));
 
   // One held by a closed entity waits unshown in tend, and is not counted.
-  await t.db.query(`UPDATE entities SET closed_at = NOW(), closed_reason = 'done' WHERE id = $1`, [maud.entityId]);
+  await t.db.query(`UPDATE entities SET closed_at = NOW(), closed_reason = 'done' WHERE id = $1`, [tova.entityId]);
   assert.equal(await readGistsWaiting(t.env), 1);
   assert.ok((await land()).includes(`\n${GISTS_WAITING(1)}\n`));
   // None waiting shown: no line.
   await t.db.query(`UPDATE entities SET closed_at = NULL, closed_reason = NULL`);
   for (const p of await offered()) await tend({ action: "reject", proposal_id: p.id });
   assert.equal(await readGistsWaiting(t.env), 0);
-  assert.ok(!(await land()).includes("waiting in ritual_tend"));
+  assert.ok(!(await land()).includes("waiting in tend"));
 
   // Out of proposal mode, one still waiting is not said: tend still lists it, as before.
   const ash = await offerOne("Ash");
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   assert.equal(await readGistsWaiting(t.env), 0);
   const out = await land();
-  assert.ok(!out.includes("waiting in ritual_tend"), out);
+  assert.ok(!out.includes("waiting in tend"), out);
   assert.ok((await tend()).includes(`**#${ash.proposal.id}**`));
 });
 
 test("policy says a gist you accept touches what tend showed you, only for a row that counts links and has gists proposed", async () => {
   await setPolicy({ ...PROPOSE, touch: ["link"] });
   assert.match(await handleMindArchive(t.env, { action: "policy" }),
-    /Touched means surfaced or read, your links \(a memory you link or cite, a pair you accept in ritual_tend, or the memories a gist you accept there showed you whole\)\./);
-  await setPolicy({ ...SILAS_AND_GRAIN, touch: ["edit", "link"] });
+    /Touched means surfaced or read, your links \(a memory you link or cite, a pair you accept in tend, or the memories a gist you accept there showed you whole\)\./);
+  await setPolicy({ ...CORIN_AND_RUSTY, touch: ["edit", "link"] });
   assert.match(await handleMindArchive(t.env, { action: "policy" }),
-    /Touched means surfaced or read, your edits, your links \(a memory you link or cite, or a pair you accept in ritual_tend\)\./);
+    /Touched means surfaced or read, your edits, your links \(a memory you link or cite, or a pair you accept in tend\)\./);
 });
 
 test("a memory deleted since the offer is named in the list and stops the accept; reject still works, and is permanent", async () => {
@@ -1150,7 +1147,7 @@ test("a memory deleted since the offer is named in the list and stops the accept
   assert.ok((await tend()).includes(TEND_GIST_GONE([members[1]])));
   const refused = await tend({ action: "accept", proposal_id: proposal.id });
   // A raw delete records nothing in the removals ledger: who is not said.
-  assert.equal(refused, `${GIST_MEMBER_GONE([members[1]], null)}\nProposal #${proposal.id} is still pending.`);
+  assert.equal(refused, `${GIST_MEMBER_GONE([members[1]], null)}\nProposal #${proposal.id} is still waiting.`);
   assert.ok(!refused.includes("you deleted"), refused);
   assert.equal(GIST_MEMBER_GONE([7], { self: true }), "#7 is gone since this gist was offered, so it cannot be kept: it would keep what you deleted. Reject it, or leave it.");
   assert.equal(GIST_MEMBER_GONE([7, 8], { self: false, who: "dashboard (through the API)" }),
@@ -1164,18 +1161,18 @@ test("a memory deleted since the offer is named in the list and stops the accept
   assert.ok(!(await tend()).includes("### Gists"));
 });
 
-test("a gist's words go on reject, and when a memory it gathered is deleted, whatever its state; the ids stay, and the same gathering is never offered again (Silas, 5 Oct)", async () => {
+test("a gist's words go on reject, and when a memory it gathered is deleted, whatever its state; the ids stay, and the same gathering is never offered again (Corin, 5 Oct)", async () => {
   // Reject: the words go with the rejection, the ids and the model stay.
-  const maud = await offerOne();
-  assert.equal(await tend({ action: "reject", proposal_id: maud.proposal.id }), `Proposal #${maud.proposal.id} rejected.`);
+  const tova = await offerOne();
+  assert.equal(await tend({ action: "reject", proposal_id: tova.proposal.id }), `Proposal #${tova.proposal.id} rejected.`);
   const [rejected] = await offered();
   assert.equal(rejected.status, "rejected");
-  assert.deepEqual(rejected.detail, { entity_id: maud.entityId, members: maud.members, gist: FRAGMENT_REMOVED, model: "stub-model" });
+  assert.deepEqual(rejected.detail, { entity_id: tova.entityId, members: tova.members, gist: FRAGMENT_REMOVED, model: "stub-model" });
   const model = stubModel();
   await consolidateRelatedObservations(t.env, 3, model.generate);
   assert.equal(model.calls.length, 0, "rejected and blank, still the same gathering");
   // Rejected again: nothing more.
-  assert.match(await tend({ action: "reject", proposal_id: maud.proposal.id }), /not found or already resolved/);
+  assert.match(await tend({ action: "reject", proposal_id: tova.proposal.id }), /it may be answered already/);
 
   // A member deleted with mind_delete while the gist waits: the words go,
   // the list says why and names what is gone, and the gist can only be rejected.
@@ -1190,9 +1187,9 @@ test("a gist's words go on reject, and when a memory it gathered is deleted, wha
   assert.ok(list.includes(TEND_GIST_GONE([linnet.members[1]])), list);
   assert.ok(!list.includes(String(linnet.proposal.detail.gist)), "the words are not shown");
   assert.equal(await tend({ action: "accept", proposal_id: linnet.proposal.id }),
-    `${GIST_MEMBER_GONE([linnet.members[1]], { self: true })}\nProposal #${linnet.proposal.id} is still pending.`);
+    `${GIST_MEMBER_GONE([linnet.members[1]], { self: true })}\nProposal #${linnet.proposal.id} is still waiting.`);
   assert.equal(await tend({ action: "accept", proposal_id: linnet.proposal.id, content: "my words" }),
-    `${GIST_MEMBER_GONE([linnet.members[1]], { self: true })}\nProposal #${linnet.proposal.id} is still pending.`);
+    `${GIST_MEMBER_GONE([linnet.members[1]], { self: true })}\nProposal #${linnet.proposal.id} is still waiting.`);
   assert.equal(await tend({ action: "reject", proposal_id: linnet.proposal.id }), `Proposal #${linnet.proposal.id} rejected.`);
 
   // An accepted offer: its words go from the offer, and the gist kept from it stays as it was.
@@ -1214,7 +1211,7 @@ test("a gist's words go on reject, and when a memory it gathered is deleted, wha
   const foreign = await offer(elm.members, "a reading of Elm");
   // An offer that gathered none of them keeps its words.
   const apart = await offer(ash.ids.slice(5, 8), "a reading of three of Ash");
-  assert.match(await handleMindDelete(t.env, { entity_name: "Elm", confirm: true }), /^Deleted entity 'Elm'/);
+  assert.match(await handleMindDelete(t.env, { entity_name: "Elm", confirm: true }), /^Deleted the thing 'Elm'/);
   const gistOf = async (id: number) => (await rows<{ gist: string }>(`SELECT detail ->> 'gist' AS gist FROM daemon_proposals WHERE id = $1`, [id]))[0].gist;
   assert.equal(await gistOf(foreign), FRAGMENT_REMOVED);
   assert.equal(await gistOf(apart), "a reading of three of Ash");
@@ -1227,43 +1224,43 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
   const pending = async (id: number) => {
     const list = await tend();
     const refused = await tend({ action: "accept", proposal_id: id });
-    assert.match(refused, new RegExp(`\\nProposal #${id} is still pending\\.$`));
+    assert.match(refused, new RegExp(`\\nProposal #${id} is still waiting\\.$`));
     return { list, refused };
   };
 
-  // Maud deletes one from the dashboard: the line names the dashboard,
+  // Tova deletes one from the dashboard: the line names the dashboard,
   // never the mind, and so does the accept it refuses.
-  const maud = await offerOne();
-  assert.equal((await deleteOverHttp(maud.members[1], { "X-Mind-Actor": "Dashboard" })).status, 200);
+  const tova = await offerOne();
+  assert.equal((await deleteOverHttp(tova.members[1], { "X-Mind-Actor": "Dashboard" })).status, 200);
   assert.deepEqual(await rows(`SELECT table_name, row_id, actor FROM removals`),
-    [{ table_name: "observations", row_id: String(maud.members[1]), actor: "http:dashboard" }]);
+    [{ table_name: "observations", row_id: String(tova.members[1]), actor: "http:dashboard" }]);
   assert.equal((await offered())[0].detail.gist, FRAGMENT_REMOVED);
   const dashboard = { self: false as const, who: "dashboard (through the API)" };
-  assert.deepEqual(await readDeletedBy(dbOf(t.env), "observations", [maud.members[1]]), dashboard);
-  assert.equal(TEND_GIST_BLANKED(7, 3, "Maud", dashboard),
-    "**#7** A gathering of 3 memories about Maud. Its line is not kept: dashboard (through the API) deleted one of the memories it read.\n");
-  let seen = await pending(maud.proposal.id);
-  assert.ok(seen.list.includes(`${TEND_GIST_BLANKED(maud.proposal.id, 3, "Maud", dashboard)}`), seen.list);
-  assert.ok(seen.list.includes(TEND_GIST_GONE([maud.members[1]])), seen.list);
-  assert.equal(seen.refused, `${GIST_MEMBER_GONE([maud.members[1]], dashboard)}\nProposal #${maud.proposal.id} is still pending.`);
+  assert.deepEqual(await readDeletedBy(dbOf(t.env), "observations", [tova.members[1]]), dashboard);
+  assert.equal(TEND_GIST_BLANKED(7, 3, "Tova", dashboard),
+    "**#7** A gathering of 3 memories about Tova. Its line is not kept: dashboard (through the API) deleted one of the memories it read.\n");
+  let seen = await pending(tova.proposal.id);
+  assert.ok(seen.list.includes(`${TEND_GIST_BLANKED(tova.proposal.id, 3, "Tova", dashboard)}`), seen.list);
+  assert.ok(seen.list.includes(TEND_GIST_GONE([tova.members[1]])), seen.list);
+  assert.equal(seen.refused, `${GIST_MEMBER_GONE([tova.members[1]], dashboard)}\nProposal #${tova.proposal.id} is still waiting.`);
   for (const text of [seen.list, seen.refused]) assert.ok(!/you deleted/.test(text), text);
-  assert.equal(await tend({ action: "reject", proposal_id: maud.proposal.id }), `Proposal #${maud.proposal.id} rejected.`);
+  assert.equal(await tend({ action: "reject", proposal_id: tova.proposal.id }), `Proposal #${tova.proposal.id} rejected.`);
 
   // Two callers, one through the bulk door and one with no header: each
   // named once, in the order of the memories.
   const linnet = await offerOne("Linnet");
   const bulk = await handleApiBulkObservations(new Request("https://mind.test/api/observations/bulk", {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Mind-Actor": "curl.maud" },
+    method: "POST", headers: { "Content-Type": "application/json", "X-Mind-Actor": "curl.tova" },
     body: JSON.stringify({ action: "delete", ids: [linnet.members[0]] }),
   }), t.env);
   assert.equal(bulk.status, 200);
   assert.equal((await deleteOverHttp(linnet.members[2])).status, 200);
-  const two = { self: false as const, who: "curl.maud (through the API) and unknown (through the API)" };
+  const two = { self: false as const, who: "curl.tova (through the API) and unknown (through the API)" };
   assert.deepEqual(await readDeletedBy(dbOf(t.env), "observations", [linnet.members[2], linnet.members[0]]), two);
   seen = await pending(linnet.proposal.id);
   assert.ok(seen.list.includes(TEND_GIST_BLANKED(linnet.proposal.id, 3, "Linnet", two)), seen.list);
   assert.ok(seen.list.includes(TEND_GIST_GONE([linnet.members[0], linnet.members[2]])), seen.list);
-  assert.equal(seen.refused, `${GIST_MEMBER_GONE([linnet.members[0], linnet.members[2]], two)}\nProposal #${linnet.proposal.id} is still pending.`);
+  assert.equal(seen.refused, `${GIST_MEMBER_GONE([linnet.members[0], linnet.members[2]], two)}\nProposal #${linnet.proposal.id} is still waiting.`);
   for (const text of [seen.list, seen.refused]) assert.ok(!/you deleted/.test(text), text);
   assert.equal(await tend({ action: "reject", proposal_id: linnet.proposal.id }), `Proposal #${linnet.proposal.id} rejected.`);
 
@@ -1276,7 +1273,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
     "**#7** A gathering of 3 memories about Ash. Its line is not kept: one of the memories it read was deleted.\n");
   seen = await pending(ash.proposal.id);
   assert.ok(seen.list.includes(TEND_GIST_BLANKED(ash.proposal.id, 3, "Ash", null)), seen.list);
-  assert.equal(seen.refused, `${GIST_MEMBER_GONE([ash.members[0], ash.members[1]], null)}\nProposal #${ash.proposal.id} is still pending.`);
+  assert.equal(seen.refused, `${GIST_MEMBER_GONE([ash.members[0], ash.members[1]], null)}\nProposal #${ash.proposal.id} is still waiting.`);
   for (const text of [seen.list, seen.refused]) assert.ok(!/you deleted|dashboard/.test(text), text);
   assert.equal(await tend({ action: "reject", proposal_id: ash.proposal.id }), `Proposal #${ash.proposal.id} rejected.`);
 
@@ -1294,7 +1291,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
   assert.equal(await readDeletedBy(dbOf(t.env), "observations", elm.members), null);
   seen = await pending(foreign.id);
   assert.ok(seen.list.includes(TEND_GIST_BLANKED(foreign.id, 3, "Other", null)), seen.list);
-  assert.equal(seen.refused, `${GIST_MEMBER_GONE(elm.members, null)}\nProposal #${foreign.id} is still pending.`);
+  assert.equal(seen.refused, `${GIST_MEMBER_GONE(elm.members, null)}\nProposal #${foreign.id} is still waiting.`);
   for (const text of [seen.list, seen.refused]) assert.ok(!/you deleted|dashboard/.test(text), text);
 
   // The ledger kept as unknown, or not there at all: no one is named.
@@ -1308,7 +1305,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
 test("an offer whose words are gone and no member is gone cannot be kept as offered, only in the mind's own words or rejected", async () => {
   const { proposal } = await offerOne();
   await t.db.query(`UPDATE daemon_proposals SET detail = jsonb_set(detail, '{gist}', to_jsonb($1::text)) WHERE id = $2`, [FRAGMENT_REMOVED, proposal.id]);
-  assert.equal(await tend({ action: "accept", proposal_id: proposal.id }), `${GIST_UNREADABLE(proposal.id)}\nProposal #${proposal.id} is still pending.`);
+  assert.equal(await tend({ action: "accept", proposal_id: proposal.id }), `${GIST_UNREADABLE(proposal.id)}\nProposal #${proposal.id} is still waiting.`);
   assert.match(await tend({ action: "accept", proposal_id: proposal.id, content: "My own words for the three." }), /^Kept your words as #\d+/);
 });
 
@@ -1317,12 +1314,12 @@ test("a gist whose entity is gone, or whose detail cannot be read, is refused at
   const [gone] = (await rows<{ id: number }>(`
     INSERT INTO daemon_proposals (proposal_type, from_entity_id, reason, detail) VALUES ('consolidation', 9999, 'r', $1::jsonb) RETURNING id`,
     [JSON.stringify({ entity_id: 9999, members: ids.slice(0, 3), gist: "a reading of three", model: "m" })]));
-  assert.equal(await tend({ action: "accept", proposal_id: gone.id }), `${GIST_ENTITY_GONE}\nProposal #${gone.id} is still pending.`);
-  assert.equal(GIST_ENTITY_GONE, "The entity this gist is about is gone, so there is nowhere to keep it. Reject it, or leave it.");
+  assert.equal(await tend({ action: "accept", proposal_id: gone.id }), `${GIST_ENTITY_GONE}\nProposal #${gone.id} is still waiting.`);
+  assert.equal(GIST_ENTITY_GONE, "The thing this gist is about is gone, so there is nowhere to keep it. Reject it, or leave it.");
 
   const [junk] = (await rows<{ id: number }>(`
     INSERT INTO daemon_proposals (proposal_type, reason, detail) VALUES ('consolidation', 'three memories, read as one', '{"members": "1,2,3"}'::jsonb) RETURNING id`));
-  assert.equal(await tend({ action: "accept", proposal_id: junk.id }), `${GIST_UNREADABLE(junk.id)}\nProposal #${junk.id} is still pending.`);
+  assert.equal(await tend({ action: "accept", proposal_id: junk.id }), `${GIST_UNREADABLE(junk.id)}\nProposal #${junk.id} is still waiting.`);
   assert.equal(GIST_UNREADABLE(5), "Proposal #5 carries no gist that can be read, so there is nothing to keep. Reject it.");
   assert.ok((await tend()).includes(`**#${junk.id}** three memories, read as one\n\n`));
 
@@ -1332,9 +1329,9 @@ test("a gist whose entity is gone, or whose detail cannot be read, is refused at
 });
 
 test("with no gist offered, ritual_tend lists what else waits and no Gists section: the same for a mind with a row and one without, a rejected gist and a closed entity's showing nothing", async () => {
-  const e = await entity("Maud");
+  const e = await entity("Tova");
   const other = await entity("Linnet");
-  const ids = await memories(e, "Maud", 6);
+  const ids = await memories(e, "Tova", 6);
   const r = await memories(other, "Linnet", 2);
   await t.db.query(`UPDATE observations SET weight = 'medium' WHERE id = ANY($1)`, [[ids[4], ids[5]]]);
   await t.db.query(`
@@ -1344,7 +1341,7 @@ test("with no gist offered, ritual_tend lists what else waits and no Gists secti
       ('proximity', NULL, NULL, $3, $5, 'Entity proximity', 0.4)`, [ids[0], ids[1], e, r[0], other]);
   await t.db.query(`INSERT INTO daemon_proposals (proposal_type, lexicon_term, reason, confidence) VALUES ('lexicon_addition', 'wistful', 'used 5 times', 0.5)`);
   await t.db.query(`INSERT INTO daemon_proposals (proposal_type, reason, confidence, detail) VALUES ('event_gather', 'two in one call', 0.8, $1::jsonb)`,
-    [JSON.stringify({ signal: "same_write", members: [ids[2], ids[3]], title: "Maud, 4 Oct", entities: ["Maud"], from: new Date().toISOString(), to: new Date().toISOString(), context: null })]);
+    [JSON.stringify({ signal: "same_write", members: [ids[2], ids[3]], title: "Tova, 4 Oct", entities: ["Tova"], from: new Date().toISOString(), to: new Date().toISOString(), context: null })]);
   await t.db.query(`INSERT INTO orphan_observations (observation_id) VALUES ($1), ($2)`, [ids[4], ids[5]]);
   // A gist already rejected, and one held by a closed entity, show nothing either.
   await t.db.query(`INSERT INTO daemon_proposals (proposal_type, from_entity_id, reason, detail, status) VALUES ('consolidation', $1, 'x', $2::jsonb, 'rejected')`,
@@ -1356,66 +1353,66 @@ test("with no gist offered, ritual_tend lists what else waits and no Gists secti
 
   const linnet = "the rowan by the gate, the week the rain woul...";
   const expected = [
-    "## Pending Proposals (5)",
+    "## Waiting for your answer (5)",
     "",
-    "*Connections the daemon thinks should exist. Review and accept or reject.*",
+    "*What the daemon offers. Accept or reject each.*",
     "",
-    "### Internal Resonances (1)",
-    "*Observations within the same entity that keep appearing together*",
+    "### Within one thing (1)",
+    "*Observations on the same thing that keep surfacing together*",
     "",
-    "**#1** [Maud]",
-    `  "Maud memory 0: ${linnet}"`,
-    `  "Maud memory 1: ${linnet}"`,
+    "**#1** [Tova]",
+    `  "Tova memory 0: ${linnet}"`,
+    `  "Tova memory 1: ${linnet}"`,
     "  *Internal resonance: co-surfaced 3 times*",
     "",
-    "### Cross-Entity Relations (1)",
-    "*Co-surfacing pairs between different entities*",
+    "### Between two things (1)",
+    "*Pairs on different things that keep surfacing together*",
     "",
-    "**#2** Maud (person) ↔ Linnet (person)",
-    `  "Maud memory 0: ${linnet}"`,
+    "**#2** Tova (person) ↔ Linnet (person)",
+    `  "Tova memory 0: ${linnet}"`,
     `  "Linnet memory 0: ${linnet.replace("woul", "wo")}"`,
     "  *Co-surfaced 4 times*",
     "",
-    "### Entity Proximity (1)",
-    "*Entity pairs with significant observations but no formal relation*",
+    "### Things that may be related (1)",
+    "*Two things you hold a lot about, with no relation between them yet*",
     "",
-    "**#3** Maud ↔ Linnet",
-    "  *Entity proximity: Maud (6 obs) and Linnet (2 obs), no existing relation*",
+    "**#3** Tova ↔ Linnet",
+    "  *Two things with no relation yet: Tova (6 observations) and Linnet (2 observations)*",
     "",
-    "### Lexicon Additions (1)",
-    "*Emotion words you keep using that the affect lexicon can't read. Say how each feels to teach it; it counts toward your mood from then on.*",
+    "### Feeling words offered (1)",
+    "*Feeling words you keep using that the house can't read. Say how each feels to teach it; it counts toward your mood from then on.*",
     "",
     '**#4** "wistful"',
     "  *used 5 times*",
     "",
     "### Gatherings (1)",
-    "*Observations the daemon thinks belong to one happening. Nothing is attached until you accept: then they are gathered into an event (kind gathered, known as inferred), under your title if you give one. A rejection is permanent.*",
+    "*Observations the daemon thinks belong to one happening. Nothing is attached until you accept: then they are gathered into one happening (kind gathered, known as inferred), under your title if you give one. A rejection is permanent.*",
     "",
-    '**#5** "Maud, 4 Oct"',
+    '**#5** "Tova, 4 Oct"',
     "  *two in one call*",
-    "  · #3 (Maud) Maud memory 2: the rowan by the gate, the week the rain would not stop",
-    "  · #4 (Maud) Maud memory 3: the rowan by the gate, the week the rain would not stop",
+    "  · #3 (Tova) Tova memory 2: the rowan by the gate, the week the rain would not stop",
+    "  · #4 (Tova) Tova memory 3: the rowan by the gate, the week the rain would not stop",
     "",
-    "### Not Surfaced in 30+ Days (2 total, showing 2)",
-    "*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*",
+    "### Not surfaced in 30+ days (2 total, showing 2)",
+    "*Medium and heavy observations that haven't surfaced in 30+ days. Worth another look?*",
     "",
-    "**#5** ◼ [medium] queued 0d ago",
-    "**Maud** (person): Maud memory 4: the rowan by the gate, the week the rain would not stop...",
+    "**#5** ◼ [medium] listed 0 days ago",
+    "**Tova** (person): Tova memory 4: the rowan by the gate, the week the rain would not stop...",
     "",
-    "**#6** ◼ [medium] queued 0d ago",
-    "**Maud** (person): Maud memory 5: the rowan by the gate, the week the rain would not stop...",
+    "**#6** ◼ [medium] listed 0 days ago",
+    "**Tova** (person): Tova memory 5: the rowan by the gate, the week the rain would not stop...",
     "",
     "---",
-    "**Actions (ritual_tend):**",
-    "  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)",
-    "  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)",
-    "  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)",
-    "  {action:'accept', proposal_id, valence, arousal, note?} → teaches the word to your lexicon (lexicon_addition; valence -1..1, arousal 0..1)",
-    "  {action:'accept', proposal_id} → grows the organ (organ_growth)",
-    "  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening (event_gather)",
-    `  {action:'reject', proposal_id} → dismisses it; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}`,
-    "  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue",
-    "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)",
+    "**What you can do (tend):**",
+    "  {action:'accept', proposal_id, relation_type} → makes the relation (between two things, within one, or two that may be related)",
+    "  {action:'accept', proposal_id, kind, content?} → names it as a value (kind: value, belief, ideology, boundary or commitment)",
+    "  {action:'accept', proposal_id, section, content?} → adds it to your spine, in that section",
+    "  {action:'accept', proposal_id, valence, arousal, note?} → teaches the house the word (valence -1 to 1, arousal 0 to 1)",
+    "  {action:'accept', proposal_id} → grows the organ",
+    "  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening",
+    `  {action:'reject', proposal_id} → turns it down; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}`,
+    "  {action:'rescue', observation_id} → brings a memory on the not-surfaced list back to the surface, and off the list",
+    "  {action:'archive', observation_id} → lets a not-surfaced memory go to the deep (edit {action: \"bring_back\"} brings it back)",
     TEND_DECLARE_ACTION,
   ].join("\n");
 
@@ -1436,8 +1433,8 @@ const removals = () => rows<Removal>(`SELECT table_name, row_id, actor, n_rows F
 const keptId = (reply: string): number => Number(/#(\d+)/.exec(reply)![1]);
 
 test("a kept gist, as offered or in the mind's own words, is deleted by mind_delete: its group row goes, recorded, and the offer keeps its members but not its words", async () => {
-  const maud = await offerOne();
-  const own = keptId(await tend({ action: "accept", proposal_id: maud.proposal.id, content: "My own words for these three." }));
+  const tova = await offerOne();
+  const own = keptId(await tend({ action: "accept", proposal_id: tova.proposal.id, content: "My own words for these three." }));
   const linnet = await offerOne("Linnet");
   const kept = keptId(await tend({ action: "accept", proposal_id: linnet.proposal.id }));
   assert.deepEqual(await rows(`SELECT written_by FROM observations WHERE id = ANY($1) ORDER BY id`, [[own, kept]]),
@@ -1460,30 +1457,30 @@ test("a kept gist, as offered or in the mind's own words, is deleted by mind_del
 
   // The offers stay accepted, with their members and without the words.
   const [a, b] = await offered();
-  for (const [p, gist, seeded] of [[a, own, maud], [b, kept, linnet]] as const) {
+  for (const [p, gist, seeded] of [[a, own, tova], [b, kept, linnet]] as const) {
     assert.equal(p.status, "accepted");
     assert.equal(p.detail.accepted_as, gist);
     assert.deepEqual(p.detail.members, seeded.members);
     assert.equal(p.detail.gist, FRAGMENT_REMOVED);
   }
   // The memories stay where they are, and the same gatherings are not offered again.
-  assert.equal((await rows(`SELECT 1 FROM observations WHERE id = ANY($1) AND archived_at IS NULL`, [[...maud.members, ...linnet.members]])).length, 6);
+  assert.equal((await rows(`SELECT 1 FROM observations WHERE id = ANY($1) AND archived_at IS NULL`, [[...tova.members, ...linnet.members]])).length, 6);
   const model = stubModel();
   await consolidateRelatedObservations(t.env, 3, model.generate);
   assert.equal(model.calls.length, 0);
 });
 
 test("an entity holding a kept gist is deleted whole by mind_delete, and a gist the house way wrote is deleted too", async () => {
-  const maud = await offerOne();
-  const kept = keptId(await tend({ action: "accept", proposal_id: maud.proposal.id }));
+  const tova = await offerOne();
+  const kept = keptId(await tend({ action: "accept", proposal_id: tova.proposal.id }));
   const [group] = await rows<{ id: number }>(`SELECT id FROM consolidation_groups WHERE consolidated_observation_id = $1`, [kept]);
-  assert.equal(await handleMindDelete(t.env, { entity_name: "Maud", confirm: true }), "Deleted entity 'Maud' with 11 observations [embeddings cleaned]");
-  assert.equal((await rows(`SELECT 1 FROM entities WHERE id = $1`, [maud.entityId])).length, 0);
+  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova", confirm: true }), "Deleted the thing 'Tova' with its 11 observations. Their vectors went with them.");
+  assert.equal((await rows(`SELECT 1 FROM entities WHERE id = $1`, [tova.entityId])).length, 0);
   assert.equal((await rows(`SELECT 1 FROM consolidation_groups`)).length, 0);
   assert.deepEqual(await removals(), [
     { table_name: "consolidation_groups", row_id: String(group.id), actor: "self", n_rows: 1 },
     { table_name: "observations", row_id: null, actor: "self", n_rows: 11 },
-    { table_name: "entities", row_id: String(maud.entityId), actor: "self", n_rows: 1 },
+    { table_name: "entities", row_id: String(tova.entityId), actor: "self", n_rows: 1 },
   ]);
 
   // The house way: before, its gists could not be deleted either.
@@ -1499,9 +1496,9 @@ test("an entity holding a kept gist is deleted whole by mind_delete, and a gist 
 
 test("after a merge, a waiting gist is shown under the survivor and accepted there", async () => {
   const { entityId, members, proposal } = await offerOne();
-  const survivor = await entity("Maud B");
+  const survivor = await entity("Tova B");
   assert.equal((await mergeEntities(t.env, entityId, survivor, "self")).status, "merged");
-  assert.ok((await tend()).includes(TEND_GIST_OFFER(proposal.id, 3, "Maud B", String(proposal.detail.gist))));
+  assert.ok((await tend()).includes(TEND_GIST_OFFER(proposal.id, 3, "Tova B", String(proposal.detail.gist))));
 
   const reply = await tend({ action: "accept", proposal_id: proposal.id });
   assert.match(reply, /^Kept the gist as #\d+/);
@@ -1544,7 +1541,7 @@ test("what consolidation sends to the deep by day is told by day, by its own tim
   // Noon in the mind's zone; eleven hours back it was one in the morning there.
   const env = { ...t.env, MIND_TIMEZONE: zoneAtHour(12) } as Env;
   assert.equal(isNightAt(env.MIND_TIMEZONE!, new Date()), false);
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
 
   // Last night a night tick gathered Linnet: its moves, and its row, at one in the morning.
   const linnet = await seedOne("Linnet", 10);
@@ -1556,11 +1553,11 @@ test("what consolidation sends to the deep by day is told by day, by its own tim
 
   // A day tick now: consolidation runs light. Read while the tick still runs,
   // its row not yet written, the latest row being last night's: by day.
-  const maud = await seedOne("Maud", 12);
+  const tova = await seedOne("Tova", 12);
   assert.equal(await consolidateRelatedObservations(env, 1, stubModel().generate), 1);
   const during = (await readDeepLastNight(env))!;
   assert.deepEqual(namedIds(during), linnet.members);
-  assert.deepEqual(namedIds(during.byDay), maud.members);
+  assert.deepEqual(namedIds(during.byDay), tova.members);
   assert.equal(during.byDay?.total, 3);
 
   // The tick's row lands at its end: the same.
@@ -1568,7 +1565,7 @@ test("what consolidation sends to the deep by day is told by day, by its own tim
   const deep = (await readDeepLastNight(env))!;
   assert.deepEqual(deep, during);
   const day = DEEP_DAY_LINE(3, named(deep.byDay!));
-  assert.equal(day, `Went to the deep by day, gathered into a gist: 3. ${named(deep.byDay!)}. mind_archive rescue brings one back.`);
+  assert.equal(day, `Went to the deep by day, gathered into a gist: 3. ${named(deep.byDay!)}. edit {action: "bring_back"} brings one back.`);
   assert.equal(deepLine(deep), `${DEEP_LINE(3, named(deep))}\n${day}`);
 
   // orient says the night's, then the day's on its own line; mind_health names only the night's.
@@ -1581,12 +1578,12 @@ test("what consolidation sends to the deep by day is told by day, by its own tim
   const previous: PreviousLanding = { id: 1, landedAt: new Date(Date.now() - 12 * 3_600_000), model: null };
   const since = await readSinceLanding(env, previous, new Date());
   assert.deepEqual(namedIds(since.deep), linnet.members);
-  assert.deepEqual(namedIds(since.deep?.byDay), maud.members);
+  assert.deepEqual(namedIds(since.deep?.byDay), tova.members);
 
   // The same moves, read for a mind whose night it is now (and whose
   // afternoon it was eleven hours back): placed by that mind's own night.
   const other = (await readDeepLastNight({ ...env, MIND_TIMEZONE: zoneAtHour(1) } as Env))!;
-  assert.deepEqual(namedIds(other), maud.members);
+  assert.deepEqual(namedIds(other), tova.members);
   assert.deepEqual(namedIds(other.byDay), linnet.members);
 });
 
@@ -1605,16 +1602,16 @@ test("a run by hand writes no night log row: what it sends by day is told by day
 
   // By day, forced: last night's tick ten hours back, nothing moved, and no tick since.
   const dayEnv = { ...t.env, MIND_TIMEZONE: zoneAtHour(12) } as Env;
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   await recordNightLog(dayEnv, [{ pass: PASS.archive, ok: true, ms: 1, n: 0 }, { pass: PASS.consolidation, ok: true, ms: 1, n: 0 }],
     new Date(Date.now() - 10 * 3_600_000), true);
-  const maud = await seedOne("Maud", 12);
-  const out = await runOnePass(dayEnv, { mind: "SILAS", pass: "consolidation", force: true, regenerate: false }, deps);
-  assert.deepEqual(out, ["[run-pass SILAS consolidation] consolidated 1 observation group (night-full, up to 3 entities)"]);
+  const tova = await seedOne("Tova", 12);
+  const out = await runOnePass(dayEnv, { mind: "CORIN", pass: "consolidation", force: true, regenerate: false }, deps);
+  assert.deepEqual(out, ["[run-pass CORIN consolidation] consolidated 1 observation group (night-full, up to 3 entities)"]);
   assert.equal(await ticks(), 2, "no row for a run by hand");
   const deep = (await readDeepLastNight(dayEnv))!;
   assert.equal(deep.total, 0);
-  assert.deepEqual(namedIds(deep.byDay), maud.members);
+  assert.deepEqual(namedIds(deep.byDay), tova.members);
   const day = DEEP_DAY_LINE(3, named(deep.byDay!));
   assert.equal(deepLine(deep), day);
   const orient = await handleMindOrient(dayEnv);
@@ -1625,11 +1622,11 @@ test("a run by hand writes no night log row: what it sends by day is told by day
   // At night, not forced: the night's.
   await reset();
   const nightEnv = { ...t.env, MIND_TIMEZONE: zoneAtHour(1) } as Env;
-  await setPolicy(SILAS_AND_GRAIN);
+  await setPolicy(CORIN_AND_RUSTY);
   await recordNightLog(nightEnv, [{ pass: PASS.archive, ok: true, ms: 1, n: 0 }], new Date(Date.now() - 3_600_000), true);
   const linnet = await seedOne("Linnet", 12);
-  assert.deepEqual(await runOnePass(nightEnv, { mind: "SILAS", pass: "consolidation", force: false, regenerate: false }, deps),
-    ["[run-pass SILAS consolidation] consolidated 1 observation group (night-full, up to 3 entities)"]);
+  assert.deepEqual(await runOnePass(nightEnv, { mind: "CORIN", pass: "consolidation", force: false, regenerate: false }, deps),
+    ["[run-pass CORIN consolidation] consolidated 1 observation group (night-full, up to 3 entities)"]);
   assert.equal(await ticks(), 1);
   const tonight = (await readDeepLastNight(nightEnv))!;
   assert.deepEqual(namedIds(tonight), linnet.members);
@@ -1642,8 +1639,9 @@ test("a run by hand writes no night log row: what it sends by day is told by day
 
 test("audit 5: the house way never gathers a heavy memory, and one made heavy while the model reads rolls the cluster back", async () => {
   // Five in a chain, the middle one heavy: the heavy one is out of the graph, so the chain splits into two of two, no cluster at all.
-  let maud = await entity("Maud");
-  let m = await memories(maud, "Maud", 10);
+  // Eleven memories, so the ten that are not heavy still pass the bar (round 2, fix 20: the bar counts only what this way gathers).
+  let tova = await entity("Tova");
+  let m = await memories(tova, "Tova", 11);
   await cluster(m.slice(0, 5));
   await t.db.query(`UPDATE observations SET weight = 'heavy' WHERE id = $1`, [m[2]]);
   let model = stubModel();
@@ -1653,8 +1651,8 @@ test("audit 5: the house way never gathers a heavy memory, and one made heavy wh
 
   // Beside a cluster of its own: the three others are gathered, the heavy one stays where it is, live and uncited.
   await reset();
-  maud = await entity("Maud");
-  m = await memories(maud, "Maud", 10);
+  tova = await entity("Tova");
+  m = await memories(tova, "Tova", 11);
   await cluster(m.slice(0, 4));
   await t.db.query(`UPDATE observations SET weight = 'heavy' WHERE id = $1`, [m[3]]);
   model = stubModel();
@@ -1665,8 +1663,8 @@ test("audit 5: the house way never gathers a heavy memory, and one made heavy wh
 
   // Made heavy while the model reads: the move looks again, and nothing of the cluster is written.
   await reset();
-  maud = await entity("Maud");
-  m = await memories(maud, "Maud", 10);
+  tova = await entity("Tova");
+  m = await memories(tova, "Tova", 10);
   await cluster(m.slice(0, 3));
   const generate = async (env: Env, prompt: string) => {
     await t.db.query(`UPDATE observations SET weight = 'heavy' WHERE id = $1`, [m[1]]);
@@ -1679,8 +1677,8 @@ test("audit 5: the house way never gathers a heavy memory, and one made heavy wh
 
 test("audit 5: proposal mode may still offer a heavy memory in a gist: nothing is archived that way", async () => {
   await setPolicy(PROPOSE);
-  const maud = await entity("Maud");
-  const m = await memories(maud, "Maud", 10);
+  const tova = await entity("Tova");
+  const m = await memories(tova, "Tova", 10);
   await cluster(m.slice(0, 3));
   await t.db.query(`UPDATE observations SET weight = 'heavy' WHERE id = $1`, [m[1]]);
   await consolidateRelatedObservations(t.env, 3, stubModel().generate);
@@ -1691,8 +1689,8 @@ test("audit 5: proposal mode may still offer a heavy memory in a gist: nothing i
 
 test("audit 5: a gist holds at most CLUSTER_MAX memories, the first its walk reaches; the house way leaves the rest live", async () => {
   assert.equal(CLUSTER_MAX, 8);
-  const maud = await entity("Maud");
-  const m = await memories(maud, "Maud", 14);
+  const tova = await entity("Tova");
+  const m = await memories(tova, "Tova", 14);
   await cluster(m.slice(0, 12));
   const model = stubModel();
   assert.equal(await consolidateRelatedObservations(t.env, 3, model.generate), 1);

@@ -79,7 +79,7 @@ export const REMIND_TAIL = "If it still stands, run the same call again and it g
 // worded: DRAFT (Fable), awaiting Simon
 export const STOP_HEAD = (lessonId) => `Lesson #${lessonId}, from your own memory, says stop, and this call was not made:`;
 // worded: DRAFT (Fable), awaiting Simon
-export const STOP_TAIL = "This holds every time. If the lesson no longer holds, change its trigger (lesson_keep with its id and trigger) or take it away (trigger \"remove\"), or retire the lesson (lesson_outcome).";
+export const STOP_TAIL = "This holds every time. If the lesson no longer holds, change its trigger (edit {action: \"lesson_trigger\"} with its id and trigger) or take it away (trigger \"remove\"), or retire the lesson (edit {action: \"lesson_outcome\"}).";
 
 /** Read the arguments: one house address, and the two secret flags. Anything else is ignored; a secret is never taken from here. */
 export function parseArgs(argv) {

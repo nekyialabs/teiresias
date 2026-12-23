@@ -24,6 +24,7 @@ import {
   SELFREAD_NEAR, SELFREAD_VERDICT,
 } from "../voice/orient";
 import { dbOf } from "../db";
+import { moodWord } from "../daemon/mood";
 
 export const SELF_READ_MAX = 500;
 
@@ -58,7 +59,9 @@ export function scoreSelfRead(text: string, mind?: Lexicon): CoreAffect | null {
 }
 
 export interface SnapshotMood {
-  dominant?: string;
+  /** Null, or "insufficient data" in a snapshot from before issue #16, when the reading named no mood. */
+  dominant?: string | null;
+  confidence?: string | null;
   valence?: number;
   arousal?: number;
   as_of?: string | null;
@@ -96,7 +99,8 @@ export async function recordSelfRead(env: Env, text: string, snapshot: SnapshotM
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, [text,
         mine?.valence ?? null,
         mine?.arousal ?? null,
-        snapshot?.dominant ?? null,
+        // The mood the snapshot named, never "insufficient data" (issue #16).
+        moodWord(snapshot),
         typeof snapshot?.valence === "number" ? snapshot.valence : null,
         typeof snapshot?.arousal === "number" ? snapshot.arousal : null,
         snapshot?.as_of ?? null]);

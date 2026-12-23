@@ -1,5 +1,5 @@
 // Forgetting H: dream recurrence. A dream is compared against dreams 4 to 30
-// nights back (Silas, 5 Oct: "A real return is real whatever its label."),
+// nights back (Corin, 5 Oct: "A real return is real whatever its label."),
 // and needs at least 3 shared fragment ids and Jaccard at least 0.4; every
 // dream is labelled with the rule it was looked for by (0044). Orient says
 // the recurrence plainly.
@@ -68,7 +68,7 @@ const SEVEN = ids("a", "b", "c", "d", "e", "f", "g");
 
 /** One earlier dream, dated `back` nights before TONIGHT. */
 async function dream(back: number, fragmentIds: string[], o: { root?: number | null; count?: number } = {}): Promise<number> {
-  const fragments = fragmentIds.map((id, i) => ({ type: "observation", id, score: 0.5, content: "x", entity: i % 2 ? "Maud" : "Millbrook" }));
+  const fragments = fragmentIds.map((id, i) => ({ type: "observation", id, score: 0.5, content: "x", entity: i % 2 ? "Tova" : "Millbrook" }));
   return (await t.db.query<{ id: number }>(
     `INSERT INTO dreams (dream_date, content, fragments, recurring_dream_id, recurrence_count, recurrence_formula)
      VALUES ($1, 'a dream', $2, $3, $4, 'v2') RETURNING id`,
@@ -103,7 +103,7 @@ test("the three nights before tonight are skipped; a return 4 to 30 nights back 
     await t.db.exec(`TRUNCATE dreams RESTART IDENTITY CASCADE`);
     const id = await dream(back, SEVEN);
     const found = await find(SEVEN);
-    assert.deepEqual(found, { recurringDreamId: id, recurrenceCount: 2, recurrenceNote: "Millbrook, Maud" }, `${back} nights back`);
+    assert.deepEqual(found, { recurringDreamId: id, recurrenceCount: 2, recurrenceNote: "Millbrook, Tova" }, `${back} nights back`);
   }
   // The narrow nights: tonight's material drawn again from the last three
   // dreams (pickDreamFragments' second pass) is no return.
@@ -184,7 +184,7 @@ test("novelty pressure reads the nights the comparison skips, by date, so no dre
 test("a latent record that is not JSON, or empty, is skipped; the search goes on", async () => {
   const id = await dream(10, SEVEN);
   await t.db.query(`INSERT INTO dreams (dream_date, content, fragments) VALUES ('2026-10-01', 'x', 'not json'), ('2026-09-30', 'y', '[]')`);
-  assert.deepEqual(await find(SEVEN), { recurringDreamId: id, recurrenceCount: 2, recurrenceNote: "Millbrook, Maud" });
+  assert.deepEqual(await find(SEVEN), { recurringDreamId: id, recurrenceCount: 2, recurrenceNote: "Millbrook, Tova" });
   assert.equal(await find(ids("x", "y", "z")), null);
 });
 
@@ -197,7 +197,7 @@ const NIGHT = new Date("2026-10-05T00:30:00Z"); // 01:30 BST, keyed 5 Oct
 
 async function seedMind(): Promise<void> {
   await handleMindWrite(t.env, {
-    type: "observation", entity_name: "Maud",
+    type: "observation", entity_name: "Tova",
     observations: ["the pavilion stairs", "rain on the bandstand", "the drama of it"],
   });
   await handleMindWrite(t.env, {
@@ -290,7 +290,7 @@ const recurrenceLine = (out: string) => out.split("\n").find((l) => l.startsWith
 test("orient says a recurrence plainly, and, when the dream it returned to cannot be found, that it was a real return", async () => {
   const root = await recurringLastNight();
   assert.equal(recurrenceLine(await handleMindOrient(t.env)),
-    `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_COUNTED_V2}.`);
+    `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_COUNTED_V2}.`);
   assert.equal(RECURRENCE_COUNTED_V2, " (a real return: the same memories, 4 to 30 nights apart)");
 });
 
@@ -299,7 +299,7 @@ test("orient names a return plainly, the dream it returned to found again by the
   const insert = async (back: number, list: string[], root: number | null = null, count = 0) => (await t.db.query<{ id: number }>(
     `INSERT INTO dreams (dream_date, content, fragments, recurring_dream_id, recurrence_count, recurrence_formula, emotional_seed)
      VALUES ($1, 'A stair that keeps arriving.', $2, $3, $4, 'v2', 'tender') RETURNING id`,
-    [addDays(today, -back), JSON.stringify(list.map((id) => ({ id, entity: "Maud" }))), root, count])).rows[0].id;
+    [addDays(today, -back), JSON.stringify(list.map((id) => ({ id, entity: "Tova" }))), root, count])).rows[0].id;
   // A dream 20 nights back, a dream 9 back that returned to it, and last
   // night, which returned to the nearer one, the newest of equals.
   const root = await insert(20, SEVEN);
@@ -307,18 +307,18 @@ test("orient names a return plainly, the dream it returned to found again by the
   await insert(0, SEVEN, root, 3);
 
   assert.equal(recurrenceLine(await handleMindOrient(t.env)),
-    `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_RETURNS(9)}.`);
+    `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_RETURNS(9)}.`);
   assert.equal(RECURRENCE_RETURNS(9), " (returns to a dream from 9 nights ago)");
   assert.doesNotMatch(RECURRENCE_RETURNS(9), /Jaccard|shared|3 or more|4 to 30/, "no overlap maths");
 
   // The nearer dream deleted: the rule finds the root itself, under the same root.
   await t.db.query(`DELETE FROM dreams WHERE id = $1`, [echo]);
   assert.equal(recurrenceLine(await handleMindOrient(t.env)),
-    `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_RETURNS(20)}.`);
+    `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_RETURNS(20)}.`);
   // A dream the night pass never saw, under another root: no return is named that the count does not stand behind.
   await insert(5, SEVEN);
   assert.equal(recurrenceLine(await handleMindOrient(t.env)),
-    `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_COUNTED_V2}.`);
+    `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_COUNTED_V2}.`);
 });
 
 test("a dream not labelled v2 (imported or older) is counted the old way in orient, never described with the v2 sentence", async () => {
@@ -331,7 +331,7 @@ test("a dream not labelled v2 (imported or older) is counted the old way in orie
       `INSERT INTO dreams (dream_date, content, fragments, recurring_dream_id, recurrence_count, recurrence_formula, emotional_seed)
        VALUES (to_char(NOW(), 'YYYY-MM-DD'), 'A stair that keeps arriving.', '[]', $1, 3, $2, 'tender')`, [root, formula]);
     const line = recurrenceLine(await handleMindOrient(t.env));
-    assert.equal(line, `↻ The same material keeps rising — 3 nights circling dream #${root}${RECURRENCE_COUNTED_OLD}.`, String(formula));
+    assert.equal(line, `↻ The same material keeps rising: 3 nights circling dream #${root}${RECURRENCE_COUNTED_OLD}.`, String(formula));
     assert.doesNotMatch(String(line), /real return|returns to a dream/);
   }
   assert.equal(RECURRENCE_COUNTED_OLD, " (counted the old way)");

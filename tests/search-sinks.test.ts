@@ -33,9 +33,9 @@ beforeEach(async () => {
 afterEach(() => restore());
 
 async function entity(): Promise<number> {
-  const found = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`)).rows[0];
+  const found = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`)).rows[0];
   if (found) return found.id;
-  return (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  return (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
 }
 async function memory(content: string, cosine: number, opts: { archived?: boolean; daysAgo?: number } = {}) {
   const eid = await entity();
@@ -43,7 +43,7 @@ async function memory(content: string, cosine: number, opts: { archived?: boolea
     `INSERT INTO observations (entity_id, content, weight, added_at, archived_at) VALUES ($1, $2, 'medium', NOW() - make_interval(days => $3), $4) RETURNING id`,
     [eid, content, opts.daysAgo ?? 0, opts.archived ? new Date() : null]);
   const id = `obs-${eid}-${rows[0].id}`;
-  await vectorUpsert(dbOf(t.env), [{ id, values: vec(tiltFor(cosine)), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "observation", entity: "Maud", content } }]);
+  await vectorUpsert(dbOf(t.env), [{ id, values: vec(tiltFor(cosine)), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "observation", entity: "Tova", content } }]);
   return id;
 }
 async function dream(content: string, cosine: number): Promise<void> {
@@ -65,12 +65,12 @@ test("the only relevant memory is archived: it is returned, last, tagged, and ha
   const out = await handleMindSearch(t.env, { query: "the gate" });
   const memories = out.slice(out.indexOf("**Memories:**"));
   assert.ok(memories.includes("the only memory about the gate: archived"), out);
-  assert.match(memories, /\[archived, ranked down\][^\n]*\nthe only memory about the gate/);
+  assert.match(memories, /\[in the deep, ranked down\][^\n]*\nthe only memory about the gate/);
   assert.ok(memories.indexOf("unrelated fresh memory 8") < memories.indexOf("the only memory about the gate"), "it sinks to the bottom");
   const closest = lines(closestOf(out));
   assert.equal(closest.length, 3, "three lines, as ever");
   assert.ok(closest[0].includes("unrelated fresh memory 0") && closest[1].includes("unrelated fresh memory 1"), "the two nearest others keep the first seats");
-  assert.match(closest[2], /obs #\d+ \(65\.0%\) \[archived, ranked down\]/, "and the archived one, nearest of all, the last");
+  assert.match(closest[2], /obs #\d+ \(65\.0%\) \[in the deep, ranked down\]/, "and the archived one, nearest of all, the last");
 });
 
 test("a small n_results with an exact-name hit beside it does not cut the archived memory out", async () => {
@@ -101,7 +101,7 @@ test("an archived memory that is not the nearest is ranked down as before", asyn
 });
 
 test("an archived memory with a fresh one about as near is ranked down as before: the demotion is for that", async () => {
-  // Silas's #159 case at the Workers sizes: the archived one is nearest, by 0.10, less than half the 0.628 gap.
+  // Corin's #159 case at the Workers sizes: the archived one is nearest, by 0.10, less than half the 0.628 gap.
   await memory("the cat who owns the porch: archived", 0.6, { archived: true, daysAgo: 100 });
   await memory("the cat who owns the porch: fresh", 0.5);
   for (let i = 0; i < 4; i++) await memory(`unrelated fresh memory ${i}`, 0.3 - i * 0.01);
@@ -133,7 +133,7 @@ test("n_results 1: the live top memory keeps the one place; the archived nearest
   const closest = lines(closestOf(out));
   assert.equal(closest.length, 3);
   assert.ok(closest[0].includes("F the live memory"));
-  assert.ok(closest[2].includes("M the archived memory") && closest[2].includes("[archived, ranked down]"), closest.join("\n"));
+  assert.ok(closest[2].includes("M the archived memory") && closest[2].includes("[in the deep, ranked down]"), closest.join("\n"));
 });
 
 test("n_results 3: the seat takes the last place, the top two are the live ones, and Closest agrees on who sank", async () => {
@@ -189,7 +189,7 @@ const cand = (n: number, cosine: number, extra: Partial<ClosestCandidate> = {}):
   ({ kind: "observation", ref: `obs #${n}`, vectorId: `obs-1-${n}`, cosine, preview: `m${n}`, ...extra });
 
 test("closestTop: the nearest, demoted and sunk, takes the last seat; the gap is the model's", () => {
-  const pool = [cand(1, 0.65, { demoted: true, tags: " [archived, ranked down]" }), cand(2, 0.3), cand(3, 0.29), cand(4, 0.28), cand(5, 0.27)];
+  const pool = [cand(1, 0.65, { demoted: true, tags: " [in the deep, ranked down]" }), cand(2, 0.3), cand(3, 0.29), cand(4, 0.28), cand(5, 0.27)];
   const wk = closestTop(pool, { archivedGap: WORKERS_THRESHOLDS.closestArchivedGap }).map((c) => c.vectorId);
   assert.deepEqual(wk, ["obs-1-2", "obs-1-3", "obs-1-1"]);
   // At the baseline's gap (0.30) it is above the unrelated ones anyway, and heads nothing it should not: 0.65 - 0.30 = 0.35 > 0.30.

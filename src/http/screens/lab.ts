@@ -10,8 +10,9 @@
  */
 
 import { dbOf } from "../../db";
-import { THING_LIVE, thingOnNoThing } from "../../memory/unlinked";
+import { OBSERVATION_CURRENT, OBSERVATION_LIVE, OBSERVATION_OWN, THING_LIVE, thingOnNoThing } from "../../memory/unlinked";
 import { readMindFlag } from "../../shared/mind-settings";
+import { localDay } from "../../shared/time";
 import { getSubconsciousState } from "../../daemon/state";
 import { iso, num, numOrNull, isOn, readSwitches, type ScreenCtx } from "./common";
 import { lastTick, nextTickAt, TICK_EVERY_MINUTES } from "./night";
@@ -41,7 +42,11 @@ export interface MemoryCounts {
   embeddable: number;
 }
 
-/** Memories counted once, by state; a memory is archived, or superseded, or live (common.ts OBS_STATE_SQL). */
+/**
+ * Memories counted once, by state; a memory is archived, or superseded, or live (common.ts obsStateSql). Superseded
+ * is replaced: superseded, or past its valid_until (round 2, X8: an expired fact counted as live). Today and the week
+ * count what the mind wrote, not the night's gists (X6: a mind that wrote nothing read "+3 today" after a night).
+ */
 export async function memoryCounts(ctx: ScreenCtx): Promise<MemoryCounts> {
   const db = dbOf(ctx.env);
   const today = await startOfToday(ctx);
@@ -49,12 +54,12 @@ export async function memoryCounts(ctx: ScreenCtx): Promise<MemoryCounts> {
   const [row, waiting] = await Promise.all([
     db.one(
       `SELECT count(*) AS total,
-              count(*) FILTER (WHERE archived_at IS NULL AND superseded_by IS NULL) AS live,
-              count(*) FILTER (WHERE archived_at IS NOT NULL) AS archived,
-              count(*) FILTER (WHERE archived_at IS NULL AND superseded_by IS NOT NULL) AS superseded,
-              count(*) FILTER (WHERE added_at >= $1) AS today,
-              count(*) FILTER (WHERE added_at >= $2) AS week
-       FROM observations`,
+              count(*) FILTER (WHERE ${OBSERVATION_LIVE}) AS live,
+              count(*) FILTER (WHERE o.archived_at IS NOT NULL) AS archived,
+              count(*) FILTER (WHERE o.archived_at IS NULL AND NOT (${OBSERVATION_CURRENT})) AS superseded,
+              count(*) FILTER (WHERE o.added_at >= $1 AND ${OBSERVATION_OWN}) AS today,
+              count(*) FILTER (WHERE o.added_at >= $2 AND ${OBSERVATION_OWN}) AS week
+       FROM observations o`,
       [today, week],
     ),
     // Archived memories are left out: the backfill (daemon/embedding-backfill.ts) embeds only what is not in the deep, so one
@@ -158,7 +163,12 @@ export async function labView(ctx: ScreenCtx): Promise<Record<string, unknown>> 
     db.one(`SELECT count(*) AS c FROM identity WHERE archived_at IS NULL`),
     db.one(`SELECT count(*) AS c FROM compass`),
     db.one(`SELECT count(*) FILTER (WHERE status = 'kept') AS kept, count(*) FILTER (WHERE last_used_at > $1) AS used_week FROM lessons`, [week]),
-    db.one(`SELECT count(*) FILTER (WHERE status = 'open') AS open, to_char(min(expect_by) FILTER (WHERE status = 'open'), 'YYYY-MM-DD') AS next_due FROM predictions`),
+    // The next due is the next to come; the overdue are said apart (round 2, fix 19; dashboard #15: "the next is due" a past day).
+    db.one(`SELECT count(*) FILTER (WHERE status = 'open') AS open,
+                   to_char(min(expect_by) FILTER (WHERE status = 'open' AND expect_by >= $1::date), 'YYYY-MM-DD') AS next_due,
+                   count(*) FILTER (WHERE status = 'open' AND expect_by < $1::date) AS overdue,
+                   to_char(min(expect_by) FILTER (WHERE status = 'open' AND expect_by < $1::date), 'YYYY-MM-DD') AS overdue_since
+            FROM predictions`, [localDay(ctx.now, ctx.tz)]),
     db.one(`SELECT count(*) AS c, max(dream_date) AS last FROM dreams`),
     db.one(`SELECT count(*) AS c FROM drives WHERE enabled`),
   ]);
@@ -233,7 +243,10 @@ export async function labView(ctx: ScreenCtx): Promise<Record<string, unknown>> 
       spine: num(spine?.c),
       compass: num(compass?.c),
       lessons: { kept: num(lessons?.kept), used_week: num(lessons?.used_week) },
-      predictions: { open: num(predictions?.open), next_due: (predictions?.next_due as string | null) ?? null },
+      predictions: {
+        open: num(predictions?.open), next_due: (predictions?.next_due as string | null) ?? null,
+        overdue: num(predictions?.overdue), overdue_since: (predictions?.overdue_since as string | null) ?? null,
+      },
       weather: { days, now: now.word, fronts: now.front ? 1 : 0, running_days: now.running_days },
       dreams: {
         // A dream is made only while embeddings are on (its gathering walks vector space); its text voice is the

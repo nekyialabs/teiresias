@@ -71,12 +71,12 @@ const says = (text: string) => async (_env: Env, _prompt: string) => ({ text, mo
  * three of which co-surface (a cluster). Returns the cluster's ids.
  */
 async function seedCluster(): Promise<{ entityId: number; cluster: number[]; others: number[] }> {
-  const entityId = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const entityId = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   const ids: number[] = [];
   for (let i = 0; i < CONSOLIDATION_MIN_OBS; i++) {
     ids.push((await rows<{ id: number }>(
       `INSERT INTO observations (entity_id, content, weight) VALUES ($1, $2, $3) RETURNING id`,
-      [entityId, `Maud note ${i}`, i === 1 ? "medium" : "light"]
+      [entityId, `Tova note ${i}`, i === 1 ? "medium" : "light"]
     ))[0].id);
   }
   const cluster = ids.slice(0, 3);
@@ -92,7 +92,7 @@ test("consolidation: the gist is derived, daemon-written, and cites exactly its 
   const { entityId, cluster, others } = await seedCluster();
   await requireCitations("consolidation", "observations");
 
-  const made = await consolidateRelatedObservations(t.env, 3, says("Maud keeps coming back to the same three things."));
+  const made = await consolidateRelatedObservations(t.env, 3, says("Tova keeps coming back to the same three things."));
   assert.equal(made, 1);
 
   const [gist] = await rows(
@@ -101,7 +101,7 @@ test("consolidation: the gist is derived, daemon-written, and cites exactly its 
      FROM observations WHERE source = 'consolidated'`
   );
   assert.deepEqual({ ...gist, id: undefined }, {
-    id: undefined, entity_id: entityId, content: "Maud keeps coming back to the same three things.",
+    id: undefined, entity_id: entityId, content: "Tova keeps coming back to the same three things.",
     salience: "active", weight: "medium", certainty: "believed", source: "consolidated", context: "default",
     has_valid_from: true, known_as: "derived", written_by: "daemon:consolidation", channel: null, landing_id: null,
   });

@@ -179,7 +179,7 @@ test("an install end to end: init, start, write and search, back up, stop, resto
     const settings = readFileSync(path.join(homeA, "config", "teiresias.env"), "utf8");
     assert.match(settings, /^BASE_MIND_SLUG=WREN$/m, "the settings name the first mind");
     assert.match(settings, /^MIND_WREN_DATABASE=mind_wren$/m);
-    assert.doesNotMatch(settings, /MIND_SILAS_/);
+    assert.doesNotMatch(settings, /MIND_CORIN_/);
     assert.equal(JSON.parse(readFileSync(path.join(homeA, "install.json"), "utf8")).baseSlug, "WREN", "and install.json agrees");
     if (process.platform !== "win32") {
       assert.equal(statSync(path.join(homeA, "config", "teiresias.env")).mode & 0o777, 0o600);
@@ -257,8 +257,8 @@ test("an install end to end: init, start, write and search, back up, stop, resto
 
   await t.test("a memory written through the server is found by a search", async () => {
     const written = await mcp(a.url(), key, "tools/call", {
-      name: "mind_write",
-      arguments: { type: "observation", entity_name: "Garden", observations: ["The blue door sticks in wet weather."] },
+      name: "remember",
+      arguments: { as: "fact", name: "Garden", text: "The blue door sticks in wet weather." },
     });
     assert.equal(written.error, undefined);
     assert.match(written.result!.content![0].text, /Added 1 observation/);

@@ -1,6 +1,6 @@
 // HTTP handler for /api/identity — extracted from src/index.ts.
 import { jsonResponse } from "../response";
-import { objectBody } from "../../shared/parameters";
+import { objectBody, ParameterError, toolParameterProblem } from "../../shared/parameters";
 import type { Env } from "../../types";
 import { httpContext } from "../../memory/context";
 import { archiveIdentitySection, insertIdentity, updateIdentitySection } from "../../memory/identity";
@@ -41,6 +41,7 @@ export async function handleApiIdentity(request: Request, env: Env, pathParts: s
   // POST /api/identity - create new section (through the write layer)
   if (method === "POST") {
     const body = await objectBody(request);
+    weightInRange(body.weight);
     const id = await insertIdentity(env, httpContext(request), {
       section: body.section, content: body.content, weight: body.weight, connections: body.connections,
     });
@@ -50,6 +51,7 @@ export async function handleApiIdentity(request: Request, env: Env, pathParts: s
   // PUT /api/identity/:section - update section
   if (method === "PUT" && section) {
     const body = await objectBody(request);
+    weightInRange(body.weight);
     await updateIdentitySection(env, section, { content: body.content, weight: body.weight, connections: body.connections });
     return jsonResponse({ section, ...body });
   }
@@ -64,4 +66,11 @@ export async function handleApiIdentity(request: Request, env: Env, pathParts: s
   }
 
   return jsonResponse({ error: "Method not allowed" }, 405);
+}
+
+/** A spine weight is 0 to 1, as spine_amend's schema says (round 2, fix 20; writes #6). Not sent is kept as it is. */
+function weightInRange(weight: unknown): void {
+  if (weight === undefined || weight === null) return;
+  const problem = toolParameterProblem({ type: "number", minimum: 0, maximum: 1 }, weight, "weight");
+  if (problem) throw new ParameterError(problem);
 }

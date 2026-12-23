@@ -42,6 +42,7 @@ import { PROXIMITY_EVIDENCE_REASON, TEND_RESONANCE_REASON, TEND_PROXIMITY_REASON
 import { readMindFlag } from "../shared/mind-settings";
 import { mindTimeZone } from "../shared/time";
 import { dbOf, type Q } from "../db";
+import { OBSERVATION_LIVE, observationLive } from "../memory/unlinked";
 import { writeKeySql } from "./event-gather";
 import { baseSlugOf } from "../minds/names";
 
@@ -72,11 +73,13 @@ export const LINK_KIND = "link";
 export const LESSON_KIND = "lesson";
 /**
  * The kind a write offers when a long pair looks like a rewrite (memory/supersede.ts): from_obs_id is the older observation, to_obs_id the newer one.
- * Offered in ritual_tend; the mind's alone. It is under the shared pending cap and expires with the others (nothing is retired then: both stay).
+ * Offered in ritual_tend; the mind's alone. Its own cap (SUPERSEDE_PENDING_CAP), and it waits for the mind and never expires (round 2,
+ * cross-system X5): under the shared cap the daemon's own suggestions could fill the queue and a correction was dropped, and an
+ * expired one left the old fact current for good.
  */
 export const SUPERSEDE_KIND = "supersede";
-/** The kinds with a cap of their own, which take no place under the shared pending cap and never expire with the others: commitments, night links and lessons. */
-export const OWN_CAP_KINDS_SQL = [COMMITMENT_KIND, LINK_KIND, LESSON_KIND].map((k) => `'${k}'`).join(", ");
+/** The kinds with a cap of their own, which take no place under the shared pending cap and never expire with the others: commitments, night links, lessons and the mind's corrections. */
+export const OWN_CAP_KINDS_SQL = [COMMITMENT_KIND, LINK_KIND, LESSON_KIND, SUPERSEDE_KIND].map((k) => `'${k}'`).join(", ");
 
 /**
  * How many proposals count toward the shared pending cap (PROPOSAL_PENDING_CAP):
@@ -165,6 +168,8 @@ export async function runProposals(env: Env, opts: { night?: boolean } = {}): Pr
     WHERE cs.co_count >= 2
       AND NOT ${coSurfaceTakenSql()}
       AND ea.closed_at IS NULL AND eb.closed_at IS NULL
+      -- Both memories live: one in the deep or replaced is not offered (round 2, links #3)
+      AND ${observationLive("oa")} AND ${observationLive("ob")}
       AND NOT EXISTS (
         SELECT 1 FROM daemon_proposals dp
         WHERE ${eligibilityClause}
@@ -288,7 +293,7 @@ export function proximityPairsSql(): string {
                -- How many write calls (event-gather's key) the live rows came from. A thing written once is stored, not lived.
                COUNT(DISTINCT ${writeKeySql("observations")}) AS writes
         FROM observations
-        WHERE archived_at IS NULL AND entity_id IS NOT NULL
+        WHERE ${observationLive("observations")} AND entity_id IS NOT NULL
         GROUP BY entity_id
         HAVING COUNT(*) >= 5
       ),
@@ -381,12 +386,12 @@ export function proximityEvidenceSql(): string {
       WITH named AS (
         SELECT o.id AS mem_id, o.entity_id, (o.added_at AT TIME ZONE $1)::date AS day
         FROM observations o
-        WHERE o.archived_at IS NULL AND o.entity_id IS NOT NULL
+        WHERE ${OBSERVATION_LIVE} AND o.entity_id IS NOT NULL
         UNION
         SELECT o.id, me.entity_id, (o.added_at AT TIME ZONE $1)::date
         FROM memory_entities me
         JOIN observations o ON o.id::text = me.mem_id
-        WHERE me.mem_table = 'observations' AND me.status <> 'declined' AND o.archived_at IS NULL
+        WHERE me.mem_table = 'observations' AND me.status <> 'declined' AND ${OBSERVATION_LIVE}
       ),
       open_named AS (
         SELECT n.* FROM named n JOIN entities e ON e.id = n.entity_id WHERE e.closed_at IS NULL
@@ -510,10 +515,12 @@ function rejectedStandsSql(): string {
  *   - the proposal, status 'accepted', from/to either way round. Retention
  *     never touches an accepted proposal (they are decisions), so it outlives
  *     the co_surfacing row retention prunes 90 days after relation_created.
- *   - a confirmed 'resonates' link between the two memories, either way round
- *     (keepTendPair, or the mind's own mind_link). A retracted or declined
- *     link is not one: the pair can be linked again. Shadow rows are the
- *     daemon measuring itself and never count.
+ *   - a confirmed link of any kind between the two memories, either way round
+ *     (keepTendPair, the mind's own mind_link, or a night link they accepted).
+ *     Until round 2 (links finding 7) only 'resonates' counted, so a pair they
+ *     had linked as 'continues' was offered again and accepting it wrote a
+ *     second link. A retracted or declined link is not one: the pair can be
+ *     linked again. Shadow rows are the daemon measuring itself and never count.
  *   - a relation between the two entities (the mind names its type). It is
  *     NOT read here: it is about the entities, not the pair, and one relation
  *     would hold back every pair across them (the proximity pass, which is
@@ -533,7 +540,7 @@ export function coSurfaceTakenSql(): string {
       )`,
     `EXISTS (
         SELECT 1 FROM memory_links ml
-        WHERE ml.status = 'confirmed' AND ml.shadow = false AND ml.kind = 'resonates'
+        WHERE ml.status = 'confirmed' AND ml.shadow = false
           AND ml.from_table = 'observations' AND ml.to_table = 'observations'
           AND ((ml.from_id = cs.obs_a_id::text AND ml.to_id = cs.obs_b_id::text)
             OR (ml.from_id = cs.obs_b_id::text AND ml.to_id = cs.obs_a_id::text))
@@ -564,6 +571,7 @@ async function readStrongestCoSurface(env: Env): Promise<StrongestCoSurface[]> {
     JOIN entities eb ON ob.entity_id = eb.id
     WHERE ea.id != eb.id
       AND NOT ${taken}
+      AND ${observationLive("oa")} AND ${observationLive("ob")}
       AND NOT EXISTS (
         SELECT 1 FROM daemon_proposals dp
         WHERE dp.proposal_type IN ('relation', 'resonance')

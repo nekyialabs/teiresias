@@ -21,13 +21,15 @@ import {
   recordCoSurfacing,
   updateSurfaceTracking,
 } from "../../daemon/state";
-import { getNoveltyPool, getDormantPool } from "../../daemon/pools";
+import { getNoveltyPool, getDormantPool, surfaceFilter } from "../../daemon/pools";
 import { AGEING_OVERSAMPLE, SURFACE_POOL_RATIOS } from "../../shared/constants";
 import { thresholdsForResult } from "../../shared/thresholds";
 import { handleMindSurfaceSpark } from "./spark";
 import { ageingKey, logOffers, quietFoundLine, readAgeingLens, settlePool, shapePool, type AgeingLens, type MayBoost } from "../../memory/ageing";
 import { SURFACE_KEPT_HOME } from "../../voice/common";
+import { DREAM_SURFACE_NEAR, DREAM_SURFACE_POOL_WORD } from "../../voice/dreams";
 import { dbOf, marks } from "../../db";
+import { moodWord } from "../../daemon/mood";
 
 // ============ LIVING SURFACE: Mind Reorganization Through Use ============
 // The act of surfacing changes what surfaces next
@@ -92,13 +94,17 @@ export async function handleMindSurface(env: Env, params: Record<string, unknown
   const includeMetabolized = params.include_metabolized as boolean || false;
   const limit = (params.limit as number) || 10;
   const query = params.query as string;
+  // weight_bias was in the tool's schema for both modes, but only spark read it (round 2, fix 18; reads M5): here it
+  // keeps the surfacing to memories of that weight, as in spark.
+  const weightBias = typeof params.weight_bias === "string" && ["light", "medium", "heavy"].includes(params.weight_bias) ? params.weight_bias : null;
   // Ageing (n6): only what surfaces unprompted is shaped; null with a query,
   // and for a mind not armed.
   const lens = query ? null : await readAgeingLens(env);
 
-  // Get subconscious state for current mood
+  // Get subconscious state for current mood. A reading that names no mood (under three feelings) gives none, so
+  // the surface falls back to the queue rather than search for "insufficient data" (issue #16).
   const subconscious = await getSubconsciousState(env);
-  const mood = subconscious?.mood?.dominant;
+  const mood = moodWord(subconscious?.mood) ?? undefined;
   const hotEntities = subconscious?.hot_entities || [];
 
   // Build resonance query
@@ -187,9 +193,7 @@ export async function handleMindSurface(env: Env, params: Record<string, unknown
   }
 
   // Fetch full observation data
-  const chargeFilter = includeMetabolized
-    ? "o.archived_at IS NULL"
-    : "(o.charge != 'metabolized' OR o.charge IS NULL) AND o.archived_at IS NULL";
+  const chargeFilter = surfaceFilter(includeMetabolized);
 
   let obsResults: any[] = [];
   if (allObsIds.length > 0) {
@@ -239,9 +243,12 @@ export async function handleMindSurface(env: Env, params: Record<string, unknown
       ...obs,
       memoryType: 'observation' as const,
       pool,
+      // How near it is, for the pools picked by nearness (core, edge): a cosine, never above 1. A novelty or a dormant
+      // pick has none, and its line says why it came up instead (round 2, fix 18; reads M5).
+      nearness: pool === 'core' || pool === 'edge' ? Math.min(1, Math.max(0, baseScore)) : null,
       resonanceScore: (baseScore * weightMultiplier) + noveltyBoost + chargeBoost
     };
-  });
+  }).filter((o) => weightBias === null || o.weight === weightBias);
 
   // Combine and sort all results. Ageing (n6): a quiet belief is kept out
   // of the pools, and only fills a place nothing else did (settled below).
@@ -326,14 +333,16 @@ export async function handleMindSurface(env: Env, params: Record<string, unknown
     const charge = item.charge || 'fresh';
     const emotionTag = item.emotion ? ` [${item.emotion}]` : '';
     const chargeIcon = charge === 'metabolized' ? '✓' : charge === 'processing' ? '◐' : charge === 'active' ? '○' : '●';
-    const resonance = Math.round((item.resonanceScore || 0) * 100);
+    // The ranking score (nearness times weight, plus boosts) is no percent: it passed 100% and meant a different thing
+    // in each pool (round 2, fix 18; reads M5). Said: how near, for a pick by nearness; the pool's own word otherwise.
+    const resonance = typeof item.nearness === 'number' ? DREAM_SURFACE_NEAR(Math.round(item.nearness * 100)) : DREAM_SURFACE_POOL_WORD(item.pool);
     const poolTag = item.pool === 'novelty' ? ' ✨' : item.pool === 'dormant' ? ' \u{1F504}' : item.pool === 'edge' ? ' ↔' : '';
 
     {
       const certaintyIcon = item.certainty === 'known' ? '✓' : item.certainty === 'tentative' ? '?' : '';
       const sourceTag = item.source && item.source !== 'conversation' ? ` [${item.source}]` : '';
 
-      output += `**#${item.id}** ${chargeIcon}${certaintyIcon} [${item.weight}|${charge}] ${resonance}%${poolTag}${emotionTag}${sourceTag}\n`;
+      output += `**#${item.id}** ${chargeIcon}${certaintyIcon} [${item.weight}|${charge}] ${resonance}${poolTag}${emotionTag}${sourceTag}\n`;
       output += `**${item.entity_name}** (${item.entity_type}): ${item.content}\n`;
 
       if (charge === 'metabolized' && item.resolution_note) {
@@ -370,9 +379,7 @@ export async function handleMindSurface(env: Env, params: Record<string, unknown
 // (n6), with a lens: it reads AGEING_OVERSAMPLE times as many, and the
 // queue is shaped and kept as offered; without one, the queue it always was.
 async function handleMindSurfaceFallback(env: Env, includeMetabolized: boolean, limit: number, lens: AgeingLens | null = null): Promise<string> {
-  const chargeFilter = includeMetabolized
-    ? "o.archived_at IS NULL"
-    : "(o.charge != 'metabolized' OR o.charge IS NULL) AND o.archived_at IS NULL";
+  const chargeFilter = surfaceFilter(includeMetabolized);
 
   const results = await dbOf(env).many(`
     SELECT o.id, o.content, o.weight, o.charge, o.sit_count, o.emotion, o.added_at,

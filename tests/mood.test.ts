@@ -41,16 +41,16 @@ async function one<T = Record<string, unknown>>(sql: string, params: unknown[] =
  */
 async function seedMind(now: Date): Promise<void> {
   const ago = (h: number) => new Date(now.getTime() - h * HOUR).toISOString();
-  const maud = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).id;
+  const tova = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).id;
   const rust = (await one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Rust', 'concept') RETURNING id`)).id;
   const obs = [
-    [maud, "warm, tender", ago(1), null, "heavy"],
-    [maud, "anxious", ago(10), null, "medium"],
+    [tova, "warm, tender", ago(1), null, "heavy"],
+    [tova, "anxious", ago(10), null, "medium"],
     [rust, "frustrated, tired", ago(20), null, "light"],
     [rust, "frustrated", ago(30), null, "medium"],
-    [maud, "calm", ago(60), null, "light"],
+    [tova, "calm", ago(60), null, "light"],
     // Told today about a day long ago: recorded now, felt then. Mood votes on when it was recorded.
-    [maud, "joyful, joyful", ago(2), "2024-05-01", "medium"],
+    [tova, "joyful, joyful", ago(2), "2024-05-01", "medium"],
   ];
   for (const [entity, emotion, at, sourceDate, weight] of obs) {
     await t.db.query(
@@ -61,10 +61,10 @@ async function seedMind(now: Date): Promise<void> {
     await t.db.query(`INSERT INTO journals (content, emotion, created_at) VALUES ('entry', $1, $2)`,
       [i % 3 ? "steady" : "grief", ago(1 + i * 3)]);
   }
-  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Maud', 'fond', 'strong', $1)`, [ago(0.5)]);
-  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Maud', 'grateful', 'present', $1)`, [ago(8)]);
+  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Tova', 'fond', 'strong', $1)`, [ago(0.5)]);
+  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Tova', 'grateful', 'present', $1)`, [ago(8)]);
   const brittle = await one<{ id: number }>(
-    `INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Maud', 'brittle', 'strong', $1) RETURNING id`, [ago(3)]);
+    `INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Tova', 'brittle', 'strong', $1) RETURNING id`, [ago(3)]);
   await t.db.query(`UPDATE relational_state SET retracted_at = NOW(), retraction_note = 'it passed' WHERE id = $1`, [brittle.id]);
   await t.db.query(`INSERT INTO images (path, description, emotion, created_at) VALUES ('a.jpg', 'stairs', 'awed', $1)`, [ago(1)]);
   await t.db.query(`INSERT INTO inner_entries (kind, body, known_as, written_by, created_at) VALUES ('small_joy', 'sun', 'lived', 'self', $1)`, [ago(1)]);

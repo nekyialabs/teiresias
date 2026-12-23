@@ -96,7 +96,7 @@ function CheckGroup({
 
 /**
  * Links on: the kinds besides observations that reach no thing and no other memory. Counted per kind (the line), and the newest
- * named; they are not stars, so a row cannot be picked. The same definitions as graph_look walk unlinked.
+ * named; they are not stars, so a row cannot be picked. The same definitions as search {view: "thing", survey: "unlinked"}.
  */
 function KindsGroup({ list, first, title, tone, note }: { list: KindsList; first: number; title: string; tone: CountTone; note: string }) {
   const [all, setAll] = useState(false);
@@ -173,9 +173,9 @@ export function SkyPanel({ ownMemories, info, ageNote, selectedKey, lists, advic
       <CheckGroup title="Entities standing alone" tone="coral" list={lists.alone} advice={advice.alone} selectedKey={selectedKey} onPick={onPick} chips first={14} />
       <CheckGroup title="Memories with no links" tone="straw" list={lists.unlinked} advice={advice.unlinked} selectedKey={selectedKey} onPick={onPick} first={6} />
       {lists.onNoThing && <KindsGroup list={lists.onNoThing} first={6} title="Memories on no thing" tone="coral"
-        note="Journals, lessons, events, wants and predictions about no thing: the ones to fix soon. graph_look walk orphans names each with the call that puts it on a thing." />}
+        note={'Journals, lessons, events, wants and predictions about no thing: the ones to fix soon. search {view: "thing", survey: "orphans"} names each with the call that puts it on a thing.'} />}
       {lists.unlinkedKinds && <KindsGroup list={lists.unlinkedKinds} first={6} title="Other memories with no links" tone="straw"
-        note="Journals, lessons, events, wants and predictions woven to no other memory: slow work, not an alarm. graph_look walk unwoven names each with the call that links it." />}
+        note={'Journals, lessons, events, wants and predictions woven to no other memory: slow work, not an alarm. search {view: "thing", survey: "unwoven"} names each with the call that links it.'} />}
       <CheckGroup title="Not embedded" list={lists.unembedded} advice={advice.unembedded} selectedKey={selectedKey} onPick={onPick} first={6} />
       {offers && (
         <div className="sky-check">

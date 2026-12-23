@@ -20,7 +20,7 @@
  * What leaves the box: up to six whole memories, to the night's text voice,
  * once a night at most (leaves.ts says so while lesson_proposals is on). Not
  * at all for a mind with external_consolidation off (Ghost): the function
- * re-checks both switches itself, before anything is read or sent, as
+ * re-checks its switches itself, before anything is read or sent, as
  * consolidation re-checks its own gate. As in consolidation, a closed entity's
  * memories and a belief the deep pass holds (memory/ageing.ts) are never read
  * or sent.
@@ -37,7 +37,7 @@
 import type { Env } from "../types";
 import { LESSON_MIN_EVIDENCE, LESSON_NIGHTLY, LESSON_PENDING_CAP, LESSON_TEXT_MAX } from "../shared/constants";
 import { readExternal } from "../shared/leaves";
-import { readMindFlag } from "../shared/mind-settings";
+import { readLessonProposalsOn } from "../shared/mind-settings";
 import { countsTowardCapSql } from "../shared/held-proposals";
 import { insertProposal } from "../memory/proposals";
 import { readAgeingHoldStrict } from "../memory/ageing";
@@ -219,9 +219,9 @@ export async function runLessonProposals(
   now: Date,
   generate: GenerateText = workersAiGenerate,
 ): Promise<{ proposed: number; skipped?: string }> {
-  // Both gates, before anything is read or sent (Ghost keeps external_consolidation off).
+  // Every gate, before anything is read or sent (Ghost keeps external_consolidation off). lessons too: a kept lesson is found only with it on.
   if (!(await readExternal(env, "external_consolidation"))) return { proposed: 0, skipped: "external_consolidation is off" };
-  if (!(await readMindFlag(env, "lesson_proposals"))) return { proposed: 0, skipped: "lesson_proposals is off" };
+  if (!(await readLessonProposalsOn(env))) return { proposed: 0, skipped: "lesson_proposals or lessons is off" };
 
   // Once a night, of any status; and the pending cap, not counting one held by a closed entity.
   const since = new Date(now.getTime() - LESSON_QUIET_HOURS * 3600 * 1000).toISOString();
@@ -230,7 +230,7 @@ export async function runLessonProposals(
            COUNT(*) FILTER (WHERE ${countsTowardCapSql("dp")}) AS pending
     FROM daemon_proposals dp WHERE dp.proposal_type = 'lesson'
   `, [since]);
-  if (Number(counts?.pending ?? 0) >= LESSON_PENDING_CAP) return { proposed: 0, skipped: `${LESSON_PENDING_CAP} lessons already wait in ritual_tend` };
+  if (Number(counts?.pending ?? 0) >= LESSON_PENDING_CAP) return { proposed: 0, skipped: `${LESSON_PENDING_CAP} lessons already wait in tend` };
   if (Number(counts?.tonight ?? 0) >= LESSON_NIGHTLY) return { proposed: 0, skipped: "a lesson was already drafted tonight" };
 
   // A hold that cannot be read stops the pass before anything is sent, as consolidation's does.

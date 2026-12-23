@@ -37,6 +37,7 @@ import {
 } from "../../voice/archive";
 import { readPutAway } from "../../memory/put-away";
 import { dbOf, marks } from "../../db";
+import { houseDay } from "../../shared/time";
 
 // The policy action (voice/archive): the mind's own numbers, or the
 // house's. A mind whose row counts links and has gists proposed is told a
@@ -134,7 +135,7 @@ export async function handleMindArchive(env: Env, params: Record<string, unknown
       if (!rows.length) return PUT_AWAY_NONE;
       let output = PUT_AWAY_HEADING(rows.length, total);
       for (const r of rows) {
-        const when = r.archivedAt ? ` archived ${r.archivedAt.toISOString().slice(0, 10)}` : "";
+        const when = r.archivedAt ? ` archived ${houseDay(r.archivedAt)}` : "";
         output += `**#${r.id}** [heavy]${when}\n**${r.entity}**: ${r.content.slice(0, 200)}${r.content.length > 200 ? "..." : ""}\n`;
         if (r.gistId !== null && r.gist) output += PUT_AWAY_GIST(r.gistId, r.gist.slice(0, 120));
         output += "\n";

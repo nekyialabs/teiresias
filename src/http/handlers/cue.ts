@@ -39,7 +39,10 @@ export async function handleApiCue(request: Request, env: Env): Promise<Response
     reason: answer.reason,
     text: answer.text,
     // A name hint's line (kind "hint") is a pointer: `row` is the thing's id and `day` the day it was last touched; `thing` names it.
-    lines: answer.lines.map((l) => ({ id: l.vectorId, kind: l.kind, row: l.id, day: l.day, text: l.text, ...(l.thing ? { thing: l.thing } : {}) })),
+    // A topic's line (kind "topic", only with the index on): `row` is its place in the index tonight; `topic` names it.
+    lines: answer.lines.map((l) => ({
+      id: l.vectorId, kind: l.kind, row: l.id, day: l.day, text: l.text, ...(l.thing ? { thing: l.thing } : {}), ...(l.topic ? { topic: l.topic } : {}),
+    })),
   });
 }
 
@@ -113,6 +116,8 @@ async function handleDryHint(message: string, env: Env): Promise<Response> {
     would_show: answer.lines.map((l) => l.vectorId),
     text: answer.text,
     things: (h?.things ?? []).map((t) => ({ id: t.id, name: t.name, type: t.type, kept: t.kept, last_touched: t.lastTouched })),
+    // Only with the index on (cue_index): the topics the message points at, with the words of each it holds.
+    ...(h?.topics ? { topics: h.topics.map((t) => ({ id: t.id, label: t.label, kept: t.kept, journals: t.journals, last_touched: t.lastTouched, words: t.shared })) } : {}),
     skipped: h?.skipped ?? [],
   });
 }

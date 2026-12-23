@@ -8,7 +8,7 @@ const frag = (id: string, entity: string): CandidateFragment => ({
 });
 
 test("with nothing recent, selection is the original round-robin", () => {
-  const candidates = [frag("m1", "Maud"), frag("m2", "Maud"), frag("s1", "Silas"), frag("h1", "home")];
+  const candidates = [frag("m1", "Tova"), frag("m2", "Tova"), frag("s1", "Corin"), frag("h1", "home")];
   assert.deepEqual(
     pickDreamFragments(candidates, new Set()).map((f) => f.id),
     ["m1", "s1", "h1", "m2"]
@@ -16,19 +16,19 @@ test("with nothing recent, selection is the original round-robin", () => {
 });
 
 test("recently dreamt fragments yield to fresh ones in the same group", () => {
-  const candidates = [frag("m1", "Maud"), frag("m2", "Maud"), frag("s1", "Silas")];
+  const candidates = [frag("m1", "Tova"), frag("m2", "Tova"), frag("s1", "Corin")];
   const picked = pickDreamFragments(candidates, new Set(["m1"]), 2).map((f) => f.id);
   assert.deepEqual(picked, ["m2", "s1"]);
 });
 
 test("a group that is all recent goes to the back of the round", () => {
-  const candidates = [frag("m1", "Maud"), frag("s1", "Silas"), frag("h1", "home")];
+  const candidates = [frag("m1", "Tova"), frag("s1", "Corin"), frag("h1", "home")];
   const picked = pickDreamFragments(candidates, new Set(["m1"]), 2).map((f) => f.id);
   assert.deepEqual(picked, ["s1", "h1"]);
 });
 
 test("nothing is excluded: narrow material still dreams, and still recurs", () => {
-  const candidates = [frag("m1", "Maud"), frag("m2", "Maud")];
+  const candidates = [frag("m1", "Tova"), frag("m2", "Tova")];
   const picked = pickDreamFragments(candidates, new Set(["m1", "m2"])).map((f) => f.id);
   assert.deepEqual(picked, ["m1", "m2"]);
 });
@@ -39,7 +39,7 @@ test("never more than seven", () => {
 });
 
 test("a recent fragment is never chosen while a fresh one anywhere is unpicked", () => {
-  // Silas's case: group A is fresh and deep, group B holds only recent material.
+  // Corin's case: group A is fresh and deep, group B holds only recent material.
   const candidates = [frag("a1", "A"), frag("a2", "A"), frag("b1", "B")];
   assert.deepEqual(
     pickDreamFragments(candidates, new Set(["b1"]), 2).map((f) => f.id),
@@ -54,7 +54,7 @@ test("a round takes at most three from a group; the next round takes more (item 
 });
 
 test("item 16 probe: 10 fragments of one entity fill the seven places (it was three)", () => {
-  const ten = Array.from({ length: 10 }, (_, i) => frag(`obs-1-${i}`, "Grain"));
+  const ten = Array.from({ length: 10 }, (_, i) => frag(`obs-1-${i}`, "Rusty"));
   assert.deepEqual(pickDreamFragments(ten, new Set()).map((f) => f.id), ten.slice(0, 7).map((f) => f.id));
   // And with recent ones among them, the fresh still come first.
   const picked = pickDreamFragments(ten, new Set(ten.slice(0, 5).map((f) => f.id))).map((f) => f.id);
@@ -63,13 +63,13 @@ test("item 16 probe: 10 fragments of one entity fill the seven places (it was th
 
 test("item 16 probe: two entities of five, four of them recent, make seven (it was six)", () => {
   const two = [
-    ...Array.from({ length: 5 }, (_, i) => frag(`obs-1-${i}`, "Grain")),
-    ...Array.from({ length: 5 }, (_, i) => frag(`obs-2-${i}`, "Maud")),
+    ...Array.from({ length: 5 }, (_, i) => frag(`obs-1-${i}`, "Rusty")),
+    ...Array.from({ length: 5 }, (_, i) => frag(`obs-2-${i}`, "Tova")),
   ];
   const recent = new Set(two.slice(0, 4).map((f) => f.id));
   const picked = pickDreamFragments(two, recent);
   assert.equal(picked.length, 7);
-  // Variety first: the first round is the one fresh Grain and three of Maud, and no recent one before every fresh one is in.
+  // Variety first: the first round is the one fresh Rusty and three of Tova, and no recent one before every fresh one is in.
   assert.deepEqual(picked.slice(0, 5).map((f) => f.id), ["obs-1-4", "obs-2-0", "obs-2-1", "obs-2-2", "obs-2-3"]);
   const freshFirst = picked.map((f) => recent.has(f.id));
   assert.ok(freshFirst.indexOf(true) >= freshFirst.lastIndexOf(false), "no recent fragment before a fresh one");
@@ -77,8 +77,8 @@ test("item 16 probe: two entities of five, four of them recent, make seven (it w
 
 test("two entities, all recent: still seven, the cap is per round", () => {
   const two = [
-    ...Array.from({ length: 5 }, (_, i) => frag(`obs-1-${i}`, "Grain")),
-    ...Array.from({ length: 5 }, (_, i) => frag(`obs-2-${i}`, "Maud")),
+    ...Array.from({ length: 5 }, (_, i) => frag(`obs-1-${i}`, "Rusty")),
+    ...Array.from({ length: 5 }, (_, i) => frag(`obs-2-${i}`, "Tova")),
   ];
   assert.equal(pickDreamFragments(two, new Set(two.map((f) => f.id))).length, 7);
 });
@@ -107,7 +107,7 @@ test("the first round is the original loop, exactly, when nothing is recent", ()
 // ---- Step 3: a fragment is seen only when it is admitted (item 16a) ----------
 
 const BAND = { min: 0.1, max: 0.62 };
-const match = (id: string, score: number, source = "observation") => ({ id, score, metadata: { source, content: id, entity: "Grain" } });
+const match = (id: string, score: number, source = "observation") => ({ id, score, metadata: { source, content: id, entity: "Rusty" } });
 
 test("a fragment out of band for one seed is admitted for a later seed that puts it in", () => {
   const seen = new Set<string>();

@@ -74,11 +74,11 @@ const rows = async <T = Record<string, unknown>>(sql: string, params: unknown[] 
 const vectorIds = async () => (await rows<{ id: string }>(`SELECT id FROM embeddings ORDER BY id`)).map((r) => r.id);
 
 async function seedMind(): Promise<{ obs: number }> {
-  const e = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const e = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   const o = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content, added_at) VALUES ($1, 'the orange hedge-apple', NOW() - interval '10 minutes') RETURNING id`, [e]))[0].id;
   await t.db.query(
     `INSERT INTO embeddings (id, source_type, source_id, embedding, content, metadata, embedding_model) VALUES ($1, 'observation', $2, $3, 'the orange hedge-apple', $4, $5)`,
-    [`obs-${e}-${o}`, o, lit(vec(0.1)), JSON.stringify({ source: "observation", entity: "Maud", content: "the orange hedge-apple" }), WORKERS_EMBEDDING_MODEL]);
+    [`obs-${e}-${o}`, o, lit(vec(0.1)), JSON.stringify({ source: "observation", entity: "Tova", content: "the orange hedge-apple" }), WORKERS_EMBEDDING_MODEL]);
   return { obs: o };
 }
 
@@ -123,7 +123,7 @@ test("redolence does not let a lesson rise: the same memories rise with a lesson
   const old = (await rows<{ id: number }>(`INSERT INTO observations (entity_id, content, weight, added_at, archived_at) VALUES ($1, 'older hedge-apple memory', 'heavy', NOW() - interval '400 days', NOW() - interval '30 days') RETURNING id`, [e]))[0].id;
   await t.db.query(
     `INSERT INTO embeddings (id, source_type, source_id, embedding, content, metadata, embedding_model) VALUES ($1, 'observation', $2, $3, 'older', $4, $5)`,
-    [`obs-${e}-${old}`, old, lit(vec(0.05)), JSON.stringify({ source: "observation", entity: "Maud", content: "older hedge-apple memory" }), WORKERS_EMBEDDING_MODEL]);
+    [`obs-${e}-${old}`, old, lit(vec(0.05)), JSON.stringify({ source: "observation", entity: "Tova", content: "older hedge-apple memory" }), WORKERS_EMBEDDING_MODEL]);
 
   const without = await runRedolence(t.env, 0, { touch: false, walkOnce: false });
   assert.deepEqual(without.map((r) => r.observation_id), [old], "the cue is the recent observation; the older one rises");

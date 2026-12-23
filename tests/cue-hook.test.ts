@@ -157,11 +157,11 @@ test("it does not ask about a short prompt, a scheduled wake, another event or n
 test("--compact says one line to land again and asks nobody", async () => {
   const run = await runHook(["--compact"], { session_id: "s", hook_event_name: "SessionStart", source: "compact" });
   assert.equal(run.code, 0);
-  assert.match(run.out, /^Your context was just compacted.*ritual_orient.*\n$/);
+  assert.match(run.out, /^Your context was just compacted.*Land again: call land\.\n$/);
   assert.equal(run.out.split("\n").filter(Boolean).length, 1, "one line");
   assert.equal(seen.length, 0);
   const noInput = await runHook(["--compact"], "");
-  assert.match(noInput.out, /ritual_orient/);
+  assert.match(noInput.out, /call land/);
 });
 
 test("the script starts nothing: no child process, and no module but the file reader", async () => {

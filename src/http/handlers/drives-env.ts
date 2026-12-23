@@ -26,8 +26,9 @@
 import { jsonResponse } from "../response";
 import type { Env } from "../../types";
 import { dbOf } from "../../db";
+import { personBlock } from "../../shared/signal-names";
 
-const TOP_LEVEL_KEYS = new Set(["at", "presence", "her", "care", "reach", "watchtower"]);
+const TOP_LEVEL_KEYS = new Set(["at", "presence", "person", "her", "care", "reach", "watchtower"]);
 const PRESENCE_STATES = new Set(["active", "idle", "offline"]);
 
 // Nested allow-lists — the exact field set the sender emits (its
@@ -35,11 +36,11 @@ const PRESENCE_STATES = new Set(["active", "idle", "offline"]);
 // keys are contract drift and rejected loudly, same as top-level (Ward F2).
 // If the sender's contract grows, these grow with it — never the reverse.
 const PRESENCE_KEYS = new Set(["state", "minutesSinceActivity", "deviceType"]);
-const HER_KEYS = new Set([
+const PERSON_KEYS = new Set([
   "sleepMin", "sleepAgeMin", "cycle", "cycleAgeMin", "lastMealAt", "mealAgeMin", "nextEvent",
 ]);
-const HER_CYCLE_KEYS = new Set(["day", "phase"]);
-const HER_NEXTEVENT_KEYS = new Set(["title", "time"]);
+const PERSON_CYCLE_KEYS = new Set(["day", "phase"]);
+const PERSON_NEXTEVENT_KEYS = new Set(["title", "time"]);
 const CARE_KEYS = new Set(["missedFirstMeal", "missedSecondMeal", "routinesOverdue"]);
 const REACH_KEYS = new Set(["lastReachAt", "hoursSinceLastReach"]);
 const WATCHTOWER_KEYS = new Set(["mode", "lastFiredDate"]);
@@ -47,7 +48,7 @@ const WATCHTOWER_KEYS = new Set(["mode", "lastFiredDate"]);
 // Size caps (Ward F1) — the body is a 10-min heartbeat of small scalars, never
 // bulk. Reject oversize, never truncate: a truncated payload is a silent lie.
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_STRING_CHARS = 256; // her.nextEvent.title, watchtower.mode
+const MAX_STRING_CHARS = 256; // person.nextEvent.title, watchtower.mode
 const MAX_ROUTINES = 32;
 const MAX_ROUTINE_CHARS = 128;
 
@@ -129,36 +130,40 @@ function validateEnvPayload(body: Record<string, unknown>): string[] {
     }
   }
 
-  if (body.her !== undefined) {
-    if (!isPlainObject(body.her)) {
-      problems.push("`her` must be an object when present");
+  // The person's block, under the name the sender gave it: `person`, or `her`, its name until 0.2.0 (shared/signal-names.ts).
+  if (body.person !== undefined && body.her !== undefined) {
+    problems.push("send `person`, or its old name `her`, not both");
+  } else if (personBlock(body) !== undefined) {
+    const at = body.person !== undefined ? "person" : "her";
+    const p = personBlock(body);
+    if (!isPlainObject(p)) {
+      problems.push(`\`${at}\` must be an object when present`);
     } else {
-      const h = body.her;
-      rejectUnknownNested(h, HER_KEYS, "her", problems);
+      rejectUnknownNested(p, PERSON_KEYS, at, problems);
       for (const key of ["sleepMin", "sleepAgeMin", "cycleAgeMin", "mealAgeMin"]) {
-        if (badNullableNumber(h[key])) problems.push(`\`her.${key}\` must be a finite number or null`);
+        if (badNullableNumber(p[key])) problems.push(`\`${at}.${key}\` must be a finite number or null`);
       }
-      if (badNullableIso(h.lastMealAt)) problems.push("`her.lastMealAt` must be an ISO string or null");
-      if (h.cycle !== undefined && h.cycle !== null) {
-        if (!isPlainObject(h.cycle)) {
-          problems.push("`her.cycle` must be an object or null");
+      if (badNullableIso(p.lastMealAt)) problems.push(`\`${at}.lastMealAt\` must be an ISO string or null`);
+      if (p.cycle !== undefined && p.cycle !== null) {
+        if (!isPlainObject(p.cycle)) {
+          problems.push(`\`${at}.cycle\` must be an object or null`);
         } else {
-          rejectUnknownNested(h.cycle, HER_CYCLE_KEYS, "her.cycle", problems);
-          if (badNullableNumber(h.cycle.day)) problems.push("`her.cycle.day` must be a finite number or null");
-          if (badNullableString(h.cycle.phase)) problems.push("`her.cycle.phase` must be a string or null");
+          rejectUnknownNested(p.cycle, PERSON_CYCLE_KEYS, `${at}.cycle`, problems);
+          if (badNullableNumber(p.cycle.day)) problems.push(`\`${at}.cycle.day\` must be a finite number or null`);
+          if (badNullableString(p.cycle.phase)) problems.push(`\`${at}.cycle.phase\` must be a string or null`);
         }
       }
-      if (h.nextEvent !== undefined && h.nextEvent !== null) {
-        if (!isPlainObject(h.nextEvent)) {
-          problems.push("`her.nextEvent` must be an object or null");
+      if (p.nextEvent !== undefined && p.nextEvent !== null) {
+        if (!isPlainObject(p.nextEvent)) {
+          problems.push(`\`${at}.nextEvent\` must be an object or null`);
         } else {
-          rejectUnknownNested(h.nextEvent, HER_NEXTEVENT_KEYS, "her.nextEvent", problems);
-          if (typeof h.nextEvent.title !== "string") {
-            problems.push("`her.nextEvent.title` must be a string");
-          } else if (h.nextEvent.title.length > MAX_STRING_CHARS) {
-            problems.push(`\`her.nextEvent.title\` exceeds ${MAX_STRING_CHARS} chars — rejecting, never truncating`);
+          rejectUnknownNested(p.nextEvent, PERSON_NEXTEVENT_KEYS, `${at}.nextEvent`, problems);
+          if (typeof p.nextEvent.title !== "string") {
+            problems.push(`\`${at}.nextEvent.title\` must be a string`);
+          } else if (p.nextEvent.title.length > MAX_STRING_CHARS) {
+            problems.push(`\`${at}.nextEvent.title\` exceeds ${MAX_STRING_CHARS} chars — rejecting, never truncating`);
           }
-          if (typeof h.nextEvent.time !== "string") problems.push("`her.nextEvent.time` must be a string");
+          if (typeof p.nextEvent.time !== "string") problems.push(`\`${at}.nextEvent.time\` must be a string`);
         }
       }
     }

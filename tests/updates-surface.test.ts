@@ -25,8 +25,10 @@ test("the surface is the same twice running, in code-point order, with nothing o
   const surface = buildSurface();
   assert.equal(surface.format, SURFACE_FORMAT);
   assert.deepEqual(Object.keys(surface.tools), [...Object.keys(surface.tools)].sort());
-  assert.ok(Object.keys(surface.tools).length > 50 && "mind_write" in surface.tools && "ritual_orient" in surface.tools);
-  assert.ok("mind_link" in surface.tools, "a switched tool is part of the surface");
+  // The tools a mind is listed (docs/tool-shape.md); the verbs beneath them are not called by name, so not promised.
+  assert.deepEqual(Object.keys(surface.tools), ["carry", "delete", "drive", "edit", "health", "land", "remember", "safeword", "search", "shape", "spine", "tend"]);
+  assert.ok(!("mind_write" in surface.tools) && !("ritual_orient" in surface.tools), "a verb is not part of the surface");
+  assert.ok("about" in (surface.tools.remember.schema as any).properties, "a field a switch allows is part of the surface");
   assert.ok("GET /api/search" in surface.routes && surface.routes["GET /api/admin/updates"].auth === "admin");
   assert.ok(surface.settings.env.includes("MIND_API_KEY") || surface.settings.env.length > 5);
   assert.ok("external_embedding" in surface.settings.switches);
@@ -49,8 +51,8 @@ test("a tool is its name and its input, not its words", () => {
   // So rewording a tool's description does not change the surface: only the pinned tools-list fixture sees it.
   const a = buildSurface();
   const b = buildSurface();
-  assert.equal(JSON.stringify(a.tools.mind_write), JSON.stringify(b.tools.mind_write));
-  assert.ok(!JSON.stringify(a.tools).includes("Write an observation"), "no tool description is in the surface");
+  assert.equal(JSON.stringify(a.tools.remember), JSON.stringify(b.tools.remember));
+  assert.ok(!JSON.stringify(a.tools).includes("every write goes here"), "no tool description is in the surface");
 });
 
 // ─── What a migration touches ───────────────────────────────────────────────────
@@ -228,7 +230,7 @@ test("a layer: a new migration with a number the layer already holds", () => {
 });
 
 test("a layer: a tool that went, one whose input changed, one the running version never had", () => {
-  const r = report('{"format":1,"tools":["mind_write","mind_search","mind_grain"]}', (to) => {
+  const r = report('{"format":1,"tools":["mind_write","mind_search","mind_rusty"]}', (to) => {
     delete to.tools.mind_search;
     to.tools.mind_write = schemaOf({ text: { type: "number" } }, ["text"]);
   });
@@ -236,7 +238,7 @@ test("a layer: a tool that went, one whose input changed, one the running versio
   const said = r.tools.problems.map((p) => p.reason);
   assert.ok(said.some((s) => /^mind_write changed: /.test(s)));
   assert.ok(said.includes("mind_search is gone in 3.2.0"));
-  assert.ok(said.includes("mind_grain is not a tool of the version you run (3.1.0)"));
+  assert.ok(said.includes("mind_rusty is not a tool of the version you run (3.1.0)"));
 });
 
 test("a layer: a route that went or changed hands; a method list; a path that was never there", () => {
@@ -252,13 +254,13 @@ test("a layer: a route that went or changed hands; a method list; a path that wa
 });
 
 test("a layer: a setting that went, a switch whose default moved, one that was never there", () => {
-  const r = report('{"format":1,"settings":["MIND_NAME","links","lessons","MIND_GRAIN"]}', (to) => {
+  const r = report('{"format":1,"settings":["MIND_NAME","links","lessons","MIND_RUSTY"]}', (to) => {
     to.settings.env = [];
     to.settings.switches.links = { default: "on" };
     delete to.settings.switches.lessons;
   });
   const said = r.settings.problems.map((p) => p.reason);
-  assert.deepEqual(said.sort(), ["MIND_GRAIN is not a setting of the version you run (3.1.0)", "MIND_NAME is gone in 3.2.0", "lessons is gone in 3.2.0", "links now starts on (was off)"].sort());
+  assert.deepEqual(said.sort(), ["MIND_RUSTY is not a setting of the version you run (3.1.0)", "MIND_NAME is gone in 3.2.0", "lessons is gone in 3.2.0", "links now starts on (was off)"].sort());
 });
 
 test("a layer file: small, strict and said plainly when it is wrong", () => {

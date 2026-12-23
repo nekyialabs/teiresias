@@ -410,7 +410,7 @@ async function seedProposals(): Promise<void> {
     // id, name, live obs, archived obs
     [1, "A", 20, 0], [2, "B", 19, 2], [3, "C", 18, 0], [4, "D", 17, 5],
     [5, "E", 16, 0], [6, "F", 15, 0],
-    [7, "Grain", 3, 30],   // 33 rows, 3 live — never eligible
+    [7, "Rusty", 3, 30],   // 33 rows, 3 live — never eligible
     [8, "Hub", 40, 0],     // biggest, but capped by pending proposals
     [9, "small1", 4, 0], [10, "small2", 2, 0], [11, "empty", 0, 0],
     [12, "Hubfriend1", 6, 0], [13, "Hubfriend2", 7, 0], [14, "Hubfriend3", 8, 0],

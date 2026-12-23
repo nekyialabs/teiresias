@@ -76,7 +76,7 @@ export async function offer(ctx: TickContext): Promise<void> {
   // barely moves tick to tick; proposals wait for the next ritual_tend.
   if (isNight) {
     const lex = await pass("Lexicon proposals", () => runLexiconProposals(env));
-    if (lex && lex.proposed > 0) say(`Lexicon proposals: +${lex.proposed} words for ritual_tend`);
+    if (lex && lex.proposed > 0) say(`Lexicon proposals: +${lex.proposed} words for tend`);
   }
 
   // Event gathering (phase 3 step 13, mind_settings.event_gather, off) —
@@ -85,7 +85,7 @@ export async function offer(ctx: TickContext): Promise<void> {
   // the mind gathers them when it accepts.
   if (isNight) {
     const gathered = await pass("Event gathering", () => runEventGather(env));
-    if (gathered && gathered.proposed > 0) say(`Event gathering: +${gathered.proposed} proposals for ritual_tend`);
+    if (gathered && gathered.proposed > 0) say(`Event gathering: +${gathered.proposed} proposals for tend`);
   }
 
   // The sleep wave (docs/sleep/build-plan.md D16), night only, each its own
@@ -99,24 +99,24 @@ export async function offer(ctx: TickContext): Promise<void> {
   //   runs whatever external_embedding says.
   //   Link fade (link_fade): daemon-made links no mind confirmed lose rank in
   //   Connected after 60 days unfollowed; never hidden, never below a floor.
-  //   Lesson proposals (lesson_proposals, and external_consolidation, since
-  //   the memories go to the same night model as a gist): a lesson drafted
+  //   Lesson proposals (lesson_proposals with lessons, and external_consolidation,
+  //   since the memories go to the same night model as a gist): a lesson drafted
   //   from memories that linked as mistakes or corrections, offered in tend.
   if (isNight) {
     const nightLinksMode = await readNightLinksMode(env, { fresh: true });
     if (nightLinksMode !== "off") {
       const linked = await pass(PASS.nightLinks, () => runNightLinks(env, now, nightLinksMode), (r) => ({ n: r.weighed }));
       if (linked && linked.weighed > 0) {
-        say(`Night links (${nightLinksMode}): ${linked.weighed} pairs weighed${nightLinksMode === "on" ? `, ${linked.offered} offered in ritual_tend` : ""}`);
+        say(`Night links (${nightLinksMode}): ${linked.weighed} pairs weighed${nightLinksMode === "on" ? `, ${linked.offered} offered in tend` : ""}`);
       }
     }
     if (await readMindFlag(env, "link_fade")) {
       const faded = await pass(PASS.linkFade, () => runLinkFade(env, now), (r) => ({ n: r.lowered }));
       if (faded && faded.lowered > 0) say(`Link fade: ${faded.lowered} daemon-made links lowered`);
     }
-    if (leavesOf(ctx).external_consolidation && (await readMindFlag(env, "lesson_proposals"))) {
+    if (leavesOf(ctx).external_consolidation && (await readMindFlag(env, "lesson_proposals")) && (await readMindFlag(env, "lessons"))) {
       const lessons = await pass(PASS.lessons, () => lessonGlue.runLessonProposals(env, now), (r) => ({ n: r.proposed }));
-      if (lessons && lessons.proposed > 0) say(`Lesson proposals: +${lessons.proposed} for ritual_tend`);
+      if (lessons && lessons.proposed > 0) say(`Lesson proposals: +${lessons.proposed} for tend`);
     }
   }
 }
@@ -139,7 +139,7 @@ export async function offerCommitments(ctx: TickContext): Promise<void> {
     if (commitmentMode !== "off") {
       const commitments = await pass(PASS.commitments, () => runCommitments(env, now, commitmentMode), (r) => ({ n: r.offered }));
       if (commitments && commitments.offered > 0) {
-        say(`Commitments (${commitmentMode}): ${commitments.offered} ${commitmentMode === "on" ? "offered in ritual_tend" : "kept in shadow"}`);
+        say(`Commitments (${commitmentMode}): ${commitments.offered} ${commitmentMode === "on" ? "offered in tend" : "kept in shadow"}`);
       }
     }
   }

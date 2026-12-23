@@ -24,7 +24,7 @@
  */
 
 import type { Env } from "../../types";
-import { formatClock, formatDay, formatLandingStamp, getRelativeTime, HOUSE_TZ, lastNightFloor, mindTimeZone } from "../../shared/time";
+import { clockZone, formatClock, formatDay, formatLandingStamp, getRelativeTime, lastNightFloor, mindTimeZone } from "../../shared/time";
 import { formatWhen, Precision } from "../../memory/when";
 import { describeFragmentProvenance, type LatentFragment } from "../../memory/dreams";
 import { daemonPassOf } from "../../memory/context";
@@ -57,7 +57,12 @@ import {
 } from "../../voice/orient";
 import { readLabel } from "../../voice/common";
 import { type FeelingMark, modelFamily } from "../../memory/feeling-marks";
+import { OBSERVATION_CURRENT, OBSERVATION_LIVE, observationNotLetGo } from "../../memory/unlinked";
 import { dbOf, marks } from "../../db";
+import { indexOn, indexText, readCueIndex, topicHoldsName, type IndexShown, type IndexThing, type IndexTopic } from "../../shared/cue-index";
+import { alwaysHereWords, isAlwaysHere, readAlwaysHere } from "../../shared/cue-hint";
+import { loadScanThings } from "../../memory/name-links";
+import { errClass } from "../../shared/err-class";
 
 /** Each "since you last landed" group shows at most this many, with a count. */
 export const SINCE_CAP = 5;
@@ -113,12 +118,12 @@ export interface ThisLanding {
  * '=== LANDING — Tue 23 Sep, 21:40 — landing #318 [Opus 5.5] — last landed
  * 16:28 (5h ago) ==='. The bracket only when the mind named its model.
  */
-export function landingHeader(l: ThisLanding, tz: string = HOUSE_TZ): string {
-  const parts = [ORIENT_LANDING_OPEN, formatLandingStamp(l.at)];
+export function landingHeader(l: ThisLanding, tz: string = clockZone()): string {
+  const parts = [ORIENT_LANDING_OPEN, formatLandingStamp(l.at, tz)];
   if (l.id != null) parts.push(ORIENT_LANDING_ID(l.id, l.model ? ` [${l.model}]` : ""));
   else if (l.model) parts.push(`[${l.model}]`);
   parts.push(l.previous
-    ? ORIENT_LAST_LANDED(formatClock(l.previous.landedAt, l.at), getRelativeTime(l.previous.landedAt, tz, l.at))
+    ? ORIENT_LAST_LANDED(formatClock(l.previous.landedAt, l.at, tz), getRelativeTime(l.previous.landedAt, tz, l.at))
     : ORIENT_FIRST_LANDING);
   return `${parts.join(" — ")} ===`;
 }
@@ -555,7 +560,7 @@ function happenedWhen(h: Happened, now: Date): string {
     // Same day: '18:05-19:10'; the second stamp keeps only its time.
     return from.length === 5 || to.slice(0, -5) === from.slice(0, -5) ? `${from}-${to.slice(-5)}` : ORIENT_FROM_TO(from, to);
   }
-  return formatWhen(h.at, h.until, (h.precision === "era" ? "year" : h.precision) as Precision, h.tz ?? HOUSE_TZ) ?? "";
+  return formatWhen(h.at, h.until, (h.precision === "era" ? "year" : h.precision) as Precision, h.tz) ?? "";
 }
 
 function changedWhere(c: Changed): string {
@@ -820,7 +825,7 @@ const BONDS_LIMIT = 10;
  * per entity, named by the entity, so a mind sees one "Toward Nora" line
  * where a merge left two spellings. mergeEntities (shared/surgery.ts) moves
  * entity_id to the survivor but leaves the person text as it was written
- * ("Nora Hale"). A row with no entity is grouped by its person text, lower
+ * ("Nora Lusk"). A row with no entity is grouped by its person text, lower
  * case. As in today's query (orient.ts, which groups by the exact person
  * text and is left as it is), a row with no timestamp is never the latest.
  *
@@ -869,7 +874,7 @@ export function splitBonds<T>(bonds: Array<Bond<T>>, now: Date): { full: Array<B
  * (22 Jun)': names grouped by the date of their latest feeling, newest
  * first, dates in the short form the full lines use.
  */
-export function olderBondsLine<T>(older: Array<Bond<T>>, tz: string = HOUSE_TZ): string {
+export function olderBondsLine<T>(older: Array<Bond<T>>, tz: string = clockZone()): string {
   const byDay = new Map<string, string[]>();
   for (const b of [...older].sort((x, y) => y.at!.getTime() - x.at!.getTime())) {
     const day = getRelativeTime(b.at!, tz);
@@ -912,7 +917,7 @@ export function risingWhen(mark: RisingMark | undefined): string {
   if (!mark) return "";
   if (mark.happenedAt) {
     const precision = (mark.precision === "era" ? "year" : mark.precision ?? "day") as Precision;
-    return `, ${precision === "minute" || precision === "hour" ? formatDay(mark.happenedAt) : formatWhen(mark.happenedAt, null, precision, HOUSE_TZ)}`;
+    return `, ${precision === "minute" || precision === "hour" ? formatDay(mark.happenedAt) : formatWhen(mark.happenedAt, null, precision, null)}`;
   }
   return mark.addedAt ? `, ${WORDS.byAtLeast} ${formatDay(mark.addedAt)}` : "";
 }
@@ -965,7 +970,7 @@ export async function readRisingCandidates(env: Env, limit: number): Promise<Ris
             AND GREATEST(t.added_at, COALESCE(t.last_surfaced_at, t.added_at)) > NOW() - INTERVAL '${RISING_ACTIVE_DAYS} days'
           GROUP BY t.entity_id
         ) act ON act.entity_id = o.entity_id
-        WHERE o.archived_at IS NULL
+        WHERE ${OBSERVATION_LIVE}
           AND (o.charge != 'metabolized' OR o.charge IS NULL)
           AND o.weight IN ('medium', 'heavy')
           AND o.added_at < NOW() - INTERVAL '7 days'
@@ -1019,9 +1024,11 @@ export function tooPainfulToHand(valence: number | undefined, emotion: unknown, 
  * cites (Simon: "Rising raises the sources, not the gist"), and one that
  * cites nothing rises not at all. The originals may be resting in the
  * archive; they rise all the same ("Originals rest, they aren't gone").
+ * A replaced original is not true any more and does not rise, nor one the
+ * mind let go (round 2: reads H1, the house's answer 2).
  *
  * A painful memory is never handed over at the door; the mind chooses to
- * look. Rising is the last thing before "Land here first", and one mind's
+ * look. Rising is the last of who and how you are, and one mind's
  * shadow raised an old hurt of its person's, heavy, there (27 Sep). So a memory whose
  * felt charge is strongly negative (tooPainfulToHand) is passed over here,
  * and so is a derived row's cited source that is. It is hidden nowhere
@@ -1069,6 +1076,10 @@ export async function risingSourcesFor(
       JOIN entities e ON e.id = o.entity_id
       WHERE c.derived_table = 'observations' AND c.derived_id = $1 AND c.source_table = 'observations'
         AND e.closed_at IS NULL
+        -- Originals rest, they aren't gone: one in the deep rises all the same. A replaced one is no longer true
+        -- (round 2, reads H1), and one they let go never rises (the house's answer 2, 29 Nov 2026).
+        AND ${OBSERVATION_CURRENT}
+        AND ${observationNotLetGo("o")}
       ORDER BY RANDOM()
       LIMIT 50
     `, p.id);
@@ -1172,4 +1183,31 @@ export async function readRecentHappenings(env: Env, hours: number, limit: numbe
 
 export function happeningLine(h: Happened, now = new Date()): string {
   return ORIENT_HAPPENING_LINE(h.id, oneLine(h.title, 100), happenedWhen(h, now), h.withNames);
+}
+
+/**
+ * The cue's index for the landing (docs/cue.md, "The index"): null when the mind has `cue_index` off or the night has not made one yet,
+ * else the block as indexText makes it. The things on the mind's always-here list (the name hint's, cue-hint.ts) are left out of it, by
+ * their names, their aliases or their ids, with the hint's own test (isAlwaysHere); so is a topic whose label or trip words hold one of
+ * those names (alwaysHereWords). A list that cannot be read is not an empty list: the block then shows no things and no topics, so a
+ * failed read never lists the person the mind asked not to be pointed at.
+ */
+export async function readLandingIndex(env: Env): Promise<IndexShown | null> {
+  if (!(await indexOn(env))) return null;
+  const index = await readCueIndex(env);
+  if (!index) return null;
+  let hideThing: (thing: IndexThing) => boolean;
+  let hideTopic: (topic: IndexTopic) => boolean;
+  try {
+    const [always, { things }] = await Promise.all([readAlwaysHere(env), loadScanThings(dbOf(env))]);
+    const byId = new Map(things.map((t) => [t.id, t]));
+    hideThing = (t) => isAlwaysHere(always, t.id, [t.name, byId.get(t.id)?.name, ...(byId.get(t.id)?.aliases ?? [])]);
+    const hidden = alwaysHereWords(always, things);
+    hideTopic = (t) => topicHoldsName(t, hidden);
+  } catch (e) {
+    console.error(`orient index: the always-here list was not read (${errClass(e)}); no things and no topics are shown`);
+    hideThing = () => true;
+    hideTopic = () => true;
+  }
+  return indexText(index, hideThing, hideTopic);
 }

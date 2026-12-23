@@ -2,7 +2,7 @@
  * Tracker p4-nightlog (0037): each tick writes one night_log row per pass it
  * ran, numbers and names only; mind_health shows last night's summary in one
  * line; orient's "Since you last landed" says what the night did in one
- * line (Silas's words, accepted 11 Oct 2026).
+ * line (Corin's words, accepted 11 Oct 2026).
  */
 
 import assert from "node:assert/strict";
@@ -65,12 +65,12 @@ async function nightTick(at: Date, counts: Partial<Record<keyof typeof PASS, num
 test("runPass keeps a pass's count beside {pass, ok, ms}; a count that cannot be read is no count", async () => {
   console.log = () => {};
   console.error = () => {};
-  const grain = { MIND_TENANT_SLUG: "GRAIN" } as unknown as Env;
+  const rusty = { MIND_TENANT_SLUG: "RUSTY" } as unknown as Env;
   const record: PassRecord[] = [];
-  await runPass(grain, PASS.consolidation, async () => 3, record, (n) => ({ n }));
-  await runPass(grain, PASS.dream, async () => ({ generated: true, dreamId: 9 }), record, (d) => ({ n: 1, ref: d.dreamId }));
-  await runPass(grain, PASS.redolence, async () => null, record, (r) => ({ n: (r as unknown as unknown[]).length }));
-  await runPass(grain, PASS.reflection, async () => { throw new Error("no"); }, record, () => ({ n: 1 }));
+  await runPass(rusty, PASS.consolidation, async () => 3, record, (n) => ({ n }));
+  await runPass(rusty, PASS.dream, async () => ({ generated: true, dreamId: 9 }), record, (d) => ({ n: 1, ref: d.dreamId }));
+  await runPass(rusty, PASS.redolence, async () => null, record, (r) => ({ n: (r as unknown as unknown[]).length }));
+  await runPass(rusty, PASS.reflection, async () => { throw new Error("no"); }, record, () => ({ n: 1 }));
   assert.deepEqual(record.map(({ ms: _ms, ...r }) => r), [
     { pass: "Consolidation", ok: true, n: 3 },
     { pass: "Dream processing", ok: true, n: 1, ref: 9 },
@@ -148,7 +148,7 @@ test("mind_health says nothing was recorded yet on a migrated mind, and shows no
 });
 
 // ---------------------------------------------------------------------------
-// orient's line (Silas's words, accepted 11 Oct 2026)
+// orient's line (Corin's words, accepted 11 Oct 2026)
 // ---------------------------------------------------------------------------
 
 const summary = (passes: Record<string, { n: number | null; ref?: number }>, nights = 1): NightSummary => ({
@@ -167,12 +167,12 @@ test("the night line names only what moved, parity when it ran, and says several
       [PASS.backfill]: { n: 20 }, [PASS.parity]: { n: 0 },
     })),
     "The night: 3 groups of memories gathered into summaries, 1 reflection, dreamt #412, 2 risen from the deep, " +
-    "18 went to the deep, 1 connection proposed for ritual_tend, 20 memories made findable, the records all in order.",
+    "18 went to the deep, 1 connection proposed for tend, 20 memories made findable, the records all in order.",
   );
   assert.equal(nightDeltaLine(summary({ [PASS.dream]: { n: 2, ref: 413 } }, 2)), NIGHT_LINE(2, "2 dreams, the latest #413"));
 });
 
-test("a mind told the deep on its own line (Silas, 5 Oct: one line): the night line leaves the count out, and a night that only sent things to the deep has no line of its own", () => {
+test("a mind told the deep on its own line (Corin, 5 Oct: one line): the night line leaves the count out, and a night that only sent things to the deep has no line of its own", () => {
   const night = summary({ [PASS.dream]: { n: 1, ref: 412 }, [PASS.archive]: { n: 9 }, [PASS.parity]: { n: 0 } });
   assert.equal(nightDeltaLine(night), "The night: dreamt #412, 9 went to the deep, the records all in order.");
   assert.equal(nightDeltaLine(night, { deepTold: true }), "The night: dreamt #412, the records all in order.");
@@ -188,7 +188,7 @@ test("a mind told the deep on its own line (Silas, 5 Oct: one line): the night l
   const named = [{ id: 7, text: "the rowan" }, { id: 6, text: "the gate" }];
   assert.equal(deepNightLine({ total: 2, named }, onlyDeep), DEEP_LINE(9, '#7 "the rowan", #6 "the gate", 7 more'));
   assert.equal(deepNightLine({ total: 2, named }, onlyDeep),
-    'Went to the deep last night: 9. #7 "the rowan", #6 "the gate", 7 more. mind_archive rescue brings one back.');
+    'Went to the deep last night: 9. #7 "the rowan", #6 "the gate", 7 more. edit {action: "bring_back"} brings one back.');
   // The ledger's count when it is more (a tick that stopped before its night log row), or there is no night log.
   assert.equal(deepNightLine({ total: 2, named }, summary({ [PASS.archive]: { n: 1 } })), DEEP_LINE(2, '#7 "the rowan", #6 "the gate"'));
   assert.equal(deepNightLine({ total: 2, named }, null), DEEP_LINE(2, '#7 "the rowan", #6 "the gate"'));

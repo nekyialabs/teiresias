@@ -82,7 +82,7 @@ async function call(name: string, params: Record<string, unknown> = {}, env: Env
 // The memories of every kind, each made the plainest way. Ids that are text (thread, tension) are given.
 let entityId = 0;
 async function ent(): Promise<number> {
-  if (!entityId) entityId = Number((await q<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id);
+  if (!entityId) entityId = Number((await q<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id);
   return entityId;
 }
 const make = {
@@ -188,7 +188,7 @@ test("a thread, a tension, a want, a prediction or an image can be linked to by 
   await linksOn();
   const earlier = await make.predictions(10);
   const later = await make.observations(0);
-  assert.match(await linkOf(later, earlier, "continues"), /^Linked: observation #1 → prediction #1 \(continues\)/);
+  assert.match(await linkOf(later, earlier, "continues"), /^Linked: observation #1 → claim #1 \(continues\)/);
   // The direction of time is still held for a history kind, now for the new ends too.
   const out = await linkOf(earlier, later, "resonates");
   assert.match(out, /was written before/);
@@ -640,7 +640,7 @@ test("on a real Postgres: the migration, an end of every kind, taught and part_o
   try {
     assert.ok((await rq.one<{ n: number }>(`SELECT count(*)::int AS n FROM schema_migrations WHERE version = '0019'`))!.n === 1, "the migration ran");
     await rq.exec(`INSERT INTO mind_settings (key, value) VALUES ('links', 'true'::jsonb)`);
-    const e = (await rq.one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))!.id;
+    const e = (await rq.one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))!.id;
     const o1 = (await rq.one<{ id: number }>(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'one', 'lived', 'self') RETURNING id`, [e]))!.id;
     const o2 = (await rq.one<{ id: number }>(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'two', 'lived', 'self') RETURNING id`, [e]))!.id;
     const ev = (await rq.one<{ id: number }>(`INSERT INTO events (title, known_as, written_by) VALUES ('the picnic', 'lived', 'self') RETURNING id`))!.id;

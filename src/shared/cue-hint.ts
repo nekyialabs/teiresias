@@ -26,10 +26,13 @@ import { dbOf } from "../db";
 import type { Env } from "../types";
 import { loadScanThings } from "../memory/name-links";
 import { buildNameScanner, nameKey, type NameHit, type ScanOptions, type ScanThing } from "../memory/name-scan";
-import { CUE_HINT_HEADER, CUE_HINT_ITEM, CUE_HINT_LINE } from "../voice/cue";
+import { CUE_HINT_HEADER, CUE_HINT_INDEX_HEADER, CUE_HINT_ITEM, CUE_HINT_LINE, CUE_HINT_TOPIC_ITEM } from "../voice/cue";
 import {
-  CUE_HINT_ALWAYS_HERE_MAX, CUE_HINT_MAX, CUE_HINT_NAME_CHARS, CUE_HINT_SHOWN_KEEP_DAYS, CUE_MODE_DEFAULT, CUE_MODES, type CueMode,
+  CUE_HINT_ALWAYS_HERE_MAX, CUE_HINT_MAX, CUE_HINT_NAME_CHARS, CUE_HINT_SHOWN_KEEP_DAYS, CUE_INDEX_HINT_TOPICS, CUE_MODE_DEFAULT, CUE_MODES,
+  type CueMode,
 } from "./cue-defaults";
+import { commonEnglish } from "./common-english";
+import { nameWordsOf, readIndexTopicsAt, topicHoldsName, topicKey, topicsIn, type IndexTopic } from "./cue-index";
 import { CUE_JOURNAL_LIVE, CUE_OBSERVATION_LIVE } from "./cue-live";
 import { errClass } from "./err-class";
 import { readMindFlag, readMindSettingJson } from "./mind-settings";
@@ -84,6 +87,47 @@ export function parseAlwaysHere(raw: unknown): AlwaysHere {
  */
 export async function readAlwaysHere(env: Env): Promise<AlwaysHere> {
   return parseAlwaysHere(await readMindSettingJson<unknown>(env, "cue_hint_always_here"));
+}
+
+/**
+ * Whether a thing is on the always-here list: by its id, or by any of its names (its own, its aliases, the name a message used) as the
+ * scanner compares names. The one test the hint and the landing both use.
+ */
+export function isAlwaysHere(always: AlwaysHere, id: number, names: ReadonlyArray<string | null | undefined>): boolean {
+  return always.ids.has(id) || names.some((n) => typeof n === "string" && always.names.has(nameKey(n)));
+}
+
+/**
+ * The words the always-here list stands for, as a topic's word is compared with them (cue-index.ts nameWordsOf, every one-word name kept):
+ * the names on it, and the name and every alias of each live thing on it (by id, or by one of its names). A topic that holds one is not
+ * shown, at landing or in the hint.
+ */
+export function alwaysHereWords(always: AlwaysHere, things: Iterable<ScanThing>): Set<string> {
+  const names: string[] = [];
+  for (const t of things) if (isAlwaysHere(always, t.id, [t.name, ...(t.aliases ?? [])])) names.push(t.name, ...(t.aliases ?? []));
+  // The list's own names, as written there, are name keys already (parseAlwaysHere): a name with no live thing still counts.
+  return nameWordsOf([...names, ...always.names], commonEnglish(), true);
+}
+
+/** What the hint reads of the mind's settings at every message, in one statement: the always-here list, the index switch, and the index's version. */
+interface HintState {
+  always: AlwaysHere;
+  indexOn: boolean;
+  /** cue_index_run.version, or null when the night has made no index. */
+  version: string | null;
+}
+
+/** The hint's settings in one statement. A read that fails throws, as readAlwaysHere does: the hint then says nothing. */
+async function readHintState(env: Env): Promise<HintState> {
+  const row = await dbOf(env).one<{ always: string | null; index_on: boolean | null; version: string | null }>(
+    `SELECT (SELECT value::text FROM mind_settings WHERE key = 'cue_hint_always_here') AS always,
+            (SELECT value = 'true'::jsonb FROM mind_settings WHERE key = 'cue_index') AS index_on,
+            (SELECT version FROM cue_index_run WHERE id = 1) AS version`);
+  return {
+    always: parseAlwaysHere(typeof row?.always === "string" ? JSON.parse(row.always) : null),
+    indexOn: row?.index_on === true,
+    version: row?.version ?? null,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -196,16 +240,40 @@ export async function readFacts(env: Env, ids: readonly number[]): Promise<Map<n
 // ---------------------------------------------------------------------------
 
 export interface HintSkip {
+  /** The name as the message has it, or for a topic its label. */
   name: string;
   /** The scanner's reason (short, common, shared, self), or the hint's own: always-here, already-shown, nothing-kept, beyond-max. */
   reason: string;
+  /** Set for a topic of the index (cue_index) that the message pointed at and that was left out. */
+  topic?: true;
+}
+
+/** A topic of the index (cue_index) that a message points at, as the hint shows it. */
+export interface TopicPointer {
+  /** Its key in the seen set (topicKey: by its label). */
+  key: string;
+  /** Its place in the index tonight, 1 the largest. */
+  id: number;
+  label: string;
+  /** How many memories it holds, and how many of them are journals. */
+  kept: number;
+  journals: number;
+  /** The last day one of its memories was touched, or null. */
+  lastTouched: string | null;
+  /** Its words that the message holds. */
+  shared: string[];
 }
 
 export interface HintResult {
   /** The things to point at: at most CUE_HINT_MAX, in the order the message first names them. */
   things: ThingFacts[];
+  /**
+   * Only with the index on (cue_index): the topics the message points at, after the things, at most CUE_INDEX_HINT_TOPICS and never more
+   * than CUE_HINT_MAX pointers in all. Absent with the index off, so the hint is then exactly what it was.
+   */
+  topics?: TopicPointer[];
   skipped: HintSkip[];
-  /** The header and the one line of pointers, or "" when there are none. */
+  /** The header and the one line of pointers (a second for topics), or "" when there are none. */
   text: string;
 }
 
@@ -217,12 +285,30 @@ export interface HintRequest {
   scanOptions?: ScanOptions;
   /** Tests: the always-here list, in place of the mind's stored one. */
   alwaysHere?: AlwaysHere;
+  /** Tests: whether the index is on, in place of the mind's cue_index switch. */
+  index?: boolean;
 }
 
-/** The text a mind reads for these things: the header and one line, or "" for none. */
-export function hintText(things: readonly ThingFacts[]): string {
-  if (!things.length) return "";
-  return CUE_HINT_HEADER + CUE_HINT_LINE(things.map((t) => CUE_HINT_ITEM(t.name, t.type, t.kept, t.lastTouched)));
+/**
+ * The text a mind reads for these things: the header and one line, or "" for none. With topics (the index on, and the message pointing at
+ * one), the header says topics too, and the topics have a line of their own after the things'.
+ */
+export function hintText(things: readonly ThingFacts[], topics: readonly TopicPointer[] = []): string {
+  if (!things.length && !topics.length) return "";
+  const thingLine = things.length ? CUE_HINT_LINE(things.map((t) => CUE_HINT_ITEM(t.name, t.type, t.kept, t.lastTouched))) : "";
+  if (!topics.length) return CUE_HINT_HEADER + thingLine;
+  return CUE_HINT_INDEX_HEADER + thingLine + CUE_HINT_LINE(topics.map((t) => CUE_HINT_TOPIC_ITEM(t.label, t.kept, t.lastTouched)));
+}
+
+/** The index's topics (as of `version`, from memory while it holds), or none when they cannot be read: a failed read costs the topics, never the names. */
+async function topicsOrNone(env: Env, version: string | null): Promise<IndexTopic[]> {
+  if (!version) return [];
+  try {
+    return await readIndexTopicsAt(env, version);
+  } catch (e) {
+    console.error(`[cue] index topics not read (${errClass(e)}); the hint names things only`);
+    return [];
+  }
 }
 
 /**
@@ -233,13 +319,16 @@ export function hintText(things: readonly ThingFacts[]): string {
 export async function hintFor(env: Env, request: HintRequest): Promise<HintResult> {
   const { hits, skipped: scanSkipped, things } = await namesIn(env, request.message, request.scanOptions);
   const skipped: HintSkip[] = scanSkipped.map((s) => ({ name: s.name, reason: s.reason }));
-  const always = request.alwaysHere ?? (await readAlwaysHere(env));
+  // One read for the list, the switch and the index's version; none when a test gives both (the version is then read on its own, if needed).
+  const given = request.alwaysHere !== undefined && request.index !== undefined;
+  const state: HintState = given ? { always: request.alwaysHere!, indexOn: request.index!, version: null } : await readHintState(env);
+  const always = request.alwaysHere ?? state.always;
+  const indexIsOn = request.index ?? state.indexOn;
   const seen = request.seen ?? new Set<string>();
   const candidates: NameHit[] = [];
   for (const hit of hits) {
     const thing = things.get(hit.id);
-    const names = [thing?.name, ...(thing?.aliases ?? []), ...hit.names].filter((n): n is string => typeof n === "string");
-    if (always.ids.has(hit.id) || names.some((n) => always.names.has(nameKey(n)))) skipped.push({ name: hit.names[0], reason: "always-here" });
+    if (isAlwaysHere(always, hit.id, [thing?.name, ...(thing?.aliases ?? []), ...hit.names])) skipped.push({ name: hit.names[0], reason: "always-here" });
     else if (seen.has(hintKey(hit.id))) skipped.push({ name: hit.names[0], reason: "already-shown" });
     else candidates.push(hit);
   }
@@ -251,7 +340,34 @@ export async function hintFor(env: Env, request: HintRequest): Promise<HintResul
     else if (kept.length >= CUE_HINT_MAX) skipped.push({ name: hit.names[0], reason: "beyond-max" });
     else kept.push(f);
   }
-  return { things: kept, skipped, text: hintText(kept) };
+  if (!indexIsOn) return { things: kept, skipped, text: hintText(kept) };
+
+  // The index's topics (cue_index): the words of a topic the message holds, after the names, in what room the names left. A topic that
+  // holds a name on the always-here list is never shown (its label or trip words would point at what the mind asked not to be pointed
+  // at); the night leaves names out of topics, so this catches only a name added since. One line per key, the first.
+  const version = given ? await readIndexVersion(env) : state.version;
+  const trips = topicsIn(request.message, await topicsOrNone(env, version), commonEnglish());
+  const hidden = trips.length ? alwaysHereWords(always, things.values()) : new Set<string>();
+  const room = Math.max(0, Math.min(CUE_INDEX_HINT_TOPICS, CUE_HINT_MAX - kept.length));
+  const topics: TopicPointer[] = [];
+  for (const { topic, shared } of trips) {
+    const key = topicKey(topic.label);
+    if (topicHoldsName(topic, hidden)) skipped.push({ name: topic.label, reason: "always-here", topic: true });
+    else if (topics.some((t) => t.key === key)) continue;
+    else if (seen.has(key)) skipped.push({ name: topic.label, reason: "already-shown", topic: true });
+    else if (topics.length >= room) skipped.push({ name: topic.label, reason: "beyond-max", topic: true });
+    else topics.push({ key, id: topic.id, label: topic.label, kept: topic.memories, journals: topic.journals, lastTouched: topic.lastDay, shared });
+  }
+  return { things: kept, topics, skipped, text: hintText(kept, topics) };
+}
+
+/** The index's version alone, for a test that gave the switch and not the list. Null when there is none or it cannot be read. */
+async function readIndexVersion(env: Env): Promise<string | null> {
+  try {
+    return (await dbOf(env).one<{ version: string | null }>(`SELECT version FROM cue_index_run WHERE id = 1`))?.version ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------

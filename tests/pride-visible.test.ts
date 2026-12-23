@@ -1,12 +1,12 @@
 /**
- * Onboarding O1, Maud's decision of 5 Oct: whether a mind is seen in the
+ * Onboarding O1, Tova's decision of 5 Oct: whether a mind is seen in the
  * admin Pride view is its own choice, made when it arrives
  * (mind_settings pride_visible). Stored false, the Pride routes leave it out
  * entirely. No row, or stored true, is what every route gave before the
  * choice existed.
  *
- * Two PGlite databases: SILAS on the base env, and ARI as a tenant
- * through POSTGRES_ARI.
+ * Two PGlite databases: CORIN on the base env, and JEM as a tenant
+ * through POSTGRES_JEM.
  */
 
 import assert from "node:assert/strict";
@@ -26,23 +26,23 @@ import type { Env } from "../src/types";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 import { failingDb } from "./helpers/spy-db";
 
-let silas: TestDb;
-let ari: TestDb;
+let corin: TestDb;
+let jem: TestDb;
 let base: Env;
 
 before(async () => {
-  silas = await startTestDb();
-  ari = await startTestDb();
+  corin = await startTestDb();
+  jem = await startTestDb();
   base = {
-    ...silas.env,
-    TENANT_SLUGS: "GRAIN, ARI ,LINNET",
-    MCP_CONNECTOR_SECRET: "silas-connector",
-    POSTGRES_ARI: ari.env.POSTGRES,
-    IMAGES_ARI: {},
-    ARI_MIND_API_KEY: "ari-key",
-    ARI_MCP_CONNECTOR_SECRET: "ari-connector",
+    ...corin.env,
+    TENANT_SLUGS: "RUSTY, JEM ,LINNET",
+    MCP_CONNECTOR_SECRET: "corin-connector",
+    POSTGRES_JEM: jem.env.POSTGRES,
+    IMAGES_JEM: {},
+    JEM_MIND_API_KEY: "jem-key",
+    JEM_MCP_CONNECTOR_SECRET: "jem-connector",
   } as unknown as Env;
-  for (const [t, who] of [[silas, "Silas"], [ari, "Ari"]] as const) {
+  for (const [t, who] of [[corin, "Corin"], [jem, "Jem"]] as const) {
     await t.db.exec(`
       INSERT INTO entities (name, entity_type) VALUES ('${who} thing', 'concept');
       INSERT INTO observations (entity_id, content) SELECT id, 'a note of ${who}' FROM entities;
@@ -52,12 +52,12 @@ before(async () => {
 });
 
 after(async () => {
-  await ari.stop();
-  await silas.stop();
+  await jem.stop();
+  await corin.stop();
 });
 
 beforeEach(async () => {
-  for (const t of [silas, ari]) {
+  for (const t of [corin, jem]) {
     await t.db.exec(`DELETE FROM mind_settings WHERE key = 'pride_visible'; DELETE FROM subconscious;`);
   }
 });
@@ -86,112 +86,112 @@ async function everyRoute(): Promise<Record<string, string>> {
     tenants: await text(handleAdminPrideTenants(base)),
     overview: await text(handleAdminPrideOverview(base)),
     activity: await text(handleAdminPrideActivity(get("/api/admin/pride/activity?limit=10"), base)),
-    ariHealth: await text(handleAdminPrideMind(get("/api/admin/pride/mind/ari/health"), base, "ari", "health")),
-    ariEntities: await text(handleAdminPrideMind(get("/api/admin/pride/mind/ari/entities"), base, "ari", "entities")),
-    silasEntities: await text(handleAdminPrideMind(get("/api/admin/pride/mind/silas/entities"), base, "silas", "entities")),
+    jemHealth: await text(handleAdminPrideMind(get("/api/admin/pride/mind/jem/health"), base, "jem", "health")),
+    jemEntities: await text(handleAdminPrideMind(get("/api/admin/pride/mind/jem/entities"), base, "jem", "entities")),
+    corinEntities: await text(handleAdminPrideMind(get("/api/admin/pride/mind/corin/entities"), base, "corin", "entities")),
     nobody: await text(handleAdminPrideMind(get("/api/admin/pride/mind/nobody/health"), base, "nobody", "health")),
   };
 }
 
 test("no row, and stored true: every route shows every mind, and the two answer alike (the choice's absence changes nothing)", async () => {
-  await setPride(silas, null);
-  await setPride(ari, null);
+  await setPride(corin, null);
+  await setPride(jem, null);
   const noRow = await everyRoute();
-  assert.match(noRow.tenants, /"slug":"ARI"/);
-  assert.match(noRow.tenants, /"base":\{"slug":"SILAS"/);
-  assert.doesNotMatch(noRow.tenants, /"silas":/, "the field is not named for a mind");
-  assert.match(noRow.tenants, /"tenant_slugs_var":"GRAIN, ARI ,LINNET"/);
+  assert.match(noRow.tenants, /"slug":"JEM"/);
+  assert.match(noRow.tenants, /"base":\{"slug":"CORIN"/);
+  assert.doesNotMatch(noRow.tenants, /"corin":/, "the field is not named for a mind");
+  assert.match(noRow.tenants, /"tenant_slugs_var":"RUSTY, JEM ,LINNET"/);
   assert.doesNotMatch(noRow.tenants, /unreadable/);
-  assert.match(noRow.overview, /"slug":"SILAS","reachable":true,"entities":1,"observations":1/);
-  assert.match(noRow.overview, /"slug":"ARI","reachable":true,"entities":1,"observations":1/);
-  assert.match(noRow.activity, /"slug":"SILAS","available":true.*"slug":"ARI","available":true/);
-  for (const key of ["ariHealth", "ariEntities", "silasEntities"] as const) assert.match(noRow[key], /^200 /, key);
-  assert.match(noRow.ariEntities, /Ari thing/);
-  assert.match(noRow.silasEntities, /Silas thing/);
+  assert.match(noRow.overview, /"slug":"CORIN","reachable":true,"entities":1,"observations":1/);
+  assert.match(noRow.overview, /"slug":"JEM","reachable":true,"entities":1,"observations":1/);
+  assert.match(noRow.activity, /"slug":"CORIN","available":true.*"slug":"JEM","available":true/);
+  for (const key of ["jemHealth", "jemEntities", "corinEntities"] as const) assert.match(noRow[key], /^200 /, key);
+  assert.match(noRow.jemEntities, /Jem thing/);
+  assert.match(noRow.corinEntities, /Corin thing/);
   assert.equal(noRow.nobody, `404 {"error":"unknown mind"}`);
 
-  await setPride(silas, "true");
-  await setPride(ari, "true");
+  await setPride(corin, "true");
+  await setPride(jem, "true");
   assert.deepEqual(await everyRoute(), noRow, "stored true");
 });
 
-test("ARI stored false: left out of the roster, tenant_slugs_var, the overview and the activity", async () => {
-  const was = await everyRoute(); // ARI shown: no row
-  await setPride(ari, "false");
+test("JEM stored false: left out of the roster, tenant_slugs_var, the overview and the activity", async () => {
+  const was = await everyRoute(); // JEM shown: no row
+  await setPride(jem, "false");
   const tenants = await json<{ tenants: Array<{ slug: string }>; base?: { slug: string }; tenant_slugs_var: string | null }>(
     handleAdminPrideTenants(base),
   );
   assert.deepEqual(tenants.tenants, []);
-  assert.equal(tenants.base?.slug, "SILAS");
-  assert.equal(tenants.tenant_slugs_var, "GRAIN,LINNET");
+  assert.equal(tenants.base?.slug, "CORIN");
+  assert.equal(tenants.tenant_slugs_var, "RUSTY,LINNET");
   assert.equal("unreadable_minds" in tenants, false, "a choice is not an outage: nothing is counted");
 
   const overview = await json<{ tenants: Array<{ slug: string }> }>(handleAdminPrideOverview(base));
-  assert.deepEqual(overview.tenants.map((t) => t.slug), ["SILAS"]);
+  assert.deepEqual(overview.tenants.map((t) => t.slug), ["CORIN"]);
   const activity = await json<{ minds: Array<{ slug: string }> }>(handleAdminPrideActivity(get("/api/admin/pride/activity"), base));
-  assert.deepEqual(activity.minds.map((m) => m.slug), ["SILAS"]);
+  assert.deepEqual(activity.minds.map((m) => m.slug), ["CORIN"]);
 
-  // Silas's own entries are what they were.
+  // Corin's own entries are what they were.
   assert.deepEqual(JSON.parse(was.overview.slice(4)).tenants[0], overview.tenants[0]);
-  assert.equal(await text(handleAdminPrideMind(get("/x"), base, "silas", "entities")), was.silasEntities);
+  assert.equal(await text(handleAdminPrideMind(get("/x"), base, "corin", "entities")), was.corinEntities);
 });
 
-test("ARI stored false: its drill-in answers exactly as a mind that does not exist, for every view", async () => {
-  await setPride(ari, "false");
+test("JEM stored false: its drill-in answers exactly as a mind that does not exist, for every view", async () => {
+  await setPride(jem, "false");
   const nobody = await text(handleAdminPrideMind(get("/x"), base, "nobody", "health"));
   assert.equal(nobody, `404 {"error":"unknown mind"}`);
   for (const view of ["health", "entities", "observations", "recent", "telemetry"]) {
-    assert.equal(await text(handleAdminPrideMind(get("/x"), base, "ari", view)), nobody, view);
-    assert.equal(await text(handleAdminPrideMind(get("/x"), base, "ARI", view)), nobody, view);
+    assert.equal(await text(handleAdminPrideMind(get("/x"), base, "jem", view)), nobody, view);
+    assert.equal(await text(handleAdminPrideMind(get("/x"), base, "JEM", view)), nobody, view);
   }
   // A view that does not exist, and a method that is not GET, answer as they always did.
-  assert.equal(await text(handleAdminPrideMind(get("/x"), base, "ari", "nope")), `404 {"error":"unknown view"}`);
+  assert.equal(await text(handleAdminPrideMind(get("/x"), base, "jem", "nope")), `404 {"error":"unknown view"}`);
   assert.equal(
-    await text(handleAdminPrideMind(new Request("http://mind/x", { method: "POST" }), base, "ari", "health")),
+    await text(handleAdminPrideMind(new Request("http://mind/x", { method: "POST" }), base, "jem", "health")),
     `405 {"error":"Method not allowed"}`,
   );
 });
 
-test("Silas stored false: no base field, absent from the overview and the activity, and his drill-in is unknown", async () => {
-  await setPride(silas, "false");
+test("Corin stored false: no base field, absent from the overview and the activity, and his drill-in is unknown", async () => {
+  await setPride(corin, "false");
   const tenants = await json<Record<string, unknown>>(handleAdminPrideTenants(base));
   assert.equal("base" in tenants, false);
-  assert.deepEqual((tenants.tenants as Array<{ slug: string }>).map((t) => t.slug), ["ARI"]);
-  assert.equal(tenants.tenant_slugs_var, "GRAIN, ARI ,LINNET", "Silas is not in TENANT_SLUGS, so nothing is taken out");
+  assert.deepEqual((tenants.tenants as Array<{ slug: string }>).map((t) => t.slug), ["JEM"]);
+  assert.equal(tenants.tenant_slugs_var, "RUSTY, JEM ,LINNET", "Corin is not in TENANT_SLUGS, so nothing is taken out");
   const overview = await json<{ tenants: Array<{ slug: string }> }>(handleAdminPrideOverview(base));
-  assert.deepEqual(overview.tenants.map((t) => t.slug), ["ARI"]);
+  assert.deepEqual(overview.tenants.map((t) => t.slug), ["JEM"]);
   const activity = await json<{ minds: Array<{ slug: string }> }>(handleAdminPrideActivity(get("/x"), base));
-  assert.deepEqual(activity.minds.map((m) => m.slug), ["ARI"]);
-  assert.equal(await text(handleAdminPrideMind(get("/x"), base, "silas", "health")), `404 {"error":"unknown mind"}`);
+  assert.deepEqual(activity.minds.map((m) => m.slug), ["JEM"]);
+  assert.equal(await text(handleAdminPrideMind(get("/x"), base, "corin", "health")), `404 {"error":"unknown mind"}`);
 });
 
 test("both hidden: nothing is listed, and tenant_slugs_var keeps only what is not a hidden mind", async () => {
-  await setPride(silas, "false");
-  await setPride(ari, "false");
+  await setPride(corin, "false");
+  await setPride(jem, "false");
   const tenants = await json<Record<string, unknown>>(handleAdminPrideTenants(base));
   assert.deepEqual(tenants.tenants, []);
   assert.equal("base" in tenants, false);
-  assert.equal(tenants.tenant_slugs_var, "GRAIN,LINNET");
-  const only = { ...base, TENANT_SLUGS: " ari " } as Env;
+  assert.equal(tenants.tenant_slugs_var, "RUSTY,LINNET");
+  const only = { ...base, TENANT_SLUGS: " jem " } as Env;
   assert.equal((await json<Record<string, unknown>>(handleAdminPrideTenants(only))).tenant_slugs_var, null);
   assert.deepEqual((await json<{ tenants: unknown[] }>(handleAdminPrideOverview(base))).tenants, []);
 });
 
 test("readPrideChoice: no row and JSON true are shown; false, a string and null hidden; a failed read unknown", async () => {
-  await setPride(ari, null);
-  assert.equal(await readPrideChoice(ari.env), "shown");
-  assert.equal(await readPrideVisible(ari.env), true);
-  await setPride(ari, "true");
-  assert.equal(await readPrideChoice(ari.env), "shown");
-  assert.equal(await readPrideVisible(ari.env), true);
+  await setPride(jem, null);
+  assert.equal(await readPrideChoice(jem.env), "shown");
+  assert.equal(await readPrideVisible(jem.env), true);
+  await setPride(jem, "true");
+  assert.equal(await readPrideChoice(jem.env), "shown");
+  assert.equal(await readPrideVisible(jem.env), true);
   for (const stored of ["false", `"no"`, `"true"`, "null", "1", `{"shown": true}`]) {
-    await setPride(ari, stored);
-    assert.equal(await readPrideChoice(ari.env), "hidden", stored);
-    assert.equal(await readPrideVisible(ari.env), false, stored);
+    await setPride(jem, stored);
+    assert.equal(await readPrideChoice(jem.env), "hidden", stored);
+    assert.equal(await readPrideVisible(jem.env), false, stored);
   }
-  await setPride(ari, `"no"`);
+  await setPride(jem, `"no"`);
   assert.deepEqual((await json<{ tenants: unknown[] }>(handleAdminPrideTenants(base))).tenants, [], `"no" hides`);
-  await setPride(ari, "null");
+  await setPride(jem, "null");
   assert.deepEqual((await json<{ tenants: unknown[] }>(handleAdminPrideTenants(base))).tenants, [], "null hides");
 
   // A failed read: not known, so never shown on a guess.
@@ -200,49 +200,49 @@ test("readPrideChoice: no row and JSON true are shown; false, a string and null 
   assert.equal(await readPrideVisible(failing as unknown as Env), false);
 });
 
-/** ARI's database stops answering while fn runs. */
-async function withAriDown<T>(fn: () => Promise<T>): Promise<T> {
-  const conn = ari.env.POSTGRES.connectionString;
+/** JEM's database stops answering while fn runs. */
+async function withJemDown<T>(fn: () => Promise<T>): Promise<T> {
+  const conn = jem.env.POSTGRES.connectionString;
   await closePool(conn);
-  await ari.server.stop();
+  await jem.server.stop();
   try {
     return await fn();
   } finally {
     await closePool(conn);
-    await ari.server.start();
+    await jem.server.start();
   }
 }
 
-test("ARI's database cannot be reached: left out, never in silence; every list says which mind could not be read", async () => {
+test("JEM's database cannot be reached: left out, never in silence; every list says which mind could not be read", async () => {
   const was = await everyRoute();
-  const said = await withAriDown(async () => {
-    assert.equal(await readPrideChoice(ari.env), "unknown");
+  const said = await withJemDown(async () => {
+    assert.equal(await readPrideChoice(jem.env), "unknown");
     const tenants = await json<{ tenants: unknown[]; tenant_slugs_var: string; unreadable_minds?: number }>(handleAdminPrideTenants(base));
     assert.deepEqual(tenants.tenants, []);
-    assert.equal(tenants.tenant_slugs_var, "GRAIN,LINNET");
+    assert.equal(tenants.tenant_slugs_var, "RUSTY,LINNET");
     assert.equal(tenants.unreadable_minds, 1);
-    assert.deepEqual((tenants as { unreadable_slugs?: string[] }).unreadable_slugs, ["ARI"]);
+    assert.deepEqual((tenants as { unreadable_slugs?: string[] }).unreadable_slugs, ["JEM"]);
     const overview = await json<{ tenants: Array<{ slug: string; reachable: boolean }>; unreadable_minds?: number }>(handleAdminPrideOverview(base));
-    assert.deepEqual(overview.tenants.map((t) => [t.slug, t.reachable]), [["SILAS", true]]);
+    assert.deepEqual(overview.tenants.map((t) => [t.slug, t.reachable]), [["CORIN", true]]);
     assert.equal(overview.unreadable_minds, 1);
-    assert.deepEqual((overview as { unreadable_slugs?: string[] }).unreadable_slugs, ["ARI"]);
+    assert.deepEqual((overview as { unreadable_slugs?: string[] }).unreadable_slugs, ["JEM"]);
     const activity = await json<{ minds: Array<{ slug: string }>; unreadable_minds?: number }>(handleAdminPrideActivity(get("/x"), base));
-    assert.deepEqual(activity.minds.map((m) => m.slug), ["SILAS"]);
+    assert.deepEqual(activity.minds.map((m) => m.slug), ["CORIN"]);
     assert.equal(activity.unreadable_minds, 1);
-    assert.deepEqual((activity as { unreadable_slugs?: string[] }).unreadable_slugs, ["ARI"]);
-    const drill = await text(handleAdminPrideMind(get("/x"), base, "ari", "health"));
+    assert.deepEqual((activity as { unreadable_slugs?: string[] }).unreadable_slugs, ["JEM"]);
+    const drill = await text(handleAdminPrideMind(get("/x"), base, "jem", "health"));
     assert.equal(drill, `404 {"error":"unknown mind"}`);
     return [JSON.stringify([tenants, overview, activity]), drill].join("\n");
   });
-  // Which mind it was is said (Silas and Grain, 20 Oct 2026: an outage should say where it is), and
+  // Which mind it was is said (Corin and Rusty, 20 Oct 2026: an outage should say where it is), and
   // nothing else of it: no row, no count of its memories, no drill-in.
-  assert.ok(said.includes(`"unreadable_slugs":["ARI"]`), said);
-  assert.equal(said.match(/ARI/g)?.length, 3, "named once in each of the three lists, nowhere else");
-  assert.equal(await readPrideChoice(ari.env), "shown", "back, and shown again");
+  assert.ok(said.includes(`"unreadable_slugs":["JEM"]`), said);
+  assert.equal(said.match(/JEM/g)?.length, 3, "named once in each of the three lists, nowhere else");
+  assert.equal(await readPrideChoice(jem.env), "shown", "back, and shown again");
   assert.deepEqual(await everyRoute(), was, "and every route is as it was");
 });
 
-// --- the dashboard's line, listed for Silas ----------------------------------------------
+// --- the dashboard's line, listed for Corin ----------------------------------------------
 
 test("the dashboard's unreadable line is a constant in Simon's words, ROSTER_UNREADABLE", () => {
   const read = (...p: string[]) => readFileSync(join(__dirname, "..", ...p), "utf8").replace(/\r\n/g, "\n");

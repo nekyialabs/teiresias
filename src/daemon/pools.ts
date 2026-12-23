@@ -9,6 +9,16 @@
 
 import type { Env } from "../types";
 import { dbOf } from "../db";
+import { OBSERVATION_LIVE } from "../memory/unlinked";
+
+/**
+ * What dream_surface and its pools may show: a live memory (not in the deep, and not replaced: cross-system
+ * conflict 2, reads H1), and unless asked, not one metabolized. A replaced fact surfaced beside the line that
+ * replaced it, and had surfacing and co-surfacing written for it.
+ */
+export function surfaceFilter(includeMetabolized: boolean): string {
+  return includeMetabolized ? OBSERVATION_LIVE : `(o.charge != 'metabolized' OR o.charge IS NULL) AND ${OBSERVATION_LIVE}`;
+}
 
 /**
  * The novelty pool — high-novelty observations that haven't surfaced in 3+ days,
@@ -16,9 +26,7 @@ import { dbOf } from "../db";
  * sliced to count, so two calls in a row don't produce identical output.
  */
 export async function getNoveltyPool(env: Env, count: number, includeMetabolized: boolean): Promise<any[]> {
-  const chargeFilter = includeMetabolized
-    ? "o.archived_at IS NULL"
-    : "(o.charge != 'metabolized' OR o.charge IS NULL) AND o.archived_at IS NULL";
+  const chargeFilter = surfaceFilter(includeMetabolized);
 
   try {
     const results = await dbOf(env).many(`
@@ -58,9 +66,7 @@ export async function getNoveltyPool(env: Env, count: number, includeMetabolized
  * entities get surfaced.
  */
 export async function getDormantPool(env: Env, count: number, includeMetabolized: boolean): Promise<any[]> {
-  const chargeFilter = includeMetabolized
-    ? "o.archived_at IS NULL"
-    : "(o.charge != 'metabolized' OR o.charge IS NULL) AND o.archived_at IS NULL";
+  const chargeFilter = surfaceFilter(includeMetabolized);
 
   try {
     const results = await dbOf(env).many(`

@@ -69,7 +69,7 @@ async function setting(key: string, on: boolean): Promise<void> {
 }
 
 async function anchor(): Promise<void> {
-  const [{ id }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Silas', 'self') RETURNING id`);
+  const [{ id }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Corin', 'self') RETURNING id`);
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id]);
 }
 
@@ -105,8 +105,8 @@ test("lessons on: a resolved claim's lesson is also kept as a lesson, directly, 
 test("a held claim names no failure mode; given evidence is cited beside the prediction", async () => {
   await setting("lessons", true);
   fakeKeeper();
-  const [{ id: maud }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
-  const [{ id: obs }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'the kettle still clicks') RETURNING id`, [maud]);
+  const [{ id: tova }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
+  const [{ id: obs }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'the kettle still clicks') RETURNING id`, [tova]);
   const id = await claim("it holds");
   await handlePredictResolve(t.env, { id, status: "held", resolution: "it did", lesson: LESSON, evidence: { t: "observations", id: obs } });
   assert.equal(calls[0].input.failureMode, null);

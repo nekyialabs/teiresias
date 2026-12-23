@@ -13,9 +13,10 @@
  *                  (AGEING_HEALTH_WAITING_LINKS). Called in the tick before the night log and not as
  *                  a pass, so a mind that does not arm has no night_log row
  *                  for it and its tick is what it was (tests/tick.test.ts).
- *   ageingWeekDue  for an armed mind, once a week: the week before this one
- *                  (Monday to Monday in the mind zone), when the mind armed
- *                  before this week began and that week has no row yet.
+ *   ageingWeekDue  for an armed mind, once a week: the oldest week with no
+ *                  row yet (Monday to Monday in the mind zone), from the week it
+ *                  armed, at most AGEING_CATCH_UP_WEEKS back, to the week
+ *                  before this one; none while it armed during this week.
  *   runAgeingWeek  the week counted into ageing_weeks (a pass, "Ageing", n
  *                  the memories offered unprompted): how many lessons are
  *                  heavier and beliefs quieter now (standing totals), the
@@ -67,6 +68,12 @@ export async function armAgeing(env: Env): Promise<{ links: number } | null> {
   }
 }
 
+/**
+ * How far back a week with no row is still counted: four weeks, inside the 35 days offers are kept, so a week missed while no
+ * tick ran is counted from its own offers and never from offers already pruned.
+ */
+export const AGEING_CATCH_UP_WEEKS = 4;
+
 /** The Monday of the week a day ('YYYY-MM-DD') falls in. */
 export function weekStartOf(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
@@ -95,9 +102,18 @@ export async function ageingWeekDue(env: Env, now: Date): Promise<AgeingWeekJob 
     const tz = mindTimeZone(env);
     const thisWeek = weekStartOf(localDay(now, tz));
     if (localDay(armed.armedAt, tz) >= thisWeek) return null;
-    const week = addDays(thisWeek, -7);
-    const there = await dbOf(env).one(`SELECT 1 AS present FROM ageing_weeks WHERE week = $1::date`, [week]);
-    if (there) return null;
+    // The oldest week with no row, from the week it armed (or AGEING_CATCH_UP_WEEKS back, while its offers are still kept)
+    // to last week. It was last week only, so a week with no tick in it was never written (round 2, fix 20; daemon L5).
+    const last = addDays(thisWeek, -7);
+    const armedWeek = weekStartOf(localDay(armed.armedAt, tz));
+    const earliest = addDays(thisWeek, -7 * AGEING_CATCH_UP_WEEKS);
+    const first = armedWeek > earliest ? armedWeek : earliest;
+    const missing = await dbOf(env).one<{ week: string }>(`
+      SELECT to_char(w, 'YYYY-MM-DD') AS week FROM generate_series($1::date, $2::date, interval '7 days') w
+      WHERE NOT EXISTS (SELECT 1 FROM ageing_weeks a WHERE a.week = w::date)
+      ORDER BY w LIMIT 1`, [first, last]);
+    if (!missing) return null;
+    const week = String(missing.week);
     const lens = await readAgeingLens(env);
     return lens ? { week, lens } : null;
   } catch (e) {

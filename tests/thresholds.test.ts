@@ -173,13 +173,13 @@ test("the log latch is per mind, and the line names the mind", async () => {
   const blip = (slug: string, conn: string) => ({ MIND_TENANT_SLUG: slug, POSTGRES: { connectionString: conn }, DB_OVERRIDE: failingDb(() => new Error("blip")) }) as unknown as Env;
   const logged = mock.method(console, "error", () => {});
   try {
-    await thresholdsFor(blip("grain", "postgres://grain"));
-    await thresholdsFor(blip("grain", "postgres://grain"));
-    await thresholdsFor(blip("faber", "postgres://faber"));
+    await thresholdsFor(blip("rusty", "postgres://rusty"));
+    await thresholdsFor(blip("rusty", "postgres://rusty"));
+    await thresholdsFor(blip("ewart", "postgres://ewart"));
     const lines = logged.mock.calls.map((c) => String(c.arguments[0]));
     assert.equal(lines.length, 2, "once for each mind");
-    assert.match(lines[0], /\[thresholds\] grain:/);
-    assert.match(lines[1], /\[thresholds\] faber:/);
+    assert.match(lines[0], /\[thresholds\] rusty:/);
+    assert.match(lines[1], /\[thresholds\] ewart:/);
   } finally {
     logged.mock.restore();
   }

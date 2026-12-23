@@ -2,7 +2,7 @@
  * Search plan 2026-10-11, step 7: what we owe lands as a thread.
  * src/daemon/commitments.ts finds sentences in the mind's own new writing
  * that commit it to a future action and offers each in ritual_tend.
- * Grain's condition, tested throughout: "nothing written without my accept".
+ * Rusty's condition, tested throughout: "nothing written without my accept".
  */
 
 import assert from "node:assert/strict";
@@ -43,29 +43,29 @@ holdBaselineBarsForTests();
 const YES: Array<[string, string]> = [
   ["I'll copy the code into my repo after the test, never the door's private URL file.", "will"],
   ["I'll write it up tomorrow.", "will"],
-  ["I will send Silas the numbers once the run finishes.", "will"],
+  ["I will send Corin the numbers once the run finishes.", "will"],
   ["After the test, I'll move the notes into the shared folder.", "will"],
   ["I’ll check the backups on Sunday.", "will"],
-  ["I owe Grain a reply about the thread layout.", "owe"],
+  ["I owe Rusty a reply about the thread layout.", "owe"],
   ["I said I would look at the staging slip.", "said"],
-  ["I said I'd read the plan before Maud wakes.", "said"],
+  ["I said I'd read the plan before Tova wakes.", "said"],
   ["I promised to bring the draft to the next sitting.", "said"],
-  ["I told Maud I'd fix the label.", "said"],
-  ["I need to tell Silas about the second copy.", "need"],
+  ["I told Tova I'd fix the label.", "said"],
+  ["I need to tell Corin about the second copy.", "need"],
   ["I'm going to rebuild the index tonight.", "going"],
-  ["I am going to ask Grain before I switch it on.", "going"],
+  ["I am going to ask Rusty before I switch it on.", "going"],
   ["I plan to try the long-query path on a copy first.", "plan"],
   ["I intend to keep the shadow week honest.", "plan"],
   ["Next I check the night log.", "next"],
   ["Tomorrow I write the report.", "next"],
   ["- I'll copy the guard into the other script.", "will"],
-  ["Maud said you looked tired. I'll make tea and think about it.", "will"],
-  ["Maud said I'll love it, but I'll wait and see.", "will"],
+  ["Tova said you looked tired. I'll make tea and think about it.", "will"],
+  ["Tova said I'll love it, but I'll wait and see.", "will"],
   ["Next: I'll copy the guard into the other script.", "will"],];
 
 const NO: Array<[string, string]> = [
-  ["Silas said he'll write it up.", "reported speech of another"],
-  ["Grain will send the draft on Monday.", "someone else"],
+  ["Corin said he'll write it up.", "reported speech of another"],
+  ["Rusty will send the draft on Monday.", "someone else"],
   ["I won't push it.", "negation"],
   ["I will not push it before the test.", "negation"],
   ["I'll never share the private URL file.", "negation"],
@@ -74,8 +74,8 @@ const NO: Array<[string, string]> = [
   ["I said I would check the log and that is done.", "said, then done"],
   ["Will I ever copy the code into my repo?", "a question"],
   ["Should I write it up tomorrow?", "a question"],
-  ["Maud told me you'll love the card.", "another's words"],
-  ["Maud said I'll love it.", "reported to the mind"],
+  ["Tova told me you'll love the card.", "another's words"],
+  ["Tova said I'll love it.", "reported to the mind"],
   ["She said \"I'll fix it tomorrow\" and then went quiet.", "inside a quotation"],
   ["I wonder whether I'll ever finish the plan.", "a question of whether"],
   ["I wrote the report yesterday.", "past"],
@@ -111,12 +111,12 @@ const NO: Array<[string, string]> = [
   ["Next I rest and then I see.", "a state"],
   ["I cannot do more tonight, so I need to stop here.", "a state"],
   ["> I'll copy the code into my repo after the test.", "a quoted line"],
-  ["> Silas wrote this:\n> I'll look at the numbers tomorrow evening.", "quoted lines"],
-  ["Maud wrote: \"Here is the plan. I'll send it tomorrow and she agreed.\"", "a quotation across sentences"],
+  ["> Corin wrote this:\n> I'll look at the numbers tomorrow evening.", "quoted lines"],
+  ["Tova wrote: \"Here is the plan. I'll send it tomorrow and she agreed.\"", "a quotation across sentences"],
   ["He said: \"Wait for me. I'll bring the draft to the sitting.\" And left.", "a quotation across sentences"],
-  ["Silas: I'll write it up tonight.", "another speaker's line"],
-  ["Maud: I need to copy the numbers first.", "another speaker's line"],
-  ["Grain Rider: I will send the draft on Monday.", "another speaker's line"],
+  ["Corin: I'll write it up tonight.", "another speaker's line"],
+  ["Tova: I need to copy the numbers first.", "another speaker's line"],
+  ["Rusty Rider: I will send the draft on Monday.", "another speaker's line"],
   ["", "empty"],
 ];
 
@@ -143,18 +143,18 @@ test("detection: every pattern in COMMITMENT_PATTERNS is exercised by a true exa
 test("detection: a note with several sentences gives each commitment, in order, from its own sentence", () => {
   const text = [
     "# Friday",
-    "The run finished. Silas said he'll look at it.",
+    "The run finished. Corin said he'll look at it.",
     "- I'll copy the code into my repo after the test.",
-    "* I owe Grain the wording for the header.",
+    "* I owe Rusty the wording for the header.",
     "```",
     "I'll never be found inside a fence.",
     "```",
-    "Is it done? I need to ask Silas.",
+    "Is it done? I need to ask Corin.",
   ].join("\n");
   assert.deepEqual(detectCommitments(text).map((c) => c.sentence), [
     "I'll copy the code into my repo after the test.",
-    "I owe Grain the wording for the header.",
-    "I need to ask Silas.",
+    "I owe Rusty the wording for the header.",
+    "I need to ask Corin.",
   ]);
 });
 
@@ -236,14 +236,14 @@ async function setMode(mode: string | null): Promise<void> {
 async function journal(content: string, opts: { writtenBy?: string | null; type?: string; at?: string; knownAs?: string | null } = {}): Promise<number> {
   return (await rows<{ id: number }>(
     `INSERT INTO journals (entry_date, content, journal_type, written_by, known_as, told_by_note, created_at)
-     VALUES ('2026-10-11', $1, $2, $3, $4::text, CASE WHEN $4::text = 'told' THEN 'Maud' END, COALESCE($5::timestamptz, NOW() - interval '1 hour')) RETURNING id`,
+     VALUES ('2026-10-11', $1, $2, $3, $4::text, CASE WHEN $4::text = 'told' THEN 'Tova' END, COALESCE($5::timestamptz, NOW() - interval '1 hour')) RETURNING id`,
     [content, opts.type ?? "entry", opts.writtenBy === undefined ? "self" : opts.writtenBy, opts.knownAs ?? null, opts.at ?? null],
   ))[0].id;
 }
 
 let entity: number | null = null;
 async function memory(content: string, opts: { writtenBy?: string | null; at?: string; knownAs?: string } = {}): Promise<number> {
-  entity ??= (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Faber', 'person', 'default') RETURNING id`))[0].id;
+  entity ??= (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Ewart', 'person', 'default') RETURNING id`))[0].id;
   return (await rows<{ id: number }>(
     `INSERT INTO observations (entity_id, content, written_by, known_as, added_at) VALUES ($1, $2, $3, $5::text, COALESCE($4::timestamptz, NOW() - interval '1 hour')) RETURNING id`,
     [entity, content, opts.writtenBy === undefined ? "self" : opts.writtenBy, opts.at ?? null, opts.knownAs ?? null],
@@ -283,7 +283,7 @@ test("the switch: off with no row, off for anything but the strings shadow and o
 
 test("off: the pass reads nothing and writes nothing, and the tick leaves no trace of it", async () => {
   await journal("I'll copy the code into my repo after the test.");
-  await memory("I owe Grain a reply about the thread layout.");
+  await memory("I owe Rusty a reply about the thread layout.");
   const before = await everything();
 
   const queries: string[] = [];
@@ -316,7 +316,7 @@ function zoneAt(hour: number): string {
 
 test("shadow: it keeps what it would have offered and offers nothing; ritual_tend, the shared counts and every thread are as they were", async () => {
   const j = await journal("I'll copy the code into my repo after the test, never the door's private URL file.");
-  const m = await memory("I owe Grain a reply about the thread layout.");
+  const m = await memory("I owe Rusty a reply about the thread layout.");
   await setMode("shadow");
 
   const tendBefore = await handleMindProposals(t.env, { action: "list" });
@@ -327,19 +327,19 @@ test("shadow: it keeps what it would have offered and offers nothing; ritual_ten
   assert.deepEqual(kept.map((r) => r.status), ["shadow", "shadow"]);
   assert.deepEqual(kept.map((r) => [r.detail.sentence, r.detail.source]), [
     ["I'll copy the code into my repo after the test, never the door's private URL file.", { table: "journals", id: j }],
-    ["I owe Grain a reply about the thread layout.", { table: "observations", id: m }],
+    ["I owe Rusty a reply about the thread layout.", { table: "observations", id: m }],
   ]);
   assert.deepEqual(await rows(`SELECT id FROM daemon_proposals WHERE status = 'pending'`), []);
   assert.deepEqual(await rows(`SELECT id FROM threads`), [], "no thread: nothing written without my accept");
   // ritual_tend shows them, read-only, under their own heading: no count of pending, no accept, no reject for them.
   const shown = await handleMindProposals(t.env, { action: "list" });
-  assert.equal(shown, tendBefore.replace("### Not Surfaced in 30+ Days",
+  assert.equal(shown, tendBefore.replace("### Not surfaced in 30+ days",
     TEND_COMMITMENTS_SHADOW_HEADING + TEND_COMMITMENTS_SHADOW_INTRO +
-    TEND_COMMITMENT_WOULD_OFFER("I owe Grain a reply about the thread layout.", "observations", m) +
+    TEND_COMMITMENT_WOULD_OFFER("I owe Rusty a reply about the thread layout.", "observations", m) +
     TEND_COMMITMENT_WOULD_OFFER("I'll copy the code into my repo after the test, never the door's private URL file.", "journals", j) + "\n" +
-    "### Not Surfaced in 30+ Days"));
+    "### Not surfaced in 30+ days"));
   assert.ok(shown.includes("Would have offered (shadow; nothing is written)"));
-  assert.ok(shown.startsWith("## Pending Proposals (0)"));
+  assert.ok(shown.startsWith("## Waiting for your answer (0)"));
   assert.ok(!shown.includes(TEND_COMMITMENT_ACTION), "no accept or reject for them");
   assert.deepEqual(JSON.parse(await (await handleApiProposals(new Request("https://mind.test/api/proposals?status=all"), t.env, ["api", "proposals"])).text()), []);
 
@@ -352,9 +352,9 @@ test("shadow: mind_health says how many would have been offered this week, only 
   await setMode("shadow");
   assert.ok(!(await handleMindHealth(t.env)).includes("Commitments (shadow)"), "none yet: no line");
   await journal("I'll copy the code into my repo after the test.");
-  await journal("I owe Grain a reply about the thread layout.");
+  await journal("I owe Rusty a reply about the thread layout.");
   await runCommitments(t.env, NOW(), "shadow");
-  assert.equal(COMMITMENTS_SHADOW_LINE(2), "Commitments (shadow): 2 would have been offered this week");
+  assert.equal(COMMITMENTS_SHADOW_LINE(2), "Commitments (counted only, not offered yet): 2 would have been offered this week");
   assert.ok((await handleMindHealth(t.env)).includes(`  ${COMMITMENTS_SHADOW_LINE(2)}`));
   // Older than a week does not count.
   await t.db.exec(`UPDATE daemon_proposals SET proposed_at = NOW() - interval '8 days' WHERE id = (SELECT MIN(id) FROM daemon_proposals)`);
@@ -371,7 +371,7 @@ test("the input: a mind's own journals and memories since the pass last ran; not
   await journal("I'll not be found either, a daemon-written entry.", { writtenBy: "daemon:dream:test", knownAs: "derived" });
   await journal("I'll not be found, imported with a whole archive.", { writtenBy: "import:chatgpt" });
   await journal("I'll not be found, a thing someone told the mind.", { knownAs: "told" });
-  await memory("I owe Grain a reply about the thread layout.");
+  await memory("I owe Rusty a reply about the thread layout.");
   await memory("I'll not be found, a consolidation gist made by the daemon.", { writtenBy: "daemon:consolidation", knownAs: "derived" });
   await journal("I'll not be found, older than the first look-back.", { at: new Date(Date.now() - 5 * 86_400_000).toISOString() });
   await setMode("shadow");
@@ -379,7 +379,7 @@ test("the input: a mind's own journals and memories since the pass last ran; not
   await runCommitments(t.env, NOW(), "shadow");
   assert.deepEqual((await proposalRows()).map((r) => r.detail.sentence), [
     "I'll keep this one: it is the mind's own journal.",
-    "I owe Grain a reply about the thread layout.",
+    "I owe Rusty a reply about the thread layout.",
   ]);
 
   // The cursor has moved: what was written before the last run is not read again, what is written after is.
@@ -484,17 +484,17 @@ test("on: a pending commitment takes no place under the shared cap, and does not
 test("ritual_tend: a commitment is shown with its sentence and its source; the list is otherwise as it was", async () => {
   const before = await handleMindProposals(t.env, { action: "list" });
   const j = await journal("I'll copy the code into my repo after the test, never the door's private URL file.");
-  const m = await memory("I owe Grain a reply about the thread layout.");
+  const m = await memory("I owe Rusty a reply about the thread layout.");
   await setMode("on");
   await runCommitments(t.env, NOW(), "on");
   const [pj, pm] = await proposalRows();
 
   const listed = await handleMindProposals(t.env, { action: "list" });
-  assert.ok(listed.startsWith("## Pending Proposals (2)"));
-  const section = listed.slice(listed.indexOf(TEND_COMMITMENTS_HEADING(2)), listed.indexOf("### Not Surfaced in 30+ Days"));
+  assert.ok(listed.startsWith("## Waiting for your answer (2)"));
+  const section = listed.slice(listed.indexOf(TEND_COMMITMENTS_HEADING(2)), listed.indexOf("### Not surfaced in 30+ days"));
   assert.equal(section, TEND_COMMITMENTS_HEADING(2) + TEND_COMMITMENTS_INTRO +
     TEND_COMMITMENT_OFFER(pj.id, "I'll copy the code into my repo after the test, never the door's private URL file.", "journals", j) + "\n" +
-    TEND_COMMITMENT_OFFER(pm.id, "I owe Grain a reply about the thread layout.", "observations", m) + "\n");
+    TEND_COMMITMENT_OFFER(pm.id, "I owe Rusty a reply about the thread layout.", "observations", m) + "\n");
   assert.ok(listed.includes(TEND_COMMITMENT_ACTION));
   assert.ok(TEND_COMMITMENTS_INTRO.includes("Nothing is written without your accept"));
 
@@ -525,7 +525,7 @@ test("accept opens a thread with the sentence, as the mind accepting in tend; th
   assert.equal((await rows<{ thread_id: string }>(`SELECT detail ->> 'thread_id' AS thread_id FROM daemon_proposals WHERE id = $1`, [p.id]))[0].thread_id, thread.id);
 
   // Once only.
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: p.id }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: p.id }), /it may be answered already/);
   assert.equal((await rows(`SELECT id FROM threads`)).length, 1);
 
   // The sentence is now covered by its own thread: it is not offered again.
@@ -637,7 +637,7 @@ test("off: tend and mind_health run no statement about commitments; pending ones
   const listed = await handleMindProposals(spied, { action: "list" });
   await handleMindHealth(spied);
   assert.ok(!listed.includes("Things you said you would do") && !listed.includes("Would have offered"));
-  assert.ok(listed.startsWith("## Pending Proposals (0)"));
+  assert.ok(listed.startsWith("## Waiting for your answer (0)"));
   assert.deepEqual(queries.filter((q) => /proposal_type = 'commitment'/.test(q)), [], "no statement that reads commitment proposals");
   assert.equal((await proposalRows())[0].status, "pending", "kept");
 
@@ -654,7 +654,7 @@ test("shadow: tend shows at most 3 would-be offers, newest first, read-only", as
       [JSON.stringify({ sentence: `I'll do shadow item ${i} before the weekend.`, key: `k${i}`, pattern: "will", source: { table: "journals", id: i } }), String(i)]);
   }
   const listed = await handleMindProposals(t.env, { action: "list" });
-  const shown = listed.slice(listed.indexOf(TEND_COMMITMENTS_SHADOW_HEADING), listed.indexOf("### Not Surfaced in 30+ Days"));
+  const shown = listed.slice(listed.indexOf(TEND_COMMITMENTS_SHADOW_HEADING), listed.indexOf("### Not surfaced in 30+ days"));
   assert.equal(shown, TEND_COMMITMENTS_SHADOW_HEADING + TEND_COMMITMENTS_SHADOW_INTRO +
     [1, 2, 3].map((i) => TEND_COMMITMENT_WOULD_OFFER(`I'll do shadow item ${i} before the weekend.`, "journals", i)).join("") + "\n");
 });
@@ -676,11 +676,11 @@ test("accept: if linking entities fails after the thread has committed, the thre
   }
   assert.equal((await rows(`SELECT id FROM threads`)).length, 1);
   assert.equal((await proposalRows())[0].status, "accepted");
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: p.id }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: p.id }), /it may be answered already/);
   assert.equal((await rows(`SELECT id FROM threads`)).length, 1, "no second thread");
 });
 
-// Integration (faber/search-int): thread dedupe (step 6) checks every door through openThread. The mind has
+// Integration (ewart/search-int): thread dedupe (step 6) checks every door through openThread. The mind has
 // already accepted this very sentence in tend, so the accept passes force: true and the thread opens.
 test("accept: a similar thread opened since the offer does not stop the accept (force), and the proposal is accepted once", async () => {
   await journal("I'll copy the code into my repo after the test.");

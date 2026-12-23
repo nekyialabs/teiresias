@@ -66,7 +66,7 @@ const setting = async (key: string, value: unknown) => {
   );
   resetToolSurfaceForTests();
 };
-const idOf = (reply: string) => /Thread created: (\S+)/.exec(reply)![1];
+const idOf = (reply: string) => /Thread opened: (\S+)/.exec(reply)![1];
 const count = async () => (await t.db.query(`SELECT 1 FROM threads`)).rows.length;
 
 const WAKE = "wake: aware 10:30";
@@ -89,10 +89,10 @@ test("thread_areas on: a near-duplicate from the same wake at 0.60 is caught, wi
   const id = idOf(await handleActiveCarry(t.env, { content: BASE, context: WAKE }));
   const reply = await handleActiveCarry(t.env, { content: NEAR, context: WAKE });
   assert.equal(reply, THREAD_DEDUPE_SAME_SOURCE(id, BASE, 60, 1));
-  assert.equal(reply, `This looks like thread ${id} (${BASE}, 60%), opened by the same source 1 hour ago. Add to it with active_append, or open anyway with force: true.`);
+  assert.equal(reply, `This looks like thread ${id} (${BASE}, 60%), opened by the same source 1 hour ago. Add to it with carry {action: "add"}, or open anyway with force: true.`);
   assert.equal(await count(), 1);
   // force opens it anyway.
-  assert.match(await handleActiveCarry(t.env, { content: NEAR, context: WAKE, force: true }), /^Thread created: /);
+  assert.match(await handleActiveCarry(t.env, { content: NEAR, context: WAKE, force: true }), /^Thread opened: /);
   assert.equal(await count(), 2);
 });
 
@@ -119,17 +119,17 @@ ${WAKE}`, ortho(AT, 6));
   const id = idOf(await handleActiveCarry(t.env, { content: BASE, context: WAKE }));
 
   // Another context: another source. No context at all says nothing about the source.
-  assert.match(await handleActiveCarry(t.env, { content: `${NEAR} one`, context: other }), /^Thread created: /);
-  assert.match(await handleActiveCarry(t.env, { content: `${NEAR} two` }), /^Thread created: /);
+  assert.match(await handleActiveCarry(t.env, { content: `${NEAR} one`, context: other }), /^Thread opened: /);
+  assert.match(await handleActiveCarry(t.env, { content: `${NEAR} two` }), /^Thread opened: /);
   assert.equal(await count(), 3);
 
   // The same context, written by another writer.
   await t.db.query(`UPDATE threads SET written_by = 'http:dashboard' WHERE id = $1`, [id]);
-  assert.match(await handleActiveCarry(t.env, { content: `${NEAR} three`, context: WAKE }), /^Thread created: /);
+  assert.match(await handleActiveCarry(t.env, { content: `${NEAR} three`, context: WAKE }), /^Thread opened: /);
   await t.db.query(`UPDATE threads SET written_by = 'self' WHERE id = $1`, [id]);
   // The same writer and context, but opened outside the window.
   await t.db.query(`UPDATE threads SET created_at = NOW() - interval '49 hours' WHERE id = $1`, [id]);
-  assert.match(await handleActiveCarry(t.env, { content: `${NEAR} four`, context: WAKE }), /^Thread created: /);
+  assert.match(await handleActiveCarry(t.env, { content: `${NEAR} four`, context: WAKE }), /^Thread opened: /);
   // Inside the window it is caught.
   await t.db.query(`UPDATE threads SET created_at = NOW() - interval '47 hours' WHERE id = $1`, [id]);
   assert.match(await handleActiveCarry(t.env, { content: `${NEAR} five`, context: WAKE }), /opened by the same source 47 hours ago/);
@@ -138,7 +138,7 @@ ${WAKE}`, ortho(AT, 6));
 test("thread_areas off: the general bar alone, so 0.60 opens a second thread as it did", async () => {
   tilts.set(`${BASE}\n${WAKE}`, 0).set(`${NEAR}\n${WAKE}`, tiltFor(AT));
   await handleActiveCarry(t.env, { content: BASE, context: WAKE });
-  assert.match(await handleActiveCarry(t.env, { content: NEAR, context: WAKE }), /^Thread created: /);
+  assert.match(await handleActiveCarry(t.env, { content: NEAR, context: WAKE }), /^Thread opened: /);
   assert.equal(await count(), 2);
 });
 

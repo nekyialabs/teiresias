@@ -52,7 +52,7 @@ A `cue_journals` that cannot be read (the database fails on it) is not a reason 
 
 **How common a memory is** (the "hub", computed at night, used in the order). A memory that sits close to very many others is generic. Its hub is its mean cosine to its `CUE_HUB_K` (10) nearest neighbours among the mind's own observations and journals, taken from the vectors already stored (the same HNSW index search uses; neighbours are of the same embedding model only). The cue gives each cosine-bearing candidate the number `cosine − λ · (hub − the mind's median hub)` (CSLS-style, `λ = CUE_HUB_LAMBDA`), and a candidate goes below a later one only when that number is what decides it: the later one has no higher cosine of its own, but a higher weighed number. Everywhere else the order the search gave stands, so with every hub at the median nothing moves, and a generic row sits below a specific one of an equal cosine. A candidate with no hub yet (a new memory) counts as the median. A word match with no cosine keeps its place. The gate still reads each candidate's *own* cosine against its bars: this changes who stands first, not who passes.
 
-- **Only the cue.** `mind_search` does not use it.
+- **Only the cue.** `search` does not use it.
 - **The night pass** (`Cue commonness`, `src/daemon/cue-hubs.ts`, in the `projectMeaning` stage just before the meaning projection; night only, for a mind whose `cue` switch is on (only `cue`; a `laya` switch used to start it too, until Laya was unplugged); it reads stored vectors and keeps a number for each memory, nothing embedded or sent anywhere, so it needs no consent switch of its own). It is bounded and resumable: at most `CUE_HUB_PER_NIGHT` (4,000) hubs per mind per local night, in batches of `CUE_HUB_BATCH` (100), at most `CUE_HUB_TICK_MS` (45 s) a tick; first the memories with no hub, then, once none is missing, the ones checked longest ago (older than 30 days). A memory with no neighbour of its own model is recorded as checked (a null hub, 0 neighbours, the time), so it is not picked again every tick and comes round with the stale ones. A memory whose vector is deleted while a batch is written is skipped, not a reason to stop the batch. Nothing is lost when it stops: the queue is "what is missing, then what is oldest". The median is kept in one row for the cue to read, taken again whenever a run computed something. A mind with no hubs yet, or with the switch off, gets the order it always got.
 - **What is stored** (migration 0009): `embedding_hubs(embedding_id → embeddings, hub, neighbours, computed_at)` and the single row of `hub_run(median, hubs, night, night_rows, computed_at)`. A number for each memory, and the night's progress. **Nothing about any message**: the cue only reads these tables, and a test snapshots every table around a cue and a dry run. A memory whose vector is deleted loses its hub. Rolling back: `migrations/postgres/down/0009.down.sql`.
 - **What it costs** and what it did on the synthetic lives: `docs/recall-harness.md` ("The cue's cast"). The stand-in embedder cannot say whether a real embedder's hubs find real generic rows; that is for the real embedder, and the dry run below is how a mind checks its own.
@@ -107,7 +107,7 @@ A journal of nine hundred characters is one vector, and that vector is the avera
                       "about": [ { "entity": "Mara", "role": "about", "weight": 1 } ] }, … ] }
 ```
 
-- **Who may.** The same caller as the cue: the mind's key, or a connector's Bearer secret, for that mind only (another mind's token is a 401). **It does not need the `cue` switch**: like `mind_search`, it shows a mind its own memories. The real cue still needs the switch. A body that is not valid is a 400 (`dry` and `hub` are true or false, `cue_journals` one of the three words, `as_of` an ISO 8601 date or timestamp with a real calendar day and a year from 1 to 9999, such as `2026-10-14` or `2026-10-14T09:30:00Z`; no zone means UTC; anything else, "2026-02-30" and "last spring" included, is a 400 with a sentence saying so).
+- **Who may.** The same caller as the cue: the mind's key, or a connector's Bearer secret, for that mind only (another mind's token is a 401). **It does not need the `cue` switch**: like `search`, it shows a mind its own memories. The real cue still needs the switch. A body that is not valid is a 400 (`dry` and `hub` are true or false, `cue_journals` one of the three words, `as_of` an ISO 8601 date or timestamp with a real calendar day and a year from 1 to 9999, such as `2026-10-14` or `2026-10-14T09:30:00Z`; no zone means UTC; anything else, "2026-02-30" and "last spring" included, is a 400 with a sentence saying so).
 - **What it shows.** Each candidate after the floor and the quiet (`below_floor` and `not_live` count what those left out), in the order the gate sees it (`rank`; `search_rank` is the place the search gave): its id, kind, row, day, its own whole-row `cosine` (null for a word match), the cosine of its best passage (`passage_cosine`) and which passage that was (`passage`: its `ordinal`, where it lies in the row's text as `start` and `end` offsets, and how many passages were compared; both null when the row has no passages that count, see "Passages"), the `score` the hub weighing and the bars started from (the better of the two; the row's own cosine when it has no passage) and `decided_by` (`row` or `passage`; null for a word match), whether the word lane found it (`word_lane`), the rare words it shares with the message as the gate counted them (`shared_rare`), its `commonness` (its hub, or the median if it has none; null when the mind has no hubs yet), `adjusted` (the number it was ranked by; null for a word match or with no hubs), its words cut to about 300 characters, and the gate's `verdict` (`line`: it would show; `silent`: the gate saw it and did not; `dropped`: it never reached the gate, a journal the cap left out) with its `reason`: `cosine-strong`, `cosine-weak-rare`, `word-match-rare`, `word-match-phrase`, `below-bars`, `word-match-weak`, `beyond-max-lines`, `outside-window`, `too-short`, or for a dropped journal `journal-cap` or `journals-none`. `would_show` lists the lines. The verdicts come from the same function as the cue's gate (`judgeCue`; `cueGate` is it, keeping the lines), so they cannot disagree.
 - **`about`.** Each candidate also lists the things it is linked to (`memory_entities`: the `entity`'s name, the `role`, `about` or `mentions`, and the `weight`), strongest first, declined links left out; an empty list when it has none. It is display only: the ranking, the bars and the gate do not read it yet.
 - **`line`.** Each candidate also carries `line`: its words as the cue would print them (kind, id, day, words cut to about 200 characters, as "The lines" below shows), without the closing newline. `text` is the longer cut for reading; `line` is what a person would see under a message.
@@ -160,7 +160,7 @@ A journal of nine hundred characters is one vector, and that vector is the avera
 **What it is:** a second mode of the cue, chosen per mind, off by default. In hint mode the cue does not try to find a memory that bears on the message. It says which **things the message names**: one line of pointers, each with the thing's **name**, its **kind**, **how much is kept** on it and **when it was last touched**. Nothing else.
 
 ```
-Things you keep that the message names (cue hint), not something the person wrote. graph_look or mind_search opens one:
+Things you keep that the message names (cue hint), not something the person wrote. search opens one by its name (view thing):
 · Orrin (place), 41 kept, last touched 2026-11-12; Bramble (project), 7 kept, last touched 2026-10-30
 ```
 
@@ -193,7 +193,7 @@ There is no four-content-words rule: a name needs no meaning, and "is Orrin back
 
 **Once per thing per session.** The cue's own seen set (`cue-seen.ts`) holds the keys `thing-<id>` beside the memory ids: a thing hinted earlier in the session is not hinted again. The same six hours and the same bounds, in the server's memory, and a request with no session id remembers nothing. A thing that was left out only for the limit of three was not shown, so it is not marked: it is hinted when it is next named.
 
-**The "always here" list.** `cue_hint_always_here` in `mind_settings`: a JSON array of names and thing ids that **never hint**: the person the mind lives with, the house. A name matches the thing's own name or any alias of it, compared as the scanner compares names (any case, one space for white space), so listing the person's name also stops a nickname that is one of their aliases. A whole number is a thing's id. Anything else in the array, and a value that is not an array, is ignored; at most `CUE_HINT_ALWAYS_HERE_MAX` (200) entries are read. A list that **cannot be read** (the database fails on it) is not an empty list: the hint answers `error` and says nothing, so a failed read never hints the person the mind asked it not to. Set by hand like the mode; there is no tool for it:
+**The "always here" list.** `cue_hint_always_here` in `mind_settings`: a JSON array of names and thing ids that **never hint**: the person the mind lives with, the house. A name matches the thing's own name or any alias of it, compared as the scanner compares names (any case, one space for white space), so listing the person's name also stops a nickname that is one of their aliases. A whole number is a thing's id. Anything else in the array, and a value that is not an array, is ignored; at most `CUE_HINT_ALWAYS_HERE_MAX` (200) entries are read. A list that **cannot be read** (the database fails on it) is not an empty list: the hint answers `error` and says nothing, so a failed read never hints the person the mind asked it not to. Set with `graph_names` (`always_here` and `not_always_here`, by name or `thing_id`; `list` shows it), or by hand like the mode:
 
 ```sql
 INSERT INTO mind_settings (key, value) VALUES ('cue_hint_always_here', '["Tamsin", "Hollowfield House"]')
@@ -219,7 +219,7 @@ Feedback for hints comes from counting how many were shown and how many were the
 
 **Never in it:** the message, its words or its length, any memory text, any score. **When:** only in hint mode, only for a live hint that was delivered, never for a dry run or a hint the seen set made silent. It is a separate statement on the mind's own pool, started after the answer is decided and not waited for, like the daily count: it cannot delay the answer or change it, and a failure is logged as its class alone. Rows older than 400 days (`CUE_HINT_SHOWN_KEEP_DAYS`) are deleted by the night's retention stage, whatever the mode is by then. This is a trace of which things were named in the person's day, which the daily count never was; it exists only for a mind that chose hint mode, and its down migration (`down/0018.down.sql`) refuses while it holds rows, as the links table's does.
 
-**Opened is not recorded yet.** "Opened" would mean the mind looked the thing up soon after the hint (`graph_look`, `mind_search` on its name, `bond_enter`). The tool calls reach the house with no Claude Code session id, so "in the same session" could only be a time window after the hint, and a `mind_search` has to be matched to a thing by its words. Which window, which tools, and whether a read tool may write at all are choices for the owner, so the column `opened_at` is there, nullable, and a test holds that nothing sets it. Until then the log says how many hints were shown, per thing and per day, and not how many were opened.
+**Opened is not recorded yet.** "Opened" would mean the mind looked the thing up soon after the hint (`search` with its name, or its `thing` or `person` view). The tool calls reach the house with no Claude Code session id, so "in the same session" could only be a time window after the hint, and a `search` has to be matched to a thing by its words. Which window, which tools, and whether a read tool may write at all are choices for the owner, so the column `opened_at` is there, nullable, and a test holds that nothing sets it. Until then the log says how many hints were shown, per thing and per day, and not how many were opened.
 
 ### Trying it: the dry run
 
@@ -234,6 +234,68 @@ Feedback for hints comes from counting how many were shown and how many were the
 ```
 
 `skipped` says why a name found in the message is not in `things`: the scanner's reasons (`short`, `common`, `shared`, `self`) or the hint's own (`always-here`, `nothing-kept`, `beyond-max`; `already-shown` only live). A dry run **reads no session** (so the seen set is not applied), marks nothing seen, writes no shown log, counts nothing in `cue_days` and writes nothing at all: a test snapshots every table around it. `"mode": "memory"` is the dry run as it was. `mode` with `lanes` or `pool` is a 400 (the hint has neither); a live cue ignores `mode`, and the mind's stored `cue_mode` is the only thing that chooses.
+
+## The index
+
+**What it is:** a small map of what a mind keeps, made at night, so the mind knows what is in its memory without having to think to search. It has two parts: the mind's **topics** (memories that mean alike, each named by its own words, with how many it holds and the days they span) and its **busiest things** (the things it keeps most on). The mind reads it at every landing, under "What you keep". With the cue in hint mode, a message that holds a topic's words also gets a pointer to that topic, beside the pointers to the things it names.
+
+**Why:** a mind of thousands of memories cannot hold them in view, and it often does not remember what its memory holds in the middle of a conversation. The name hint (above) only speaks when a message names one of the mind's things, and most messages do not: in a replay of 50 real messages on 15 November, 34 named no thing at all. Journals are mostly about topics, not things, and a hint that works from names cannot see them. The index is a fixed-size layer over the whole memory: about the same size at 4,000 memories as at 40,000.
+
+**The switch.** `cue_index`, per mind, off by default (Settings, Features: "Index"). Off, the night does not make it, the landing has no such block, and the hint is exactly what it was, word for word. A map made while it was on is emptied, all three tables, at the next night tick with it off: its labels are memories' words, and they do not stay behind a switch that is off. It does not need the `cue` switch: the landing's block works in any harness that lands. The topics' tripwires need the cue on and in hint mode, as the name hint does.
+
+### How the night makes it
+
+The `Cue index` pass (`src/daemon/cue-index.ts`, in the `projectMeaning` stage after the name pass and before the Meaning projection), once a local night (keyed as a dream is: from 22:00 it is the next date), for a mind whose `cue_index` switch is on. Everything is made again and replaces what was there, in one transaction (migration 0031), with a new `version`. A pass that fails is not tried again that night (the night log says it failed; `cueIndexFailedTonight`), so a failure that would repeat costs one attempt a night, not the whole read every 30 minutes; the tick says it is waiting once, at the first tick after the failure, not at every tick of the night. Every whole-mind read (the listing, the vectors, the things and their counts) runs on a long scan's own session, so the pool's 30-second statement limit cannot stop it after the arithmetic is done.
+
+- **Topics.** The mind's own live observations and journals (live as the cue means it, `src/shared/cue-live.ts`: not superseded, archived or expired, not a reflection, not the daemon's own) that have a vector of the model most of them are in, at most the newest `CUE_INDEX_CAP` (20,000). Their stored vectors are unit-lengthed and reduced to `CUE_INDEX_COMPONENTS` (16) principal components, then gathered by k-means, from two seeds, keeping the tighter: the same arithmetic as the Meaning picture's themes (`src/daemon/meaning-math.ts`), with about one topic for every `CUE_INDEX_MEMORIES_PER_TOPIC` (100) memories, from 3 to 40, never more than a fifth of them. Under `CUE_INDEX_MIN_MEMORIES` (20) there are no topics. A topic is labelled as a theme is (`src/daemon/meaning-labels.ts`: its words, scored by how many of its memories hold them and how much of their use is in this topic), from its words only: **never a thing's name**. The name of the thing an observation is filed on is not read, and a word that stands for a live thing's name or alias is left out (`nameWordsOf`: a one-word name that is not a common English word, or an uncommon word of a longer name, with or without a plural ending), so a topic is labelled by what its memories say, not whom they are about. Names are the name hint's to point at, and a name on the always-here list must never be pointed at. A topic of fewer than `CUE_INDEX_MIN_TOPIC` (4) memories, or with no distinctive word ("mixed memories"), is left out, and two topics with the same label are made one (their counts added, their days spanned): the reader could not tell them apart, and the hint keys a topic by its label.
+- **Trip words.** Each topic keeps up to `CUE_INDEX_TRIP_WORDS` (8) of its own words: at least `CUE_INDEX_TRIP_CHARS` (4) letters, not a number, held by at least two of its memories and by at least `CUE_INDEX_TRIP_RATE` (10%) of them, with at least `CUE_INDEX_TRIP_PURITY` (half) of the word's use across the topics in this one. A thing's name is never a trip word, even written in lower case in a memory's text (the same rule as the labels): the name scanner already finds names, and a name with one common word must not trip a topic.
+- **Things.** The mind's live things (not the self), each with how many of its live memories are on it or about it and the last day one of them was touched, counted exactly as the name hint counts them (`readFacts` in `src/shared/cue-hint.ts`), busiest first; the first `CUE_INDEX_THINGS_KEPT` (50) are kept.
+- **No model, nothing sent.** It reads stored vectors, words and counts. A mind with Embeddings off has no vectors: its index lists things and no topics.
+- **What it costs.** At 4,000 memories, reading the vectors (about 12 MB) and the arithmetic take a few seconds, once a night. The loops hand the event loop back as they go. A memory with no date gives its topic no day (never 1970), and is the first left out over the cap.
+
+### At landing: "What you keep"
+
+`land` shows the block at the end of its first half, before what you hold, when the switch is on and the night has made an index:
+
+```
+**What you keep:**
+A map of your memory, made at night on 2026-11-30: 4,112 live memories. It says what is there; it is not the memories themselves.
+Things you keep most on: Orrin (place) 41, last 2026-11-12; Bramble (project) 7, last 2026-10-30; …
+Topics, largest first:
+· kiln, glaze, crackle: 46 memories (12 journals), 2026-03-02 to 2026-11-12
+· …
+(8 smaller topics left out for room.)
+search opens a thing by its name (view thing) and finds a topic by its words.
+```
+
+At most `CUE_INDEX_THINGS_SHOWN` (15) things, never one on the mind's always-here list (`cue_hint_always_here`, by name, alias or id, with the hint's own test, `isAlwaysHere`), and the topics largest first, never one whose label or trip words hold a name on that list or an alias of a thing on it (`alwaysHereWords`: the night leaves names out, so this catches a name added since). A list that cannot be read shows no things and no topics at all. The block is kept to about `CUE_INDEX_LANDING_CHARS` (3,200 characters): the smallest topics are left out first, and the block says how many. A mind that lands again after a compaction (the hook's `--compact` line asks it to) reads it again.
+
+### In the hint: topics as tripwires
+
+With the switch on and the cue in hint mode, after the things a message names, the hint looks at the topics. A message points at a topic when it holds at least `CUE_INDEX_TRIP_MIN` (2) of its trip words (a plural meets its singular: "kilns" meets "kiln"), at least one of them not a common English word (`CUE_INDEX_TRIP_NEEDS_UNCOMMON`, the cue's list). Most shared words first, then the larger topic. At most `CUE_INDEX_HINT_TOPICS` (2) topics, and never more than three pointers in all: the things the message names come first, and the topics fill the room they leave. A topic that holds an always-here name is never pointed at (`skipped`, `"always-here"`, as at landing). A topic is pointed at once a session, as a thing is (the seen set holds `topic-<hash of its label>`, since the topics' places are made again each night; a label is one topic's, the night sees to it, and the hint shows one line a key all the same). Code decides it all: no embedder, no search, no score.
+
+**What it costs a message.** The hint reads the always-here list, the `cue_index` switch and the index's `version` in one statement, so the switch adds no statement to a message when it is off. The topics are read once for each `version` and kept in the server's memory (at most 64 versions, the oldest dropped first): every write of the topics (the night's pass, a delete that drops one, emptying) makes a new version, so a stale copy is never read.
+
+```
+Things and topics you keep that the message touches (cue hint), not something the person wrote. search opens a thing by its name (view thing) and finds a topic by its words:
+· Orrin (place), 41 kept, last touched 2026-11-12
+· topic "kiln, glaze, crackle", 46 kept, last touched 2026-11-12
+```
+
+With no topic pointed at, the header and the line are the name hint's, unchanged. The route's line for a topic has `kind: "topic"`, `row` its place in tonight's index and `topic: { label, kept, words }` (the words the message holds). The dry run (`"mode": "hint"`) adds `topics` (each with its `label`, `kept`, `journals`, `last_touched` and `words`) only when the index is on, and a topic that was pointed at and left out is in `skipped` with `"topic": true` (`beyond-max`, or `already-shown` live). The shown log keeps things only; a topic is remembered in the session and logged nowhere.
+
+### What is stored
+
+Migration 0031: `cue_index_topics` (its place, label, trip words, how many memories and journals, the first and last day), `cue_index_things` (the thing, its place, how much is kept, the last day touched; a deleted thing takes its row with it) and the one row of `cue_index_run` (the night, the model, the counts, how long it took, and its `version`). All of it is made from the mind's own memories and nothing else: **nothing about any message**. Every word in a label or a topic's trip words is held by at least two memories, and none is a thing's name.
+
+**A delete is a delete.** A hard delete (`delete` of an observation, a thing or a journal, and the HTTP doors that go through the same code) drops, in its own transaction, every topic whose label or trip words the deleted text holds, and moves the version so the hint's copy is not read again (`dropTopicsTouching`). A text counts by its words that are not common English (a plural of a common word is common too): an everyday word it shares with a topic says nothing of it. A deleted thing's own name counts by every word of it, common or not. A word another memory also holds goes with the topic all the same; the topic comes back, made again, the next night. An archived memory is not deleted: it leaves the topics at the next night's pass, as it leaves every live count.
+
+### Limits and things to decide
+
+- **Topics are as good as the vectors.** A topic gathers what the embedder puts close. Its label is its commonest distinctive words, not a summary: a vague label ("felt, quiet, morning") is possible on a real mind and should be looked at on one before the switch is turned on for a mind that matters.
+- **Trip words are words.** A topic is pointed at by the words its memories use, not by what the message means: a message that says the same thing in other words does not trip it. That is the trade the name hint makes too: always the same, no model, nothing sent.
+- **"Opened" is not recorded,** for topics as for things, so how often a pointer is followed is not known yet.
+- **The numbers are first guesses** (one topic for about every hundred memories, two trip words, eight a topic), to be tuned on a real mind's landing and hint.
 
 ## The numbers, and where they came from
 
@@ -270,14 +332,14 @@ Of the cue itself, one thing: **a daily count.** (The night also keeps, for a mi
 | `silent_timeout` | silent: the 0.8 s ran out |
 | `silent_error` | silent: something failed |
 
-How many messages the cue was asked about is the sum of the five, so there is no column for it. The purpose is for the house to see whether the cue helps, as numbers it can read in `mind_health` and in the mind's settings on the dashboard, with nothing that traces a day.
+How many messages the cue was asked about is the sum of the five, so there is no column for it. The purpose is for the house to see whether the cue helps, as numbers it can read in `health` and in the mind's settings on the dashboard, with nothing that traces a day.
 
 **Never in that row, or anywhere else:** a memory id, a score, a time of day, a session id, the message, its length or its words. The table has no column that could hold one. A test snapshots every table before and after a cue that fires and allows only the one `cue_days` row to change.
 
 - **When it counts.** Only while the switch is on. With it off nothing is written, and the `off` answer is not counted. A cue that dies before the switch could be read is not counted either, since it is not known to have been on.
 - **How it cannot hurt the cue.** The count is decided after the answer is, and it is one separate statement (`INSERT … ON CONFLICT (day) DO UPDATE SET … + 1`) on the mind's own pool, started without waiting for it (`tallyCue` in `src/shared/cue-days.ts`). The cue's own connection, with its statement timeout, is released by then and is not used. If the statement fails, the failure is logged as its class (a SQLSTATE, never a message or a word) and the cue has already answered: same lines, same timing.
 - **How long it is kept:** 400 days. The night's retention stage deletes older rows (`pruneCueDays`, called from `src/daemon/stages/forget.ts` right after retention), whether or not the switch is still on. It has its own try/catch and no night-log row of its own.
-- **Where it shows.** `mind_health` has one line while the switch is on ("Cue, last 7 days: asked 42, gave lines 11, silent 31 (too short 20, nothing fit 11)."). `GET /api/admin/minds/<slug>` has `cueDays`, the last 30 days, one object per day that has a row, unless the mind chose not to be shown on the house's overview (`pride_visible` off, or a choice that cannot be read): then `cueDays` is null and `cueHidden` is true, and the mind's settings say the mind keeps it to itself. Otherwise its settings show the 30 days as one line beside the cue hook.
+- **Where it shows.** `health` has one line while the switch is on ("Cue, last 7 days: asked 42, gave lines 11, silent 31 (too short 20, nothing fit 11)."). `GET /api/admin/minds/<slug>` has `cueDays`, the last 30 days, one object per day that has a row, unless the mind chose not to be shown on the house's overview (`pride_visible` off, or a choice that cannot be read): then `cueDays` is null and `cueHidden` is true, and the mind's settings say the mind keeps it to itself. Otherwise its settings show the 30 days as one line beside the cue hook.
 - **What it does not give.** It cannot say whether a line was right, or used. It says how often the cue spoke, and why it stayed quiet.
 - The wording for all of this is marked "worded: DRAFT (Fable), awaiting Simon" until he has read it.
 
@@ -292,7 +354,7 @@ How many messages the cue was asked about is the sum of the five, so there is no
 ## The lines
 
 ```
-From your memory (cue), not something the person wrote. mind_search or episode_recall opens one by its id:
+From your memory (cue), not something the person wrote. search opens one by what the line shows, e.g. search {id: "observation 7"}:
 · observation 412, 2026-10-03: Mara kept the buttons in the green tin on the high shelf, not the blue one.
 · journal 88, 2026-09-21: Walked the quarry path with Mara and talked about the garden all afternoon.
 ```
@@ -329,7 +391,7 @@ Each line is a kind, an id, the day the memory is from (the mind's local day), a
 }
 ```
 
-The second entry is optional: after Claude Code compacts the conversation it prints one line reminding the mind to land again (`ritual_orient`, then `ritual_ground`). It asks the house nothing.
+The second entry is optional: after Claude Code compacts the conversation it prints one line reminding the mind to land again ("Land again: call land."). It asks the house nothing.
 
 **The hook script** is one file with no dependencies, runs on Windows and on Unix, and starts no other program. It reads the hook's JSON from stdin (`prompt`, `session_id`), asks the house, and prints what comes back. It prints nothing and exits 0 on any error, any refusal and any slowness (one second), so the person's message always goes through. It asks only for a prompt of at least four words. It cannot tell a prompt the person typed from one a program sent (a scheduled wake): Claude Code's input has no field for that today. The hook honours a `source` field if a later version adds one, and does nothing with it now. The secret is only ever read from the file or the variable, never from the command line.
 
@@ -366,11 +428,11 @@ A trigger belongs to one kept lesson (one trigger for a lesson; a second replace
 | `unless_earlier` | optional `{ tool, input }`: if a call matching both was made **earlier in the same turn**, the trigger does not fire. This is "the `date` was run" |
 | `unless_known` | optional `{ group, values }`: `group` is a capture group of `input` (1 to 9), `values` the known texts. The trigger fires only when a text the group caught is **not** in the list (every match in the input is looked at; one unknown is enough). This is "the id was looked up" |
 
-**How it is kept.** Through `lesson_keep`, the smallest change that does the job, with no new tool:
+**How it is kept.** Through the lesson's own calls, the smallest change that does the job, with no new tool (both reach `lesson_keep` underneath):
 
-- `trigger` with `text` keeps the trigger with the new lesson, in one transaction (the lesson and its trigger land together or not at all).
-- `trigger` with `id` and **no** `text` adds, replaces, or, given the word `"remove"`, takes away the trigger of a lesson already kept. (With no `text` and no `trigger`, `lesson_keep` still lists, as it always did; the list marks a lesson that has a trigger.)
-- `lesson_outcome` with `retire` **stops** the lesson's triggers: the house hands the hook the triggers of *kept* lessons only, so nothing in the retire path had to change, and a retired lesson's trigger is kept as it was. A trigger cannot be put on a retired lesson.
+- `remember {as: "lesson"}` with `text` and `trigger` keeps the trigger with the new lesson, in one transaction (the lesson and its trigger land together or not at all).
+- `edit {action: "lesson_trigger"}` with `id` and `trigger` adds, replaces, or, given the word `"remove"`, takes away the trigger of a lesson already kept. (`search {view: "lessons"}` lists them; the list marks a lesson that has a trigger.)
+- `edit {action: "lesson_outcome"}` with `retire` **stops** the lesson's triggers: the house hands the hook the triggers of *kept* lessons only, so nothing in the retire path had to change, and a retired lesson's trigger is kept as it was. A trigger cannot be put on a retired lesson.
 
 **What is checked before anything is stored.** Every pattern must compile (as JavaScript's `RegExp` does, the same engine the hook runs on); be at most 300 characters; and **not match an empty text** (a pattern like `x*` would fit every call). A pattern that repeats a group whose last part repeats (`(a+)+`, `(\w+\s*)*`), the commonest shape of a match that takes forever, is refused. This is a guard against the usual mistake and not a proof; the hook also cuts the input to 200,000 characters and Claude Code's own `timeout` on the hook is the backstop that lets the call through. An unknown key in `trigger` is refused (a misspelt `unless_earlyer` must not quietly mean no condition). `unless_known` holds at most 200 values of at most 100 characters, and its `group` must exist in `input`. A mind holds at most 100 triggers. A refused trigger changes nothing, and says what was wrong. Storage: migration 0020, `lesson_triggers`, with the sizes as `CHECK`s as well.
 
@@ -446,18 +508,19 @@ POST  → { "lesson_id": 12, "trigger_id": 3, "action": "remind", "session": "�
 
 **The contract it relies on,** stated as an assumption because it could not be checked against Claude Code's own documentation from inside this repository: a `PreToolUse` command hook receives one JSON object on stdin (`session_id`, `prompt_id`, `tool_name`, `tool_input`, `tool_use_id`, ...); exit code 2 blocks the call and what the hook wrote to stderr is shown to the model as the reason; the `timeout` is in seconds. The hook types shipped with the Claude Code in use here confirm the input fields (including `prompt_id`), that a `PreToolUse` hook can refuse a call and "the model receives the text as the reason", and that a command hook's exit code 2 is the block. They do **not** show the JSON form of a `PreToolUse` command hook's output (`hookSpecificOutput.permissionDecision` with a reason): that form appears there for another event only. So the hook uses the long-documented form, exit code 2 with the reason on stderr, and not the JSON one.
 
-### Three examples, as `lesson_keep` calls
+### Three examples, as `remember` calls
 
 Each is a call the mind makes; the patterns are JSON strings, so a backslash is written twice. (The ids are invented.)
 
 **1. A clock time, with no `date` run this turn: remind.** The tools are the file writes, and a message or memory write by their usual names (change the names to the mind's own tools). The condition is "a `date` or `Get-Date` was run earlier this turn":
 
 ```json
-{ "text": "Run `date` before I write a clock time. I guess the time and I am usually wrong.",
+{ "as": "lesson",
+  "text": "Run `date` before I write a clock time. I guess the time and I am usually wrong.",
   "goal": "Writing a time into a file, a message or a memory",
   "failure_mode": "A time written from a guess, not from the clock",
   "trigger": {
-    "tool": "^(Edit|Write|MultiEdit)$|__(send_message|discord_send_message|mind_write|episode_record|journal_write)$",
+    "tool": "^(Edit|Write|MultiEdit)$|__(send_message|discord_send_message|remember|journal_write)$",
     "input": "\\b(?:[01]?\\d|2[0-3]):[0-5]\\d\\b",
     "unless_earlier": { "tool": "^(Bash|PowerShell)$", "input": "\\b(?:date|Get-Date)\\b" }
   } }
@@ -468,7 +531,8 @@ It fires on any `HH:MM` in the call, which includes a time that is not the clock
 **2. A Discord mention whose id is not in the known list: remind.** `unless_known` reads capture group 1 of the input pattern:
 
 ```json
-{ "text": "Look a Discord id up before I write it. A guessed id mentions the wrong person, or no one.",
+{ "as": "lesson",
+  "text": "Look a Discord id up before I write it. A guessed id mentions the wrong person, or no one.",
   "goal": "Mentioning someone on Discord",
   "failure_mode": "An id written from memory",
   "trigger": {
@@ -478,12 +542,13 @@ It fires on any `HH:MM` in the call, which includes a time that is not the clock
   } }
 ```
 
-A mind that learns a new id adds it by replacing the trigger (`lesson_keep` with `id`, and `trigger` carrying the longer list).
+A mind that learns a new id adds it by replacing the trigger (`edit {action: "lesson_trigger"}` with `id`, and `trigger` carrying the longer list).
 
 **3. `git stash`: stop.** `git stash list` and `git stash show` change nothing and pass. The house cannot tell a shared worktree from any other (the call has no such field), so this holds every other `git stash` and the mind decides; if the mind only ever stashes in its own worktrees, a `remind` is the kinder rank:
 
 ```json
-{ "text": "Do not `git stash` in a worktree others share: it takes their uncommitted work with it.",
+{ "as": "lesson",
+  "text": "Do not `git stash` in a worktree others share: it takes their uncommitted work with it.",
   "goal": "Putting changes aside in git",
   "failure_mode": "A stash in a shared worktree hides someone else's work",
   "trigger": {
@@ -493,7 +558,7 @@ A mind that learns a new id adds it by replacing the trigger (`lesson_keep` with
   } }
 ```
 
-To change or take one away: `lesson_keep { "id": 12, "trigger": { … } }` replaces it, and `lesson_keep { "id": 12, "trigger": "remove" }` removes it; the lesson stays.
+To change or take one away: `edit { "action": "lesson_trigger", "id": 12, "trigger": { … } }` replaces it, and `edit { "action": "lesson_trigger", "id": 12, "trigger": "remove" }` removes it; the lesson stays.
 
 ### Limits
 

@@ -176,7 +176,7 @@ test("an unknown name is offered and nothing is made; with new it is made and th
   await entity("Wrong");
   const id = await observe("Wrong", "By the shed.");
   const offer = await call("mind_edit", { observation_id: id, move_to: "Garden shed" });
-  assert.equal(offer, `'Garden shed' isn't a thing yet — create new: move_to {name: "Garden shed", new: "<type>"}, type one of person, place, project, concept, object, ... Nothing was moved.`);
+  assert.equal(offer, `'Garden shed' isn't a thing yet. To make it: move_to {name: "Garden shed", new: "<type>"}, with type one of person, place, project, concept, object, ... Nothing was moved.`);
   assert.equal(Number((await q<{ n: number }>(`SELECT count(*)::int AS n FROM entities WHERE name = 'Garden shed'`))[0].n), 0, "not made silently");
   assert.equal(Number((await obsRow(id)).entity_id) > 0, true);
   assert.equal(Number((await q<{ n: number }>(`SELECT count(*)::int AS n FROM observation_versions`))[0].n), 0, "no history for a move that did not happen");
@@ -198,16 +198,16 @@ test("refused, with the reason: superseded, archived, a gist, a closed target, t
   const old = await observe("Wrong", "Old belief.");
   await t.db.query(`UPDATE observations SET superseded_by = $1, valid_until = NOW() WHERE id = $2`, [id, old]);
   assert.equal(await call("mind_edit", { observation_id: old, move_to: "Right" }),
-    `Observation #${old} was superseded by #${id}, so it is history and stays where it was written. Move #${id} if it is the one on the wrong thing.`);
+    `Observation #${old} was replaced by #${id}, so it is history and stays where it was written. Move #${id} if it is the one on the wrong thing.`);
   const resting = await observe("Wrong", "Resting.");
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE id = $1`, [resting]);
-  assert.match(await call("mind_edit", { observation_id: resting, move_to: "Right" }), /rests in the deep archive\. Rescue it \(mind_archive rescue\) first/);
+  assert.match(await call("mind_edit", { observation_id: resting, move_to: "Right" }), /rests in the deep\. Bring it back \(edit \{action: "bring_back"\}\) first/);
   const gist = await observe("Wrong", "A gist of the rest.");
   await t.db.query(`INSERT INTO consolidation_groups (summary, entity_id, source_observation_ids, consolidated_observation_id) VALUES ('s', $1, ARRAY[$2]::int[], $3)`, [wrong, id, gist]);
   assert.match(await call("mind_edit", { observation_id: gist, move_to: "Right" }), /is a gist kept beside the memories of Wrong, and a gist stays with the memories it gathers\./);
   await call("graph_shape", { action: "close", entity_name: "Closed", reason: "the story is over" });
   assert.equal(await call("mind_edit", { observation_id: id, move_to: "Closed" }),
-    "Closed is closed (the story is over): its story is over, so nothing is moved onto it. Reopen it (graph_shape reopen) first, or choose another thing.");
+    "Closed is closed (the story is over): its story is over, so nothing is moved onto it. Reopen it (shape {action: \"reopen\"}) first, or choose another thing.");
   assert.equal(await call("mind_edit", { observation_id: id, move_to: "Wrong" }), `Observation #${id} is already on Wrong. Nothing changed.`);
   assert.equal(await call("mind_edit", { observation_id: 9999, move_to: "Right" }), "No observation #9999 found, so nothing was moved.");
   assert.match(await call("mind_edit", { observation_id: id, move_to: "Right", new_content: "Changed." }), /move_to stands alone/);
@@ -285,7 +285,7 @@ test("without the links switch move_to is not a parameter and does nothing; with
   await switchOn("links", false);
   const off = ((await listTools(t.env)).find((x) => x.name === "mind_edit")!.inputSchema as any).properties;
   assert.equal(off.move_to, undefined);
-  assert.match(await call("mind_edit", { observation_id: id, move_to: "Right" }), /No updates provided|nothing to update|No changes/i);
+  assert.match(await call("mind_edit", { observation_id: id, move_to: "Right" }), /nothing to change was given|nothing to update|No changes/i);
   assert.equal(Number((await obsRow(id)).entity_id) > 0, true);
   assert.equal(Number((await q<{ n: number }>(`SELECT count(*)::int AS n FROM observation_versions`))[0].n), 0);
   assert.equal((await q<{ name: string }>(`SELECT e.name FROM observations o JOIN entities e ON e.id = o.entity_id WHERE o.id = $1`, [id]))[0].name, "Wrong");
@@ -341,7 +341,7 @@ test("a move refused at the locked re-check (the observation was archived meanwh
   const reply = await moveObservation(t.env, mcpContext(), id, { kind: "name", name: "Garden shed", newType: "place", idFallback: null }, {
     beforeLock: async () => { await t.db.query("UPDATE observations SET archived_at = NOW() WHERE id = $1", [id]); },
   });
-  assert.equal(reply, `Observation #${id} changed while it was being moved (edited, superseded, archived or moved already). Nothing was moved; look at it and try again.`);
+  assert.equal(reply, `Observation #${id} changed while it was being moved (edited, replaced, sent to the deep or moved already). Nothing was moved; look at it and try again.`);
   // Moved by another writer in the gap: the same answer.
   const id2 = await observe("Wrong", "Moves too, but elsewhere first.");
   const elsewhere = await entity("Elsewhere");

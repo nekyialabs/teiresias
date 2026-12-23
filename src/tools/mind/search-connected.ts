@@ -42,7 +42,7 @@ import { formatCalendarDay, houseDay } from "../../shared/time";
 import {
   CONNECTED_YOU_LINKED, CONNECTED_YOU_ACCEPTED, CONNECTED_FADED, SEARCH_CONNECTED_BLOCK, SEARCH_CONNECTED_LINKED_WITH,
   SEARCH_CONNECTED_KIND_BEFORE, SEARCH_CONNECTED_KIND_AFTER, SEARCH_CONNECTED_LINE, SEARCH_CONNECTED_REPLACED, SEARCH_LESSON_HELPED,
-  SEARCH_LESSON_LINE, SEARCH_CONNECTED_PART_OF, SEARCH_CONNECTED_PART_OF_AFTER, SEARCH_CONNECTED_ABOUT_LINE,
+  SEARCH_LESSON_LINE, SEARCH_CONNECTED_PART_OF, SEARCH_CONNECTED_PART_OF_AFTER, SEARCH_CONNECTED_ABOUT_LINE, SEARCH_TAG_ARCHIVED,
 } from "../../voice/memory";
 import { oneLine } from "../../shared/text";
 import { endpointName, kindSaid } from "../../voice/links";
@@ -210,6 +210,9 @@ async function connectedFor(env: Env, shown: Endpoint[], includeExpired = false,
   // the mind replaced, and then linked to a live memory it shows, is history the mind chose to keep: it is shown here, said
   // to be replaced and by what, never as an answer (this block is not ranked). Reached any other way it stays hidden.
   const retired = await retiredAmong(env, candidates.map((c) => c.other));
+  // One in the deep is tagged as the results list tags it (round 2, links #11): the same memory read "in the deep" there
+  // and plain here.
+  const deep = await deepAmong(env, candidates.map((c) => c.other));
   const seenOther = new Set<string>();
   const now = new Date();
   const lines: string[] = [];
@@ -225,7 +228,7 @@ async function connectedFor(env: Env, shown: Endpoint[], includeExpired = false,
     const words = (await readWords(env, [c.other])).get(key(c.other));
     if (words === undefined) continue; // the memory is gone
     seenOther.add(key(c.other));
-    lines.push(connectedLine(c.l, c.anchor, c.other, c.otherIsFrom, words, now, replacedBy, links));
+    lines.push(connectedLine(c.l, c.anchor, c.other, c.otherIsFrom, words, now, replacedBy, links, deep.has(key(c.other))));
     touched.push(c.l.id);
   }
   if (!lines.length) return links ? connectedAbout(env, shown, []) : "";
@@ -297,8 +300,17 @@ async function retiredAmong(env: Env, ends: Endpoint[]): Promise<Map<string, num
   return out;
 }
 
+/** The observations among `ends` that are in the deep, as 'observations:<id>'. */
+async function deepAmong(env: Env, ends: Endpoint[]): Promise<Set<string>> {
+  const ids = [...new Set(ends.filter((e) => e.table === "observations" && /^\d{1,15}$/.test(e.id)).map((e) => Number(e.id)))];
+  if (!ids.length) return new Set();
+  const found = await dbOf(env).many(`SELECT id FROM observations WHERE id IN (${marks(ids.length)}) AND archived_at IS NOT NULL`, ids);
+  return new Set(found.map((row) => `observations:${Number(row.id)}`));
+}
+
 function connectedLine(
   l: LinkRow, anchor: Endpoint, other: Endpoint, otherIsFrom: boolean, words: string, now: Date, replacedBy: number | null = null, links = false,
+  inDeep = false,
 ): string {
   // A link is said from its from-end to its to-end ("B continues A"), so with the found memory
   // as the from-end it reads "continues #A", and as the to-end, "#A continues it".
@@ -311,7 +323,8 @@ function connectedLine(
       : partOf ? SEARCH_CONNECTED_PART_OF_AFTER(endpointName(anchor)) : SEARCH_CONNECTED_KIND_AFTER(endpointName(anchor), kind);
   const who = isSelf(l.writtenBy) ? CONNECTED_YOU_LINKED : CONNECTED_YOU_ACCEPTED;
   const faded = l.strength < 1 ? CONNECTED_FADED(daysSince(l.lastFollowedAt ?? l.createdAt, now)) : "";
-  return SEARCH_CONNECTED_LINE(endpointName(other), oneLine(words, CONNECTED_PREVIEW), how, who, faded, replacedBy === null ? "" : SEARCH_CONNECTED_REPLACED(replacedBy));
+  const tags = `${replacedBy === null ? "" : SEARCH_CONNECTED_REPLACED(replacedBy)}${inDeep ? SEARCH_TAG_ARCHIVED : ""}`;
+  return SEARCH_CONNECTED_LINE(endpointName(other), oneLine(words, CONNECTED_PREVIEW), how, who, faded, tags);
 }
 
 const daysSince = (at: Date, now: Date): number => Math.max(0, Math.floor((now.getTime() - at.getTime()) / 86_400_000));

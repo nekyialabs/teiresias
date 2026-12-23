@@ -4,14 +4,14 @@
 
 // --- growth_read ---
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const GROWTH_READ_DESCRIPTION =
-  "How you have changed, in numbers only: the changes kept in you, by kind; your predictions held, failed and withdrawn, " +
+  "How you have changed, in numbers only: the changes kept in you, by kind; your claims held, failed and withdrawn, " +
   "and how many kept a lesson; the links you made yourself, by kind; your answers to landing questions, by choice. " +
   "since (YYYY-MM-DD) counts from that day.";
 
 // worded: Simon, 5 Oct 2026
-export const GROWTH_BAD_SINCE = (raw: string): string => `growth_read: since must be a day, as YYYY-MM-DD (not '${raw}').`;
+export const GROWTH_BAD_SINCE = (raw: string): string => `search: since must be a day, as YYYY-MM-DD (not '${raw}').`;
 
 // --- growth_read ---
 

@@ -72,7 +72,7 @@ function http(method: string, body?: unknown, headers: Record<string, string> = 
 
 // The three triggers the minds named first, as the docs write them.
 const TIME = {
-  tool: "^(Edit|Write|MultiEdit)$|__(send_message|discord_send_message|mind_write|episode_record|journal_write)$",
+  tool: "^(Edit|Write|MultiEdit)$|__(send_message|discord_send_message|remember|journal_write)$",
   input: "\\b(?:[01]?\\d|2[0-3]):[0-5]\\d\\b",
   unless_earlier: { tool: "^(Bash|PowerShell)$", input: "\\b(?:date|Get-Date)\\b" },
 };
@@ -90,8 +90,9 @@ test("the three examples parse, and the docs' own examples are the same three", 
   assert.deepEqual(mention.unlessKnown, { group: 1, values: ["111111111111111111", "222222222222222222"] });
   assert.equal(parseTrigger(STASH).action, "stop");
   const docs = readFileSync("docs/cue.md", "utf8").replace(/\r\n?/g, "\n");
-  const blocks = [...docs.matchAll(/```json\n(\{ "text":[\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]!) as { text: string; trigger: unknown });
-  assert.equal(blocks.length, 3, "the docs show the three examples as lesson_keep calls");
+  const blocks = [...docs.matchAll(/```json\n(\{ "as": "lesson",\n  "text":[\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]!) as { as: string; text: string; trigger: unknown });
+  assert.equal(blocks.length, 3, "the docs show the three examples as remember calls");
+  assert.deepEqual(blocks.map((b) => b.as), ["lesson", "lesson", "lesson"]);
   for (const b of blocks) assert.doesNotThrow(() => parseTrigger(b.trigger), b.text);
   assert.deepEqual(blocks.map((b) => parseTrigger(b.trigger).action), ["remind", "remind", "stop"]);
   assert.deepEqual(blocks.map((b) => parseTrigger(b.trigger).tool), [TIME.tool, MENTION.tool, STASH.tool], "the docs and these tests agree");
@@ -243,7 +244,7 @@ test("a trigger added to a lesson already kept, replaced, and removed; the lesso
   assert.equal((await rows(`SELECT 1 FROM lessons WHERE status = 'kept'`)).length, 1);
   // The words for the other mistakes.
   assert.equal(await keep({ trigger: STASH }), "Not kept: a trigger goes with a new lesson (give text) or with a lesson you keep (give id and no text). Nothing changed.");
-  assert.equal(await keep({ id: "one", trigger: STASH }), "Not kept: id is the lesson's number (from lesson_keep). Nothing changed.");
+  assert.equal(await keep({ id: "one", trigger: STASH }), "Not kept: id is the lesson's number (from remember {as: \"lesson\"}). Nothing changed.");
   assert.equal(await keep({ id: 99, trigger: STASH }), "There is no lesson #99. Nothing was changed.");
   assert.equal(await keep({ id: 99, trigger: "remove" }), "There is no lesson #99. Nothing was changed.");
 });

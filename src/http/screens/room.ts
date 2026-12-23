@@ -1,5 +1,5 @@
 /**
- * Room: one mind at a glance. "A window, not a console": nothing here changes what she remembers.
+ * Room: one mind at a glance. "A window, not a console": nothing here changes what they remember.
  *
  * Weather now and the last 14 days; what the mind is carrying (open threads); how it sits with
  * the people and things it has felt about; the drives; what rises beneath; the latest memories;
@@ -8,9 +8,11 @@
  */
 
 import { dbOf } from "../../db";
-import { countOffersWaiting } from "../../memory/offers-waiting";
+import { calendarDaysBetween, localDay } from "../../shared/time";
+import { OBSERVATION_LIVE } from "../../memory/unlinked";
+import { countOffersWaitingByKind } from "../../memory/offers-waiting";
 import { getSubconsciousState } from "../../daemon/state";
-import { iso, isOn, mindFace, num, oneLine, readSwitches, type ScreenCtx } from "./common";
+import { iso, isOn, mindFace, num, numOrNull, oneLine, readSwitches, type ScreenCtx } from "./common";
 import { memoryCounts, startOfToday, threadCounts } from "./lab";
 import { lastTick, nextTickAt } from "./night";
 import { effectivePriority, effectivePriorityOrderSql, priorityOrderSql } from "../../memory/thread-areas";
@@ -18,8 +20,6 @@ import { weatherDays, weatherNow } from "./weather";
 
 /** A mind that called a tool within this many minutes is shown as connected. */
 export const CONNECTED_WITHIN_MINUTES = 10;
-
-const DAY = 86_400_000;
 
 /** When the mind last called a tool, and whether that is recent enough to call it connected. */
 export async function presence(ctx: ScreenCtx): Promise<{ last_seen: string | null; connected: boolean }> {
@@ -36,7 +36,7 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     getSubconsciousState(ctx.env), lastTick(ctx),
   ]);
   const areasOn = isOn(switches, "thread_areas");
-  const [carrying, sitting, lately, offers, lastDream, byHour, topTools] = await Promise.all([
+  const [carrying, sitting, lately, offers, lastDream, byHour, topTools, risen] = await Promise.all([
     db.many(
       // With thread_areas on, a high thread untouched for three weeks is shown, and sorted, as the medium the mind itself is told
       // (memory/thread-areas.ts effectivePriority); off, the stored priority. One order either way (audits 3#5, 4#3, 7#8).
@@ -56,7 +56,7 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
     db.many(
       `(SELECT 'memory' AS kind, o.id::text AS id, o.added_at AS at, e.name AS entity, left(o.content, 400) AS text, o.emotion, o.weight
           FROM observations o JOIN entities e ON e.id = o.entity_id
-          WHERE o.archived_at IS NULL AND o.superseded_by IS NULL
+          WHERE ${OBSERVATION_LIVE}
           ORDER BY o.added_at DESC, o.id DESC LIMIT 8)
        UNION ALL
        (SELECT 'journal', j.id::text, j.created_at, NULL, left(j.content, 400), j.emotion, NULL
@@ -64,13 +64,15 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
           ORDER BY j.created_at DESC, j.id DESC LIMIT 3)
        ORDER BY at DESC LIMIT 10`,
     ),
-    countOffersWaiting(ctx.env).then((c) => ({ c })),
+    countOffersWaitingByKind(ctx.env).then((k) => ({ k, c: Object.values(k).reduce((a, b) => a + b, 0) })),
     db.one(`SELECT dream_date AS d FROM dreams ORDER BY created_at DESC, id DESC LIMIT 1`),
     db.many<{ h: number; c: string }>(
       `SELECT extract(hour FROM (at AT TIME ZONE $1::text))::int AS h, count(*) AS c FROM tool_log WHERE at >= $2 GROUP BY 1`,
       [ctx.tz, today],
     ),
     db.many<{ tool: string; c: string }>(`SELECT tool, count(*) AS c FROM tool_log WHERE at >= $1 GROUP BY tool ORDER BY c DESC, tool LIMIT 5`, [today]),
+    // What rose in the last day, from the risen table: the source own Self counts (me.ts), so Now and Self agree.
+    db.one(`SELECT count(*) AS c FROM risen WHERE risen_at >= $1`, [new Date(ctx.now.getTime() - 86_400_000).toISOString()]),
   ]);
   const now = await weatherNow(ctx, days);
 
@@ -80,9 +82,10 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
 
   const living = state?.living_surface;
   const gauge = living?.drives;
+  // Calendar days in the mind's zone (round 2, X3): a thread opened late yesterday is a day old, not "opened today".
   const sinceCreated = (v: unknown): number | null => {
     const t = Date.parse(String(v ?? ""));
-    return Number.isFinite(t) ? Math.max(0, Math.floor((ctx.now.getTime() - t) / DAY)) : null;
+    return Number.isFinite(t) ? Math.max(0, calendarDaysBetween(localDay(new Date(t), ctx.tz), localDay(ctx.now, ctx.tz))) : null;
   };
 
   return {
@@ -127,9 +130,14 @@ export async function roomView(ctx: ScreenCtx): Promise<Record<string, unknown>>
         a: oneLine(p.obs_a, 80), b: oneLine(p.obs_b, 80), count: num(p.count),
       })),
       offers_waiting: num(offers?.c),
+      // The same offers by kind (proposal_type), adding up to offers_waiting: the Rising page says what waits by them.
+      offers_by_kind: offers?.k ?? {},
       // Not surfaced in 30+ days, as ritual_tend counts it (memory/unlinked.ts NOT_SURFACED_QUEUE_SQL). The key is older than the words.
-      orphans: num(living?.orphan_count),
-      risen_from_the_deep: living?.risen_from_the_deep?.length ?? 0,
+      // Null when the tick could not read it, or no tick has run: not read, never 0 (round 2, fix 19).
+      orphans: numOrNull(living?.orphan_count),
+      // In the last day, from the risen table (round 2, fix 19; dashboard #11): it was the last tick's snapshot list (at
+      // most three), so own Self said two rose while Now said none.
+      risen_from_the_deep: num(risen?.c),
       // A dream is made only while embeddings are on; its voice is the separate external_dreams choice (off: the plain template).
       // The Lab says the same (lab.ts counts.dreams).
       dreams: {

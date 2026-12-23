@@ -122,7 +122,7 @@ test("scoreWords and core affect: the vote is dropped, the others stand", () => 
 });
 
 test("the mood tally: 'not afraid' does not pull the mood toward afraid", async () => {
-  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
+  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
   for (const emotion of ["not afraid", "never safe", "not afraid, just tired"]) {
     await t.db.query(`INSERT INTO observations (entity_id, content, emotion) VALUES ($1, 'x', $2)`, [e.rows[0].id, emotion]);
   }
@@ -149,7 +149,7 @@ test("contractions survive the mood tally; the forms without the apostrophe read
   const cutoff = new Date(now.getTime() - 48 * 3600e3).toISOString();
   const read = (m: { emotionCounts: Record<string, number> }) => computeCoreAffect(m.emotionCounts, 1);
 
-  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
+  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
   for (const emotion of phrases) {
     await t.db.query(`INSERT INTO observations (entity_id, content, emotion) VALUES ($1, 'x', $2)`, [e.rows[0].id, emotion]);
   }
@@ -159,7 +159,7 @@ test("contractions survive the mood tally; the forms without the apostrophe read
 });
 
 test("startle: a negated alarm word does not startle; an unnegated one still does", async () => {
-  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
+  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
   const obs = async (emotion: string) =>
     (await t.db.query<{ id: number }>(
       `INSERT INTO observations (entity_id, content, emotion, weight) VALUES ($1, 'a crash', $2, 'heavy') RETURNING id`, [e.rows[0].id, emotion],
@@ -200,15 +200,15 @@ test("write-time scoring: the feeling a mind says it did not have is stored unsc
   assert.ok(b && b.valence < 0);
   assert.deepEqual(c, scoreWords("tired"));
 
-  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person')`);
-  await handleWeatherLog(t.env, { person: "Maud", feeling: "not afraid", intensity: "present" });
+  await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person')`);
+  await handleWeatherLog(t.env, { person: "Tova", feeling: "not afraid", intensity: "present" });
   const r = (await t.db.query<{ valence: number | null; scored_by: string }>(`SELECT valence, scored_by FROM affect`)).rows[0];
   assert.equal(r.valence, null);
   assert.equal(r.scored_by, "none");
 });
 
 test("lexicon proposals: a negated use is not a use of the word", async () => {
-  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
+  const e = await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
   const observe = async (emotion: string, n: number) => {
     for (let i = 0; i < n; i++) await t.db.query(`INSERT INTO observations (entity_id, content, emotion) VALUES ($1, 'x', $2)`, [e.rows[0].id, emotion]);
   };

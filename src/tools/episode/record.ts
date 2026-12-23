@@ -31,6 +31,7 @@
 import type { Env, MCPToolDefinition } from "../../types";
 import { handleMindWrite } from "../mind/write";
 import { mcpContext } from "../../memory/context";
+import { SelfChangeRefused } from "../../memory/self";
 import { describeEvent, EventInputError, recordEvent, type EventInput, type FacetInput } from "../../memory/events";
 import { checkContext, checkViolation, emotionWords, OBSERVATION_CONTEXTS } from "../../memory/vocabulary";
 import { becauseOf, linkBecause } from "../../memory/links";
@@ -40,6 +41,7 @@ import {
   EPISODE_REFUSED, EPISODE_RECORD_NO_LANDING, EPISODE_RECORD_NEEDS, EPISODE_RECORD_DESCRIPTION, EPISODE_RECORD_PARAMS,
 } from "../../voice/episodes";
 import { dbOf } from "../../db";
+import { refused } from "../../shared/call-trace";
 
 // Any of these makes the call the event form. `weight`, `emotion`, `context`,
 // `tags`, `entry` and `entity_name` + `observations` belong to the old forms
@@ -135,7 +137,7 @@ export async function handleEpisodeRecord(env: Env, params: Record<string, unkno
   // facets puts it only on entities.primary_context, which has no CHECK:
   // both write as they always have, whatever context says.
   const emotion0 = emotionWords("episode_record", params.emotion);
-  if (typeof emotion0 === "string") return emotion0;
+  if (typeof emotion0 === "string") return refused(emotion0);
   params = { ...params, emotion: emotion0.emotion };
 
   const entry = params.entry as string | undefined;
@@ -154,7 +156,7 @@ export async function handleEpisodeRecord(env: Env, params: Record<string, unkno
     const input = eventInputFromParams(params);
     if (input.facets?.length) {
       const checked = checkContext("episode_record", params.context);
-      if (typeof checked === "string") return checked;
+      if (typeof checked === "string") return refused(checked);
       input.context = checked.context;
     }
     // Batch L, for a mind with the links flag: why it changed you
@@ -163,10 +165,10 @@ export async function handleEpisodeRecord(env: Env, params: Record<string, unkno
     // Without the flag both are ignored, as they always were.
     if (input.changed?.reason !== undefined && !(await readMindFlag(env, "links"))) delete input.changed.reason;
     const because = await becauseOf(env, params, "episode_record", input.changed?.reason);
-    if (typeof because === "string") return because;
+    if (typeof because === "string") return refused(because);
     // about (memory_entities, 0011): what the happening is about, beyond who was there and where; checked before anything is written.
     const about = await aboutOf(env, params, "episode_record");
-    if (typeof about === "string") return about;
+    if (typeof about === "string") return refused(about);
     try {
       // One happening, one set of things: the telling journal written beside the event is about the same things, at the same weights,
       // and the rows of both are written inside recordEvent's own transaction (writeAbout takes both memories), so the event, its
@@ -181,9 +183,9 @@ export async function handleEpisodeRecord(env: Env, params: Record<string, unkno
       const from = [{ table: "events" as const, id: String(recorded.eventId) }];
       return describeEvent(recorded) + await linkBecause(env, ctx, from, because) + (outcome ? describeAbout(outcome) : "");
     } catch (e) {
-      if (e instanceof EventInputError) return EPISODE_REFUSED(e.message);
-      const refused = checkViolation("episode_record", e);
-      if (refused) return refused;
+      if (e instanceof EventInputError || e instanceof SelfChangeRefused) return refused(EPISODE_REFUSED(e.message));
+      const violated = checkViolation("episode_record", e);
+      if (violated) return refused(violated);
       throw e;
     }
   }
@@ -194,7 +196,7 @@ export async function handleEpisodeRecord(env: Env, params: Record<string, unkno
     const found = Number.isInteger(landing) && landing > 0
       ? await dbOf(env).one(`SELECT id FROM landings WHERE id = $1`, [landing]).catch(() => null)
       : null;
-    if (!found) return EPISODE_RECORD_NO_LANDING(params.landing);
+    if (!found) return refused(EPISODE_RECORD_NO_LANDING(params.landing));
     ctx.landingId = landing;
   }
 
@@ -232,7 +234,7 @@ export async function handleEpisodeRecord(env: Env, params: Record<string, unkno
     }, ctx, "episode_record");
   }
 
-  return EPISODE_RECORD_NEEDS;
+  return refused(EPISODE_RECORD_NEEDS);
 }
 
 export const EPISODE_RECORD_TOOL: MCPToolDefinition = {
@@ -275,7 +277,7 @@ export const EPISODE_RECORD_TOOL: MCPToolDefinition = {
         }
       },
       gist: { type: "string", description: EPISODE_RECORD_PARAMS.gist },
-      how_known: { type: "string", enum: ["lived", "told", "read", "inferred"], description: EPISODE_RECORD_PARAMS.how_known },
+      how_known: { type: "string", enum: ["lived", "told", "read", "inferred", "unknown"], description: EPISODE_RECORD_PARAMS.how_known },
       told_by: { type: "string", description: EPISODE_RECORD_PARAMS.told_by },
       facets: {
         type: "array",
@@ -285,7 +287,7 @@ export const EPISODE_RECORD_TOOL: MCPToolDefinition = {
           properties: {
             about: { type: "string", description: EPISODE_RECORD_PARAMS.facets_item_about },
             note: { type: "string" },
-            how_known: { type: "string", enum: ["lived", "told", "read", "inferred"], description: EPISODE_RECORD_PARAMS.facets_item_how_known },
+            how_known: { type: "string", enum: ["lived", "told", "read", "inferred", "unknown"], description: EPISODE_RECORD_PARAMS.facets_item_how_known },
             told_by: { type: "string", description: EPISODE_RECORD_PARAMS.facets_item_told_by },
             channel: { type: "string", enum: ["conversation", "photo", "voice", "text", "tool", "sensor", "archive"], description: EPISODE_RECORD_PARAMS.facets_item_channel }
           },
@@ -310,7 +312,7 @@ export const EPISODE_RECORD_TOOL: MCPToolDefinition = {
         type: "object",
         description: EPISODE_RECORD_PARAMS.changed,
         properties: {
-          kind: { type: "string", enum: ["first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew"] },
+          kind: { type: "string", enum: ["first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew", "began"] },
           what: { type: "string" },
           before: { type: "string" }
         },

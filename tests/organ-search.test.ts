@@ -43,16 +43,16 @@ async function entry(body: string, fields: Record<string, unknown> = {}, daysAgo
 }
 const found = async (q: string) => (await searchOrganEntries(t.env, q)).map((e) => e.body);
 
-test("who is Harry right now: entries that do not say Harry are not shown; one that does is", async () => {
+test("who is Percy right now: entries that do not say Percy are not shown; one that does is", async () => {
   await entry("what I want right now is to know the bread is done");
   await entry("now I want the garden to be finished, who knows when");
   await entry("tell me what is on the list for today");
-  assert.deepEqual(await found("who is Harry right now"), []);
-  assert.doesNotMatch(await handleMindSearch(t.env, { query: "who is Harry right now" }), /grown organs/);
+  assert.deepEqual(await found("who is Percy right now"), []);
+  assert.doesNotMatch(await handleMindSearch(t.env, { query: "who is Percy right now" }), /grown organs/);
 
-  await entry("Harry asked to borrow the ladder");
-  assert.deepEqual(await found("who is Harry right now"), ["Harry asked to borrow the ladder"]);
-  assert.match(await handleMindSearch(t.env, { query: "who is Harry right now" }), /### From your grown organs\n· \[daily_want #\d+, [^\]]*\] Harry asked to borrow the ladder/);
+  await entry("Percy asked to borrow the ladder");
+  assert.deepEqual(await found("who is Percy right now"), ["Percy asked to borrow the ladder"]);
+  assert.match(await handleMindSearch(t.env, { query: "who is Percy right now" }), /### From your grown organs\n· \[daily_want #\d+, [^\]]*\] Percy asked to borrow the ladder/);
 });
 
 test("a stopword-only query finds nothing, however many entries say those words", async () => {
@@ -75,14 +75,14 @@ test("whole words: 'now' is not in 'know', 'ladder' is not in 'bladder'", async 
 });
 
 test("three or more content words need two to match; one or two need only one", async () => {
-  await entry("bread and soup for Maud");
+  await entry("bread and soup for Tova");
   await entry("soup only");
   await entry("bread, soup and honey");
   // Three content words (bread, soup, honey): two of them.
-  assert.deepEqual((await found("bread soup honey")).sort(), ["bread and soup for Maud", "bread, soup and honey"].sort());
+  assert.deepEqual((await found("bread soup honey")).sort(), ["bread and soup for Tova", "bread, soup and honey"].sort());
   // Two content words: either is enough.
   assert.equal((await found("soup honey")).length, 3);
-  assert.deepEqual(await found("bread honey"), ["bread, soup and honey", "bread and soup for Maud"]);
+  assert.deepEqual(await found("bread honey"), ["bread, soup and honey", "bread and soup for Tova"]);
   // One: that one.
   assert.deepEqual((await found("soup")).length, 3);
   // Most words first, then newest.

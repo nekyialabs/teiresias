@@ -17,7 +17,7 @@ const unit = (axis: number): number[] => Array.from({ length: 768 }, (_, i) => (
 const lit = (v: number[]) => `[${v.join(",")}]`;
 
 let t: TestDb;
-let maud: number;
+let tova: number;
 let imageId: number;
 let restoreRegistry: () => void;
 before(async () => {
@@ -25,9 +25,9 @@ before(async () => {
   restoreRegistry = setEmbeddingProvidersForTests({ other: { model: OTHER_EMBEDDING_MODEL, embed: async () => { throw new Error("no embedder here"); } } });
   t = await startTestDb();
   await allowExternalFlowsForTests(t);
-  maud = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  tova = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
   imageId = (await t.db.query<{ id: number }>(
-    `INSERT INTO images (path, description, context, entity_id) VALUES ('p.webp', 'the rowan in autumn', 'the garden', $1) RETURNING id`, [maud])).rows[0].id;
+    `INSERT INTO images (path, description, context, entity_id) VALUES ('p.webp', 'the rowan in autumn', 'the garden', $1) RETURNING id`, [tova])).rows[0].id;
 });
 after(async () => { restoreRegistry(); await t.stop(); });
 
@@ -57,14 +57,14 @@ afterEach(() => restore());
 
 async function seed() {
   const rows: Array<[string, string, number, string, object, string | null]> = [
-    ["obs-1-1", "observation", 1, "likes the rowan", { entity: "Maud", content: "likes the rowan", weight: "heavy" }, null],
-    ["obs-1-2", "observation", 2, "dislikes frost", { entity: "Maud", content: "dislikes frost" }, WORKERS_EMBEDDING_MODEL],
+    ["obs-1-1", "observation", 1, "likes the rowan", { entity: "Tova", content: "likes the rowan", weight: "heavy" }, null],
+    ["obs-1-2", "observation", 2, "dislikes frost", { entity: "Tova", content: "dislikes frost" }, WORKERS_EMBEDDING_MODEL],
     ["journal-1", "journal", 1, "a rowan morning", { source: "journal" }, null],
-    [`img-${imageId}`, "image", imageId, "", { description: "stale words", entity: "Maud" }, WORKERS_EMBEDDING_MODEL],
+    [`img-${imageId}`, "image", imageId, "", { description: "stale words", entity: "Tova" }, WORKERS_EMBEDDING_MODEL],
     ["journal-2", "journal", 2, "already in the other space, frost", {}, OTHER_EMBEDDING_MODEL],
     ["journal-3", "journal", 3, "", {}, null],
-    // Maud's own vector, already in the other space: the backfill's last steps (journals, entities, images with none) find nothing to do.
-    [`entity-${maud}`, "entity", maud, "", { source: "entity", name: "Maud" }, OTHER_EMBEDDING_MODEL],
+    // Tova's own vector, already in the other space: the backfill's last steps (journals, entities, images with none) find nothing to do.
+    [`entity-${tova}`, "entity", tova, "", { source: "entity", name: "Tova" }, OTHER_EMBEDDING_MODEL],
   ];
   for (const [id, type, sid, content, metadata, model] of rows) {
     await t.db.query(
@@ -108,7 +108,7 @@ test("a mind with a stored provider: its backfill re-embeds vectors of another m
   // The cap is shared with the rest of the pass: 2 this tick.
   assert.deepEqual(await runEmbeddingBackfill(t.env, { cap: 2 }), { embedded: 2, failed: 0 });
   const afterOne = await stamps();
-  assert.equal(Object.values(afterOne).filter((m) => m === OTHER_EMBEDDING_MODEL).length, 4, "journal-2 and Maud's entity were already in the space, plus the two");
+  assert.equal(Object.values(afterOne).filter((m) => m === OTHER_EMBEDDING_MODEL).length, 4, "journal-2 and Tova's entity were already in the space, plus the two");
   assert.deepEqual(p.asked.workers, [], "the other provider is never asked");
 
   assert.deepEqual(await runEmbeddingBackfill(t.env, { cap: 20 }), { embedded: 2, failed: 0 });
@@ -117,10 +117,10 @@ test("a mind with a stored provider: its backfill re-embeds vectors of another m
   assert.deepEqual(done, {
     "obs-1-1": OTHER_EMBEDDING_MODEL, "obs-1-2": OTHER_EMBEDDING_MODEL, "journal-1": OTHER_EMBEDDING_MODEL,
     [`img-${imageId}`]: OTHER_EMBEDDING_MODEL, "journal-2": OTHER_EMBEDDING_MODEL, "journal-3": null,
-    [`entity-${maud}`]: OTHER_EMBEDDING_MODEL,
+    [`entity-${tova}`]: OTHER_EMBEDDING_MODEL,
   });
   assert.deepEqual(p.asked.other.sort(), [
-    "Maud: dislikes frost", "Maud: likes the rowan", "Maud: the rowan in autumn (the garden)", "a rowan morning",
+    "Tova: dislikes frost", "Tova: likes the rowan", "Tova: the rowan in autumn (the garden)", "a rowan morning",
   ].sort(), "an observation's entity leads, and the image from its table");
   assert.equal(await axisOfRow("obs-1-1"), 5);
   assert.equal(await axisOfRow("obs-1-2"), 6);
@@ -213,7 +213,7 @@ test("reembed-mind --apply re-embeds in batches, resumable by --limit, and repor
   assert.deepEqual(await stamps(), {
     "obs-1-1": OTHER_EMBEDDING_MODEL, "obs-1-2": OTHER_EMBEDDING_MODEL, "journal-1": OTHER_EMBEDDING_MODEL,
     [`img-${imageId}`]: OTHER_EMBEDDING_MODEL, "journal-2": OTHER_EMBEDDING_MODEL, "journal-3": null,
-    [`entity-${maud}`]: OTHER_EMBEDDING_MODEL,
+    [`entity-${tova}`]: OTHER_EMBEDDING_MODEL,
   });
   const text = formatMindReembed(rest);
   assert.match(text, /APPLIED: vectors not of test-other-embedder: 3/);

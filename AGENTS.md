@@ -11,19 +11,20 @@ A long-term memory server for AI minds, in TypeScript on Node. One process serve
 | | |
 |---|---|
 | `npm run typecheck` | `tsc` over `src` and `scripts`, then again with `tests` |
-| `npm test` | every `tests/**/*.test.ts`, with `node:test` through `tsx`, against PGlite (Postgres in WebAssembly, with pgvector); no network. About 4,300 tests, about 9 minutes |
-| `npm run test:quick` | only the test files that need no database (about 1,300 tests, under a minute): for checking as you go, never instead of `npm test` before a merge |
+| `npm test` | every `tests/**/*.test.ts`, with `node:test` through `tsx`, against PGlite (Postgres in WebAssembly, with pgvector); no network. About 4,700 tests, about 9 minutes |
+| `npm run test:quick` | only the test files that need no database (about 1,400 tests, under a minute): for checking as you go, never instead of `npm test` before a merge |
 | `npm run migrate` | apply `migrations/postgres` to a mind's database |
 | `npm run local:start` / `npm run local:daemon` | the server / one daemon run |
 | `npm run build` | typecheck, bundle the command line (`dist/cli.mjs`), then build the dashboard |
 | `npm run build:server` / `npm run teiresias -- <command>` | bundle `src/cli` into `dist/cli.mjs` (runs with plain `node`) / run the `teiresias` command from the source (`docs/install.md`) |
 | `npm run skill:generate` / `npm run skill:check` | write the skill's generated pages from the code / fail if any is out of date |
 | `npm run surface:generate` / `npm run surface:check` | write `surface.json` (what this version promises a fork: tools, routes, settings, migrations; `docs/updates.md`) / fail if it is stale. Regenerate it after changing any of those |
+| `npm run shape:size` | the new tool shape's size budget (`docs/tool-shape.md`): what its tools weigh with every switch on; fails if over |
 | `npm run dashboard:preview` / `npm run dashboard:shots` | the built dashboard on the demo world with nothing to set up / screenshots of every page at desktop and phone size (`dashboard/README.md`) |
 
 Typecheck clean and the whole suite green before a commit. Do not add dependencies.
 
-The `test` and `skill-fresh` workflows run on every pull request and every push to main. Before a merge, the pull request's checks are green; `npm run surface:check` is not one of them, so run it yourself (and `npm run typecheck` and the files you touched as you go).
+The `test` and `skill-fresh` workflows run on every pull request and every push to main. Before a merge, the pull request's checks are green (`skill-fresh` also runs `npm run skill:check` and `npm run surface:check`); run `npm run typecheck` and the files you touched as you go.
 
 ## Layout
 
@@ -59,6 +60,7 @@ dashboard/  docs/  config/
 | The schema, a new migration, the query layer, vectors | `docs/ARCHITECTURE.md` section 4; `migrations/README.md`; `src/db.ts` |
 | The regions of a mind, supersede, derive, links, ageing | `docs/ARCHITECTURE.md` section 5 |
 | A tool: adding, changing, its inputs, its retry receipts | `docs/ARCHITECTURE.md` section 6 ("Where the code lives"); `src/mcp/registry.ts`; `src/mcp/surface.ts` |
+| The tools a mind is listed (twelve over the verbs), adding a verb so a mind can reach it | `docs/tool-shape.md`; `src/tools/shape/kit.ts`; `src/mcp/shape.ts` |
 | A sentence a mind reads (a reply, a refusal, a description) | `docs/ARCHITECTURE.md` section 6 ("The words live in `src/voice/`"); `AUTHORSHIP.md`; `tests/fixtures/tools-list.json` |
 | The daemon, a pass, the order of passes | `docs/ARCHITECTURE.md` section 7; the comment at the top of `src/daemon/index.ts`; `tests/tick-order.test.ts` |
 | Search and ranking | `docs/ARCHITECTURE.md` section 8; `docs/search-architecture.md` |

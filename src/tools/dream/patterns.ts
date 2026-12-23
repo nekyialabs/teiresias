@@ -5,7 +5,9 @@
 
 import type { Env } from "../../types";
 import { getSubconsciousState } from "../../daemon/state";
+import { moodWord } from "../../daemon/mood";
 import { dbOf } from "../../db";
+import { OBSERVATION_LIVE, OBSERVATION_OWN } from "../../memory/unlinked";
 
 export async function handleMindPatterns(env: Env, params: Record<string, unknown>): Promise<string> {
   const days = (params.days as number) || 7;
@@ -21,7 +23,7 @@ export async function handleMindPatterns(env: Env, params: Record<string, unknow
 
     const activity = await dbOf(env).many(`SELECT e.name, COUNT(o.id) as obs_count
        FROM entities e
-       LEFT JOIN observations o ON e.id = o.entity_id AND o.added_at > $1
+       LEFT JOIN observations o ON e.id = o.entity_id AND o.added_at > $1 AND ${OBSERVATION_OWN}
        GROUP BY e.id, e.name
        HAVING COUNT(o.id) > 0
        ORDER BY COUNT(o.id) DESC
@@ -46,17 +48,20 @@ export async function handleMindPatterns(env: Env, params: Record<string, unknow
       return b.observations - a.observations;
     });
 
-    const salience = await dbOf(env).many(`SELECT salience, COUNT(*) as count FROM observations GROUP BY salience`);
+    // The window's own memories, the mind's, live (round 2, fix 18; reads L5): the heading says "Last N days", where
+    // this was every memory ever kept, the deep and the daemon's gists among them.
+    const salience = await dbOf(env).many(`SELECT o.salience, COUNT(*) as count FROM observations o
+       WHERE o.added_at > $1 AND ${OBSERVATION_LIVE} AND ${OBSERVATION_OWN} GROUP BY o.salience`, [cutoff]);
 
     const salienceMap: Record<string, number> = {};
     for (const row of salience) {
       salienceMap[row.salience as string || 'unset'] = row.count as number;
     }
 
-    const weights = await dbOf(env).many(`SELECT weight, COUNT(*) as count FROM observations WHERE added_at > $1 GROUP BY weight`, [cutoff]);
+    const weights = await dbOf(env).many(`SELECT o.weight, COUNT(*) as count FROM observations o WHERE o.added_at > $1 AND ${OBSERVATION_OWN} GROUP BY o.weight`, [cutoff]);
 
     // Get total observations for activity summary
-    const totalObs = await dbOf(env).one(`SELECT COUNT(*) as count FROM observations WHERE added_at > $1`, [cutoff]) as {count: number} | null;
+    const totalObs = await dbOf(env).one(`SELECT COUNT(*) as count FROM observations o WHERE o.added_at > $1 AND ${OBSERVATION_OWN}`, [cutoff]) as {count: number} | null;
     const totalRecent = totalObs?.count || 0;
     const dailyAvg = Math.round((totalRecent / days) * 10) / 10;
 
@@ -68,13 +73,15 @@ export async function handleMindPatterns(env: Env, params: Record<string, unknow
     // ═══════════════════════════════════════════════════════════
     // MOOD - from subconscious
     // ═══════════════════════════════════════════════════════════
+    // A reading that names no mood (under three feelings) has no section, as "neutral" has none (issue #16).
     const mood = subconscious?.mood;
-    if (mood && mood.dominant && mood.dominant !== "neutral") {
+    const word = moodWord(mood);
+    if (mood && word && word !== "neutral") {
       output.push("");
       output.push("-".repeat(60));
       output.push("MOOD");
       output.push("-".repeat(60));
-      output.push(`  Current: ${mood.dominant}`);
+      output.push(`  Current: ${word}`);
       if (mood.undercurrent) {
         output.push(`  Undercurrent: ${mood.undercurrent}`);
       }

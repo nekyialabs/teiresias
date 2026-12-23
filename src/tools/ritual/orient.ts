@@ -88,6 +88,7 @@ import { callStamp } from "../../shared/call-stamp";
 import { readExternal } from "../../shared/leaves";
 import { countWaitingMemories } from "../../shared/unembedded";
 import { readMoodCloud, renderMoodCloud, type MoodCloud } from "../../daemon/mood-cloud";
+import { moodWord } from "../../daemon/mood";
 import { readGrowths, type Growth } from "../../memory/organs";
 import { readAwayLine } from "../../daemon/dormancy";
 import { markRisenShown, type UnshownRiser } from "../../daemon/risen";
@@ -103,7 +104,7 @@ import {
 } from "../../memory/ageing";
 import {
   carryEpisodeLine, carryText, landingHeader, olderBondsLine, previousLanding, readBonds, readDreamProvenance,
-  readFeelingMarks, readLastEpisode, readRisingCandidates, CarriedEpisode, readRisingMarks, readSinceLanding,
+  readFeelingMarks, readLandingIndex, readLastEpisode, readRisingCandidates, CarriedEpisode, readRisingMarks, readSinceLanding,
   renderSinceLanding, risingSourcesFor, risingWhen, splitBonds, Bond, PreviousLanding, RisingItem, RisingMark,
   SinceLanding, ThisLanding,
 } from "./orient-reads";
@@ -112,16 +113,17 @@ import {
   ORIENT_NOT_DRAWN, ORIENT_GROWTH_ENTRIES, ORIENT_GROWTH_RETIRED, ORIENT_GROWTH_LINE, ORIENT_SELF_READ,
   ORIENT_CONDITIONS, ORIENT_NOTES_HEADING, ORIENT_NOTE, ORIENT_CARRYING_HEADING, ORIENT_REFLECTION_LINE,
   ORIENT_FEELING_HEADING, ORIENT_TOWARD_OWNED, ORIENT_LOGGED, ORIENT_TOWARD_LOGGED, ORIENT_NO_RELATIONAL,
-  ORIENT_MOOD_AS_OF, ORIENT_MOOD_LABEL, ORIENT_MOOD_LINE, ORIENT_MOOD_LINE_BARE, ORIENT_MOOD_STALE,
-  ORIENT_FRONT_HEAVY, ORIENT_FRONT_BRIGHT, ORIENT_MOOD_UNAVAILABLE_LINE, ORIENT_DRIVES_NOTE, ORIENT_DRIVES_HEADING,
+  ORIENT_MOOD_AS_OF, ORIENT_MOOD_LABEL, ORIENT_MOOD_LINE, ORIENT_MOOD_LINE_BARE, ORIENT_MOOD_TOO_FEW, ORIENT_MOOD_STALE,
+  ORIENT_FRONT_HEAVY, ORIENT_FRONT_BRIGHT, ORIENT_FRONT_LEFT_OUT, ORIENT_MOOD_UNAVAILABLE_LINE, ORIENT_DRIVES_NOTE, ORIENT_DRIVES_HEADING,
   ORIENT_WANT_NEWEST, ORIENT_OPEN_WANTS, ORIENT_HOUSE_DARK_PULSE, ORIENT_HOUSE_DARK_BASELINE, ORIENT_HOUSE_FADING,
   ORIENT_SAFEWORD_HEAD, ORIENT_SAFEWORD_ROW, ORIENT_SAFEWORD_TAIL, ORIENT_STARTLE_HEADING, ORIENT_STARTLE_ROW,
   ORIENT_STARTLE_TAIL, ORIENT_BENEATH_HEADING, ORIENT_PATTERNS, ORIENT_PATTERN_ROW, ORIENT_PENDING, ORIENT_ORPHANS,
   ORIENT_RISEN_BENEATH_HEADING, ORIENT_RISEN_BENEATH_TAIL, ORIENT_RISEN_ROW, ORIENT_DEEP_COUNT, ORIENT_DREAM_HEADING, ORIENT_DREAM_RECURS,
-  ORIENT_EMBEDDING_OFF_WAITING, ORIENT_OTHER_MODEL, ORIENT_RISING_HEADING, ORIENT_TOLD_BY, ORIENT_TOLD, ORIENT_RISING_TAG, ORIENT_RISING_ROW, ORIENT_LAND_HERE,
+  ORIENT_EMBEDDING_OFF_WAITING, ORIENT_OTHER_MODEL, ORIENT_RISING_HEADING, ORIENT_TOLD_BY, ORIENT_TOLD, ORIENT_RISING_TAG, ORIENT_RISING_ROW,
   RITUAL_ORIENT_DESCRIPTION, RITUAL_ORIENT_PARAMS, ORIENT_BENEATH_FROM, ORIENT_BENEATH_FROM_LINKS, ORIENT_ON_NO_THING, ORIENT_UNWOVEN,
 } from "../../voice/orient";
 import { GISTS_WAITING } from "../../voice/tend";
+import type { IndexShown } from "../../shared/cue-index";
 import { readLabel } from "../../voice/common";
 import { updateLandingBlock, updatedLandingBlock } from "../../voice/updates";
 import { envMindSlug } from "../../house/house";
@@ -237,6 +239,8 @@ interface OrientReads {
   lastEpisode: CarriedEpisode | null;
   /** What rises: the landing's own pick (a gist's sources rising in its place). */
   rising: RisingItem[];
+  /** The cue's index, "What you keep" (cue_index on, and made at least one night); null otherwise. */
+  index: IndexShown | null;
 }
 
 async function gatherOrient(env: Env, params: Record<string, unknown>, weatherOf: (env: Env) => ReturnType<typeof getCurrentWeather> = getCurrentWeather): Promise<OrientData> {
@@ -572,20 +576,25 @@ async function readLastDream(env: Env, tz: string): Promise<[Row, ReturnedTo | n
 /** What the text is drawn from, beyond OrientData: since the last landing, the bonds, the marks. */
 async function gatherOrientReads(env: Env, d: OrientData): Promise<OrientReads> {
   const rising = d.rising;
-  const [read, [bonds, feelingMarks], risingMarks, dreamProvenance, lastEpisode] = await Promise.all([
+  const [read, [bonds, feelingMarks], risingMarks, dreamProvenance, lastEpisode, index] = await Promise.all([
     readSinceLanding(env, d.landing.previous as PreviousLanding | null, d.landing.at),
     readBonds(env).then(async (bonds) =>
       [bonds, await readFeelingMarks(env, bonds.map((s) => Number(s.id)).filter(Number.isFinite))] as const),
     readRisingMarks(env, rising.map((r) => r.id)),
     d.lastDream ? readDreamProvenance(env) : Promise.resolve(""),
     readLastEpisode(env),
+    // The cue's index (cue_index): never costs the landing.
+    readLandingIndex(env).catch((e) => {
+      console.error(`orient index not read: ${e instanceof Error ? e.message : e}`);
+      return null;
+    }),
   ]);
   // Ageing (n6), for an armed mind: a riser it overturned is still shown,
   // after the others. Without a lens the list is as it was.
   const since = d.lens && read.risen
     ? { ...read, risen: { ...read.risen, rows: quietLast(read.risen.rows, riserKey, d.lens) } }
     : read;
-  return { since, bonds, feelingMarks, risingMarks, dreamProvenance, rising, lastEpisode };
+  return { since, bonds, feelingMarks, risingMarks, dreamProvenance, rising, lastEpisode, index };
 }
 
 /** A riser as ageing names it. */
@@ -643,7 +652,7 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
   trace.close(output, {
     key: "identity", name: "Who you are", from: "The spine row core.identity.",
     shown: coreIdentity ? 1 : 0, available: identity?.length ?? 0,
-    left_out: coreIdentity ? "Only the first three sentences of core.identity are shown here; the rest of the spine is read with spine_read." : null,
+    left_out: coreIdentity ? "Only the first three sentences of core.identity are shown here; the rest of the spine is read with search {view: \"spine\"}." : null,
   });
   if (!coreIdentity) trace.absent("Who you are", "The spine has no core.identity row yet.");
 
@@ -859,19 +868,24 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
   if (showCloud) {
     output += `\n${renderMoodCloud(d.cloud!)}`;
   }
-  if (subconscious?.mood?.dominant) {
+  // A reading under three feelings names no mood (issue #16): it is said as too few, never as the mood "insufficient
+  // data", and the self-read, the front and the days left out still follow it, as they follow a named one.
+  if (subconscious?.mood) {
     const m = subconscious.mood as any;
+    const word = moodWord(subconscious.mood);
     if (!showCloud) {
       const asOf = asDate(subconscious.as_of);
       const staleHours = asOf ? (Date.now() - asOf.getTime()) / 3_600_000 : null;
       const when = asOf ? ORIENT_MOOD_AS_OF(getRelativeTime(asOf, tz)) : "";
       // Mood is the daemon's reading of the mind, and says so.
       const label = ORIENT_MOOD_LABEL;
-      if (typeof m.valence === 'number' && typeof m.arousal === 'number') {
+      if (!word) {
+        output += ORIENT_MOOD_TOO_FEW(label, when);
+      } else if (typeof m.valence === 'number' && typeof m.arousal === 'number') {
         const vSign = m.valence >= 0 ? '+' : '';
-        output += ORIENT_MOOD_LINE(label, when, m.dominant, m.texture ?? '', vSign, m.valence, m.arousal);
+        output += ORIENT_MOOD_LINE(label, when, word, m.texture ?? '', vSign, m.valence, m.arousal);
       } else {
-        output += ORIENT_MOOD_LINE_BARE(label, when, m.dominant);
+        output += ORIENT_MOOD_LINE_BARE(label, when, word);
       }
       if (staleHours !== null && staleHours > MOOD_STALE_HOURS) {
         output += ORIENT_MOOD_STALE;
@@ -884,6 +898,8 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
         ? ORIENT_FRONT_HEAVY(front.days, front.avg_valence)
         : ORIENT_FRONT_BRIGHT(front.days, front.avg_valence);
     }
+    const leftOut = (subconscious as any)?.living_surface?.weather_front_left_out;
+    if (Array.isArray(leftOut) && leftOut.length) output += ORIENT_FRONT_LEFT_OUT(leftOut.length);
   } else if (subconscious?.mood_unavailable && !showCloud) {
     // The last tick could not read the mood: say so, rather than show an older reading as current.
     const asOf = asDate(subconscious.as_of);
@@ -894,7 +910,7 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
     key: "mood", name: "Mood",
     from: showCloud ? "The mood cloud: your own feeling words, read at this landing." : "The daemon's reading of the mood at its last tick, with the weather front if there is one.",
   });
-  if (!showCloud && !subconscious?.mood?.dominant) trace.absent("Mood", "The daemon has not left a mood reading yet.");
+  if (!showCloud && !subconscious?.mood) trace.absent("Mood", "The daemon has not left a mood reading yet.");
 
   // Drives — the wanting layer (DRIVE-LAYER-SPEC §1.5, 2026-07-03). Reads
   // the gauge the daemon's drive tick left in living_surface.drives:
@@ -1067,7 +1083,7 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
   if (d.gistsWaiting > 0) output += `${resting ? "" : "\n"}${GISTS_WAITING(d.gistsWaiting)}\n`;
 
   trace.close(output, {
-    key: "deep", name: "The deep", from: "How many memories rest in the archive, and how many gists wait in ritual_tend.",
+    key: "deep", name: "The deep", from: "How many memories rest in the archive, and how many gists wait in tend.",
   });
 
   // Last night's dream — fetched (with .catch) in the parallel batch above.
@@ -1114,9 +1130,18 @@ function renderOrient(d: OrientData, v2: OrientReads, trace: SectionTrace = new 
     left_out: "Rising shows at most 2 memories a landing, drawn from a larger pool of candidates; the rest stay where they are.",
   });
   if (!surfacedOrphans.length) trace.absent("Rising", "Nothing rose at this landing: no older memory was due to rise, or the ones drawn were passed over as too painful to hand over unasked.");
-  output += ORIENT_LAND_HERE;
-  trace.close(output, { key: "closing", name: "Closing line", from: "The line that ends every landing." });
 
+  // The cue's index (cue_index on): a map of what the mind keeps, made at night. Nothing at all with the switch off.
+  if (v2.index?.text) {
+    output += v2.index.text;
+    trace.close(output, {
+      key: "index", name: "What you keep",
+      from: "The cue's index, made at night from your own memories: the things you keep most on, and your topics by what they mean, each named by its own words.",
+      shown: v2.index.topics.length, available: v2.index.topics.length + v2.index.topicsLeftOut,
+      left_out: v2.index.topicsLeftOut ? `${v2.index.topicsLeftOut} smaller topics are left out to keep the block short.` : null,
+    });
+  }
+  // No closing line here: the landing goes on with what you hold (ritual_ground), which ends it (voice/ground.ts LAND_CLOSE).
   return output;
 }
 

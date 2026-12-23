@@ -32,6 +32,7 @@
 
 import type { Env } from "../types";
 import { dbOf } from "../db";
+import { OBSERVATION_OWN } from "../memory/unlinked";
 
 export interface BondWarmth {
   id: number;
@@ -97,18 +98,18 @@ export const BOND_WARMTH_SQL = `
   touches AS (
     SELECT p.id AS person_id, MAX(o.added_at) AS touched_at, 1 AS rank, 'memory' AS source
     FROM people p
-    JOIN observations o ON (o.person_id = p.id OR o.entity_id = p.id) AND o.archived_at IS NULL
+    JOIN observations o ON (o.person_id = p.id OR o.entity_id = p.id) AND o.archived_at IS NULL AND ${OBSERVATION_OWN}
     GROUP BY p.id
     UNION ALL
     SELECT re.person_id, MAX(o.added_at), 2, 'related'
     FROM related_entities re
-    JOIN observations o ON o.entity_id = re.entity_id AND o.archived_at IS NULL
+    JOIN observations o ON o.entity_id = re.entity_id AND o.archived_at IS NULL AND ${OBSERVATION_OWN}
     GROUP BY re.person_id
     UNION ALL
     SELECT me.entity_id, MAX(o.added_at), 2, 'related'
     FROM memory_entities me
     JOIN people p ON p.id = me.entity_id
-    JOIN observations o ON o.id::text = me.mem_id AND o.archived_at IS NULL
+    JOIN observations o ON o.id::text = me.mem_id AND o.archived_at IS NULL AND ${OBSERVATION_OWN}
     WHERE me.mem_table = 'observations' AND me.role = 'about' AND me.status = 'confirmed'
     GROUP BY me.entity_id
     UNION ALL

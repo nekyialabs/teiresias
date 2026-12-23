@@ -36,10 +36,10 @@ test("a thing is alone only with no live memory, relation or about row: the walk
 
   const things = (await linkCounts(dbOf(t.env))).find((c) => c.kind === "things")!;
   assert.deepEqual({ orphans: things.orphans, total: things.total }, { orphans: 2, total: 3 });
-  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS")) as any;
+  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN")) as any;
   assert.deepEqual(sky.check.alone.items.map((e: any) => e.name).sort(), ["Bare", "Retired"]);
   assert.ok(!sky.check.on_no_thing_kinds.some((k: any) => k.kind === "things"), "things are the alone list, not counted twice");
-  assert.equal((await graphCounts(screenCtx(t.env, new URL("http://x/lab"), "SILAS"))).alone, 2);
+  assert.equal((await graphCounts(screenCtx(t.env, new URL("http://x/lab"), "CORIN"))).alone, 2);
   const health = await handleMindHealth(t.env);
   assert.match(health, /Standing alone: 2 entities/);
   assert.match(health, /things 2 of 3/);
@@ -79,6 +79,6 @@ test("tend's not-surfaced queue (the snapshot counts it by the same SQL): live, 
   ]) ids.push(Number((await q(sql, [e]))[0].id));
   for (const id of ids) await q(`INSERT INTO orphan_observations (observation_id) VALUES ($1)`, [id]);
   const listed = await handleMindProposals(t.env, { action: "list" });
-  assert.match(listed, /### Not Surfaced in 30\+ Days \(1 total, showing 1\)/);
+  assert.match(listed, /### Not surfaced in 30\+ days \(1 total, showing 1\)/);
   assert.doesNotMatch(listed, /Orphans Awaiting Review|orphaned/);
 });

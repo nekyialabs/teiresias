@@ -10,7 +10,7 @@
  */
 
 import type { MeaningView, SkyGroup, SkyView } from "./sky";
-import { SKY_GROUPS } from "./sky";
+import { SKY_GROUPS, standsAlone } from "./sky";
 
 export type NodeGroup = SkyGroup | "none";
 
@@ -101,9 +101,8 @@ export function buildGraph(sky: SkyView, meaning: MeaningView | null): Graph {
   const entityIndex = new Map<number, number>();
   const memoryIndex = new Map<number, number>();
 
-  // Who stands alone: the server's own judgement (it knows the whole mind); where it cut nothing, a star with no relation drawn is alone too.
+  // Who stands alone: the server's own judgement (it knows the whole mind), as the panel says it (sky.ts standsAlone).
   const aloneIds = new Set(sky.check.alone.items.map((e) => e.id));
-  const trustDrawn = !sky.truncated.entities && !sky.truncated.relations;
 
   const lines = new Map<number, number>();
   for (const r of sky.relations) {
@@ -116,7 +115,8 @@ export function buildGraph(sky: SkyView, meaning: MeaningView | null): Graph {
     const index = nodes.length;
     entityIndex.set(e.id, index);
     const deg = lines.get(e.id) ?? 0;
-    const alone = aloneIds.has(e.id) || (trustDrawn && deg === 0);
+    // One question with the panel (round 2, fix 19; dashboard #5): a star with no drawn line but memories on it is not alone.
+    const alone = standsAlone(sky, e, deg, aloneIds);
     nodes.push({ index, type: "ent", id: e.id, name: e.name, group: e.group, entity: -1, cluster: -1 });
     flagList.push(F_ENTITY | (alone ? F_ALONE : 0) | (e.closed ? F_FADED : 0));
     groupList.push(groupIndex(e.group));

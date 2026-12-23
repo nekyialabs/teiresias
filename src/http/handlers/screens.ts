@@ -11,7 +11,7 @@
  *
  * The views are in src/http/screens, one file each:
  *   home      a card for the mind
- *   self      who she is and how she has grown: the spine, the compass, what changed, how long she has been held and on which models
+ *   self      who they are and how they have grown: the spine, the compass, what changed, how long they have been held and on which models
  *   room      weather, what it carries, how it sits, what rises, what is new, today's calls
  *   sky       the graph, and the lists of what to check
  *   lab       the instruments and the counts

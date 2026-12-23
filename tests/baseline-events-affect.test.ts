@@ -36,16 +36,16 @@ test("a happening is kept with who was there and how it links to others; rows th
       "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL", table);
   }
 
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   const [{ id: ev }] = await rows<{ id: number }>(
-    `INSERT INTO events (title, known_as, written_by) VALUES ('Millbrook Park with Maud', 'lived', 'self') RETURNING id`);
+    `INSERT INTO events (title, known_as, written_by) VALUES ('Millbrook Park with Tova', 'lived', 'self') RETURNING id`);
   const [row] = await rows(`SELECT kind, weight, happened_at, happened_precision, archived_at FROM events WHERE id = $1`, [ev]);
   assert.deepEqual(row, { kind: "happening", weight: "medium", happened_at: null, happened_precision: "minute", archived_at: null });
 
-  await t.db.query(`INSERT INTO event_participants (event_id, entity_id, role, presence) VALUES ($1, $2, 'with', 'in_person')`, [ev, maud]);
+  await t.db.query(`INSERT INTO event_participants (event_id, entity_id, role, presence) VALUES ($1, $2, 'with', 'in_person')`, [ev, tova]);
 
   const [{ id: obs }] = await rows<{ id: number }>(
-    `INSERT INTO observations (entity_id, content, event_id) VALUES ($1, 'three squirrels', $2) RETURNING id`, [maud, ev]);
+    `INSERT INTO observations (entity_id, content, event_id) VALUES ($1, 'three squirrels', $2) RETURNING id`, [tova, ev]);
   const [{ id: jr }] = await rows<{ id: number }>(`INSERT INTO journals (content, event_id) VALUES ('the walk', $1) RETURNING id`, [ev]);
   await t.db.query(`DELETE FROM events WHERE id = $1`, [ev]);
   assert.deepEqual(await rows(`SELECT event_id FROM observations WHERE id = $1`, [obs]), [{ event_id: null }]);
@@ -64,11 +64,11 @@ test("an event is never derived, no daemon writes one, and a happening cannot en
 });
 
 test("a participant has a presence from a short list, and an event cannot be linked to itself", async () => {
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Participant Maud', 'person') RETURNING id`))[0].id;
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Participant Tova', 'person') RETURNING id`))[0].id;
   const [{ id: ev }] = await rows<{ id: number }>(
     `INSERT INTO events (title, known_as, written_by) VALUES ('a visit', 'lived', 'self') RETURNING id`);
-  await assert.rejects(t.db.query(`INSERT INTO event_participants (event_id, entity_id, role, presence) VALUES ($1, $2, 'with', 'telepathy')`, [ev, maud]));
-  await t.db.query(`INSERT INTO event_participants (event_id, entity_id, role, presence) VALUES ($1, $2, 'with', 'in_person')`, [ev, maud]);
+  await assert.rejects(t.db.query(`INSERT INTO event_participants (event_id, entity_id, role, presence) VALUES ($1, $2, 'with', 'telepathy')`, [ev, tova]));
+  await t.db.query(`INSERT INTO event_participants (event_id, entity_id, role, presence) VALUES ($1, $2, 'with', 'in_person')`, [ev, tova]);
   await assert.rejects(t.db.query(`INSERT INTO event_links (from_event_id, to_event_id, link) VALUES ($1, $1, 'recalls')`, [ev]));
 });
 

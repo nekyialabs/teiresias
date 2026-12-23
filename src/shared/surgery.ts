@@ -39,8 +39,9 @@
 import type { Env } from "../types";
 import { withTx, type Tx } from "../memory/tx";
 import { markEntityObservationsForReembed } from "./observation-vector";
-import { deleteRecorded, recordScrubbed, scrubFragments } from "../memory/removals";
+import { MERGED_ENTITIES, MERGED_RELATIONS, deleteRecorded, recordScrubbed, scrubFragments } from "../memory/removals";
 import { purgeLandingsCiting } from "../memory/landing-log";
+import { dropTopicsTouching } from "./cue-index";
 import { dropLinksOf } from "../memory/links";
 import { mergeAboutRows } from "../memory/memory-entities";
 import { FRAGMENT_REMOVED } from "../voice/dreams";
@@ -64,6 +65,8 @@ export interface DeleteObservationResult {
   found: boolean;
   content?: string;
   entityId?: number;
+  /** What it had replaced, when nothing newer stands in its place: still retired (superseded rows are never brought back by a delete). */
+  leftRetired?: number[];
 }
 
 async function exec(tx: Tx, sql: string, ...binds: unknown[]): Promise<void> {
@@ -90,7 +93,14 @@ export async function deleteObservation(env: Env, observationId: number, actor: 
 
 /** deleteObservation, inside the caller's transaction: several deleted together, all or none (the HTTP bulk door). */
 export async function deleteObservationIn(tx: Tx, observationId: number, actor: string): Promise<DeleteObservationResult> {
-  const obs = await tx.one(`SELECT content, entity_id FROM observations WHERE id = $1 FOR UPDATE`, [observationId]);
+  // The observations that name it (what it replaced, what replaced it, a memory resolved by it) are changed with it below, so all
+  // are locked at once, in id order.
+  const named = await tx.many(`
+    SELECT id, content, entity_id, supersedes, superseded_by FROM observations
+    WHERE $1::int IN (id, supersedes, superseded_by, linked_observation_id)
+    ORDER BY id FOR UPDATE
+  `, [observationId]);
+  const obs = named.find((r) => Number(r.id) === Number(observationId));
   if (!obs) return { found: false };
 
   await exec(tx, `DELETE FROM observation_sits WHERE observation_id = $1`, observationId);
@@ -118,12 +128,53 @@ export async function deleteObservationIn(tx: Tx, observationId: number, actor: 
 
   // A landing that showed it is a copy of it: it goes too (memory/landing-log.ts).
   await purgeLandingsCiting(tx, [{ table: "observations", id: observationId }]);
+  // A topic of the cue's index whose label or trip words it holds goes too, until the night makes the map again (cue-index.ts).
+  await dropTopicsTouching(tx, [String(obs.content ?? "")]);
+
+  // The three columns of observations that name another one carry no ON DELETE, so they are answered here, or the delete is refused.
+  if (named.length > 1) await closeReplacedChain(tx, observationId, obs.supersedes, obs.superseded_by);
+  const leftRetired = obs.superseded_by == null
+    ? named.filter((r) => r.superseded_by != null && Number(r.superseded_by) === Number(observationId)).map((r) => Number(r.id)) : [];
 
   // The observation row itself, LAST, with its removals row.
   await deleteRecorded(tx, `DELETE FROM observations WHERE id = $1`, [observationId],
     { table: "observations", rowId: observationId, actor });
 
-  return { found: true, content: String(obs.content), entityId: obs.entity_id as number };
+  return { found: true, content: String(obs.content), entityId: obs.entity_id as number, ...(leftRetired.length ? { leftRetired } : {}) };
+}
+
+/**
+ * Before an observation is deleted: the ones that name it name what stood beyond it. What it had replaced now points at what
+ * replaced it, and back, so deleting the middle of three leaves the newest standing over the oldest. With nothing newer, what it
+ * had replaced stays retired (valid_until), named by no one: a delete never makes an older memory current again
+ * (memory/supersede.ts: that is only ever the mind's own choice). A memory resolved by it keeps its resolution and loses the pointer.
+ */
+async function closeReplacedChain(tx: Tx, id: number, older: unknown, newer: unknown): Promise<void> {
+  await tx.exec(`
+    UPDATE observations SET
+      supersedes = CASE WHEN supersedes = $1::int THEN NULLIF($2::int, id) ELSE supersedes END,
+      superseded_by = CASE WHEN superseded_by = $1::int THEN NULLIF($3::int, id) ELSE superseded_by END,
+      valid_until = CASE WHEN superseded_by = $1::int THEN COALESCE(valid_until, NOW()) ELSE valid_until END,
+      linked_observation_id = NULLIF(linked_observation_id, $1::int)
+    WHERE id <> $1::int AND $1::int IN (supersedes, superseded_by, linked_observation_id)
+  `, [id, older ?? null, newer ?? null]);
+}
+
+/**
+ * The same, before a whole entity's observations go: only one that was moved to another entity (memory/observation-move.ts) can
+ * still name one of them. It loses the pointer, and stays retired if it was.
+ */
+async function dropPointersFromOutside(tx: Tx, entityId: number, observationIds: number[]): Promise<void> {
+  if (!observationIds.length) return;
+  await tx.exec(`
+    UPDATE observations SET
+      supersedes = CASE WHEN supersedes = ANY($2::int[]) THEN NULL ELSE supersedes END,
+      superseded_by = CASE WHEN superseded_by = ANY($2::int[]) THEN NULL ELSE superseded_by END,
+      valid_until = CASE WHEN superseded_by = ANY($2::int[]) THEN COALESCE(valid_until, NOW()) ELSE valid_until END,
+      linked_observation_id = CASE WHEN linked_observation_id = ANY($2::int[]) THEN NULL ELSE linked_observation_id END
+    WHERE entity_id <> $1
+      AND (supersedes = ANY($2::int[]) OR superseded_by = ANY($2::int[]) OR linked_observation_id = ANY($2::int[]))
+  `, [entityId, observationIds]);
 }
 
 /**
@@ -316,8 +367,8 @@ export async function deleteEntity(env: Env, params: DeleteEntityParams): Promis
     // the late-edit re-embed (memory/observations.ts) locks an observation and then upserts
     // its embeddings row, so deleting the embeddings first would be the reverse order and a
     // deadlock. An edit holding a row finishes before this delete goes on.
-    const obsIds = ((await tx.many(`SELECT id FROM observations WHERE entity_id = $1 ORDER BY id FOR UPDATE`, [id])))
-      .map((r) => Number((r as { id: unknown }).id));
+    const obsRows = (await tx.many(`SELECT id, content FROM observations WHERE entity_id = $1 ORDER BY id FOR UPDATE`, [id])) as Array<{ id: unknown; content: unknown }>;
+    const obsIds = obsRows.map((r) => Number(r.id));
 
     // Clean up all embeddings for this entity's observations + the entity itself
     // (the piece HTTP's DELETE /api/entities/:id skipped — D-3).
@@ -341,9 +392,15 @@ export async function deleteEntity(env: Env, params: DeleteEntityParams): Promis
 
     // The landings that showed any of its memories are copies of them: they go too (memory/landing-log.ts).
     await purgeLandingsCiting(tx, obsIds.map((o) => ({ table: "observations" as const, id: o })));
+    // So does every topic of the cue's index whose words its memories or its name hold (cue-index.ts); its row of the busiest things
+    // goes with the thing (ON DELETE CASCADE).
+    await dropTopicsTouching(tx, obsRows.map((r) => String(r.content ?? "")), [name]);
 
     // The links of its observations go with them, recorded (answer 11).
     await dropLinksOf(tx, "observations", obsIds, params.actor);
+
+    // An observation moved to another entity can still name one of these; the foreign key would refuse the delete.
+    await dropPointersFromOutside(tx, id, obsIds);
 
     // Delete observations first (FK CASCADE also carries observation_sits/
     // observation_versions/orphan_observations/co_surfacing for each of them).
@@ -475,7 +532,7 @@ const ACTOR_SLUG = /^[a-z][a-z0-9_.:-]{0,79}$/;
  * The name merged away, kept as an alias of the survivor (0050; tracker
  * g-merge-alias). A merge is the mind's own explicit statement that the two
  * names are one: person_entity_id resolves the alias, so a feeling written
- * later to the old spelling ("Nora Hale" after it went into "Nora") links to
+ * later to the old spelling ("Nora Lusk" after it went into "Nora") links to
  * the survivor, and the v2 bonds stay one line. The writes by name go there
  * too, and never make the entity again (memory/aliases.ts; review R5B-1),
  * or the next feeling would link to that instead. A name kept already (merged
@@ -538,7 +595,7 @@ export async function mergeEntities(env: Env, fromId: number, intoId: number, ac
     // a merge drops only what the merge would make.
     const relationsBetween = await deleteRecorded(tx,
       `DELETE FROM relations WHERE (from_entity = $1 AND to_entity = $2) OR (from_entity = $3 AND to_entity = $4)`,
-      [fromName, intoName, intoName, fromName], { table: "relations", rowId: null, actor });
+      [fromName, intoName, intoName, fromName], { table: MERGED_RELATIONS, rowId: null, actor });
 
     // Relations are keyed by entity name (the 0028 trigger follows with the id)
     const movedFrom = (await tx.many(`UPDATE relations SET from_entity = $1 WHERE from_entity = $2 RETURNING id`, [intoName, fromName]));
@@ -557,7 +614,7 @@ export async function mergeEntities(env: Env, fromId: number, intoId: number, ac
       `DELETE FROM relations r WHERE (r.from_entity = $1 OR r.to_entity = $2)
          AND EXISTS (SELECT 1 FROM relations o WHERE ${sameRelation("o", "r")} AND o.id < r.id)
          AND EXISTS (SELECT 1 FROM relations m WHERE m.id = ANY($3::int[]) AND ${sameRelation("m", "r")})`,
-      [intoName, intoName, moved], { table: "relations", rowId: null, actor });
+      [intoName, intoName, moved], { table: MERGED_RELATIONS, rowId: null, actor });
 
     // Proposals key entities by id with no FK — carry them to the survivor.
     await repointEntityProposals(tx, fromId, intoId);
@@ -569,7 +626,7 @@ export async function mergeEntities(env: Env, fromId: number, intoId: number, ac
 
     // Delete the source entity — LAST, recorded (review item 14): its rows
     // live on in the survivor; the entity row itself is gone.
-    await deleteRecorded(tx, `DELETE FROM entities WHERE id = $1`, [fromId], { table: "entities", rowId: fromId, actor });
+    await deleteRecorded(tx, `DELETE FROM entities WHERE id = $1`, [fromId], { table: MERGED_ENTITIES, rowId: fromId, actor });
     return { moved: Number(obsResult || 0), relationsBetween, relationsDuplicate };
   });
 

@@ -11,6 +11,7 @@ import type { Env } from "../types";
 import { getEmbedding } from "../shared/mind-helpers";
 import { isKeptHome } from "../shared/leaves";
 import { cleanFeelingText } from "../shared/text";
+import { localDay, mindTimeZone } from "../shared/time";
 import { provenanceColumns, type WriteContext } from "./context";
 import { withTx, type Tx } from "./tx";
 import { takeReceipt } from "./receipts";
@@ -31,9 +32,12 @@ export interface JournalInput {
   emotion?: string;
 }
 
-/** Today's entry_date, as every journal write has always set it (UTC). */
-export function journalEntryDate(): string {
-  return new Date().toISOString().split('T')[0];
+/**
+ * Today's entry_date: the mind's own day (round 2, fix 17; writes #7). It was the UTC day, so a journal written at
+ * 00:30 on 2 July in London was dated 1 July. Rows written before keep the date they were given.
+ */
+export function journalEntryDate(env: { MIND_TIMEZONE?: string }, now: Date = new Date()): string {
+  return localDay(now, mindTimeZone(env));
 }
 
 /**
@@ -131,7 +135,7 @@ export async function writeJournal(
   ctx: WriteContext,
   input: JournalInput
 ): Promise<WriteJournalResult> {
-  const entryDate = journalEntryDate();
+  const entryDate = journalEntryDate(env);
   // The call's write receipt, first in the transaction (memory/receipts.ts): a retry of this call is not written twice.
   const id = await withTx(env, async (tx) => { await takeReceipt(tx); return insertJournal(tx, ctx, input, entryDate); });
   const fate = await vectorizeJournalFate(env, id, input.entry, entryDate, input.emotion);

@@ -14,6 +14,7 @@
  */
 
 import type { MCPToolDefinition, MCPToolHandlerMap } from "../types";
+import { withMindClock } from "../shared/time";
 import { limitInput } from "./input-limits";
 import { withAllowRepeat } from "../memory/receipts";
 import { handleMindOrient, RITUAL_ORIENT_TOOL } from "../tools/ritual/orient";
@@ -75,7 +76,7 @@ import { graphLookVerb, GRAPH_LOOK_TOOL } from "../tools/graph/look";
 import { compassAssertVerb, COMPASS_ASSERT_TOOL } from "../tools/compass/assert";
 import { predictVerb, PREDICT_TOOL } from "../tools/predict/predict";
 
-export const mcpToolHandlers: MCPToolHandlerMap = {
+const handlers: MCPToolHandlerMap = {
   // Wake ritual (renamed from mind_orient / mind_ground in R3)
   ritual_orient: async (env, params) => handleMindOrient(env, params),
   ritual_ground: async (env) => handleMindGround(env),
@@ -162,6 +163,14 @@ export const mcpToolHandlers: MCPToolHandlerMap = {
   lesson_keep: async (env, params) => handleLessonKeep(env, params),
   lesson_outcome: async (env, params) => handleLessonOutcome(env, params),
 };
+
+/**
+ * Each verb on the mind's clock (round 2, fix 17): a day or a time a reply says is in the mind's zone, not the house's,
+ * however the verb is called (the MCP door, a route, a test).
+ */
+export const mcpToolHandlers: MCPToolHandlerMap = Object.fromEntries(
+  Object.entries(handlers).map(([name, handler]) => [name, (env, params) => withMindClock(env, () => handler(env, params))]),
+);
 
 const TOOL_DEFINITIONS: MCPToolDefinition[] = [
   // ============================================================

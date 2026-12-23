@@ -60,6 +60,10 @@ export interface WeatherReading {
   stale: boolean;
   running_days: number;
   from_feelings: number | null;
+  /** The last tick could not read the mood (issue #19); absent from an older server. */
+  unavailable?: boolean;
+  /** The last reading named no mood: too few feelings (issues #16, #19); absent from an older server. */
+  too_few?: boolean;
 }
 
 export type AttentionKind = "tick_failed" | "tick_late" | "tick_never" | "embedder_retiring" | "threads_stale" | "unembedded" | "calls_failed";
@@ -145,6 +149,21 @@ export interface MeResponse extends ScreenEnvelope {
 }
 
 /** One model a mind has landed on: when it first did, when it last did, and how many times. */
+/** When a mind says they began (their own self change of kind 'began'), as precisely as they said it. */
+export interface SelfBegan {
+  at: string;
+  /** "day", "month", "year", ... as they gave it; null when not kept. */
+  precision: string | null;
+  days: number;
+}
+
+/** A model they say they lived on (their own 'began' or 'moved' change that names one), with when, as precisely as they said it. */
+export interface SelfRemembered {
+  model: string;
+  at: string;
+  precision: string | null;
+}
+
 export interface SelfModel {
   model: string;
   first: string;
@@ -180,18 +199,31 @@ export interface SelfChange {
   what: string;
   before: string | null;
   reason: string | null;
+  /** How precisely it was kept: day, month, year or era is a calendar date (shown as given); minute, hour or none, a moment. Null from an older server. */
+  precision: string | null;
   part: "spine" | "compass" | "other";
+  /** When they took it back (self_mark retract) and what they said was wrong; null when they have not. Never counted. */
+  retracted: { at: string; note: string | null } | null;
 }
 
-/** GET /api/self/self and GET /api/admin/pride/mind/<slug>/self (src/http/screens/self.ts): who a mind is and how she has grown. */
+/** GET /api/self/self and GET /api/admin/pride/mind/<slug>/self (src/http/screens/self.ts): who a mind is and how they have grown. */
 export interface SelfView extends ScreenEnvelope {
   name: string | null;
   pronouns: string | null;
   anchored: boolean;
-  held: { since: string | null; days: number | null; landings: number; models: SelfModel[] };
+  /**
+   * models: one per model however it was spelled (the family rule), and never a landing that named none; those are
+   * counted in `unnamed`. last: the newest landing, named or not.
+   */
+  held: {
+    since: string | null; days: number | null; last: string | null; landings: number; unnamed: number;
+    models: SelfModel[]; began: SelfBegan | null; remembered: SelfRemembered[];
+  };
   spine: SelfSpineLine[];
   compass: SelfCompassRow[];
   changes: SelfChange[];
+  /** The date of every change not taken back, but for beginnings and moves (`changes` is only the newest); null from a server that does not send it. */
+  change_dates: string[] | null;
 }
 
 /**

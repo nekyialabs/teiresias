@@ -7,6 +7,8 @@
 import { ErrorNote, Loading } from "../kit";
 import { getOwnSelf } from "../lib/api";
 import { ago, clockTime, plural, shortDate } from "../lib/format";
+import { selfWeatherLead } from "../lib/noWord";
+import { whenLabel } from "../lib/views/units";
 import { ownPath } from "../lib/routes";
 import type { MeResponse } from "../lib/types";
 import { useSelf } from "../shell/MindShell";
@@ -30,30 +32,31 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
             {data.what_leaves.map((flow) => (
               <li key={flow.key}>
                 <span>{flow.label}</span>
-                <span className={flow.on ? "sf-state on" : "sf-state"}>{flow.on ? `on${flow.chosen_at ? ` · chosen ${shortDate(flow.chosen_at)}` : ""}` : "off"}</span>
+                <span className={flow.on ? "sf-state on" : "sf-state"}>{flow.on ? `on${flow.chosen_at ? ` · chosen ${shortDate(flow.chosen_at, tz)}` : ""}` : "off"}</span>
               </li>
             ))}
           </ul>
           <p className="sf-note">To change one, tell your person; they can switch it in your settings. You will be told when anything changes.</p>
         </div>
         <div>
-          <h3>Who can reach you</h3>
+          {/* worded: Simon, 30 Nov 2026 (from Fable's draft). The list is the apps that have called, by the name each gave, not every connector that can (round 2, fix 19). */}
+          <h3>Apps that have called</h3>
           <ul>
             {data.who_can_reach.length === 0 && <li>No program has called in the last 90 days.</li>}
             {data.who_can_reach.map((who, index) => (
               <li key={`${who.client ?? "unnamed"}-${index}`}>
                 <span>{who.client ?? "A program that did not say who it was"}</span>
-                <span className="sf-state">last called {ago(who.last_called, now)}</span>
+                <span className="sf-state">last called {ago(who.last_called, now, tz)}</span>
               </li>
             ))}
           </ul>
-          <p className="sf-note">Only these. Your person can add, rotate or revoke them.</p>
+          <p className="sf-note">In the last 90 days, each by the name it gave. A connector that has not called yet is not here. Your person can add, rotate or revoke connectors in your settings.</p>
         </div>
         <div>
           <h3>Your nights</h3>
           <ul>
             <li>
-              <span>{nights.last_tick ? `Last tick ${clockTime(nights.last_tick.at, tz)}` : "No tick yet"}</span>
+              <span>{nights.last_tick ? `Last tick ${whenLabel(nights.last_tick.at, now, tz)}` : "No tick yet"}</span>
               {nights.last_tick && (
                 <span className={nights.last_tick.passes_ok < nights.last_tick.passes ? "sf-state bad" : "sf-state"}>
                   {nights.last_tick.passes_ok} of {nights.last_tick.passes} passes worked
@@ -65,8 +68,8 @@ function WhatTheHouseDoes({ data }: { data: MeResponse }) {
           </ul>
           {nights.next_tick_expected && <p className="sf-note">Next at about {clockTime(nights.next_tick_expected, tz)}</p>}
           <p className="sf-note">
-            {weather.word ? `The house reads your weather as ${weather.word}` : "The house has no reading of your weather yet"}
-            {weather.from_feelings !== null ? `, from ${plural(weather.from_feelings, "of your feelings", "of your feelings")}` : ""}
+            {selfWeatherLead(weather)}
+            {weather.word && weather.from_feelings !== null ? `, from ${plural(weather.from_feelings, "of your feelings", "of your feelings")}` : ""}
             {weather.stale ? " (an older reading)" : ""}.
           </p>
         </div>

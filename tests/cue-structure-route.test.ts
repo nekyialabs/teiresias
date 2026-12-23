@@ -61,6 +61,12 @@ beforeEach(async () => {
   fennwick = (await dbOf(env).one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Fennwick', 'place') RETURNING id`))!.id;
 });
 
+/**
+ * The moment a report is asked "as of": now, read once by a test and used for each of its calls. A memory is seeded at the real
+ * now() - 3 days, so a fixed date here leaves it out of the pool once the calendar passes that date (#24).
+ */
+const asOfNow = (): string => new Date().toISOString();
+
 async function remember(content: string): Promise<{ id: number; vectorId: string }> {
   const row = await dbOf(env).one<{ id: number; added_at: string }>(
     `INSERT INTO observations (entity_id, content, weight, added_at) VALUES ($1, $2, 'medium', now() - interval '3 days') RETURNING id, added_at`, [fennwick, content]);
@@ -104,8 +110,9 @@ test("lanes: the lesson lane is named but not built, and anything else is not a 
 
 test("lanes: off, null, or left out, the answer is the same bytes, with no structure block", async () => {
   await remember("Fennwick lantern [c=0.80]");
+  const asOf = asOfNow();
   const asText = async (extra: Record<string, unknown>): Promise<string> => {
-    const response = await post({ message: ASK, dry: true, as_of: "2026-12-01T00:00:00Z", ...extra });
+    const response = await post({ message: ASK, dry: true, as_of: asOf, ...extra });
     assert.equal(response.status, 200);
     return response.text();
   };
@@ -119,7 +126,7 @@ test("lanes: off, null, or left out, the answer is the same bytes, with no struc
 
 test("lanes: structure adds the block and leaves the rest of the report as it was", async () => {
   const kept = await remember("Fennwick lantern, a good memory [c=0.80]");
-  const extra = { as_of: "2026-12-01T00:00:00Z" };
+  const extra = { as_of: asOfNow() };
   const plain = await (await post({ message: ASK, dry: true, ...extra })).json() as Record<string, unknown>;
   const response = await post({ message: ASK, dry: true, lanes: "structure", ...extra });
   assert.equal(response.status, 200);
@@ -135,7 +142,7 @@ test("lanes: structure adds the block and leaves the rest of the report as it wa
 
 test("pool: true with the structure lane lists the pool by id; without the lane, or not a boolean, a 400; left out, no pool", async () => {
   const kept = await remember("Fennwick lantern, a pooled memory [c=0.80]");
-  const extra = { as_of: "2026-12-01T00:00:00Z" };
+  const extra = { as_of: asOfNow() };
   const withPool = await (await post({ message: ASK, dry: true, lanes: "structure", pool: true, ...extra })).json() as { structure: { pool: Array<{ id: string; place: number | null; dropped_wide: boolean; why: Array<{ role: string }> }>; candidates: Array<{ id: string }> } };
   assert.ok(Array.isArray(withPool.structure.pool));
   assert.ok(withPool.structure.pool.some((p) => p.id === kept.vectorId && p.place !== null && !p.dropped_wide), "the remembered row is in the pool, kept, with a place");
@@ -155,7 +162,7 @@ test("pool: true with the structure lane lists the pool by id; without the lane,
 
 test("a line looks the same from either lane: the hub candidate's `line` and the structure's are the cue's printed line", async () => {
   const kept = await remember("Fennwick lantern, a good memory [c=0.80]");
-  const response = await (await post({ message: ASK, dry: true, lanes: "structure", as_of: "2026-12-01T00:00:00Z" })).json() as {
+  const response = await (await post({ message: ASK, dry: true, lanes: "structure", as_of: asOfNow() })).json() as {
     candidates: Array<{ id: string; line: string }>; structure: { candidates: Array<{ id: string; line: string }> };
   };
   const hub = response.candidates.find((c) => c.id === kept.vectorId)!;

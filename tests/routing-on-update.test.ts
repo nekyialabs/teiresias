@@ -41,21 +41,21 @@ after(async () => {
 });
 
 test("updating an observation's entity_id re-routes person_id/node_id", async () => {
-  const maud = await entity("Maud", "person");
+  const tova = await entity("Tova", "person");
   const tea = await entity("Tea", "concept");
   const id = await obs(tea, "likes it strong");
   assert.deepEqual(await routing("observations", id), { person_id: null, node_id: tea });
 
-  await t.db.query(`UPDATE observations SET entity_id = $1 WHERE id = $2`, [maud, id]);
-  assert.deepEqual(await routing("observations", id), { person_id: maud, node_id: null });
+  await t.db.query(`UPDATE observations SET entity_id = $1 WHERE id = $2`, [tova, id]);
+  assert.deepEqual(await routing("observations", id), { person_id: tova, node_id: null });
 
   await t.db.query(`UPDATE observations SET entity_id = $1 WHERE id = $2`, [tea, id]);
   assert.deepEqual(await routing("observations", id), { person_id: null, node_id: tea });
 });
 
 test("graph_shape merge leaves observations routed to the surviving entity", async () => {
-  const dup = await entity("Maud Hale", "person");
-  const keep = await entity("Maud V", "person");
+  const dup = await entity("Tova Lusk", "person");
+  const keep = await entity("Tova V", "person");
   const id = await obs(dup, "the duplicate's memory");
 
   const out = await handleMindEntity(t.env, { action: "merge", merge_from_id: dup, merge_into_id: keep });

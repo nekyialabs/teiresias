@@ -57,6 +57,13 @@ const COUNTED: Record<string, [one: string, many: string]> = {
   [PASS.nightLinks]: ["pair weighed", "pairs weighed"],
   [PASS.linkFade]: ["link lowered in rank", "links lowered in rank"],
   [PASS.lessons]: ["lesson drafted", "lessons drafted"],
+  // worded: Simon, 30 Nov 2026 (from Fable's draft) (round 2, fix 19; dashboard #12: these four were "ran; nothing to count")
+  [PASS.meaning]: ["memory placed in the picture", "memories placed in the picture"],
+  [PASS.cueHubs]: ["memory weighed for commonness", "memories weighed for commonness"],
+  [PASS.cuePassages]: ["long memory cut into passages", "long memories cut into passages"],
+  [PASS.names]: ["name link written", "name links written"],
+  // worded: DRAFT (Fable), awaiting Simon
+  [PASS.cueIndex]: ["memory mapped into the index", "memories mapped into the index"],
 };
 
 const CITE_GUARD = /^Cite guard: (.+) \(([a-z_][a-z0-9_]*)\)$/;
@@ -65,8 +72,9 @@ function noteFor(pass: string, ok: boolean, n: number | null): string | null {
   const cite = CITE_GUARD.exec(pass);
   if (cite) return `the cite guard refused ${cite[1]} (${cite[2]})`;
   const words = COUNTED[pass];
-  if (n === null || !words) return ok ? null : "failed; the cause is in the server log";
-  const counted = `${n} ${n === 1 ? words[0] : words[1]}`;
+  if (n === null) return ok ? null : "failed; the cause is in the server log";
+  // A count with no words of its own is still a count: said as one, never "nothing to count".
+  const counted = words ? `${n} ${n === 1 ? words[0] : words[1]}` : `${n} counted`;
   return ok ? counted : `failed; ${counted} before it stopped`;
 }
 

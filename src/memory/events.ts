@@ -60,13 +60,13 @@ import { withTx, type Tx } from "./tx";
 import { takeReceipt } from "./receipts";
 import { enrichProjection, insertAffect, scoreFeeling, type Score } from "./affect";
 import { insertSelfChange, readSelf, SelfChangeKind } from "./self";
-import { formatWhen, inTheFuture, parseWhen, resolvePart, whenPart, WHEN_TIME, type Precision, type WhenPart } from "./when";
+import { calendarDateOf, formatWhen, inTheFuture, isCalendarPrecision, parseWhen, resolvePart, whenPart, WHEN_TIME, type Precision, type WhenPart } from "./when";
 import { sourceOf } from "./source-of";
 import { distinctMerged, mergedIntoTx, MergedName } from "./aliases";
 import { MERGED_NAME_ATTACHED } from "../voice/memory";
 import { readLabel } from "../voice/common";
 import {
-  EVENT_KINDS, EVENT_WEIGHTS, HOW_KNOWN, CHANNELS, PARTICIPANT_ROLES, PRESENCES, EVENT_LINKS, INTENSITIES,
+  EVENT_KINDS, EVENT_WEIGHTS, HOW_KNOWN, EVENT_HOW_KNOWN, CHANNELS, PARTICIPANT_ROLES, PRESENCES, EVENT_LINKS, INTENSITIES,
   SELF_CHANGE_KINDS,
 } from "../shared/constants";
 import {
@@ -84,7 +84,7 @@ import {
 import { dbOf } from "../db";
 import { vectorUpsert } from "../vectors";
 
-export type HowKnown = (typeof HOW_KNOWN)[number];
+export type HowKnown = (typeof EVENT_HOW_KNOWN)[number];
 
 export interface FacetInput {
   /** The entity the fact belongs to, by exact name; created as a concept if new. */
@@ -180,7 +180,7 @@ export function validateEventInput(input: EventInput): string | null {
   if (!text(input.title)) return EPISODE_NEEDS_TITLE;
   if (input.kind !== undefined && !isIn(EVENT_KINDS, input.kind)) return EPISODE_BAD_KIND;
   if (input.weight !== undefined && !isIn(EVENT_WEIGHTS, input.weight)) return EPISODE_BAD_WEIGHT;
-  if (input.howKnown !== undefined && !isIn(HOW_KNOWN, input.howKnown)) return EPISODE_BAD_HOW_KNOWN;
+  if (input.howKnown !== undefined && !isIn(EVENT_HOW_KNOWN, input.howKnown)) return EPISODE_BAD_HOW_KNOWN;
   if (input.howKnown === "told" && !text(input.toldBy)) return EPISODE_TOLD_NEEDS_TOLD_BY;
   if (input.landing !== undefined && !(Number.isInteger(input.landing) && input.landing > 0)) return EPISODE_BAD_LANDING;
   if (input.me?.presence !== undefined && !isIn(PRESENCES, input.me.presence)) return EPISODE_BAD_ME_PRESENCE;
@@ -192,7 +192,7 @@ export function validateEventInput(input: EventInput): string | null {
   }
   for (const f of input.facets ?? []) {
     if (!text(f?.about) || !text(f?.note)) return EPISODE_FACET_NEEDS;
-    if (f.howKnown !== undefined && !isIn(HOW_KNOWN, f.howKnown)) return EPISODE_BAD_FACET_HOW_KNOWN;
+    if (f.howKnown !== undefined && !isIn(EVENT_HOW_KNOWN, f.howKnown)) return EPISODE_BAD_FACET_HOW_KNOWN;
     if (f.howKnown === "told" && !text(f.toldBy) && !text(input.toldBy)) return EPISODE_FACET_NEEDS_TOLD_BY(f.note);
     if (f.channel !== undefined && !isIn(CHANNELS, f.channel)) return EPISODE_BAD_FACET_CHANNEL;
     if (f.weight !== undefined && !isIn(EVENT_WEIGHTS, f.weight)) return EPISODE_BAD_FACET_WEIGHT;
@@ -202,7 +202,8 @@ export function validateEventInput(input: EventInput): string | null {
     if (f.intensity !== undefined && !isIn(INTENSITIES, f.intensity)) return EPISODE_BAD_INTENSITY;
   }
   if (input.changed !== undefined && !text(input.changed?.what)) return EPISODE_CHANGED_NEEDS_WHAT;
-  if (input.changed?.kind !== undefined && !isIn(SELF_CHANGE_KINDS, input.changed.kind)) {
+  // 'moved' names a model, which changed cannot carry: a move is marked with self_mark.
+  if (input.changed?.kind !== undefined && (!isIn(SELF_CHANGE_KINDS, input.changed.kind) || input.changed.kind === "moved")) {
     return EPISODE_BAD_CHANGED_KIND;
   }
   for (const l of input.links ?? []) {
@@ -444,7 +445,7 @@ export async function recordEvent(env: Env, ctx: WriteContext, input: EventInput
     // how_known: provenance is per item, and a told happening's teller did
     // not write the telling.
     let journalId: number | null = null;
-    const entryDate = journalEntryDate();
+    const entryDate = journalEntryDate(env);
     if (text(input.entry)) {
       journalId = await insertJournal(
         tx, { ...eventCtx, knownAs: "lived" }, { entry: input.entry!, tags: input.tags, emotion: input.emotion }, entryDate,
@@ -470,7 +471,8 @@ export async function recordEvent(env: Env, ctx: WriteContext, input: EventInput
       changedKept = await insertSelfChange(tx, { ...eventCtx, knownAs: "lived" }, {
         kind: (input.changed.kind as SelfChangeKind | undefined) ?? null, what: text(input.changed.what)!,
         before: text(input.changed.before), reason: text(input.changed.reason),
-        changedAt: at, changedPrecision: at ? precision : null,
+        // A change dated to a day, a month or a year keeps that date (the date rule, memory/when.ts calendarDateOf).
+        changedAt: at && isCalendarPrecision(precision) ? calendarDateOf(at, tz) : at, changedPrecision: at ? precision : null,
         organ: "episode", eventId,
       });
     }

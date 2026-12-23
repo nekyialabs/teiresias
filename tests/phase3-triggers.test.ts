@@ -128,8 +128,8 @@ test("the provenance CHECKs refuse what the design forbids", async () => {
   await rejects(`INSERT INTO dreams (dream_date, content, known_as) VALUES ('2026-09-26', 'x', 'lived')`,
     [], /dreams_is_derived_check/);
 
-  const maud = await entity("Told Teller", "person");
-  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, told_by_entity_id) VALUES ($1, 'x', 'told', $2)`, [e, maud]);
+  const tova = await entity("Told Teller", "person");
+  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, told_by_entity_id) VALUES ($1, 'x', 'told', $2)`, [e, tova]);
   await t.db.query(`INSERT INTO observations (entity_id, content, known_as, told_by_note) VALUES ($1, 'x', 'told', 'a paper')`, [e]);
   await t.db.query(`INSERT INTO threads (id, thread_type, content, known_as, written_by, happened_precision) VALUES ('t-1', 'intention', 'x', 'lived', 'self', 'day')`);
 });
@@ -236,7 +236,7 @@ test("deleting an entity keeps its relations by name, with the id cleared", asyn
 test("relational_state: exact entities.name, then people.name, then one name apart from case and spaces; no match stays NULL and is reported", async () => {
   const julia = await entity("Julia Sync", "person");
   assert.equal((await feelingRow(await feeling("Julia Sync"))).entity_id, julia);
-  // The same name apart from case and spaces is the same person (0039; Silas, 2 Oct).
+  // The same name apart from case and spaces is the same person (0039; Corin, 2 Oct).
   assert.equal((await feelingRow(await feeling("julia sync"))).entity_id, julia);
   assert.equal((await feelingRow(await feeling("JULIA  SYNC"))).entity_id, julia);
   // Two entities that match that loosely: nothing is guessed.
@@ -251,18 +251,18 @@ test("relational_state: exact entities.name, then people.name, then one name apa
   const viaPeople = await feeling("Jules Sync");
   assert.deepEqual(await feelingRow(viaPeople), { person: "Jules Sync", entity_id: julia });
 
-  const unresolved = await feeling("Maud Hale Sync");
+  const unresolved = await feeling("Tova Lusk Sync");
   assert.equal((await feelingRow(unresolved)).entity_id, null);
   const report = await t.db.query<{ detail: { id: number; person: string } }>(
     `SELECT detail FROM migration_reports WHERE step = '0028:relational_state_sync' AND (detail->>'id')::int = $1`,
     [unresolved],
   );
-  assert.deepEqual(report.rows.map((r) => r.detail.person), ["Maud Hale Sync"]);
+  assert.deepEqual(report.rows.map((r) => r.detail.person), ["Tova Lusk Sync"]);
 
   // The report lists names: another feeling toward the same one adds nothing.
-  await feeling("Maud Hale Sync");
+  await feeling("Tova Lusk Sync");
   const reports = await t.db.query<{ n: number }>(
-    `SELECT count(*)::int AS n FROM migration_reports WHERE step = '0028:relational_state_sync' AND detail->>'person' = 'Maud Hale Sync'`,
+    `SELECT count(*)::int AS n FROM migration_reports WHERE step = '0028:relational_state_sync' AND detail->>'person' = 'Tova Lusk Sync'`,
   );
   assert.equal(reports.rows[0].n, 1);
 });

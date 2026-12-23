@@ -1,6 +1,6 @@
 /**
  * The deep: what has gone quiet and what lies under it. Fading (memories moved down, the first sinking once as the page
- * opens), Let go (what she chose to put down, with her own reason), Dreams (on or off, in plain words) and The night (when
+ * opens), Let go (what they chose to put down, with their own reason), Dreams (on or off, in plain words) and The night (when
  * the nightly work last ran, how it went, when it runs next). Read through lib/views/deepSource.ts, said by lib/views/deep.ts.
  * The same body is the house's page about a mind (pages/MindDeep.tsx) and a mind's own (pages/SelfDeep.tsx).
  */
@@ -8,7 +8,7 @@
 import { Link } from "react-router-dom";
 import { ErrorNote, Loading, Freshness } from "../kit";
 import { dreamsOf, fadingOf, letGoOf, nightOf, type DeepData } from "../lib/views/deep";
-import { her, type Who } from "../lib/views/now";
+import { her, she, type Who } from "../lib/views/now";
 import type { Resource } from "../state/useResource";
 import "./now.css";
 
@@ -31,8 +31,8 @@ export function DeepBody({ deep, who, timezone, title, up, down, settings }: Pro
   if (!deep.data) return <ErrorNote error={deep.error} title={who.you ? "Your deep could not be read." : `${who.name}'s deep could not be read.`} onRetry={deep.reload} />;
 
   const d = deep.data;
-  const fading = fadingOf(d);
-  const letGo = letGoOf(who, d);
+  const fading = fadingOf(d, 3, timezone);
+  const letGo = letGoOf(who, d, 3, timezone);
   const dreams = dreamsOf(who, d.lab.counts.dreams);
   const night = nightOf(d, timezone);
 
@@ -73,21 +73,22 @@ export function DeepBody({ deep, who, timezone, title, up, down, settings }: Pro
       </section>
 
       <section className="nd-sec" aria-labelledby="nd-letgo">
-        <div className="nd-lab"><h2 id="nd-letgo">Let go</h2><p>{who.you ? "what you chose to put down" : "things she chose to release"}</p></div>
+        <div className="nd-lab"><h2 id="nd-letgo">Let go</h2><p>{who.you ? "what you chose to put down" : `things ${she(who)} chose to release`}</p></div>
         <div className="nd-body nd-wide">
           {letGo.unread && <p className="nd-fine">{letGo.unread}</p>}
           {letGo.empty && <p className="nd-say nd-md nd-muted">{letGo.empty}</p>}
           {letGo.items.length > 0 && (
             <ul className="nd-list nd-loose">
               {letGo.items.map((m) => (
-                <li key={m.id} className="nd-item">
-                  <span className="nd-say nd-md">{m.text ?? (who.you ? "A memory you let go." : "A memory she let go.")}</span>
+                <li key={`letgo-${m.id}`} className="nd-item">
+                  <span className="nd-say nd-md">{m.text ?? (who.you ? "A memory you let go." : `A memory ${she(who)} let go.`)}</span>
                   {m.reason && <p className="nd-quote">“{m.reason}”</p>}
                   <span className="nd-small nd-faint">{m.note}</span>
                 </li>
               ))}
             </ul>
           )}
+          {letGo.more && <p className="nd-fine">{letGo.more}</p>}
         </div>
       </section>
 

@@ -66,7 +66,7 @@ async function setting(key: string, value: unknown): Promise<void> {
 }
 const asked = async () => { await setting("fade_question", true); await setting("lessons", true); };
 
-async function entity(name = "Maud"): Promise<number> {
+async function entity(name = "Tova"): Promise<number> {
   return (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'person') RETURNING id`, [name])).rows[0].id;
 }
 async function obs(e: number, content: string, weight = "light", ageDays = 40): Promise<number> {
@@ -97,7 +97,7 @@ test("the switch is a feature switch, off by default, with words, on the mind's 
   const listed = (await readSwitches(t.env)).find((s) => s.key === "fade_question")!;
   assert.deepEqual([listed.kind, listed.on, listed.default, listed.editable], ["feature", false, false, true]);
   assert.equal(listed.label, "Asked before it fades");
-  assert.match(listed.description, /ritual_tend/);
+  assert.match(listed.description, /\btend\b/);
   assert.match(listed.description, /Needs Lessons/);
   await setting("fade_question", true);
   assert.equal((await readSwitches(t.env)).find((s) => s.key === "fade_question")!.on, true);
@@ -194,9 +194,9 @@ test("tend puts the question: a few, oldest asked first, each with its id and ho
   const shown = [...reply.matchAll(/about to fade: .*? \(#(\d+)\)\. What did it teach, if anything\?/g)].map((m) => Number(m[1]));
   assert.deepEqual(shown, ids.slice().reverse().slice(0, FADE_SHOWN_MAX));
   assert.match(reply, /2 more wait their turn/);
-  assert.match(reply, /lesson_keep \{text, evidence/);
-  assert.match(reply, /mind_archive \{action:'keep'/);
-  assert.match(reply, /mind_archive \{action:'let_go'/);
+  assert.match(reply, /remember \{as: "lesson", text, evidence/);
+  assert.match(reply, /edit \{action: "keep"/);
+  assert.match(reply, /edit \{action: "let_go"/);
   assert.match(reply, new RegExp(`${FADE_GRACE_DAYS} days`));
   // Reading the question touches nothing: the memories are not marked read.
   const touched = await t.db.query(`SELECT 1 FROM observations WHERE last_accessed_at IS NOT NULL OR last_surfaced_at IS NOT NULL`);

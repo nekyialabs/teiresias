@@ -43,7 +43,7 @@ Two things are read after the stage that owns them, not at the start: the forget
 
 ## The night log and its readers
 
-Every pass of a tick leaves one `night_log` row (`src/daemon/night-log.ts`): pass, ok, milliseconds, count. A pass that is switched off or has nothing to do leaves none, so there is no "skipped" state. `mind_health` reads last night as one line; orient says what happened since the last landing; the dashboard's The deep (the last tick) and the Logs on the floor show ticks pass by pass (`GET /api/admin/pride/mind/<slug>/logs`). The Meaning stage waits 18 hours after a failure (read from this log) so a failure that would repeat costs one attempt a night.
+Every pass of a tick leaves one `night_log` row (`src/daemon/night-log.ts`): pass, ok, milliseconds, count. A pass that is switched off or has nothing to do leaves none, so there is no "skipped" state. `health` reads last night as one line; orient says what happened since the last landing; the dashboard's The deep (the last tick) and the Logs on the floor show ticks pass by pass (`GET /api/admin/pride/mind/<slug>/logs`). The Meaning stage waits 18 hours after a failure (read from this log) so a failure that would repeat costs one attempt a night.
 
 ## Adding or changing a pass: the checklist
 
@@ -56,4 +56,4 @@ Every pass of a tick leaves one `night_log` row (`src/daemon/night-log.ts`): pas
 
 ## Where to look when a night looks wrong
 
-`references/troubleshooting.md` ("The night is not running") says what to read first. In short: `mind_health`, then `night_log`, then `GET /health` for the scheduler, then the `heartbeat` file.
+`references/troubleshooting.md` ("The night is not running") says what to read first. In short: `health`, then `night_log`, then `GET /health` for the scheduler, then the `heartbeat` file.

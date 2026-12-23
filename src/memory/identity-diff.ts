@@ -47,6 +47,7 @@ import { searchHybrid } from "../shared/mind-helpers";
 import { readExternal } from "../shared/leaves";
 import { thresholdsForResult } from "../shared/thresholds";
 import { oneLine } from "../shared/text";
+import { houseDay } from "../shared/time";
 
 /** Spine rows read in one call, heaviest first. */
 export const MAX_ROWS = 25;
@@ -559,7 +560,7 @@ async function unnamedThemes(env: Env, now: number): Promise<Theme[]> {
       entry.forms.set(w, (entry.forms.get(w) ?? 0) + 1);
       if (entry.memories.has(index)) continue;
       entry.memories.add(index);
-      entry.days.add(m.at.toISOString().slice(0, 10));
+      entry.days.add(houseDay(m.at));
       if (m.at > entry.last) entry.last = m.at;
       if (m.at.getTime() >= entry.exampleAt) { entry.exampleAt = m.at.getTime(); entry.example = m.text; }
     }

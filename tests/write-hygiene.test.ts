@@ -51,12 +51,12 @@ async function proposals(): Promise<{ id: number; from_entity_id: number; to_ent
 }
 
 test("a relation to a missing entity is refused, naming it, and nothing is written", async () => {
-  await entity("Maud");
+  await entity("Tova");
   const out = await handleMindWrite(t.env, {
-    type: "relation", from_entity: "Maud", to_entity: "Linnet (the cat)", relation_type: "loves",
+    type: "relation", from_entity: "Tova", to_entity: "Linnet (the cat)", relation_type: "loves",
   });
   assert.match(out, /^Error: no entity named 'Linnet \(the cat\)'/);
-  assert.doesNotMatch(out, /'Maud'/);
+  assert.doesNotMatch(out, /'Tova'/);
   const rows = await t.db.query(`SELECT 1 FROM relations`);
   assert.equal(rows.rows.length, 0);
 });
@@ -70,12 +70,12 @@ test("both missing ends are named", async () => {
 });
 
 test("a relation between existing entities is still created", async () => {
-  await entity("Maud");
-  await entity("Silas");
+  await entity("Tova");
+  await entity("Corin");
   const out = await handleMindWrite(t.env, {
-    type: "relation", from_entity: "Maud", to_entity: "Silas", relation_type: "knows",
+    type: "relation", from_entity: "Tova", to_entity: "Corin", relation_type: "knows",
   });
-  assert.match(out, /^Relation created: Maud --\[knows\]--> Silas/);
+  assert.match(out, /^Relation made: Tova --\[knows\]--> Corin/);
   assert.equal((await t.db.query(`SELECT 1 FROM relations`)).rows.length, 1);
 });
 
@@ -88,20 +88,20 @@ test("deleting an entity removes the proposals that name it", async () => {
   const kept = await proximity(b, c);
 
   const out = await handleMindDelete(t.env, { entity_name: "Old" });
-  assert.match(out, /^Deleted entity 'Old'/);
+  assert.match(out, /^Deleted the thing 'Old'/);
   assert.deepEqual((await proposals()).map((p) => p.id), [kept]);
 });
 
 test("merging repoints proposals, dropping duplicates and self-pairs", async () => {
-  const from = await entity("Silas Hale", 1);
-  const into = await entity("Silas", 1);
-  const c = await entity("Maud", 1);
+  const from = await entity("Corin Lusk", 1);
+  const into = await entity("Corin", 1);
+  const c = await entity("Tova", 1);
   const d = await entity("Linnet", 1);
 
-  const survivorPair = await proximity(into, c, "x", "rejected"); // survivor already has Silas–Maud
+  const survivorPair = await proximity(into, c, "x", "rejected"); // survivor already has Corin–Tova
   await proximity(c, from);                                       // duplicate of that pair once merged
-  const moved = await proximity(from, d);                         // unique: should move onto Silas
-  await proximity(from, into);                                    // becomes Silas–Silas: dropped
+  const moved = await proximity(from, d);                         // unique: should move onto Corin
+  await proximity(from, into);                                    // becomes Corin–Corin: dropped
   // An obs-linked proposal: observations move with the merge, the entity id must too.
   const obsRow = await t.db.query<{ id: number }>(`SELECT id FROM observations WHERE entity_id = $1`, [from]);
   const mateRow = await t.db.query<{ id: number }>(`SELECT id FROM observations WHERE entity_id = $1`, [c]);
@@ -112,7 +112,7 @@ test("merging repoints proposals, dropping duplicates and self-pairs", async () 
   );
 
   const out = await handleMindEntity(t.env, { action: "merge", merge_from_id: from, merge_into_id: into });
-  assert.match(out, /^Merged 'Silas Hale'/);
+  assert.match(out, /^Merged 'Corin Lusk'/);
 
   const rows = await proposals();
   assert.deepEqual(rows.map((p) => p.id), [survivorPair, moved, rel.rows[0].id]);
@@ -123,12 +123,12 @@ test("merging repoints proposals, dropping duplicates and self-pairs", async () 
 });
 
 test("proximity proposals render live names and counts, not the stored reason", async () => {
-  const a = await entity("Silas", 3);
-  const b = await entity("Maud", 2);
-  await proximity(a, b, "Entity proximity: Silas Hale (22 obs) and Maud (2 obs) — stale");
+  const a = await entity("Corin", 3);
+  const b = await entity("Tova", 2);
+  await proximity(a, b, "Entity proximity: Corin Lusk (22 obs) and Tova (2 obs) — stale");
   const out = await handleMindProposals(t.env, { action: "list" });
-  assert.match(out, /Entity proximity: Silas \(3 obs\) and Maud \(2 obs\)/);
-  assert.doesNotMatch(out, /Silas Hale/);
+  assert.match(out, /Two things with no relation yet: Corin \(3 observations\) and Tova \(2 observations\)/);
+  assert.doesNotMatch(out, /Corin Lusk/);
 });
 
 test("merging an entity into itself is refused and changes nothing", async () => {
@@ -137,7 +137,7 @@ test("merging an entity into itself is refused and changes nothing", async () =>
     `INSERT INTO entities (name, entity_type) VALUES ('Selfsame', 'concept') RETURNING id`
   )).rows[0].id;
   const out = await handleMindEntity(t.env, { action: "merge", merge_from_id: id, merge_into_id: id });
-  assert.match(String(out), /same entity; nothing to merge/);
+  assert.match(String(out), /same thing, so there is nothing to merge/);
   const still = await t.db.query(`SELECT id FROM entities WHERE id = $1`, [id]);
   assert.equal(still.rows.length, 1);
 });

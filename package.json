@@ -1,6 +1,6 @@
 {
   "name": "teiresias",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "private": true,
   "engines": {
@@ -19,6 +19,7 @@
     "skill:check": "tsx scripts/skill/generate.ts --check",
     "surface:generate": "tsx scripts/release/surface.ts",
     "surface:check": "tsx scripts/release/surface.ts --check",
+    "shape:size": "tsx scripts/release/shape-size.ts",
     "build": "tsc --noEmit && npm run build:server && npm --prefix dashboard run build",
     "build:server": "node scripts/build-server.mjs",
     "bundle:maintenance": "node scripts/bundle-maintenance.mjs",

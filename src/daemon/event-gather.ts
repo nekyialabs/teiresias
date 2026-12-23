@@ -37,10 +37,11 @@
 
 import type { Env } from "../types";
 import { readMindFlag } from "../shared/mind-settings";
-import { formatClock, formatDay } from "../shared/time";
+import { formatClock, formatDay, mindTimeZone } from "../shared/time";
 import { gatherDetailOf, type GatherDetail, type GatherSignal } from "../memory/gatherings";
 import { countsTowardCap, gatheringHeldSql } from "../shared/held-proposals";
 import { insertProposal } from "../memory/proposals";
+import { LINK_ABOUT_MIN_WEIGHT } from "../shared/constants";
 import { dbOf } from "../db";
 
 export const GATHER_PENDING_CAP = 3;
@@ -152,23 +153,24 @@ async function nearInTimeGroups(env: Env): Promise<Candidate[]> {
   return chains.map((members) => ({ signal: "near_in_time" as const, members }));
 }
 
-function describe(c: Candidate): { reason: string; detail: GatherDetail; confidence: number } {
+/** The offer's reason and title, its days and times in the mind's zone (round 2, fix 17; daemon L5), not the house's. */
+function describe(c: Candidate, tz: string): { reason: string; detail: GatherDetail; confidence: number } {
   const ms = c.members;
   const from = ms[0].addedAt;
   const to = ms[ms.length - 1].addedAt;
   const entities = [...new Set(ms.map((m) => m.entity))];
   const about = entities.length > 3 ? `${entities.slice(0, 3).join(", ")} and ${entities.length - 3} more` : entities.join(", ");
-  const when = `${formatDay(from)} ${formatClock(from, from)}`;
+  const when = `${formatDay(from, tz)} ${formatClock(from, from, tz)}`;
   const reason = c.signal === "same_write"
     ? `${ms.length} observations written in one call, ${when}${ms[0].context ? ` (context ${ms[0].context})` : ""}, about ${about}.`
-    : `${ms.length} ${[...new Set(ms.map((m) => m.weight))].sort().join(" and ")} observations about ${about}, each within ${GATHER_NEAR_MINUTES} minutes of the last, ${when} to ${formatClock(to, from)}.`;
+    : `${ms.length} ${[...new Set(ms.map((m) => m.weight))].sort().join(" and ")} observations about ${about}, each within ${GATHER_NEAR_MINUTES} minutes of the last, ${when} to ${formatClock(to, from, tz)}.`;
   return {
     reason,
     confidence: c.signal === "same_write" ? 0.8 : 0.6,
     detail: {
       signal: c.signal,
       members: ms.map((m) => m.id).sort((a, b) => a - b),
-      title: `${entities.slice(0, 2).join(" and ")}, ${formatDay(from)}`,
+      title: `${entities.slice(0, 2).join(" and ")}, ${formatDay(from, tz)}`,
       entities,
       from: from.toISOString(),
       to: to.toISOString(),
@@ -190,8 +192,10 @@ export interface PartOfCandidate {
 /**
  * Links rounds 4 and 5: journals that may be part of an event, for the night links to offer as `part_of` (round 3 added the kind).
  * Reads only. A journal is a candidate for an event when it was written the same local day as the event, is not already placed in
- * an event (journals.event_id) and is not the daemon's reading, and has a row (about or mentions, not declined) for at least one of
- * the event's things: its people and place, what the event is about, and the things of the observations gathered into it. The mind's
+ * an event (journals.event_id) and is not the daemon's reading, and is ABOUT at least one of the event's things: its people and place,
+ * what the event is about, and the things of the observations gathered into it. "About" is about_close's rule on both sides (round 2,
+ * links finding 6): an `about` row of at least LINK_ABOUT_MIN_WEIGHT, not declined. A mention (the name pass's, weight 0.2) never
+ * counts, so a journal that only names one of the event's people is not offered as part of it. The mind's
  * own self thing is in nearly every row and never counts, nor does a thing the mind closed. Only events of the last
  * `windowDays` are read; the best-shared pairs come first, then the newest event. No model, nothing written.
  */
@@ -210,6 +214,7 @@ export async function readEventPartOf(
       UNION
       SELECT me.mem_id::bigint, me.entity_id FROM memory_entities me
       WHERE me.mem_table = 'events' AND me.status IN ('confirmed', 'proposed') AND me.mem_id ~ '^[0-9]+$'
+        AND me.role = 'about' AND me.weight >= $4::real
       UNION
       SELECT ob.event_id, ob.entity_id FROM observations ob JOIN ev ON ev.id = ob.event_id
     ), things AS (
@@ -220,6 +225,7 @@ export async function readEventPartOf(
     ), jt AS (
       SELECT me.mem_id::bigint AS id, me.entity_id FROM memory_entities me
       WHERE me.mem_table = 'journals' AND me.status IN ('confirmed', 'proposed') AND me.mem_id ~ '^[0-9]+$'
+        AND me.role = 'about' AND me.weight >= $4::real
     )
     SELECT ev.id AS event_id, j.id AS journal_id, COUNT(DISTINCT t.entity_id) AS shared, MAX(size.n) AS of_things
     FROM ev
@@ -231,7 +237,7 @@ export async function readEventPartOf(
     GROUP BY ev.id, j.id, ev.at
     ORDER BY COUNT(DISTINCT t.entity_id)::float / MAX(size.n) DESC, ev.at DESC, j.id DESC
     LIMIT ${Math.max(1, Math.floor(o.limit))}
-  `, [since, o.timeZone, o.selfEntityId]);
+  `, [since, o.timeZone, o.selfEntityId, LINK_ABOUT_MIN_WEIGHT]);
   return (rows as Array<Record<string, unknown>>).map((r) => ({
     eventId: Number(r.event_id), journalId: Number(r.journal_id), shared: Number(r.shared), ofThings: Number(r.of_things),
   }));
@@ -259,13 +265,14 @@ export async function runEventGather(env: Env): Promise<GatherResult> {
   for (const p of offered) for (const id of gatherDetailOf(p.detail)?.members ?? []) taken.add(id);
 
   const bySignal = [await sameWriteGroups(env), await nearInTimeGroups(env)];
+  const tz = mindTimeZone(env);
   let proposed = 0;
   for (const candidates of bySignal) {
     candidates.sort((a, b) => a.members[0].addedAt.getTime() - b.members[0].addedAt.getTime() || a.members[0].id - b.members[0].id);
     for (const c of candidates) {
       if (proposed >= room) return { proposed };
       if (c.members.some((m) => taken.has(m.id))) continue;
-      const { reason, detail, confidence } = describe(c);
+      const { reason, detail, confidence } = describe(c, tz);
       await insertProposal(dbOf(env), { type: "event_gather", reason, confidence, detail });
       for (const m of c.members) taken.add(m.id);
       proposed++;

@@ -29,7 +29,7 @@ const labAnswer = {
     compass: 6,
     lessons: { kept: 4, used_week: 1 },
     predictions: { open: 2, next_due: "2026-11-14" },
-    weather: { days: [{ day: "2026-10-25", word: "easy", readings: 4, valence: 0.5 }, { day: "2026-10-26", word: null, readings: 0, valence: null }], now: "easy, unhurried", fronts: 0, running_days: 3 },
+    weather: { days: [{ day: "2026-10-25", word: "easy", readings: 9, word_count: 4, valence: 0.5 }, { day: "2026-10-26", word: null, readings: 0, word_count: 0, valence: null }], now: "easy, unhurried", fronts: 0, running_days: 3 },
     dreams: { dreaming: false, model_voice: false, total: 0, last_date: null },
     drives: { count: 3, highest: { name: "curiosity", level: 0.71 } },
   },
@@ -139,12 +139,14 @@ test("lab: the counts become cards that open a table of the database", () => {
 test("lab: the weather boxes, dreams and drives", () => {
   const weather = normalizeLab(labAnswer).counts.weather;
   assert.equal(dayStrength(weather.days[1]), null, "a day with no reading has no box colour");
-  assert.equal(dayStrength({ day: "d", word: "w", readings: 1, valence: 1 }), 1);
-  assert.equal(dayStrength({ day: "d", word: "w", readings: 1, valence: -1 }), 0.35);
-  assert.equal(dayStrength({ day: "d", word: "w", readings: 1, valence: null }), 0.55);
-  assert.equal(dayStrength({ day: "d", word: "w", readings: 1, valence: 9 }), 1, "valence is held to its range");
-  assert.equal(dayTitle(weather.days[0]), "2026-10-25: easy (4 readings)");
+  assert.equal(dayStrength({ day: "d", word: "w", readings: 1, word_count: 1, valence: 1 }), 1);
+  assert.equal(dayStrength({ day: "d", word: "w", readings: 1, word_count: 1, valence: -1 }), 0.35);
+  assert.equal(dayStrength({ day: "d", word: "w", readings: 1, word_count: 1, valence: null }), 0.55);
+  assert.equal(dayStrength({ day: "d", word: "w", readings: 1, word_count: 1, valence: 9 }), 1, "valence is held to its range");
+  // The word's own count of the day's feeling words (round 2, dashboard #13), never the day's every reading.
+  assert.equal(dayTitle(weather.days[0]), "2026-10-25: easy (4 of 9 feeling words)");
   assert.equal(dayTitle(weather.days[1]), "2026-10-26: no reading");
+  assert.equal(dayTitle({ day: "2026-10-25", word: "easy", readings: 4, word_count: 0, valence: null }), "2026-10-25: easy", "an older server sends no word count: no count is said");
   assert.deepEqual(weatherCaption(weather), { days: "2 days", fronts: "0 fronts" });
   assert.equal(dreamsWords(normalizeLab(labAnswer).counts.dreams).value, "off");
   assert.match(dreamsWords({ dreaming: true, model_voice: false, total: 3, last_date: "2026-10-25" }).sub, /plain template · last 25 Oct/);

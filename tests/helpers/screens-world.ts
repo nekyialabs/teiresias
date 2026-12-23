@@ -184,10 +184,17 @@ async function seedBase(t: TestDb, now: Date): Promise<Record<string, number>> {
   // (Europe/London, the house zone), never d x 24 hours less ten minutes. The weather counts local days, and in London on
   // the evening after the clocks go back (23:xx UTC on 26 Oct 2026) two readings 24 hours apart shared a day, as just after
   // local midnight the newest reading fell on yesterday.
+  // A day's weather is read from the feelings felt that day (round 2, phase 4), so each of those days also has three
+  // feelings of its word, at the same wall time: easy for the last three days, restless for the three before.
   for (let d = 0; d < 6; d++) {
     await q(`
       INSERT INTO mood_log (logged_at, dominant, valence, arousal, signals)
       VALUES ((($1::timestamptz AT TIME ZONE 'Europe/London') - ($2::int * interval '1 day')) AT TIME ZONE 'Europe/London', $3, 0.4, 0.3, 11)`,
+    [now.toISOString(), d, d < 3 ? "easy" : "restless"]);
+    await q(`
+      INSERT INTO affect (words, organ, recorded_at, known_as, written_by)
+      SELECT $3, 'memory', (($1::timestamptz AT TIME ZONE 'Europe/London') - ($2::int * interval '1 day')) AT TIME ZONE 'Europe/London', 'lived', 'self'
+      FROM generate_series(1, 3)`,
     [now.toISOString(), d, d < 3 ? "easy" : "restless"]);
   }
 

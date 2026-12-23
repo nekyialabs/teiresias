@@ -16,7 +16,7 @@ after(async () => { await t.stop(); });
 afterEach(() => { restore?.(); restore = undefined; });
 beforeEach(async () => {
   await t.db.exec(`DELETE FROM embeddings; DELETE FROM observations; DELETE FROM entities;`);
-  entityId = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)).rows[0].id;
+  entityId = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)).rows[0].id;
   id = (await t.db.query<{ id: number }>(`INSERT INTO observations (entity_id, content, weight) VALUES ($1, 'original text', 'light') RETURNING id`, [entityId])).rows[0].id;
   await vectorUpsert(dbOf(t.env), [{ id: `obs-${entityId}-${id}`, values: vector(0), model: WORKERS_EMBEDDING_MODEL,
     metadata: { content: "original text", weight: "light" } }]);

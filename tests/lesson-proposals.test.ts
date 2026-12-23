@@ -7,7 +7,7 @@
  *
  * The text model and the lesson writer (P1's keepLesson) are stubs, so this
  * holds before and after P1's body lands. A mind with external_consolidation
- * off (Grain) must send nothing: the stub model counts its calls.
+ * off (Rusty) must send nothing: the stub model counts its calls.
  */
 
 import assert from "node:assert/strict";
@@ -47,7 +47,7 @@ beforeEach(async () => {
   await t.db.exec(`
     TRUNCATE entities, observations, citations, daemon_proposals, memory_links, predictions, lessons, lesson_outcomes, embeddings
     RESTART IDENTITY CASCADE;
-    DELETE FROM mind_settings WHERE key IN ('lesson_proposals', 'external_consolidation', 'ageing');
+    DELETE FROM mind_settings WHERE key IN ('lesson_proposals', 'lessons', 'external_consolidation', 'ageing');
     ALTER TABLE observations DISABLE TRIGGER derived_must_cite;
   `);
   await allowExternalFlowsForTests(t);
@@ -133,6 +133,7 @@ async function shape(label = "a"): Promise<{ ids: number[]; entityId: number }> 
 
 async function withLessonsOn(): Promise<void> {
   await setting("lesson_proposals", true);
+  await setting("lessons", true);
 }
 
 const now = () => new Date();
@@ -305,7 +306,7 @@ test("a night takes one: a lesson proposal in the last 20 hours, of any status, 
       [JSON.stringify({ members: [8000 + i, 8100 + i], text: "x" })]);
   }
   const before = m.asked.length;
-  assert.match((await runLessonProposals(t.env, now(), m.generate)).skipped!, /already wait in ritual_tend/);
+  assert.match((await runLessonProposals(t.env, now(), m.generate)).skipped!, /already wait in tend/);
   assert.equal(m.asked.length, before);
 });
 
@@ -341,7 +342,7 @@ test("a voice that throws fails the pass and writes nothing; an answer that cann
   }
 });
 
-test("Grain: with external_consolidation off the pass reads nothing and sends nothing, whatever lesson_proposals says", async () => {
+test("Rusty: with external_consolidation off the pass reads nothing and sends nothing, whatever lesson_proposals says", async () => {
   await withLessonsOn();
   await setting("external_consolidation", false);
   await shape();
@@ -355,7 +356,16 @@ test("Grain: with external_consolidation off the pass reads nothing and sends no
 test("with lesson_proposals off (the default) the pass sends nothing", async () => {
   await shape();
   const m = model();
-  assert.deepEqual(await runLessonProposals(t.env, now(), m.generate), { proposed: 0, skipped: "lesson_proposals is off" });
+  assert.deepEqual(await runLessonProposals(t.env, now(), m.generate), { proposed: 0, skipped: "lesson_proposals or lessons is off" });
+  assert.equal(m.asked.length, 0);
+  assert.equal((await rows(`SELECT 1 FROM daemon_proposals`)).length, 0);
+});
+
+test("with lesson_proposals on and lessons off the pass sends nothing: a kept lesson could never be found (system check S2)", async () => {
+  await setting("lesson_proposals", true);
+  await shape();
+  const m = model();
+  assert.deepEqual(await runLessonProposals(t.env, now(), m.generate), { proposed: 0, skipped: "lesson_proposals or lessons is off" });
   assert.equal(m.asked.length, 0);
   assert.equal((await rows(`SELECT 1 FROM daemon_proposals`)).length, 0);
 });
@@ -375,7 +385,7 @@ async function offer(ids: number[], extra: Record<string, unknown> = {}): Promis
 
 const tend = () => mcpContext({ actor: "self:tend", knownAs: "lived" });
 
-test("the section: Silas's heading, intro and offer line; none when none wait; a rejected one is not shown", async () => {
+test("the section: Corin's heading, intro and offer line; none when none wait; a rejected one is not shown", async () => {
   assert.deepEqual(await lessonOffersSection(t.env), { count: 0, text: "" });
   const { ids } = await shape();
   const id = await offer(ids);
@@ -429,7 +439,7 @@ test("accept is claimed first: a second accept keeps nothing; a writer that fail
   const { ids } = await shape();
   const id = await offer(ids);
   assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), LESSON_KEPT(71));
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `Proposal #${id} not found or already resolved`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `There is no proposal #${id} waiting (it may be answered already). Nothing was written.`);
   assert.equal(kept.length, 1);
 
   restoreKeeper();
@@ -444,11 +454,11 @@ test("accept refuses, and leaves the offer pending, when a memory is gone, the w
   const { ids } = await shape();
   const id = await offer(ids);
   await t.db.query(`DELETE FROM observations WHERE id = $1`, [ids[0]]);
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `${LESSON_MEMBER_GONE([ids[0]])}\nProposal #${id} is still pending.`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `${LESSON_MEMBER_GONE([ids[0]])}\nProposal #${id} is still waiting.`);
 
   const { ids: more } = await shape("c");
   const blanked = await offer(more, { text: FRAGMENT_REMOVED });
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id: blanked }, {}), `${LESSON_UNREADABLE(blanked)}\nProposal #${blanked} is still pending.`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id: blanked }, {}), `${LESSON_UNREADABLE(blanked)}\nProposal #${blanked} is still waiting.`);
   // With words of its own the mind may still keep it.
   assert.equal(await acceptLessonProposal(t.env, tend(), { id: blanked }, { content: "Rerun it." }), LESSON_KEPT_OWN(71));
 
@@ -468,7 +478,7 @@ test("reject is permanent and keeps only ids: the drafted words are blanked", as
   assert.equal(p.status, "rejected");
   assert.deepEqual(p.detail, { members: ids, text: FRAGMENT_REMOVED, goal: null, task_kind: null, failure_mode: null, broke: null, model: "stub-model" });
   assert.deepEqual(lessonDetailOf(p.detail)?.members, ids);
-  assert.equal(await rejectLessonProposal(t.env, tend(), { id }), `Proposal #${id} not found or already resolved`);
+  assert.equal(await rejectLessonProposal(t.env, tend(), { id }), `There is no proposal #${id} waiting (it may be answered already). Nothing was written.`);
   // The same group is never drafted again.
   await withLessonsOn();
   const m = model();
@@ -509,7 +519,7 @@ test("accept is one transaction: if the stamp on the proposal fails, no lesson r
   assert.deepEqual([p.status, p.detail.accepted_as], ["accepted", lessons[0].id]);
 
   // A second accept refuses and keeps nothing more, even at once with another.
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `Proposal #${id} not found or already resolved`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `There is no proposal #${id} waiting (it may be answered already). Nothing was written.`);
   const second = await offer(ids);
   const both = await Promise.all([acceptLessonProposal(t.env, tend(), { id: second }, {}), acceptLessonProposal(t.env, tend(), { id: second }, {})]);
   assert.equal(both.filter((r) => /kept/.test(r)).length, 1, "two at once keep one");
@@ -520,7 +530,7 @@ test("accept refusals inside the transaction leave nothing behind: no lesson, th
   const { ids } = await shape();
   const id = await offer(ids);
   await t.db.query(`DELETE FROM observations WHERE id = $1`, [ids[0]]);
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `${LESSON_MEMBER_GONE([ids[0]])}\nProposal #${id} is still pending.`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `${LESSON_MEMBER_GONE([ids[0]])}\nProposal #${id} is still waiting.`);
   assert.equal((await rows(`SELECT 1 FROM lessons`)).length, 0);
   assert.deepEqual(await rows(`SELECT status, resolved_at FROM daemon_proposals WHERE id = $1`, [id]), [{ status: "pending", resolved_at: null }]);
 });

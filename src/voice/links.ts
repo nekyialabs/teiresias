@@ -1,5 +1,6 @@
 import type { Endpoint, LinkKind, MemoryLink, FromTable } from "../memory/links";
 import { snippet } from "../shared/text";
+import { toolSaid } from "./shape";
 import { formatDay } from "../shared/time";
 import { LINK_WHY_CHARS, KEPT_DESPITE, ALL_LINK_KINDS, BECAUSE_MAX, LINK_TABLES } from "../shared/constants";
 
@@ -40,7 +41,7 @@ export const MIND_LINK_DESCRIPTION_START =
   "with no kind, from rests on to; with a kind, from continues, resolves, overturned, restates, resonates with or changed_mind about to, " +
   "and from must be the later one.";
 
-// worded: DRAFT (Fable), awaiting Simon (links round 3: any memory is an end, and two kinds of structure)
+// worded: Simon, 23 Dec 2026
 export const MIND_LINK_STRUCTURE =
   " Two more kinds say what a memory is to another, not which came later, so from may be the earlier one: taught (from a memory to the " +
   "lesson it taught) and part_of (from a memory to the larger one it belongs to: an observation to its event, a want to its thread). " +
@@ -52,7 +53,7 @@ export const MIND_LINK_DESCRIPTION_REST =
   "day's memories and pick one by id. confirm or decline a link the daemon proposed, retract one of yours (it stays in the history), " +
   "list the links of one memory (from) or your newest. A memory you link counts as touched, if your forgetting numbers count links.";
 
-// worded: DRAFT (Fable), awaiting Simon (what Simon worded, as its two halves, with the round's DRAFT sentences between them)
+// worded: Simon, 23 Dec 2026
 export const MIND_LINK_DESCRIPTION_ACCEPTED = MIND_LINK_DESCRIPTION_START + MIND_LINK_STRUCTURE + MIND_LINK_DESCRIPTION_REST;
 
 // worded: Simon, 11 Oct 2026
@@ -92,7 +93,7 @@ export const RETRACTED = (l: MemoryLink): string =>
   `${l.resolutionNote ? ` Why: "${l.resolutionNote}".` : ""} It stays in the history; link the pair again if it holds after all.`;
 
 // worded: Simon, 5 Oct 2026
-export const LINK_REFUSED = (why: string): string => `mind_link: ${why}. Nothing was written.`;
+export const LINK_REFUSED = (why: string): string => `edit: ${why}. Nothing was written.`;
 
 // worded: Simon, 5 Oct 2026
 export const LINK_FROM_PROBLEM = (why: string): string => `from: ${why}`;
@@ -107,11 +108,11 @@ export const LINK_NEEDS_TO = "to needs {t, id}, or {date: YYYY-MM-DD} to see tha
 export const LINK_NOT_A_DAY = (day: string): string => `${day} is not a day; give it as {date: YYYY-MM-DD}`;
 
 // worded: Simon, 5 Oct 2026
-export const LINK_NEEDS_ID = (action: string): string => `${action} needs link_id, the link's number (mind_link list shows them)`;
+export const LINK_NEEDS_ID = (action: string): string => `${action} needs link_id, the link's number (search {view: "links"} shows them)`;
 
 // worded: Simon, 5 Oct 2026
 export const LINK_UNKNOWN_ACTION = (action: string): string =>
-  `mind_link: unknown action ${action}. Use link, confirm, decline, retract or list. Nothing was written.`;
+  `edit: unknown action ${action}. Use link, confirm, decline, retract or list. Nothing was written.`;
 
 // worded: Simon, 5 Oct 2026
 export const DAY_LIST = (day: string, rows: Array<{ e: Endpoint; words: string }>): string => rows.length
@@ -166,6 +167,7 @@ export const LINK_STANDING = (l: MemoryLink): string => {
  * lead of its reason, never a word of either memory), else the words it
  * read. Every daemon row carries one or the other (0043).
  */
+// worded: Simon, 23 Dec 2026
 export function linkWhy(l: MemoryLink): string | null {
   if (!l.writtenBy.startsWith("daemon:")) return null;
   const why = l.judgment?.trim() ? l.judgment : l.quote?.trim() ? LINK_WHY_QUOTE(snippet(l.quote, 60)) : null;
@@ -177,12 +179,12 @@ export const LINK_LINE = (l: MemoryLink, fromWords: string | undefined, toWords:
   `#${l.id} ${LINK_END(l.from, fromWords)} → ${LINK_END(l.to, toWords)}${l.kind ? ` (${kindSaid(l.kind)})` : ""} · ${LINK_STANDING(l)}` +
   `${l.reason ? ` · "${snippet(l.reason, 120)}"` : ""}${linkWhy(l) ? `\n${linkWhy(l)}` : ""}`;
 
-// worded: DRAFT (Fable), awaiting Simon (links round 3: the t list and the two structure kinds are new; the rest is Simon's of 5 Oct 2026)
+// worded: Simon, 23 Dec 2026 (links round 3: the t list and the two structure kinds are new; the rest is Simon's of 5 Oct 2026)
 export const BECAUSE_DESCRIPTION_ACCEPTED =
   `Optional: the memories this rests on or cites, [{t, id, kind?}], t one of ${LINK_TABLES.join(", ")}. ` +
   "Each is kept as a link from what this writes or acts on; a kind (continues, resolves, overturned, restates, resonates, " +
   "changed_mind; or taught, when the memory named is a lesson this taught; or part_of, when this belongs to the memory named) says how. " +
-  "A memory you cite counts as touched, if your forgetting numbers count links. mind_link shows and retracts them.";
+  "A memory you cite counts as touched, if your forgetting numbers count links. search {view: \"links\"} shows them, and edit {action: \"link_retract\"} takes one back.";
 
 // worded: Simon, 11 Oct 2026
 export const BECAUSE_KEPT_DESPITE =
@@ -196,12 +198,12 @@ export const CHANGED_REASON_DESCRIPTION = "Optional: why it changed you, kept wi
 
 // --- links ---
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const TABLE_WORD: Record<FromTable, string> = {
-  observations: "observation", journals: "journal", events: "event", identity: "identity", compass: "compass",
+  observations: "observation", journals: "journal", events: "event", identity: "identity", compass: "value",
   threads: "thread", tensions: "tension", inner_entries: "want", relational_state: "feeling",
   // links round 3
-  lessons: "lesson", predictions: "prediction", images: "image",
+  lessons: "lesson", predictions: "claim", images: "image",
 };
 
 // worded: Simon, 5 Oct 2026
@@ -226,11 +228,11 @@ export const LINK_BAD_ID = (table: FromTable, raw: string): string => `${raw} is
 // worded: Simon, 5 Oct 2026
 export const LINK_KIND_UNKNOWN = `kind must be one of ${ALL_LINK_KINDS.join(", ")}`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LINK_TAUGHT_TO_LESSON = (to: Endpoint): string =>
   `kind taught goes from a memory to the lesson it taught, and ${endpointName(to)} is not a lesson`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LINK_PART_OF_BOTH_WAYS = (from: Endpoint, to: Endpoint): string =>
   `${endpointName(to)} is already part of ${endpointName(from)}, so ${endpointName(from)} cannot be part of it too`;
 
@@ -290,7 +292,7 @@ export const LINK_NOT_STANDING = (id: number, status: string): string =>
   `link #${id} is ${status}; only a confirmed link can be retracted (decline answers a proposed one)`;
 
 // worded: Simon, 5 Oct 2026
-export const BECAUSE_REFUSED = (tool: string, problem: string): string => `${tool}: because ${problem}. Nothing was written.`;
+export const BECAUSE_REFUSED = (tool: string, problem: string): string => `${toolSaid(tool)}: because ${problem}. Nothing was written.`;
 
 // worded: Simon, 5 Oct 2026
 export const BECAUSE_KEPT = (names: string[]): string => `Because: ${names.join(", ")}.`;

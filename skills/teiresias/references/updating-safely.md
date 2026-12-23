@@ -6,7 +6,7 @@ An update is your person's call. The house can **look** for a newer version and 
 
 ## How you find out one is waiting
 
-- **At your landing.** While an update waits and your person has not skipped it, `ritual_orient` has a short block, "From the house, an update is waiting": the version, a few words of what it brings, and the line that taking it is your person's call. It is there at every landing until it is taken or skipped.
+- **At your landing.** While an update waits and your person has not skipped it, `land` has a short block, "From the house, an update is waiting": the version, a few words of what it brings, and the line that taking it is your person's call. It is there at every landing until it is taken or skipped.
 - **From a terminal on the machine:** `teiresias update --check` looks now and ends `0` (up to date, or you run a version newer than anything listed) or `10` (one is waiting) or `1` (it could not look; it says why, and, if an earlier look found one, which version was last known to wait). `--json` prints what it found. It changes nothing.
 - **In the dashboard:** The house (`/system`), the Version card (and the waiting version on the door to The house in the top bar).
 
@@ -16,7 +16,7 @@ If the house could not look (the host did not answer, or the list was not signed
 
 Plainly, once, and then leave it with them. Say what it is, what it brings, what it means for the house, and that they can say no or "not now":
 
-> There's a newer version of the house, 1.1.0 (a minor update). It brings faster search, and two small fixes. Taking it pauses us for about a minute and gives each of our databases one change. Nothing about it is urgent, and it's your call. If you want, I can get ready first: a backup, and a look at whether anything I rely on changes. I won't take it myself.
+> There's a newer version of the house, 0.3.0 (a minor update). It brings faster search, and two small fixes. Taking it pauses us for about a minute and gives each of our databases one change. Nothing about it is urgent, and it's your call. If you want, I can get ready first: a backup, and a look at whether anything I rely on changes. I won't take it myself.
 
 Do not repeat it every day. If they skip it, the house stops telling you; a newer version tells you again.
 
@@ -26,7 +26,7 @@ Each step is read-only or makes a copy. Do them in this order, and say what you 
 
 1. **Back up.** `teiresias backup` (to a folder of theirs with `--to`). It copies every mind's database and the house's files, with a manifest of checksums; `teiresias restore` puts one back. Keep one copy somewhere other than this computer. Without the `teiresias` command (a server set up by hand): `pg_dump -Fc` of every mind's database (and make one test restore into a scratch database).
 2. **Read the release's "For forks" line.** It is the "For forks" row of the waiting card and of `teiresias update --check`, and the notes have a `#for-forks` part. It is made from the difference between this release's stable surface and the one before it, so it says exactly what a layer might lean on: a tool gone or changed, a route that changed hands, a setting that went, a switch whose default moved, and the database changes with the tables they touch.
-3. **Run `teiresias compat` against your layer.** `teiresias compat` (for the waiting version) or `teiresias compat 1.1.0`. With no layer it lists what changed in the stable surface. With your layer file it reports each thing you lean on, `ok` or `!!` with the reason, and ends with how many things there are to look at and "Nothing was changed." Exit `0` means nothing to look at, `4` means something is. (The layer file is below.)
+3. **Run `teiresias compat` against your layer.** `teiresias compat` (for the waiting version) or `teiresias compat 0.3.0`. With no layer it lists what changed in the stable surface. With your layer file it reports each thing you lean on, `ok` or `!!` with the reason, and ends with how many things there are to look at and "Nothing was changed." Exit `0` means nothing to look at, `4` means something is. (The layer file is below.)
 4. **Dry-run the migrations on a copy of each mind.** The new version applies its database changes when it starts, to every mind, and a change that fails stops the start. See that they apply to a copy first:
    - *An install made with the `teiresias` command:* `teiresias backup --to <folder>`, then `teiresias restore <folder> --home <a scratch folder> --yes` (restore asks first on a terminal; without one it needs `--yes`), then start the **new** program on that home (`teiresias start --home <scratch>`) and watch for the line that says the schema is in place. **Stop it at once** (`teiresias stop --home <scratch>`): a copy is a real house with the switches the original had, and it starts its own round of work about half a minute after it starts. Do not leave it running, and delete the scratch folder when you are done.
    - *A source checkout or a server set up by hand:* `pg_restore` the dump into a scratch database, then `PG_URL=postgresql://role@127.0.0.1/scratch npm run migrate` with the new code checked out (`migrations/README.md`). Nothing but the scratch database is touched.
@@ -41,14 +41,14 @@ A fork or a house layer says what it leans on, so `compat` can check each thing 
 {
   "format": 1,
   "name": "teiresias-house",
-  "tools": ["mind_write", "mind_search"],
+  "tools": ["remember", "search"],
   "routes": ["GET /api/search", "POST /api/observations"],
   "settings": ["MIND_NAME", "links"],
   "migrations": [{ "id": "9003_house_notes", "tables": ["observations"] }]
 }
 ```
 
-- `tools`: the tools you call, by name. Checked: still there, same input.
+- `tools`: the tools you call, by name (the twelve a mind is listed, not the verbs beneath them). Checked: still there, same input.
 - `routes`: the HTTP routes you use, as `references/generated/routes.md` writes them (method, a space, the path with `:name`); `*` for any method. Checked: still there, same caller (auth class).
 - `settings`: environment keys and per-mind switches you read (`references/generated/settings.md`). Checked: still there, same default.
 - `migrations`: your **own** migration files, with the tables each touches. Checked: that none of the new upstream migrations touches one of those tables, that none has a number yours already has, and that none is numbered below yours (see the next section).
@@ -63,6 +63,8 @@ Upstream keeps these from breaking without saying so, release by release (`surfa
 - the **HTTP routes** and who may call each;
 - the **settings keys** (environment keys and per-mind switches) and what a mind has when it has no row;
 - the **database schema, through the migrations** (a migration that has shipped is never edited; changes are new files).
+
+The version number says how much to expect. A step in the last number (0.2.1) is fixes only. A step in the middle one (0.3.0) brings something new, or a change people have to act on, such as a renamed tool, and its notes say what to do. While the first number is 0 the tools may still change (`docs/updates.md`, "How versions are numbered").
 
 A breaking change to any of these shows in the release's "For forks" line and in `compat`. Everything else (the daemon's passes, the wording, the dashboard) may change under you: it is your own code that reaches for it, or it is not.
 
@@ -94,7 +96,7 @@ You are not owed an upstream and it is not owed you. When you want its changes:
 
 ### What to tell them it does
 
-In this order: it asks (`Back up and update to 1.1.0? [y/N]`); it downloads the release and checks it against the checksum the signed list names, and then against the archive's own sums (the house is running all the while, and nothing has been changed); it **pauses** the house (about a minute, in which no mind answers); with the house paused it **backs up** every mind and the house's files, as `before-1.1.0`, and reads the backup back (so the backup holds everything the minds wrote up to the pause); it puts the new program next to the old one; it gives each mind's database the new version's changes, one at a time; it starts the house the way it was running and **asks each mind to answer**; and only when every mind has answered does it remove the old program. The backup stays.
+In this order: it asks (`Back up and update to 0.3.0? [y/N]`); it downloads the release and checks it against the checksum the signed list names, and then against the archive's own sums (the house is running all the while, and nothing has been changed); it **pauses** the house (about a minute, in which no mind answers); with the house paused it **backs up** every mind and the house's files, as `before-0.3.0`, and reads the backup back (so the backup holds everything the minds wrote up to the pause); it puts the new program next to the old one; it gives each mind's database the new version's changes, one at a time; it starts the house the way it was running and **asks each mind to answer**; and only when every mind has answered does it remove the old program. The backup stays.
 
 ### What it refuses
 
@@ -112,16 +114,16 @@ Each refusal is one sentence ending "Nothing was changed." Read it to your perso
 
 ### If it didn't take
 
-Exit code `3`, and the Version card says **put back**. It means the update stopped at a step, put the old program back where it was, restored the minds' databases from the backup it made (every mind that may have been changed, or all of them if it could not tell; each is restored beside the live database and swapped in only when it checked out), started the old version the way it was running, and asked each mind to answer. Usually nothing was lost; but if the new version had already been *running* when it failed, the minds are as they were when the update began and anything written in those few moments is not kept, and the words say so. If the backup itself could not be made, nothing was updated and the old version simply started again. `1.1.0` still waits, and trying again makes a fresh backup first.
+Exit code `3`, and the Version card says **put back**. It means the update stopped at a step, put the old program back where it was, restored the minds' databases from the backup it made (every mind that may have been changed, or all of them if it could not tell; each is restored beside the live database and swapped in only when it checked out), started the old version the way it was running, and asked each mind to answer. Usually nothing was lost; but if the new version had already been *running* when it failed, the minds are as they were when the update began and anything written in those few moments is not kept, and the words say so. If the backup itself could not be made, nothing was updated and the old version simply started again. `0.3.0` still waits, and trying again makes a fresh backup first.
 
 How to read it: `teiresias update --log` (or "Copy the details" on the Update page) prints the log: each step with its time, and the step that failed with **what Postgres or the system said, as it said it**. The log holds nothing a mind wrote (a message that quotes a value has the value left out), so it is safe to send in a report. Say to your person which step failed and in what words; do not try the update again until you both understand why.
 
 ### If putting it back failed too
 
-Exit code `3` again, said louder, and a hold is written: the house will not start into a half state. **Nothing was deleted**: the backup (`backups/before-1.1.0`) and both program folders (`<install>` and `<install>.previous-1.0.0`) are where they were. The sentence names the backup's path. Two ways on, your person's to choose:
+Exit code `3` again, said louder, and a hold is written: the house will not start into a half state. **Nothing was deleted**: the backup (`backups/before-0.3.0`) and both program folders (`<install>` and `<install>.previous-0.2.0`) are where they were. The sentence names the backup's path. Two ways on, your person's to choose:
 
 1. `teiresias update --recover`: tries again from the journal and the folders as they are.
-2. `teiresias restore "<the backup>" --force`: makes a whole new home from the backup (the home that is there is moved aside, not deleted; it asks first on a terminal, and without a terminal you pass `--yes`), and the old program is in `<install>.previous-1.0.0` if the new one is what is wrong.
+2. `teiresias restore "<the backup>" --force`: makes a whole new home from the backup (the home that is there is moved aside, not deleted; it asks first on a terminal, and without a terminal you pass `--yes`), and the old program is in `<install>.previous-0.2.0` if the new one is what is wrong.
 
 ### When it stopped (an update that did not end)
 

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { UNKNOWN_DATE } from "./text";
 
 /**
@@ -79,9 +80,7 @@ export function getRelativeTime(date: Date, timeZone: string = HOUSE_TZ, now: Da
   if (diffMins < 60) return `${diffMins}m ago`;
   if (diffHours < 24) return `${diffHours}h ago`;
   // A day or more: whole calendar days between the two local dates (at least 1: a 25-hour day can hold 24 hours twice).
-  const [y1, m1, d1] = localDay(date, timeZone).split("-").map(Number);
-  const [y2, m2, d2] = localDay(now, timeZone).split("-").map(Number);
-  const diffDays = Math.max(1, Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000));
+  const diffDays = Math.max(1, calendarDaysBetween(localDay(date, timeZone), localDay(now, timeZone)));
   if (diffDays === 1) return "yesterday";
   if (diffDays < 7) return `${diffDays} days ago`;
   return date.toLocaleDateString("en-GB", { month: "short", day: "numeric", timeZone });
@@ -102,52 +101,70 @@ export function getRelativeTime(date: Date, timeZone: string = HOUSE_TZ, now: Da
 export type AgeStyle = "words" | "bare" | "gauge" | "nearest";
 
 // ---------------------------------------------------------------------------
-// Clock times for the v2 readers (phase 3 step 10), in the house's zone.
+// Clock times for the v2 readers (phase 3 step 10), in the mind's zone.
+//
+// One clock (round 2, phase 5, fix 17; cross-system X4, 29 Nov 2026): these were always the house's zone, London,
+// whatever the mind's. A New York mind's memory of 23:30 on 1 July was "2 Jul" in every tool reply, beside a dashboard
+// and a night that said 1 July. Each helper now takes a zone, and with none given reads the clock the call runs under:
+// withMindClock sets it to the mind's zone (MIND_TIMEZONE) for every request (index.ts fetchWith), every tool call
+// (mcp/registry.ts) and every tick (daemon/index.ts processSubconscious). Outside them, it is the house's.
 // ---------------------------------------------------------------------------
 
 export const HOUSE_TZ = "Europe/London";
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function housePart(d: Date): { y: number; mo: number; d: number; wd: string; hm: string } {
+const clocks = new AsyncLocalStorage<string>();
+
+/** Runs `fn` on the mind's clock: every day and time said inside it, with no zone given, is in the mind's zone. */
+export function withMindClock<T>(env: { MIND_TIMEZONE?: string }, fn: () => T): T {
+  return clocks.run(mindTimeZone(env), fn);
+}
+
+/** The zone of the clock this runs under: the mind's, inside withMindClock; the house's outside it. */
+export function clockZone(): string {
+  return clocks.getStore() ?? HOUSE_TZ;
+}
+
+function housePart(d: Date, timeZone: string = clockZone()): { y: number; mo: number; d: number; wd: string; hm: string } {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: HOUSE_TZ, weekday: "short", year: "numeric", month: "numeric", day: "numeric",
+    timeZone, weekday: "short", year: "numeric", month: "numeric", day: "numeric",
     hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).formatToParts(d);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return { y: Number(get("year")), mo: Number(get("month")), d: Number(get("day")), wd: get("weekday"), hm: `${get("hour")}:${get("minute")}` };
 }
 
-/** '19:02' today, '21 Sep 19:02' on another day, '21 Sep 2025 19:02' in another year. */
-export function formatClock(d: Date, now: Date = new Date()): string {
+/** '19:02' today, '21 Sep 19:02' on another day, '21 Sep 2025 19:02' in another year: in the mind's zone. */
+export function formatClock(d: Date, now: Date = new Date(), timeZone: string = clockZone()): string {
   if (!isValidDate(d)) return UNKNOWN_DATE;
-  const a = housePart(d);
-  const n = housePart(now);
+  const a = housePart(d, timeZone);
+  const n = housePart(now, timeZone);
   if (a.y === n.y && a.mo === n.mo && a.d === n.d) return a.hm;
   return `${a.d} ${SHORT_MONTHS[a.mo - 1]}${a.y === n.y ? "" : ` ${a.y}`} ${a.hm}`;
 }
 
-/** 'Tue 23 Sep, 21:40': a landing's own stamp. */
-export function formatLandingStamp(d: Date): string {
+/** 'Tue 23 Sep, 21:40': a landing's own stamp, in the mind's zone. */
+export function formatLandingStamp(d: Date, timeZone: string = clockZone()): string {
   if (!isValidDate(d)) return UNKNOWN_DATE;
-  const a = housePart(d);
+  const a = housePart(d, timeZone);
   return `${a.wd} ${a.d} ${SHORT_MONTHS[a.mo - 1]}, ${a.hm}`;
 }
 
-/** '14 Nov 2025': a day, for a memory's date. */
-export function formatDay(d: Date): string {
+/** '14 Nov 2025': the day a moment fell on in the mind's zone, for a memory's date. */
+export function formatDay(d: Date, timeZone: string = clockZone()): string {
   if (!isValidDate(d)) return UNKNOWN_DATE;
-  const a = housePart(d);
+  const a = housePart(d, timeZone);
   return `${a.d} ${SHORT_MONTHS[a.mo - 1]} ${a.y}`;
 }
 
 /**
  * A calendar day as the house shows one: '19 Aug' for '2026-08-19', with
- * its year ('19 Aug 2025') when that is not the house year of `now`. The
- * day is the one given, never moved by a zone: a DATE has none.
+ * its year ('19 Aug 2025') when that is not the year of `now` in the mind's
+ * zone. The day is the one given, never moved by a zone: a DATE has none.
  */
-export function formatCalendarDay(ymd: string, now: Date = new Date()): string {
+export function formatCalendarDay(ymd: string, now: Date = new Date(), timeZone: string = clockZone()): string {
   const [y, m, d] = ymd.slice(0, 10).split("-").map(Number);
-  return `${d} ${SHORT_MONTHS[m - 1]}${y === housePart(now).y ? "" : ` ${y}`}`;
+  return `${d} ${SHORT_MONTHS[m - 1]}${y === housePart(now, timeZone).y ? "" : ` ${y}`}`;
 }
 
 /**
@@ -167,9 +184,9 @@ export function dateOnly(v: unknown): string | null {
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
 }
 
-/** 'YYYY-MM-DD' of the house day a moment falls on: what a date filter compares. */
-export function houseDay(d: Date): string {
-  const a = housePart(d);
+/** 'YYYY-MM-DD' of the day a moment falls on in the mind's zone: what a date filter compares. */
+export function houseDay(d: Date, timeZone: string = clockZone()): string {
+  const a = housePart(d, timeZone);
   return `${a.y}-${String(a.mo).padStart(2, "0")}-${String(a.d).padStart(2, "0")}`;
 }
 
@@ -223,6 +240,15 @@ export function localMinute(d: Date, timeZone: string): string {
   if (!isValidDate(d)) return UNKNOWN_DATE;
   const a = localParts(d, timeZone);
   return `${localDay(d, timeZone)} ${String(a.h).padStart(2, "0")}:${String(a.mi).padStart(2, "0")}`;
+}
+
+/** Whole calendar days from one 'YYYY-MM-DD' to another, a later day positive. Pure date arithmetic, no zone. */
+export function calendarDaysBetween(from: string, to: string): number {
+  const utc = (day: string): number => {
+    const [y, m, d] = day.slice(0, 10).split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
 }
 
 /** A calendar day moved by n days ('2026-09-27', 1 → '2026-09-28'). Pure date arithmetic, no zone. */

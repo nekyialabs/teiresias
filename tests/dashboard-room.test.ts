@@ -100,10 +100,10 @@ test("room: a drive's level stays between 0 and 1", () => {
 
 test("room: the weather strip says which days are the weather now, which are another, and which have no reading", () => {
   const days = [
-    { day: "2026-10-22", word: null, readings: 0 },
-    { day: "2026-10-23", word: "uneasy", readings: 2 },
-    { day: "2026-10-24", word: "easy", readings: 3 },
-    { day: "2026-10-25", word: "Easy, unhurried", readings: 3 },
+    { day: "2026-10-22", word: null, readings: 0, word_count: 0 },
+    { day: "2026-10-23", word: "uneasy", readings: 2, word_count: 2 },
+    { day: "2026-10-24", word: "easy", readings: 3, word_count: 3 },
+    { day: "2026-10-25", word: "Easy, unhurried", readings: 3, word_count: 3 },
   ];
   const strip = weatherStrip(days, "easy, unhurried");
   assert.deepEqual(strip.map((c) => c.tone), ["none", "other", "same", "same"]);
@@ -125,6 +125,10 @@ test("room: the sentences under the weather word", () => {
   assert.equal(sourceSentence({ ...now, word: null }, "Wren"), null);
   assert.equal(frontSentence(now), "A standing front: settled warm, 3 days.");
   assert.equal(frontSentence({ ...now, front: null }), null);
+  assert.deepEqual(now.frontLeftOut, [], "a server that sends no days left out: none");
+  const sent = serverRoom();
+  ((sent.weather as Record<string, Record<string, unknown>>).now).front_left_out = ["2026-10-25", 7, "2026-10-24"];
+  assert.deepEqual(normalizeRoom(sent).weather.now.frontLeftOut, ["2026-10-25", "2026-10-24"], "the days, and nothing that is not one");
   assert.equal(weatherFoot(now, "Europe/London"), "from 11 feelings · read 15:30");
   assert.equal(weatherFoot({ ...now, stale: true }, "Europe/London"), "from 11 feelings · read 15:30 · an older reading");
   assert.equal(weatherFoot({ ...now, word: null }, "Europe/London"), "no reading yet");
@@ -223,4 +227,12 @@ test("room: the little constellation is the same every time for the same seed, a
   for (const s of a.stars) { assert.ok(s.x >= 0 && s.x <= 100 && s.y >= 0 && s.y <= 100); assert.ok(s.group >= 0 && s.group < 4); }
   for (const l of a.lines) assert.ok(l.a < l.b);
   assert.deepEqual(constellation(0, 1).lines, []);
+});
+
+test("room: the offers by kind are read as counts (round 2, dashboard finding 6); a server before them sends none, read as null", () => {
+  const older = normalizeRoom(serverRoom());
+  assert.equal(older.beneath.offers_by_kind, null, "not sent: the Rising page speaks of the offers in general");
+  const raw = serverRoom();
+  raw.beneath = { ...(raw.beneath as Record<string, unknown>), offers_by_kind: { link: 2, organ_growth: "1", stray: -3, lesson: 0 } };
+  assert.deepEqual(normalizeRoom(raw).beneath.offers_by_kind, { link: 2, organ_growth: 1 });
 });

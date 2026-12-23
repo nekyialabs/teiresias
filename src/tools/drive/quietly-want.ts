@@ -12,6 +12,7 @@ import {
 import { clamp, fmt } from "./format";
 import { readDriveContext } from "./context";
 import { applyNudges, renderNudgeLines } from "./nudges";
+import { notKept, refused } from "../../shared/call-trace";
 
 // ============================================================
 // quietly_want — appetite, noticed. Inner ledger + SEEKING nudge.
@@ -22,14 +23,14 @@ export async function handleQuietlyWant(env: Env, params: Record<string, unknown
   // about stays the free text it was; a list of names (links on) is read as things the want is about (memory_entities, 0011),
   // and its names are the free text too, so the want reads as it always did.
   const aboutReq = await aboutOf(env, params, "quietly_want", true);
-  if (typeof aboutReq === "string") return aboutReq;
+  if (typeof aboutReq === "string") return refused(aboutReq);
   const about = aboutReq && !aboutReq.quiet ? aboutReq.items.map((i) => i.name).join(", ")
     : typeof params.about === "string" ? params.about.trim() || undefined : undefined;
   const chargeRaw = (params.charge as number | undefined) ?? 0.4;
 
-  if (!body) return DRIVES_WANT_NEEDS_BODY;
+  if (!body) return refused(DRIVES_WANT_NEEDS_BODY);
   if (typeof chargeRaw !== "number" || !Number.isFinite(chargeRaw)) {
-    return DRIVES_WANT_BAD_CHARGE;
+    return refused(DRIVES_WANT_BAD_CHARGE);
   }
   const charge = clamp(chargeRaw, 0, 1);
 
@@ -46,7 +47,7 @@ export async function handleQuietlyWant(env: Env, params: Record<string, unknown
     if (!row) await releaseReceipt(db);
     return row;
   })) as { id: number | string } | null;
-  if (!entry) return DRIVES_WANT_FAILED;
+  if (!entry) return notKept(DRIVES_WANT_FAILED);
   const entryId = Number(entry.id);
 
   // SEEKING feels it — same code path as drive_perceive (spec §1.4).

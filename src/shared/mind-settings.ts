@@ -53,7 +53,9 @@
  * lesson_proposals: at night the daemon drafts a lesson from memories that
  * linked together as mistakes or corrections and offers it in tend (needs
  * external_consolidation, since the memories go to the same night model
- * that writes gists; src/shared/leaves.ts says so while it is on).
+ * that writes gists; src/shared/leaves.ts says so while it is on; and needs
+ * lessons, since a kept lesson is found only with lessons on:
+ * readLessonProposalsOn).
  * mind_search always ends with Connected (up to CONNECTED_MAX links from the
  * memories it showed, never an unanswered offer) and, with lessons on, opens
  * with the lessons that fit the query.
@@ -75,6 +77,14 @@
  * evidence, two things named together in 3 or more of the mind's live memories over 2 or more of its days, weighed
  * by how rare that is for the two of them, at night only. Off, the offers are made as before: the biggest things
  * paired by size, every tick.
+ * search_seen (migration 0029; the house's answer to question 1 of the cross-system audit, 29 Nov 2026): the first
+ * three memories a mind_search shows are stamped seen_in_search_at, and the deep pass counts that as a touch beside
+ * surfaced, read and linked. Nothing else reads it (never access_count, ranking, novelty or the orphan pass: being
+ * shown in search is still not being used, Simon 25 Oct). Off for every mind: nothing is stamped and the deep pass
+ * reads what it read before.
+ * front_coverage (round 2, 15b, 29 Nov 2026; daemon/weather-front.ts): a day counts toward a weather front only when at
+ * least FRONT_MIN_COVERAGE (0.3) of its feeling words are ones the lexicon knows; a day under it breaks a streak as a day
+ * with no reading does. Off for every mind: a day's reading counts however few of its words were known, as before.
  * model_stamp (migration 0005; shared/call-stamp.ts): the mind's own writes carry the model it said it was on
  * (written_model) and the MCP session (written_session); ritual_orient says when another model wrote lately and
  * mind_search tags a line written under another model than this session's. Off for every mind: nothing is stamped,
@@ -113,6 +123,10 @@
  * things the message names, and no memory line). It is read only while the cue switch is on.
  * cue_hint_always_here (the same): a JSON array of names and thing ids that the name hint never points at, such as the person the mind
  * lives with. A name is the thing's own name or any alias. No row is no list.
+ * cue_index (src/daemon/cue-index.ts, src/shared/cue-index.ts, docs/cue.md "The index"): on, the night makes a map of what the mind
+ * keeps (its topics and its busiest things) from the stored vectors, words and counts, no model and nothing sent; ritual_orient shows it
+ * ("What you keep"), and with the cue in hint mode a message that holds a topic's words points at that topic too. Off for every mind
+ * until it is switched on; off, no pass runs, the landing has no such block and the hint is as it was.
  * lesson_triggers (src/memory/lesson-triggers.ts, docs/cue.md "Lesson triggers"): on, and with lessons on too, a mind can give a lesson a
  * trigger (lesson_keep's `trigger`), and a Claude Code PreToolUse hook (skills/teiresias/hooks/lesson-triggers.mjs) holds a tool call that
  * fits one with the lesson's words, matched by patterns and no model. Off for every mind until it is switched on; off, lesson_keep lists what it
@@ -185,8 +199,8 @@ export type MindFlag = "event_gather" | "mood_cloud"
   | "links" | "link_names" | "reasons_kept" | "landing_question"
   | "lessons" | "lesson_proposals" | "thread_areas" | "idle_thresholds" | "link_fade"
   | "meaning_projection"
-  | "model_stamp" | "lived_days" | "identity_diff" | "fade_question" | "cue" | "lesson_triggers"
-  | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence";
+  | "model_stamp" | "lived_days" | "identity_diff" | "fade_question" | "cue" | "cue_index" | "lesson_triggers"
+  | "lesson_strength_rank" | "tool_log_trim" | "proximity_evidence" | "search_seen" | "front_coverage";
 
 /**
  * Switches that are on unless a mind stores them false. dormancy (review
@@ -311,6 +325,24 @@ export async function readLessonTriggersOn(env: Env): Promise<boolean> {
     const row = await dbOf(env).one(`
       SELECT COALESCE(bool_and(value = 'true'::jsonb), false) AS on_both, COUNT(*) AS n
       FROM mind_settings WHERE key IN ('lesson_triggers', 'lessons')
+    `);
+    return row?.on_both === true && Number(row?.n) === 2;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether lesson proposals are on for this mind: lesson_proposals is stored true AND lessons is on. A drafted lesson the mind keeps is
+ * found only with lessons on (lesson_keep is listed and mind_search shows lessons only then), so with lessons off it is never drafted,
+ * offered or said (system check, 18 Dec 2026, S2). external_consolidation is its own gate, read where the memories would leave. Read
+ * fresh, never throws: a failed read is off, which is no draft and no offer.
+ */
+export async function readLessonProposalsOn(env: Env): Promise<boolean> {
+  try {
+    const row = await dbOf(env).one(`
+      SELECT COALESCE(bool_and(value = 'true'::jsonb), false) AS on_both, COUNT(*) AS n
+      FROM mind_settings WHERE key IN ('lesson_proposals', 'lessons')
     `);
     return row?.on_both === true && Number(row?.n) === 2;
   } catch {

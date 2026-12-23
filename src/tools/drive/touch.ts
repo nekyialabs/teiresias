@@ -21,7 +21,7 @@ export async function handleDriveTouch(env: Env, params: Record<string, unknown>
   const intensityRaw = (params.intensity as number | undefined) ?? 0.6;
 
   if (!kind) {
-    return `drive_touch needs \`kind\`. Canonical kinds: ${CANONICAL_TOUCH_KINDS.join(", ")} — live kinds are whatever the walked-in drives' touch_affinities respond to.`;
+    return `drive {action: "touch"} needs \`kind\`. Canonical kinds: ${CANONICAL_TOUCH_KINDS.join(", ")} — live kinds are whatever the walked-in drives' touch_affinities respond to.`;
   }
   if (typeof intensityRaw !== "number" || !Number.isFinite(intensityRaw)) {
     return DRIVES_TOUCH_BAD_INTENSITY;
@@ -42,7 +42,7 @@ export async function handleDriveTouch(env: Env, params: Record<string, unknown>
     const ev = await insertEvent(env, perception, {}, undefined, DRIVES_NO_RESPONDING_KIND(kind));
     let out = kinds.length
       ? DRIVES_TOUCH_NONE_RESPOND(kind, kinds.join(", "))
-      : `No walked-in drive has touch_affinities yet — touch moves nothing until they're tuned in (drive_tune). Canonical kinds: ${CANONICAL_TOUCH_KINDS.join(", ")}.`;
+      : `No walked-in drive has touch_affinities yet — touch moves nothing until they're tuned in (drive {action: "tune"}). Canonical kinds: ${CANONICAL_TOUCH_KINDS.join(", ")}.`;
     out += ev.id !== null ? DRIVES_EVENT_LOGGED_ANYWAY(ev.id) : `\n⚠ ${ev.warning}`;
     return out;
   }

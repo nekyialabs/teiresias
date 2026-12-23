@@ -5,7 +5,7 @@
  * cloud-setups/limbic/): Panksepp-tagged drives, lazy leaky-integrator decay
  * toward an environment-biased baseline, body-feel bands, touch deltas,
  * safeword damper. The engine is hers; the sensorium is ours — the env
- * payload is the HOUSE (her-state, presence, inner weather, circadian),
+ * payload is the HOUSE (the person's state, presence, inner weather, circadian),
  * never the sky (spec decision #1).
  *
  * Stance (spec decision #4): drive state biases surfacing, expression, and
@@ -32,6 +32,7 @@ import {
   DRIVE_DEFAULT_HALF_LIFE_HOURS,
 } from "../shared/constants";
 import { readMindSwitch } from "../shared/mind-settings";
+import { personBlock, signalsNow } from "../shared/signal-names";
 import { dbOf } from "../db";
 
 // ============================================================
@@ -326,7 +327,7 @@ function parseDriveRow(r: Record<string, unknown>): DriveRow {
     floor: Number(r.floor ?? 0),
     ceiling: Number(r.ceiling ?? 1),
     half_life_hours: Number(r.half_life_hours ?? DRIVE_DEFAULT_HALF_LIFE_HOURS),
-    env_sensitivity: parseJson<Record<string, number>>(r.env_sensitivity, {}),
+    env_sensitivity: signalsNow(parseJson<Record<string, number>>(r.env_sensitivity, {})),
     body_feel: parseJson<BodyFeelBand[]>(r.body_feel, []),
     action_bias: parseJson<ActionBiasBand[]>(r.action_bias, []),
     regulation_note: (r.regulation_note as string) ?? null,
@@ -439,7 +440,7 @@ export async function readFreshPulseSignals(
     const w = envFreshnessWeight(toDate(row.created_at), now);
     if (!(w > 0)) continue; // also a weight that is not a number (a bad timestamp)
     const content = parseJson<Record<string, unknown>>(row.content, {});
-    for (const [key, value] of Object.entries(content)) {
+    for (const [key, value] of Object.entries(signalsNow(content))) {
       // circadian_night is binary and the tick knows the hour itself.
       if (key === "circadian_night" || key in signals) continue;
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
@@ -464,7 +465,7 @@ export async function readLatestTickEnvironment(
   if (!row) return null;
   const at = toDate(row.created_at);
   if (!Number.isFinite(at.getTime())) return null;
-  return { payload: parseJson<Record<string, number>>(row.content, {}), at };
+  return { payload: signalsNow(parseJson<Record<string, number>>(row.content, {})), at };
 }
 
 /** Latest environment payload row, or null when none exists yet. */
@@ -480,7 +481,7 @@ export async function readLatestEnvironment(
   `);
   if (!row) return null;
   return {
-    payload: parseJson<Record<string, number>>(row.content, {}),
+    payload: signalsNow(parseJson<Record<string, number>>(row.content, {})),
     at: toDate(row.created_at),
   };
 }
@@ -492,16 +493,17 @@ export async function readLatestEnvironment(
 /**
  * DERIVED ENV FIELD CONTRACT — `env_sensitivity` weights on `drives` rows
  * reference THESE keys ONLY (spec §Sensorium 2; NOT documented in the
- * migration file by design — this comment block is the canonical list):
+ * migration file by design — this comment block is the canonical list; two
+ * had other names once, still read: shared/signal-names.ts):
  *
  *   inner_valence    [-1, 1]  core affect centroid valence (mind's own organ)
  *   inner_arousal    [-1, 1]  core affect centroid arousal (mind's own organ), centred: arousal 0..1 as 2 x arousal - 1
  *   circadian_night  {0, 1}   existing circadian period (mind's own organ)
- *   her_presence     [0, 1]   PRESENCE_BASE[state] × linear fade to 0 over
+ *   person_presence  [0, 1]   PRESENCE_BASE[state] × linear fade to 0 over
  *                             PRESENCE_FADE_MINUTES of effective inactivity
  *                             (minutesSinceActivity + house-row age):
  *                             active→1, idle→0.5, offline→0.25, all fading
- *   her_warmth       [-1, 1]  mean of the FRESH her.* sub-signals:
+ *   person_warmth    [-1, 1]  mean of the FRESH person.* sub-signals:
  *                             sleep  = clamp((sleepMin−300)/180, −1, 1)
  *                                      only while sleepAgeMin + row age ≤
  *                                      SLEEP_FRESH_MAX_MIN (per-field age —
@@ -550,33 +552,33 @@ function deriveHouseFields(
       ? (v as Record<string, unknown>)
       : null;
 
-  // her_presence — recency curve over effective inactivity.
+  // person_presence: recency curve over effective inactivity.
   const presence = block(content.presence);
   if (presence) {
     const base = PRESENCE_BASE[String(presence.state)];
     const mins = num(presence.minutesSinceActivity);
     if (base !== undefined && mins !== null) {
       const effMin = Math.max(0, mins) + rowAgeMin;
-      out.her_presence = base * clamp(1 - effMin / PRESENCE_FADE_MINUTES, 0, 1);
+      out.person_presence = base * clamp(1 - effMin / PRESENCE_FADE_MINUTES, 0, 1);
     }
   }
 
-  // her_warmth — mean of whichever her.* sub-signals are fresh PER FIELD.
-  const her = block(content.her);
-  if (her) {
+  // person_warmth: mean of whichever person.* sub-signals are fresh PER FIELD.
+  const person = block(personBlock(content));
+  if (person) {
     const parts: number[] = [];
-    const sleepMin = num(her.sleepMin);
-    const sleepAgeMin = num(her.sleepAgeMin);
+    const sleepMin = num(person.sleepMin);
+    const sleepAgeMin = num(person.sleepAgeMin);
     if (sleepMin !== null && sleepAgeMin !== null && sleepAgeMin + rowAgeMin <= SLEEP_FRESH_MAX_MIN) {
       parts.push(clamp((sleepMin - 300) / 180, -1, 1));
     }
-    const mealAgeMin = num(her.mealAgeMin);
+    const mealAgeMin = num(person.mealAgeMin);
     if (mealAgeMin !== null) {
       const effMealAge = Math.max(0, mealAgeMin) + rowAgeMin;
       parts.push(clamp(1 - effMealAge / MEAL_WARMTH_WINDOW_MIN, -1, 1));
     }
     if (parts.length > 0) {
-      out.her_warmth = parts.reduce((a, b) => a + b, 0) / parts.length;
+      out.person_warmth = parts.reduce((a, b) => a + b, 0) / parts.length;
     }
   }
 

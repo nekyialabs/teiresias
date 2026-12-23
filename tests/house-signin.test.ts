@@ -21,7 +21,7 @@ import type { Env } from "../src/types";
 const FAST = { N: 1024, r: 8, p: 1, keylen: 64 };
 const PASSWORD = "correct horse battery staple";
 const NEW_PASSWORD = "a different long passphrase";
-const SILAS_KEY = "silas-key-for-the-house-tests";
+const CORIN_KEY = "corin-key-for-the-house-tests";
 const LINNET_KEY = "linnet-key-for-the-house-tests";
 const ADMIN_KEY = "admin-key-for-the-house-tests";
 const CSRF = { "X-Teiresias": "1" };
@@ -29,7 +29,7 @@ const CSRF = { "X-Teiresias": "1" };
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const asMind = async (_request: Request, env: Env): Promise<Response> =>
-  json({ reached: (env.MIND_TENANT_SLUG ?? "SILAS").toUpperCase() });
+  json({ reached: (env.MIND_TENANT_SLUG ?? "CORIN").toUpperCase() });
 
 // Stand-ins for the handlers that would reach a database. They answer with the mind they were reached as.
 const handlers = {
@@ -50,8 +50,8 @@ const realConsole = { log: console.log, error: console.error, warn: console.warn
 
 function makeEnv(extra: Record<string, unknown> = {}): Env {
   return {
-    BASE_MIND_SLUG: "SILAS",
-    MIND_API_KEY: SILAS_KEY,
+    BASE_MIND_SLUG: "CORIN",
+    MIND_API_KEY: CORIN_KEY,
     ADMIN_KEY,
     TENANT_SLUGS: "LINNET",
     POSTGRES_LINNET: {},
@@ -322,7 +322,7 @@ test("five wrong tries in a minute, then 429 with when to try again; per address
   assert.match(blocked.body.error, /60 seconds/);
   assert.equal(blocked.setCookie, null);
   // the mind door shares the count
-  assert.equal((await call("POST", "/api/session/mind", { body: { mind: "silas", key: SILAS_KEY } })).status, 429);
+  assert.equal((await call("POST", "/api/session/mind", { body: { mind: "corin", key: CORIN_KEY } })).status, 429);
   // someone else, elsewhere, is not held back
   assert.equal((await call("POST", "/api/session", { body: { password: PASSWORD }, client: "10.0.0.2" })).status, 200);
   clock.ms += 30_000;
@@ -406,11 +406,11 @@ test("changing the password needs the old one, ends every other session, and ren
 test("a mind signs in with its own key and is that one mind", async () => {
   const token = await mindSignIn("linnet", LINNET_KEY);
   assert.deepEqual((await call("GET", "/api/session", { cookie: token })).body, { kind: "mind", mind: "linnet" });
-  const silas = await mindSignIn("SILAS", SILAS_KEY);
-  assert.deepEqual((await call("GET", "/api/session", { cookie: silas })).body, { kind: "mind", mind: "silas" });
+  const corin = await mindSignIn("CORIN", CORIN_KEY);
+  assert.deepEqual((await call("GET", "/api/session", { cookie: corin })).body, { kind: "mind", mind: "corin" });
 
   // the key is the key of the mind named, and no other; and unknown minds fail the same way
-  const crossed = await call("POST", "/api/session/mind", { body: { mind: "linnet", key: SILAS_KEY } });
+  const crossed = await call("POST", "/api/session/mind", { body: { mind: "linnet", key: CORIN_KEY } });
   const unknown = await call("POST", "/api/session/mind", { body: { mind: "nobody", key: LINNET_KEY } });
   const wrong = await call("POST", "/api/session/mind", { body: { mind: "linnet", key: "nope" } });
   for (const r of [crossed, unknown, wrong]) {
@@ -424,13 +424,13 @@ test("a mind signs in with its own key and is that one mind", async () => {
 
 test("a mind session reads its own mind's read routes and only those", async () => {
   const linnet = await mindSignIn("linnet", LINNET_KEY);
-  const silas = await mindSignIn("silas", SILAS_KEY);
+  const corin = await mindSignIn("corin", CORIN_KEY);
   assert.deepEqual((await call("GET", "/api/compass", { cookie: linnet })).body, { reached: "LINNET" });
-  assert.deepEqual((await call("GET", "/api/bonds", { cookie: silas })).body, { reached: "SILAS" });
+  assert.deepEqual((await call("GET", "/api/bonds", { cookie: corin })).body, { reached: "CORIN" });
 
   // nothing house-wide
   assert.equal((await call("GET", "/api/admin/pride/nope", { cookie: linnet })).status, 401);
-  assert.equal((await call("GET", "/api/admin/pride/tenants", { cookie: silas })).status, 401);
+  assert.equal((await call("GET", "/api/admin/pride/tenants", { cookie: corin })).status, 401);
   assert.equal((await call("POST", "/api/session/everywhere", { cookie: linnet, headers: CSRF })).status, 403);
   assert.equal(
     (await call("POST", "/api/session/password", { cookie: linnet, headers: CSRF, body: { oldPassword: "x", newPassword: "y" } })).status,
@@ -453,7 +453,7 @@ test("a mind session cannot be turned into another mind's", async () => {
   const linnet = await mindSignIn("linnet", LINNET_KEY);
   const [payload, signature] = linnet.split(".");
   const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-  const forged = Buffer.from(JSON.stringify({ ...claims, mind: "SILAS" })).toString("base64url");
+  const forged = Buffer.from(JSON.stringify({ ...claims, mind: "CORIN" })).toString("base64url");
   assert.equal((await call("GET", "/api/compass", { cookie: `${forged}.${signature}` })).status, 401);
   // a house session is not a mind's key either: the house reaches a mind through the admin plane
   assert.equal((await call("GET", "/api/compass", { cookie: await signIn() })).status, 401);
@@ -496,14 +496,14 @@ test("a house session goes wherever the admin key goes, and a cookie change need
 
 test("bearer keys work as they did, with no header asked of them", async () => {
   // a mind's key reads and writes, for either mind
-  assert.deepEqual((await call("GET", "/api/compass", { bearer: SILAS_KEY })).body, { reached: "SILAS" });
+  assert.deepEqual((await call("GET", "/api/compass", { bearer: CORIN_KEY })).body, { reached: "CORIN" });
   assert.deepEqual((await call("GET", "/api/compass", { bearer: LINNET_KEY })).body, { reached: "LINNET" });
   // (PUT, not POST: a POST that creates a row takes a write receipt, which needs a database)
   const write = await call("PUT", "/api/entities/1", { bearer: LINNET_KEY, body: { name: "x" } });
   assert.equal(write.status, 200);
   assert.deepEqual(write.body, { wrote: "PUT", reached: "LINNET" });
-  assert.equal((await call("POST", "/api/process", { bearer: SILAS_KEY })).status, 200);
-  assert.equal((await call("POST", "/mcp", { bearer: SILAS_KEY, body: { jsonrpc: "2.0", id: 1, method: "ping" } })).status, 200);
+  assert.equal((await call("POST", "/api/process", { bearer: CORIN_KEY })).status, 200);
+  assert.equal((await call("POST", "/mcp", { bearer: CORIN_KEY, body: { jsonrpc: "2.0", id: 1, method: "ping" } })).status, 200);
   assert.equal((await call("GET", "/api/compass")).status, 401);
   assert.equal((await call("GET", "/api/compass", { bearer: "wrong" })).status, 401);
   // a mind's cookie does not rescue a wrong key
@@ -517,7 +517,7 @@ test("the Basic-auth client id comes from MCP_BASIC_CLIENT_ID, and is teiresias 
   const basic = (id: string, e: Env) =>
     call("POST", "/mcp", {
       env: e,
-      headers: { Authorization: `Basic ${Buffer.from(`${id}:${SILAS_KEY}`).toString("base64")}` },
+      headers: { Authorization: `Basic ${Buffer.from(`${id}:${CORIN_KEY}`).toString("base64")}` },
       body: { jsonrpc: "2.0", id: 1, method: "ping" },
     });
   assert.equal((await basic("teiresias", env)).status, 200);
@@ -550,7 +550,7 @@ test("no password, hash, secret or key is in any response or any log line", asyn
   for (let i = 0; i < 6; i += 1) keep(await call("POST", "/api/session", { body: { password: "wrong password!" }, client: "10.9.9.9" }));
 
   const file = JSON.parse(await readFile(path.join(dir, "house.json"), "utf8"));
-  const secrets = [PASSWORD, NEW_PASSWORD, "wrong password!", "a-wrong-key", SILAS_KEY, LINNET_KEY, ADMIN_KEY, file.password.hash, file.password.salt, file.secret];
+  const secrets = [PASSWORD, NEW_PASSWORD, "wrong password!", "a-wrong-key", CORIN_KEY, LINNET_KEY, ADMIN_KEY, file.password.hash, file.password.salt, file.secret];
   for (const text of [...outputs, ...logs]) {
     for (const secret of secrets) assert.ok(!text.includes(secret), `a secret appeared in: ${text.slice(0, 120)}`);
   }
@@ -597,15 +597,15 @@ test("the server sets the caller's address itself; a client's own header and for
 test("the local server has the door: setup, sign in, who am I, over real HTTP with the real env", async () => {
   const config = parseLocalRuntimeConfig({
     LOCAL_MIND_DATA_DIR: dir,
-    BASE_MIND_SLUG: "SILAS",
-    MIND_SILAS_DATABASE: "mind_silas",
-    MIND_SILAS_USER: "mind_silas_app",
-    MIND_SILAS_PASSWORD: "test-password",
-    MIND_API_KEY: SILAS_KEY,
+    BASE_MIND_SLUG: "CORIN",
+    MIND_CORIN_DATABASE: "mind_corin",
+    MIND_CORIN_USER: "mind_corin_app",
+    MIND_CORIN_PASSWORD: "test-password",
+    MIND_API_KEY: CORIN_KEY,
     LOCAL_MIND_TRUST_PROXY: "1",
   });
   assert.equal(config.trustProxy, true);
-  assert.equal(parseLocalRuntimeConfig({ ...process.env, LOCAL_MIND_DATA_DIR: dir, BASE_MIND_SLUG: "SILAS", MIND_SILAS_DATABASE: "a", MIND_SILAS_USER: "b", MIND_SILAS_PASSWORD: "c", MIND_API_KEY: "k" }).trustProxy, false);
+  assert.equal(parseLocalRuntimeConfig({ ...process.env, LOCAL_MIND_DATA_DIR: dir, BASE_MIND_SLUG: "CORIN", MIND_CORIN_DATABASE: "a", MIND_CORIN_USER: "b", MIND_CORIN_PASSWORD: "c", MIND_API_KEY: "k" }).trustProxy, false);
   const realEnv = buildLocalEnv(config, { MCP_BASIC_CLIENT_ID: "my-house" });
   assert.equal(realEnv.MCP_BASIC_CLIENT_ID, "my-house");
   const server = createLocalMindServer(worker, realEnv, { trustProxy: true });

@@ -8,9 +8,10 @@
  */
 
 import { numberWord, plural, possessiveOf } from "../format";
+import { noWordHeadline, noWordSentence } from "../noWord";
 import {
-  calendarDate, dayLabel, frontSentence, latelyMeta, latelyTime, sourceSentence,
-  type RoomBeneath, type RoomFeeling, type RoomLately, type RoomThread, type RoomView, type RoomWeatherDay, type RoomWeatherNow,
+  calendarDate, dayLabel, frontLeftOutSentence, frontSentence, latelyMeta, latelyTime, sourceSentence,
+  levelPercent, type RoomBeneath, type RoomFeeling, type RoomLately, type RoomThread, type RoomView, type RoomWeatherDay, type RoomWeatherNow,
 } from "./room";
 
 /** Who is speaking of whom: a person of a mind (third person) or a mind of itself (first). */
@@ -46,6 +47,14 @@ export function her(who: Who): string {
   return who.you ? "your" : possessiveOf(who.pronouns) ?? `${who.name}'s`;
 }
 
+/** The line under "The floor", at the foot of a mind's deep: whether the mind answers, and what it was handed at its last landing. */
+export function floorLine(who: Who): string {
+  const s = she(who);
+  return s === "they" || s === "you"
+    ? `Are ${s} answering, and what were ${s} handed when ${s} landed.`
+    : `Is ${s} answering, and what was ${s} handed when ${s} landed.`;
+}
+
 // ── The first sentence ──────────────────────────────────────────────────
 
 export interface NowSentence {
@@ -60,7 +69,8 @@ export interface NowSentence {
 // worded: DRAFT (Fable), awaiting Simon
 /** "Wren is *worried*, a day now." / "You are *worried*, three days now." / "Wren has no weather yet." */
 export function nowSentence(who: Who, now: RoomWeatherNow): NowSentence {
-  if (!now.word) return { lead: who.you ? "You have no weather yet." : `${who.name} has no weather yet.`, word: null, tail: "" };
+  // A failed read is said, never "no weather yet", which reads as nothing felt (issue #19).
+  if (!now.word) return { lead: noWordHeadline(now, who.you, who.name) ?? (who.you ? "You have no weather yet." : `${who.name} has no weather yet.`), word: null, tail: "" };
   const lead = who.you ? "You are " : `${who.name} is `;
   const days = now.running_days;
   const tail = days >= 1 ? `, ${days === 1 ? "a day" : `${numberWord(days)} days`} now.` : ".";
@@ -76,20 +86,33 @@ export function nowSentenceText(s: NowSentence): string {
 
 export interface WeatherBar {
   day: string;
-  /** 8 to 100: a percent of the tallest day's readings (a day with none is a sliver). */
+  /** 8 to 100: a percent of the tallest day's feeling words (a day with no word is a sliver). */
   height: number;
   tone: "today" | "past" | "none";
   label: string;
   /** Under the bar: the weekday's first letter, or "now" for today (short enough for a phone's narrow bar). */
   tick: string;
-  /** The readout when the bar is chosen: "Tue 17 Nov · worried · read 4 times". */
+  /** The readout when the bar is chosen: "Tue 17 Nov · worried · 4 of 9 feeling words". */
   detail: string;
 }
 
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** What the bars mean, said once beside them. */
-export const WEATHER_KEY = "Each bar is a day; its height is how often the mood was read that day. Choose one to see its word.";
+export const WEATHER_KEY = "Each bar is a day; its height is how many feeling words were felt that day. Choose one to see its word.";
 
-/** One bar for each of the days the server sent (oldest first); the last is today and is the brightest. Taller means more readings that day. */
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
+/**
+ * How many of the day's feeling words the word was (round 2, dashboard #13: it used to give the day's every reading
+ * beside the winning word). From an older server, which sends no word count, nothing is said rather than a wrong count.
+ */
+function dayCount(d: RoomWeatherDay): string | null {
+  const words = (n: number) => `${n} feeling ${n === 1 ? "word" : "words"}`;
+  if (d.word === null) return d.readings > 0 ? `${words(d.readings)}, too few to read` : null;
+  if (d.word_count <= 0) return null;
+  return `${d.word_count} of ${words(d.readings)}`;
+}
+
+/** One bar for each of the days the server sent (oldest first); the last is today and is the brightest. Taller means more feeling words that day. */
 export function weatherBars(days: RoomWeatherDay[]): WeatherBar[] {
   const most = Math.max(0, ...days.map((d) => d.readings));
   return days.map((d, i) => {
@@ -102,7 +125,7 @@ export function weatherBars(days: RoomWeatherDay[]): WeatherBar[] {
       tone: today ? "today" : none ? "none" : "past",
       label: `${today ? "today, " : ""}${dayLabel(d.day)}: ${d.word ?? "no reading"}`,
       tick: today ? "now" : dayLabel(d.day).slice(0, 1),
-      detail: [today ? `Today, ${dayLabel(d.day)}` : dayLabel(d.day), d.word ?? "no reading", d.readings > 0 ? `read ${d.readings === 1 ? "once" : `${d.readings} times`}` : null]
+      detail: [today ? `Today, ${dayLabel(d.day)}` : dayLabel(d.day), d.word ?? "no reading", dayCount(d)]
         .filter((x): x is string => x !== null).join(" · "),
     };
   });
@@ -113,13 +136,13 @@ export function weatherBars(days: RoomWeatherDay[]): WeatherBar[] {
 export function weatherDescription(days: RoomWeatherDay[]): string {
   if (days.length === 0) return "No weather has been read in the last days.";
   const each = weatherBars(days).map((b) => b.label).join("; ");
-  return `Weather over the last ${days.length === 1 ? "day" : `${numberWord(days.length)} days`}, oldest first. ${each}. Taller bars are days with more readings; today is the brightest.`;
+  return `Weather over the last ${days.length === 1 ? "day" : `${numberWord(days.length)} days`}, oldest first. ${each}. Taller bars are days with more feeling words; today is the brightest.`;
 }
 
 // worded: DRAFT (Fable), awaiting Simon
 /** The sentences under the bars: where the word came from, a standing front, and its texture. */
 export function weatherNote(who: Who, now: RoomWeatherNow): string {
-  if (!now.word) return who.you ? "Nothing has read your mood yet." : "Nothing has read the mood yet.";
+  if (!now.word) return noWordSentence(now, who.you) ?? (who.you ? "Nothing has read your mood yet." : "Nothing has read the mood yet.");
   const parts: string[] = [];
   if (now.source === "daemon") {
     const feelings = now.from_feelings === null ? "" : ` from ${plural(now.from_feelings, "feeling", "feelings")}`;
@@ -130,6 +153,8 @@ export function weatherNote(who: Who, now: RoomWeatherNow): string {
   }
   const front = frontSentence(now);
   if (front) parts.push(front);
+  const leftOut = frontLeftOutSentence(now);
+  if (leftOut) parts.push(leftOut);
   if (now.texture) parts.push(`The texture of it: ${now.texture}.`);
   if (now.stale) parts.push("This is an older reading.");
   return parts.join(" ");
@@ -141,18 +166,20 @@ export interface NowLabels {
   weather: string;
   carrying: string;
   toward: string;
+  drives: string;
   lately: string;
 }
 
 // worded: DRAFT (Fable), awaiting Simon
 export function nowLabels(who: Who): NowLabels {
   if (who.you) {
-    return { weather: "the last fourteen days", carrying: "what you have said you will do", toward: "how you feel about people", lately: "the newest things you wrote" };
+    return { weather: "the last fourteen days", carrying: "what you have said you will do", toward: "how you feel about people and things", drives: "what moves you, and how strongly", lately: "the newest things you wrote" };
   }
   return {
     weather: "the last 14 days",
     carrying: `what ${she(who)} means to do`,
-    toward: `how ${she(who)} feels about people`,
+    toward: `how ${she(who)} feels about people and things`,
+    drives: `what moves ${her2(who)}, and how strongly`,
     lately: "the newest things written",
   };
 }
@@ -233,6 +260,40 @@ export function towardOf(who: Who, sit: RoomFeeling[]): Toward {
   return { pairs, empty: who.you ? "You have not written down how you feel about anyone yet." : `Nothing is written yet about how ${she(who)} feels about anyone.` };
 }
 
+// ── Drives ──────────────────────────────────────────────────────────────
+
+export interface DriveRow {
+  name: string;
+  /** 0 to 100, for the bar. */
+  percent: number;
+  /** The mind's own word for how the drive feels at this level; null when it has none for it. */
+  feel: string | null;
+}
+
+export interface DrivesSaid {
+  rows: DriveRow[];
+  /** "2 quiet wants are open.", or null when none is. */
+  wants: string | null;
+  /** Said when the mind has walked in no drive. */
+  empty: string | null;
+}
+
+/**
+ * The drives as the night last read them (`drives` of the room view), or null when there is nothing to show: no gauge at
+ * all, or no drive walked in and no quiet want open. A mind with no drives sees no section, as before the redesign.
+ */
+// worded: DRAFT (Claude), awaiting Simon
+export function drivesOf(who: Who, drives: RoomView["drives"]): DrivesSaid | null {
+  if (!drives) return null;
+  const rows = drives.gauge.map((d) => ({ name: d.name, percent: levelPercent(d.level), feel: d.feel }));
+  const wants = drives.open_wants > 0
+    ? `${capital(plural(drives.open_wants, "quiet want", "quiet wants"))} ${drives.open_wants === 1 ? "is" : "are"} open.`
+    : null;
+  if (rows.length === 0 && !wants) return null;
+  const empty = rows.length > 0 ? null : who.you ? "You have walked in no drive yet." : "No drive is walked in yet.";
+  return { rows, wants, empty };
+}
+
 // ── Lately ──────────────────────────────────────────────────────────────
 
 export interface LatelyItem {
@@ -275,7 +336,7 @@ export function risingLine(who: Who, b: RoomBeneath): string {
   if (b.offers_waiting > 0) {
     parts.push(`${capital(numberWord(b.offers_waiting))} ${b.offers_waiting === 1 ? "offer waits" : "offers wait"} for ${her2(who)}.`);
   }
-  if (b.risen_from_the_deep > 0) parts.push(`${capital(numberWord(b.risen_from_the_deep))} ${b.risen_from_the_deep === 1 ? "has" : "have"} risen from the deep.`);
+  if (b.risen_from_the_deep > 0) parts.push(`${capital(numberWord(b.risen_from_the_deep))} ${b.risen_from_the_deep === 1 ? "has" : "have"} risen from the deep in the last day.`);
   return parts.length ? parts.join(" ") : "Nothing is rising just now.";
 }
 

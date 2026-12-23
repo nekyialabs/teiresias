@@ -49,7 +49,7 @@ after(async () => {
 
 function build(extra: Record<string, unknown> = {}): Env {
   const [host, port] = t.server.getServerConn().split(":");
-  minds = new Minds({ dir, host, port: Number(port), provisioner: new FakeProvisioner(), baseSlug: "SILAS", bucket: () => ({}) as R2Bucket });
+  minds = new Minds({ dir, host, port: Number(port), provisioner: new FakeProvisioner(), baseSlug: "CORIN", bucket: () => ({}) as R2Bucket });
   house = new House({ dir, scrypt: FAST });
   const saved = readSettings(settings) ?? {};
   return {
@@ -188,7 +188,7 @@ test("the guide is resumed from the server's state alone: a new process over the
   s = await stepNow(true);
   assert.deepEqual([s.step, s.cloudflare.skipped, s.mind.detailed], ["mind", true, false]);
 
-  const details = await call("PUT", "/api/admin/minds/SILAS/details", { cookie, csrf: true, body: DETAILS });
+  const details = await call("PUT", "/api/admin/minds/CORIN/details", { cookie, csrf: true, body: DETAILS });
   assert.equal(details.status, 200, details.text);
   s = await stepNow(true);
   assert.deepEqual([s.step, s.mind.name, s.mind.pronouns, s.mind.timezone, s.mind.hue, s.mind.with, s.mind.detailed], ["consent", "Wren", "she/her", "Europe/London", "amber", "Ada", true]);
@@ -197,7 +197,7 @@ test("the guide is resumed from the server's state alone: a new process over the
   assert.equal((await call("POST", "/api/admin/setup/progress", { cookie, csrf: true, body: { mark: "consent-reviewed" } })).body.step, "connect");
   assert.equal((await stepNow(true)).step, "connect");
 
-  const connector = await call("POST", "/api/admin/minds/SILAS/connectors", { cookie, csrf: true, body: { app: "claude-desktop" } });
+  const connector = await call("POST", "/api/admin/minds/CORIN/connectors", { cookie, csrf: true, body: { app: "claude-desktop" } });
   assert.equal(connector.status, 201, connector.text);
   s = await stepNow(true);
   assert.deepEqual([s.step, s.connector.count, s.connector.lastUsedAt], ["done", 1, null]);
@@ -220,11 +220,11 @@ test("leaving the rest for later ends the guide at any step; a mark that is not 
 
 test("the state names the first mind and what it is, and never a key, a secret, a hash or the settings file's name", async () => {
   await claimHouse();
-  await admin("POST", "/api/admin/minds/SILAS/connectors", { app: "cursor" });
+  await admin("POST", "/api/admin/minds/CORIN/connectors", { app: "cursor" });
   const state = await admin("GET", "/api/admin/setup");
   for (const secret of [BASE_KEY, ADMIN_KEY, PASSWORD, settings]) assert.equal(state.text.includes(secret), false);
   assert.deepEqual(Object.keys(state.body).sort(), ["cloudflare", "connector", "consentReviewed", "finished", "guide", "mind", "open", "step", "version"]);
-  assert.equal(state.body.mind.slug, "SILAS");
+  assert.equal(state.body.mind.slug, "CORIN");
   assert.equal(state.body.mind.landed, false);
   await t.db.exec(`INSERT INTO landings (model) VALUES ('test')`);
   assert.equal((await admin("GET", "/api/admin/setup")).body.mind.landed, true);
@@ -302,7 +302,7 @@ test("a Cloudflare account is saved into the settings file, and the token is ans
     `${SETTINGS}CF_ACCOUNT_ID=${ACCOUNT}\nCF_API_TOKEN=${TOKEN}\n`,
     "only the two lines were added; the rest of the file is as it was",
   );
-  const seenWhere = [saved.text, (await admin("GET", "/api/admin/setup")).text, (await admin("GET", "/api/admin/audit")).text, (await admin("GET", "/api/admin/minds/SILAS")).text, logs.join("\n")];
+  const seenWhere = [saved.text, (await admin("GET", "/api/admin/setup")).text, (await admin("GET", "/api/admin/audit")).text, (await admin("GET", "/api/admin/minds/CORIN")).text, logs.join("\n")];
   for (const text of seenWhere) {
     assert.equal(text.includes(TOKEN), false);
     assert.equal(text.includes(ACCOUNT), false);
@@ -381,7 +381,7 @@ test("every app the guide offers gets a connection with the house's own address 
   await claimHouse();
   const seen: Record<string, { url: string; snippet: string; carries: string }> = {};
   for (const app of ["claude-desktop", "claude-code", "claude-ai", "chatgpt", "other"]) {
-    const r = await admin("POST", "/api/admin/minds/SILAS/connectors", { app }, { host: "mind.example.ts.net" });
+    const r = await admin("POST", "/api/admin/minds/CORIN/connectors", { app }, { host: "mind.example.ts.net" });
     assert.equal(r.status, 201, r.text);
     seen[app] = r.body.connection;
     const secret: string = r.body.secret;

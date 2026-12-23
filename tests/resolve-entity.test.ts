@@ -19,20 +19,20 @@ before(async () => {
   const mk = async (name: string) => {
     ids[name] = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'person') RETURNING id`, [name])).rows[0].id;
   };
-  for (const n of ["Maud Hale", "Maud", "maud", "Sorrel", "SORREL", "Ann Lee", "AnnLee", "Dan Poole", "Café"]) await mk(n);
+  for (const n of ["Tova Lusk", "Tova", "tova", "Sorrel", "SORREL", "Ann Lee", "AnnLee", "Dan Poole", "Café"]) await mk(n);
   const alias = (name: string, to: string) =>
     t.db.query(`INSERT INTO entity_aliases (name, entity_id, made_by) VALUES ($1, $2, 'self:test')`, [name, ids[to]]);
-  await alias("Old Maud", "Maud Hale");
-  await alias("Maud V", "Maud Hale");
+  await alias("Old Tova", "Tova Lusk");
+  await alias("Tova V", "Tova Lusk");
   await alias("Dan", "Dan Poole");
   await alias("Sorrel", "Dan Poole"); // an alias a live entity also has exactly: the live name wins
 });
 after(async () => { await t.stop(); });
 
 const NAMES = [
-  "Maud Hale", "maud hale", "MAUD HALE", "Maud  Hale", "MaudHale", "Maud", "maud", "MAUD", "Sorrel", "sorrel", "SORREL", "Sorrel ",
-  "Ann Lee", "annlee", "ANN LEE", "AnnLee", "ann  lee", "Dan Poole", "dan poole", "Dan", "dan", "DAN", "Old Maud", "old maud",
-  "OldMaud", "Maud V", "maud v", "Marv", "Nobody", "", " ", "Café", "café", "CAFÉ", "Cafe",
+  "Tova Lusk", "tova lusk", "TOVA LUSK", "Tova  Lusk", "TovaLusk", "Tova", "tova", "TOVA", "Sorrel", "sorrel", "SORREL", "Sorrel ",
+  "Ann Lee", "annlee", "ANN LEE", "AnnLee", "ann  lee", "Dan Poole", "dan poole", "Dan", "dan", "DAN", "Old Tova", "old tova",
+  "OldTova", "Tova V", "tova v", "Marv", "Nobody", "", " ", "Café", "café", "CAFÉ", "Cafe",
 ];
 
 // ---- the policies, as they were ----
@@ -107,7 +107,7 @@ test("the search filter's policy: a live name in any case ends it, else the merg
 });
 
 test("the thread tags' policy: apart from case, the lowest id, many at once, no alias", async () => {
-  const groups = [NAMES, ["Maud", "MAUD", "Sorrel", "Nobody"], ["  Ann Lee  ", "ann lee", ""], [], ["Old Maud", "Dan"]];
+  const groups = [NAMES, ["Tova", "TOVA", "Sorrel", "Nobody"], ["  Ann Lee  ", "ann lee", ""], [], ["Old Tova", "Dan"]];
   for (const g of groups) assert.deepEqual(await resolveEntityNames(dbOf(t.env), g), await oldThreadPolicy(g), JSON.stringify(g));
 });
 
@@ -116,14 +116,14 @@ test("the steps, one at a time", async () => {
     const r = await resolveEntity(t.env, name, { live, alias });
     return r && `${r.via}:${r.name}`;
   };
-  assert.equal(await via("Maud", ["exact"]), "exact:Maud");
-  assert.equal(await via("MAUD", ["exact"]), null);
-  assert.equal(await via("MAUD", ["case"]), "case:Maud", "the lowest id among Maud and maud");
-  assert.equal(await via("Maud  Hale", ["exact", "case"]), null, "two spaces is not a case difference");
-  assert.equal(await via("Maud  Hale", ["case-and-space"]), "case-and-space:Maud Hale");
+  assert.equal(await via("Tova", ["exact"]), "exact:Tova");
+  assert.equal(await via("TOVA", ["exact"]), null);
+  assert.equal(await via("TOVA", ["case"]), "case:Tova", "the lowest id among Tova and tova");
+  assert.equal(await via("Tova  Lusk", ["exact", "case"]), null, "two spaces is not a case difference");
+  assert.equal(await via("Tova  Lusk", ["case-and-space"]), "case-and-space:Tova Lusk");
   assert.equal(await via("ann lee", ["case-and-space"]), null, "Ann Lee and AnnLee both fit: ambiguous, so neither");
   assert.equal(await via("Dan  Poole", ["case-and-space"]), "case-and-space:Dan Poole");
-  assert.equal(await via("Old Maud", ["exact", "case", "case-and-space"]), null);
-  assert.equal(await via("Old Maud", ["exact", "case", "case-and-space"], true), "merged:Maud Hale");
+  assert.equal(await via("Old Tova", ["exact", "case", "case-and-space"]), null);
+  assert.equal(await via("Old Tova", ["exact", "case", "case-and-space"], true), "merged:Tova Lusk");
   assert.equal(await via("Sorrel", [], true), null, "a live entity has the name exactly, so the alias is not asked");
 });

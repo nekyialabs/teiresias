@@ -9,7 +9,7 @@
  *                                           ("lives in X", then "moved to Y") replace each other.
  *   either one longer                       nothing is retired. The pair is offered to the mind as a "possible
  *                                           supersede" (a daemon_proposals row of kind supersede, from = the older
- *                                           observation, to = the newer), under the shared pending cap, to accept
+ *                                           observation, to = the newer), under a cap of its own, to accept
  *                                           (retire the older one) or reject (keep both) in ritual_tend. A rejection
  *                                           is kept as a row, so the pair is never offered again. For long memories
  *                                           written in one voice, similarity measures topic and style, not
@@ -36,9 +36,9 @@ import { insertProposal } from "./proposals";
 import { dbOf } from "../db";
 import { readMindSettingJson } from "../shared/mind-settings";
 import { errClass } from "../shared/err-class";
-import { proposalHeldSql } from "../shared/held-proposals";
-import { AUTO_SUPERSEDE_MAX_CHARS, PROPOSAL_PENDING_CAP, SUPERSEDE_OFFERS_SHOWN, SUPERSEDE_OFFER_CHARS } from "../shared/constants";
-import { SUPERSEDE_KIND, sharedPendingCountOn } from "../daemon/proposals";
+import { countsTowardCapSql, proposalHeldSql } from "../shared/held-proposals";
+import { AUTO_SUPERSEDE_MAX_CHARS, SUPERSEDE_PENDING_CAP, SUPERSEDE_OFFERS_SHOWN, SUPERSEDE_OFFER_CHARS } from "../shared/constants";
+import { SUPERSEDE_KIND } from "../daemon/proposals";
 import { formatDay } from "../shared/time";
 import { squashSpaces } from "../shared/text";
 import {
@@ -148,10 +148,12 @@ export async function proposeSupersede(tx: Tx, offer: SupersedeOffer): Promise<b
         [SUPERSEDE_KIND, offer.oldId, offer.newId],
       );
       if (before) return false;
-      // The shared backpressure of the daemon's own generators: a queue at the cap gets no more.
-      const pending = await sharedPendingCountOn(tx);
-      if (pending >= PROPOSAL_PENDING_CAP) {
-        console.log(`[mind_write] supersede offer for obs ${offer.oldId} -> ${offer.newId} not recorded: ${pending} pending >= cap ${PROPOSAL_PENDING_CAP}; both left in place`);
+      // A cap of its own (round 2, X5): the daemon's suggestions under the shared cap never crowd out the mind's corrections.
+      const row = await tx.one(
+        `SELECT COUNT(*) AS n FROM daemon_proposals dp WHERE ${countsTowardCapSql("dp")} AND dp.proposal_type = $1`, [SUPERSEDE_KIND]);
+      const pending = Number(row?.n ?? 0);
+      if (pending >= SUPERSEDE_PENDING_CAP) {
+        console.log(`[mind_write] supersede offer for obs ${offer.oldId} -> ${offer.newId} not recorded: ${pending} corrections pending >= cap ${SUPERSEDE_PENDING_CAP}; both left in place`);
         return false;
       }
       const detail: SupersedeDetail = { similarity: offer.similarity, old_length: offer.oldLength, new_length: offer.newLength };

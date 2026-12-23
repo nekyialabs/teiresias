@@ -19,7 +19,7 @@
 import type { Env } from "../types";
 import { dbOf } from "../db";
 import { countsTowardCapSql } from "../shared/held-proposals";
-import { readMindFlag } from "../shared/mind-settings";
+import { readLessonProposalsOn } from "../shared/mind-settings";
 import { COMMITMENT_KIND, LESSON_KIND, LINK_KIND } from "../daemon/proposals";
 import { readNightLinksMode } from "../daemon/night-links";
 import { readCommitmentMode } from "../daemon/commitments";
@@ -29,7 +29,7 @@ export async function hiddenOfferKinds(env: Env, opts: { fresh?: boolean } = {})
   const [links, commitments, lessons] = await Promise.all([
     readNightLinksMode(env, opts),
     readCommitmentMode(env, opts),
-    readMindFlag(env, "lesson_proposals").catch(() => false),
+    readLessonProposalsOn(env),
   ]);
   const hidden: string[] = [];
   if (links !== "on") hidden.push(LINK_KIND);
@@ -44,6 +44,20 @@ export function offerWaitingSql(dp: string, hidden: readonly string[]): string {
   return kinds.length
     ? `${countsTowardCapSql(dp)} AND ${dp}.proposal_type NOT IN (${kinds.map((k) => `'${k}'`).join(", ")})`
     : countsTowardCapSql(dp);
+}
+
+/**
+ * The offers waiting, by kind (proposal_type): the same offers countOffersWaiting counts, so the counts add up to it. The Rising page
+ * says what waits by these (round 2, dashboard finding 6): before, it called every one "two memories that look alike".
+ */
+export async function countOffersWaitingByKind(env: Env, opts: { fresh?: boolean } = {}): Promise<Record<string, number>> {
+  const hidden = await hiddenOfferKinds(env, opts);
+  const rows = await dbOf(env).many<{ kind: unknown; n: unknown }>(
+    `SELECT dp.proposal_type AS kind, COUNT(*) AS n FROM daemon_proposals dp WHERE ${offerWaitingSql("dp", hidden)} GROUP BY dp.proposal_type ORDER BY dp.proposal_type`,
+  );
+  const out: Record<string, number> = {};
+  for (const r of rows) out[String(r.kind)] = Number(r.n ?? 0);
+  return out;
 }
 
 /** How many offers are waiting for the mind in ritual_tend. */

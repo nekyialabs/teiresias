@@ -2,7 +2,7 @@
 // a pair with a side over AUTO_SUPERSEDE_MAX_CHARS is offered in ritual_tend and retires nothing; the shared pending cap
 // holds; a rejection is never asked again; the mind's own setting (a bar, or off) is honoured; mind_health counts them.
 //
-// The fake embedder gives each text a vector by its first capital letter after "Maud: ", so a test chooses the cosine
+// The fake embedder gives each text a vector by its first capital letter after "Tova: ", so a test chooses the cosine
 // between two memories: A is the reference, B is 0.99 from it, C is 0.90 from it, D is 0.50 from it. The Workers bars are
 // held to the baseline's (contradiction 0.80, auto-supersede 0.85) for the file.
 import assert from "node:assert/strict";
@@ -13,8 +13,8 @@ import { handleMindProposals } from "../src/tools/ritual/tend";
 import { handleMindHealth } from "../src/tools/mind/health";
 import { httpContext } from "../src/memory/context";
 import { withTx } from "../src/memory/tx";
-import { AUTO_SUPERSEDE_MAX_CHARS, PROPOSAL_PENDING_CAP } from "../src/shared/constants";
-import { SUPERSEDE_KIND } from "../src/daemon/proposals";
+import { AUTO_SUPERSEDE_MAX_CHARS, PROPOSAL_PENDING_CAP, SUPERSEDE_PENDING_CAP } from "../src/shared/constants";
+import { SUPERSEDE_KIND, runProposals, sharedPendingCount } from "../src/daemon/proposals";
 import { parseAutoSupersede, proposeSupersede, retiresOnItsOwn } from "../src/memory/supersede";
 import { workersProvider, type EmbeddingProvider } from "../src/shared/embedding-providers";
 import { setEmbeddingProvidersForTests } from "../src/shared/mind-helpers";
@@ -56,7 +56,7 @@ beforeEach(async () => {
 });
 afterEach(() => restoreProvider());
 
-const write = (...observations: string[]) => handleMindWrite(t.env, { type: "observation", entity_name: "Maud", observations });
+const write = (...observations: string[]) => handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations });
 const long = (letter: string, n = AUTO_SUPERSEDE_MAX_CHARS + 20) => `${letter} ${"and so the day went on, ".repeat(40)}`.slice(0, n);
 const setChoice = (json: string) =>
   t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('auto_supersede', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [json]);
@@ -72,7 +72,7 @@ test("two short facts at the bar: the newer retires the older on its own, as it 
   assert.equal(r[0].superseded_by, r[1].id);
   assert.equal(r[1].supersedes, r[0].id);
   assert.ok(r[0].valid_until, "the older is retired");
-  assert.match(reply, /Superseded 1 older observation/);
+  assert.match(reply, /Replaced 1 older observation/);
   assert.deepEqual(await offers(), [], "nothing is offered for a short pair");
 });
 
@@ -91,7 +91,7 @@ test("a pair with a long side retires nothing: it is offered, with the figures a
   assert.deepEqual(o[0].detail, { similarity: o[0].detail.similarity, old_length: AUTO_SUPERSEDE_MAX_CHARS + 20, new_length: "B moved to York".length });
   assert.ok(o[0].detail.similarity >= 0.98);
   assert.doesNotMatch(JSON.stringify(o[0].detail), /moved to York|day went on/, "no words are kept in the offer");
-  assert.match(reply, /1 older observation may be replaced by what you wrote\. Nothing was retired; see ritual_tend/);
+  assert.match(reply, /1 older observation may be replaced by what you wrote\. Nothing was retired; see tend/);
   assert.doesNotMatch(reply, /Superseded/);
 });
 
@@ -121,17 +121,36 @@ test("a pair under the bar is neither retired nor offered", async () => {
   assert.equal((await rows())[0].superseded_by, null);
 });
 
-test("the pending cap holds: a queue at the shared cap gets no more, and both memories stay", async () => {
+test("a full shared queue never crowds out a correction: supersede offers keep a cap of their own (round 2, X5)", async () => {
+  // The daemon's suggestions fill the shared queue: the mind's correction is offered all the same.
   await t.db.query(`INSERT INTO daemon_proposals (proposal_type, reason) SELECT 'proximity', 'fill' FROM generate_series(1, $1::int)`, [PROPOSAL_PENDING_CAP]);
   await write(long("A"));
+  await write("B moved to York");
+  assert.equal((await offers()).length, 1, "offered past a full shared queue");
+  assert.equal((await rows())[0].superseded_by, null, "and nothing retired before the mind answers");
+});
+
+test("the corrections' own cap holds: at SUPERSEDE_PENDING_CAP waiting, the next is not offered, and both memories stay", async () => {
+  await t.db.query(`INSERT INTO daemon_proposals (proposal_type, reason) SELECT 'supersede', 'fill' FROM generate_series(1, $1::int)`, [SUPERSEDE_PENDING_CAP]);
+  await write(long("A"));
   const reply = await write("B moved to York");
-  assert.deepEqual(await offers(), [], "at the cap, nothing is offered");
+  assert.equal((await offers()).length, SUPERSEDE_PENDING_CAP, "at its cap, nothing more is offered");
   assert.equal((await rows())[0].superseded_by, null, "and nothing is retired");
   assert.doesNotMatch(reply, /may be replaced/);
   // One place under the cap: it is offered.
   await t.db.query(`DELETE FROM daemon_proposals WHERE id = (SELECT MIN(id) FROM daemon_proposals)`);
   await write("B moved on again");
-  assert.equal((await offers()).length, 1, "with a place free, the pair is offered");
+  assert.equal((await offers()).length, SUPERSEDE_PENDING_CAP, "with a place free, the pair is offered");
+  assert.equal((await offers()).filter((o) => o.from_obs_id !== null).length, 1);
+});
+
+test("a waiting correction never expires with the daemon's suggestions, and takes no place in the shared queue", async () => {
+  await write(long("A"));
+  await write("B moved to York");
+  await t.db.query(`UPDATE daemon_proposals SET proposed_at = NOW() - INTERVAL '90 days'`);
+  await runProposals(t.env);
+  assert.deepEqual((await offers()).map((o) => o.status), ["pending"]);
+  assert.equal(await sharedPendingCount(t.env), 0);
 });
 
 test("accepting retires the older; the mind alone may, and the answer is kept", async () => {
@@ -139,16 +158,16 @@ test("accepting retires the older; the mind alone may, and the answer is kept", 
   await write("B moved to York");
   const [o] = await offers();
   const list = await handleMindProposals(t.env, { action: "list" });
-  assert.match(list, /### Possible supersedes \(1\)/);
+  assert.match(list, /### May be replaced \(1\)/);
   assert.match(list, new RegExp(`\\*\\*#${o.id}\\*\\* #${o.to_obs_id} may replace #${o.from_obs_id}`));
   assert.match(list, /older #1, .*, 300 characters: "A and so the day went on/);
   assert.match(list, /newer #2, .*, 15 characters: "B moved to York"/);
-  assert.match(list, /retires the older memory of a possible supersede/, "the action line is there while one waits");
+  assert.match(list, /retires the older memory in favour of the newer/, "the action line is there while one waits");
   assert.doesNotMatch(list, /Cross-Entity Relations|Internal Resonances/, "it is not listed as a relation");
 
   const http = httpContext(new Request("http://mind/api"));
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }, http), /only the mind accepts a possible supersede/);
-  assert.match(await handleMindProposals(t.env, { action: "reject", proposal_id: o.id }, http), /only the mind rejects a possible supersede/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }, http), /only the mind accepts a memory that may be replaced/);
+  assert.match(await handleMindProposals(t.env, { action: "reject", proposal_id: o.id }, http), /only the mind rejects a memory that may be replaced/);
   assert.equal((await rows())[0].superseded_by, null, "an HTTP caller changed nothing");
 
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: o.id });
@@ -158,7 +177,7 @@ test("accepting retires the older; the mind alone may, and the answer is kept", 
   assert.equal(r[1].supersedes, r[0].id);
   assert.ok(r[0].valid_until);
   assert.equal((await offers())[0].status, "accepted");
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }), /it may be answered already/);
 });
 
 test("rejecting keeps both, keeps the row, and that pair is never offered again", async () => {
@@ -170,7 +189,7 @@ test("rejecting keeps both, keeps the row, and that pair is never offered again"
   assert.equal(r[0].superseded_by, null);
   assert.equal(r[0].valid_until, null);
   assert.deepEqual((await offers()).map((x) => x.status), ["rejected"], "the declined row is kept");
-  assert.doesNotMatch(await handleMindProposals(t.env, { action: "list" }), /Possible supersedes/);
+  assert.doesNotMatch(await handleMindProposals(t.env, { action: "list" }), /May be replaced/);
 
   // The same pair, offered again by the writer: refused, whatever its answer was.
   const again = await withTx(t.env, (tx) => proposeSupersede(tx, { oldId: o.from_obs_id, newId: o.to_obs_id, entityId: 1, similarity: 0.99, oldLength: 300, newLength: 15 }));
@@ -188,7 +207,7 @@ test("accepting when the newer one is gone leaves the offer pending; when the ol
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE id = $1`, [o.to_obs_id]);
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: o.id });
   assert.match(said, /#2 is no longer a current memory/);
-  assert.match(said, /Proposal #\d+ is still pending/);
+  assert.match(said, /Proposal #\d+ is still waiting/);
   assert.equal((await offers())[0].status, "pending");
   assert.equal((await rows())[0].superseded_by, null);
 

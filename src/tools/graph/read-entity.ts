@@ -18,6 +18,8 @@ import type { Env } from "../../types";
 import { badge, edgeTag, edgesOf, readMarks } from "../../memory/marks";
 import { aliasesOf } from "../../memory/aliases";
 import { ALIASES_LINE, GRAPH_READ_NOT_FOUND } from "../../voice/graph";
+import { SEARCH_TAG_ARCHIVED } from "../../voice/memory";
+import { OBSERVATION_CURRENT } from "../../memory/unlinked";
 import { dbOf } from "../../db";
 
 export async function handleMindReadEntity(
@@ -37,12 +39,13 @@ export async function handleMindReadEntity(
     return GRAPH_READ_NOT_FOUND(name);
   }
 
-  // Get observations, optionally filtered by context
+  // Get observations, optionally filtered by context. Every one still true (round 2, reads M3): until then any end
+  // date at all hid a memory, even one next month. One in the deep is listed with its tag.
   let observations;
   if (context) {
-    observations = await dbOf(env).many(`SELECT id, content, salience, emotion, weight, context, added_at FROM observations WHERE entity_id = $1 AND context = $2 AND (valid_until IS NULL AND superseded_by IS NULL) ORDER BY added_at DESC`, [entity.id, context]);
+    observations = await dbOf(env).many(`SELECT o.id, o.content, o.salience, o.emotion, o.weight, o.context, o.added_at, o.archived_at FROM observations o WHERE o.entity_id = $1 AND o.context = $2 AND ${OBSERVATION_CURRENT} ORDER BY o.added_at DESC`, [entity.id, context]);
   } else {
-    observations = await dbOf(env).many(`SELECT id, content, salience, emotion, weight, context, added_at FROM observations WHERE entity_id = $1 AND (valid_until IS NULL AND superseded_by IS NULL) ORDER BY added_at DESC`, [entity.id]);
+    observations = await dbOf(env).many(`SELECT o.id, o.content, o.salience, o.emotion, o.weight, o.context, o.added_at, o.archived_at FROM observations o WHERE o.entity_id = $1 AND ${OBSERVATION_CURRENT} ORDER BY o.added_at DESC`, [entity.id]);
   }
 
   // Listing is not reading (Simon, 4 Oct): every observation of the entity
@@ -67,7 +70,8 @@ export async function handleMindReadEntity(
     for (const obs of observations) {
       const emotion = obs.emotion ? ` [${obs.emotion}]` : '';
       const mark = badge(obsMarks.get(String(obs.id)));
-      output += `- ${obs.content}${emotion}${mark}\n`;
+      const deep = obs.archived_at != null ? SEARCH_TAG_ARCHIVED : '';
+      output += `- ${obs.content}${emotion}${deep}${mark}\n`;
     }
   } else {
     output += '_No observations_\n';

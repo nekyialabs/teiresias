@@ -75,9 +75,12 @@ export async function homeCard(ctx: ScreenCtx): Promise<Record<string, unknown>>
     weather: {
       word: weather.word, source: weather.source, as_of: weather.as_of, stale: weather.stale,
       running_days: weather.running_days, from_feelings: weather.from_feelings,
+      unavailable: weather.unavailable, too_few: weather.too_few,
     },
     last_landing: landing ? { at: iso(landing.landed_at), model: landing.model ?? null, client: landing.client ?? null } : null,
-    memories: { total: memories.total, today: memories.today, week: memories.week },
+    // The memories they can reach: live, not the deep, the replaced or the night's gists' rows past (round 2, X6). Today and
+    // the week count what they wrote (memoryCounts), not the gists the night wrote.
+    memories: { total: memories.live, today: memories.today, week: memories.week },
     threads_open: threads.open,
     last_tick: tick && { at: tick.at, passes: tick.passes, passes_failed: tick.passes_failed },
     attention,

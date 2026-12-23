@@ -40,10 +40,10 @@ const HOUR = 3600 * 1000;
 
 const dashboard = () => httpContext(new Request("http://mind.local/api/observations", { headers: { [ACTOR_HEADER]: "dashboard" } }));
 
-/** Two feelings about Maud: one the mind wrote, one written in over HTTP. */
+/** Two feelings about Tova: one the mind wrote, one written in over HTTP. */
 async function seed(): Promise<{ own: number; http: number }> {
-  const own = await addObservations(t.env, mcpContext(), "Maud", ["we laughed"], { emotion: "tender, tender, tender", context: "default" });
-  const http = await addObservations(t.env, dashboard(), "Maud", ["a line from the dashboard"], { emotion: "anxious, anxious, anxious", context: "default" });
+  const own = await addObservations(t.env, mcpContext(), "Tova", ["we laughed"], { emotion: "tender, tender, tender", context: "default" });
+  const http = await addObservations(t.env, dashboard(), "Tova", ["a line from the dashboard"], { emotion: "anxious, anxious, anxious", context: "default" });
   return { own: own.ids[0], http: http.ids[0] };
 }
 
@@ -73,18 +73,18 @@ test("the mood from the affect stream leaves out the http row", async () => {
 
 test("somatic markers from the stream leave out the http row", async () => {
   await seed();
-  const maud = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`)).rows[0].id;
+  const tova = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`)).rows[0].id;
   // A marker is read from two memories at least (item 12), so the mind writes a second tender one.
-  await addObservations(t.env, mcpContext(), "Maud", ["we laughed again"], { emotion: "tender", context: "default" });
+  await addObservations(t.env, mcpContext(), "Tova", ["we laughed again"], { emotion: "tender", context: "default" });
   const stream = await readSomaticMarkers(t.env);
-  // Two tender memories: Maud sits warm, and the three anxious of the http row are not in it.
-  assert.ok(stream!.get(maud));
-  assert.ok(stream!.get(maud)!.valence > 0, "without the anxious http row Maud sits warm");
+  // Two tender memories: Tova sits warm, and the three anxious of the http row are not in it.
+  assert.ok(stream!.get(tova));
+  assert.ok(stream!.get(tova)!.valence > 0, "without the anxious http row Tova sits warm");
 });
 
 test("the parity report counts live http:* rows per table, and leaves out archived ones", async () => {
   const { http } = await seed();
-  await addObservations(t.env, dashboard(), "Maud", ["another"], { context: "default" });
+  await addObservations(t.env, dashboard(), "Tova", ["another"], { context: "default" });
   let report = await computeParity(t.env, new Date(Date.now() - 24 * HOUR));
   assert.deepEqual(report.http_written, { observations: 2, affect: 1 });
 
@@ -95,7 +95,7 @@ test("the parity report counts live http:* rows per table, and leaves out archiv
 });
 
 test("a mind with no http rows has an empty count", async () => {
-  await addObservations(t.env, mcpContext(), "Maud", ["only mine"], { emotion: "calm", context: "default" });
+  await addObservations(t.env, mcpContext(), "Tova", ["only mine"], { emotion: "calm", context: "default" });
   const report = await computeParity(t.env, new Date(Date.now() - 24 * HOUR));
   assert.deepEqual(report.http_written, {});
 });

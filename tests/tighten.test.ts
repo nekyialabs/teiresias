@@ -132,12 +132,12 @@ test("a dry run reports what apply would do and changes nothing", async () => {
 
 test("a dry run finds the rows a CHECK or a foreign key would reject with a SELECT, as apply then does; other NOT VALID constraints are left alone", async () => {
   await nights(...CLEAN_WEEK);
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   await t.db.exec(`ALTER TABLE observations DROP CONSTRAINT observations_known_as_check`);
   await t.db.exec(`ALTER TABLE observations DROP CONSTRAINT observations_told_by_entity_fk`);
-  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'odd', 'remembered', 'legacy')`, [maud]);
-  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by, told_by_entity_id) VALUES ($1, 'gone', 'unknown', 'legacy', 99999)`, [maud]);
-  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by, told_by_entity_id) VALUES ($1, 'fine', 'unknown', 'legacy', $1)`, [maud]);
+  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'odd', 'remembered', 'legacy')`, [tova]);
+  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by, told_by_entity_id) VALUES ($1, 'gone', 'unknown', 'legacy', 99999)`, [tova]);
+  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by, told_by_entity_id) VALUES ($1, 'fine', 'unknown', 'legacy', $1)`, [tova]);
   await t.db.exec(`ALTER TABLE observations ADD CONSTRAINT observations_known_as_check
     CHECK (known_as IN ('lived', 'told', 'inferred', 'derived', 'unknown')) NOT VALID`);
   await t.db.exec(`ALTER TABLE observations ADD CONSTRAINT observations_told_by_entity_fk
@@ -165,10 +165,10 @@ test("a dry run finds the rows a CHECK or a foreign key would reject with a SELE
 
 test("apply validates what it can, sets NOT NULL where nothing is NULL, and never touches happened_at", async () => {
   await nights(...CLEAN_WEEK);
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   // A row an old writer left breaking the known_as CHECK: that one stays NOT VALID.
   await t.db.exec(`ALTER TABLE observations DROP CONSTRAINT observations_known_as_check`);
-  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'odd', 'remembered', 'legacy')`, [maud]);
+  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'odd', 'remembered', 'legacy')`, [tova]);
   await t.db.exec(`ALTER TABLE observations ADD CONSTRAINT observations_known_as_check
     CHECK (known_as IN ('lived', 'told', 'inferred', 'derived', 'unknown')) NOT VALID`);
   // A thread nobody marked: threads.written_by and threads.known_as wait.
@@ -222,17 +222,17 @@ test("a pass is switched on alone, in order, and only one that writes inside wit
   assert.deepEqual(enabled, [{ tbl: "dreams", on: false }, { tbl: "journals", on: false }, { tbl: "observations", on: true }]);
 
   // It bites: a consolidation gist with no citations is refused at COMMIT.
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   await assert.rejects(t.db.exec(`
     BEGIN;
-    INSERT INTO observations (entity_id, content, source) VALUES (${maud}, 'an uncited gist', 'consolidated');
+    INSERT INTO observations (entity_id, content, source) VALUES (${tova}, 'an uncited gist', 'consolidated');
     COMMIT;`), /derived_must_cite/);
   await t.db.exec(`ROLLBACK`).catch(() => undefined);
   // The layer's way still lands.
   const [{ id: source }] = await rows<{ id: number }>(
-    `INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'a note', 'unknown', 'self') RETURNING id`, [maud]);
+    `INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'a note', 'unknown', 'self') RETURNING id`, [tova]);
   await writeDerived(t.env, daemonContext("consolidation"), "observations",
-    { entity_id: maud, content: "a cited gist", source: "consolidated" },
+    { entity_id: tova, content: "a cited gist", source: "consolidated" },
     [{ sourceTable: "observations", sourceId: source, role: "summarizes" }]);
 
   r = await tighten(t.env, { apply: true, pass: "consolidation" });
@@ -244,7 +244,7 @@ test("a pass is switched on alone, in order, and only one that writes inside wit
 });
 
 test("consolidation goes on while external_consolidation is off: the pass writes nothing, so nothing trips the guard, and reflection may follow", async () => {
-  // Grain, 4 Oct: consolidation kept home until the tend proposal flow exists.
+  // Rusty, 4 Oct: consolidation kept home until the tend proposal flow exists.
   await nights(...CLEAN_WEEK);
   await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('external_consolidation', 'false')
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
@@ -254,9 +254,9 @@ test("consolidation goes on while external_consolidation is off: the pass writes
   assert.deepEqual(r.pass, { pass: "consolidation", table: "observations", outcome: "enabled" });
 
   // The pass refuses before it reads or writes anything, so the guard sees no row.
-  const maud = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id;
+  const tova = (await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id;
   for (let i = 0; i < 12; i++) {
-    await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, $2, 'lived', 'self')`, [maud, `moment ${i}`]);
+    await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, $2, 'lived', 'self')`, [tova, `moment ${i}`]);
   }
   const generate = async (): Promise<{ text: string; model: string }> => { throw new Error("the model was called"); };
   assert.equal(await consolidateRelatedObservations(t.env, 3, generate), 0);
@@ -271,7 +271,7 @@ test("consolidation goes on while external_consolidation is off: the pass writes
   // uncited gist is refused, the layer's cited one lands.
   await assert.rejects(t.db.exec(`
     BEGIN;
-    INSERT INTO observations (entity_id, content, source) VALUES (${maud}, 'an uncited gist', 'consolidated');
+    INSERT INTO observations (entity_id, content, source) VALUES (${tova}, 'an uncited gist', 'consolidated');
     COMMIT;`), /derived_must_cite/);
   await t.db.exec(`ROLLBACK`).catch(() => undefined);
 });

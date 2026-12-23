@@ -1,13 +1,13 @@
 /**
  * A mind's floor (/minds/:slug/floor), level 5: one plain page, "Instruments", where the Lab was. It is the one place that is
- * not the mind's own: sans and mono, solid and sharp, nothing blurred. Its sections are Answering (is she there), what she was
+ * not the mind's own: sans and mono, solid and sharp, nothing blurred. Its sections are Answering (are they there), what they were
  * handed (the landing, word for word), Records (what is kept), the Database (every table, read-only) and the Logs. They are on
  * the page one after another; the address's fragment scrolls to one: `#landing`, `#records`, `#logs` (and `#database`). The old
  * addresses (/lab, /lab/landing...) come here (lib/routes.ts).
  *
- * When she is not answering (the newest calls refused or failed, a long silence, or a night pass that failed) the page opens
- * with the plain story and its steps (lib/views/floor.ts). Only what the views hold is said: whether a connector was turned
- * away at the door is not kept, and the page says so.
+ * When they are not answering (a long silence), their newest calls were refused or failed (they reached them, so the secret
+ * works), or a night pass failed, the page opens with the plain story and its steps (lib/views/floor.ts). Only what the
+ * views hold is said: whether a connector was turned away at the door is not kept, and the page says so.
  */
 
 import "./floor.css";
@@ -18,7 +18,7 @@ import { isReadable } from "../lib/home";
 import { mindPath } from "../lib/routes";
 import type { HomeCardOk } from "../lib/types";
 import { getLab, getLogs } from "../lib/views/calls";
-import { anchorOf, answeringOf, downWords, floorTitle, floorWhisper, landingHeading, lastCallParts, storyOf, thereWords } from "../lib/views/floor";
+import { anchorOf, answeringOf, downWords, floorTitle, floorWhisper, landingHeading, lastCallParts, storyOf, thereWords, todayWords } from "../lib/views/floor";
 import { MindPage } from "../shell/MindPage";
 import { useRoster } from "../state/Roster";
 import { useResource } from "../state/useResource";
@@ -33,7 +33,7 @@ const Landing = lazy(() => import("./lab/Landing").then((m) => ({ default: m.Lan
 const Records = lazy(() => import("./lab/Records").then((m) => ({ default: m.RecordsBody })));
 const Logs = lazy(() => import("./lab/Logs").then((m) => ({ default: m.LogsBody })));
 
-/** How often the calls are read again while she is not answering, so the page notices her first call by itself. */
+/** How often the calls are read again while they are not answering, so the page notices their first call by itself. */
 const WAIT_MS = 20_000;
 
 export default function MindFloor() {
@@ -74,7 +74,7 @@ function Floor({ card }: { card: HomeCardOk }) {
     ? storyOf({ name, a: answering, memories: card.memories.total, client: answering.last?.client ?? null, nextTick: calls.data.ticks.next_expected, timezone: tz, nowMs })
     : null;
   const last = answering ? lastCallParts(answering, card, nowMs) : null;
-  const heading = landingHeading(card, nowMs);
+  const heading = landingHeading(card);
   const down = downWords(card, answering);
 
   return (
@@ -102,9 +102,7 @@ function Floor({ card }: { card: HomeCardOk }) {
                 <span>{name} has not made a call yet.</span>
               )}
             </div>
-            <p className="muted floor-flat">
-              <span className="mono">{answering.today}</span> {answering.today === 1 ? "call" : "calls"} today · <span className="mono">{answering.failedToday}</span> refused or failed
-            </p>
+            <p className="muted floor-flat mono">{todayWords(answering)}</p>
           </div>
         )}
         {lab.state === "ready" && lab.data && <InstrumentLines view={lab.data} reload={lab.reload} reloading={lab.reloading} />}

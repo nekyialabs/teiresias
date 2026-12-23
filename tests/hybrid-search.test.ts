@@ -50,10 +50,10 @@ beforeEach(async () => {
 afterEach(() => restore());
 
 async function entityId(): Promise<number> {
-  const found = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`)).rows[0];
+  const found = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`)).rows[0];
   if (found) return found.id;
   return (
-    await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)
+    await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)
   ).rows[0].id;
 }
 
@@ -70,7 +70,7 @@ async function addObservation(
     [eid, content, opts.weight ?? "medium", opts.daysAgo ?? 0, opts.accessCount ?? 0, opts.archived ? new Date() : null],
   );
   const id = `obs-${eid}-${rows[0].id}`;
-  await vectorUpsert(dbOf(t.env), [{ id, values: vec(tilt), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "observation", entity: "Maud", content } }]);
+  await vectorUpsert(dbOf(t.env), [{ id, values: vec(tilt), model: WORKERS_EMBEDDING_MODEL, metadata: { source: "observation", entity: "Tova", content } }]);
   return id;
 }
 

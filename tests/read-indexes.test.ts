@@ -74,7 +74,7 @@ test("migration 0016 down drops the index and its record, twice over, and the fi
 });
 
 test("every relation of a name is a bitmap of the two entity indexes", async () => {
-  const p = await plan(`SELECT id FROM relations WHERE from_entity = $1 OR to_entity = $1`, ["Maud"]);
+  const p = await plan(`SELECT id FROM relations WHERE from_entity = $1 OR to_entity = $1`, ["Tova"]);
   assert.match(p, /idx_relations_from_entity/);
   assert.match(p, /idx_relations_to_entity/);
 });
@@ -85,13 +85,13 @@ test("a proposal is found by either of its observations", async () => {
 });
 
 test("the name lookups use the expressions the code writes: lower(name), and the one with the spaces squashed", async () => {
-  assert.match(await plan(`SELECT 1 FROM entities WHERE lower(name) = lower($1) LIMIT 1`, ["Maud"]), /idx_entities_lower_name/);
+  assert.match(await plan(`SELECT 1 FROM entities WHERE lower(name) = lower($1) LIMIT 1`, ["Tova"]), /idx_entities_lower_name/);
   // memory/entity-resolve.ts sameNameApartFromCase, word for word.
   const p = await plan(`
     SELECT id, name FROM entities
     WHERE name <> $1
       AND lower(regexp_replace(name, '[[:space:]]+', '', 'g')) = lower(regexp_replace($1, '[[:space:]]+', '', 'g'))
-    ORDER BY id LIMIT 2`, ["Maud  Hale"]);
+    ORDER BY id LIMIT 2`, ["Tova  Lusk"]);
   assert.match(p, /idx_entities_squashed_name/);
 });
 

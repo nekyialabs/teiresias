@@ -66,7 +66,7 @@ import {
   GROUND_RESURFACE_MARK, GROUND_WAITING, GROUND_HEADING, GROUND_HOLDING_HEADING, GROUND_NO_THREADS,
   GROUND_COMPLETED_HEADING, GROUND_HAPPENING_HEADING, GROUND_MORE_HAPPENINGS, GROUND_WATCH_FOR,
   GROUND_TEXTURE_HEADING, GROUND_MILESTONES_HEADING, GROUND_PINNED, GROUND_WANT_OPEN, GROUND_BODY_INTERRUPT,
-  GROUND_HERE, RITUAL_GROUND_DESCRIPTION,
+  LAND_CLOSE, RITUAL_GROUND_DESCRIPTION,
 } from "../../voice/ground";
 import { THREAD_PRIORITY_DECAY_NOTE } from "../../voice/threads";
 import { dbOf } from "../../db";
@@ -411,7 +411,7 @@ function renderGround(d: GroundData, v2: GroundMarks, trace: SectionTrace = new 
     const notes: string[] = [];
     if (heldBack > 0 && d.holding) notes.push(`${heldBack} are held back by the mind's own ground_holding choice (opened ${d.holding.days} days ago or more, or over ${d.holding.max}).`);
     if (folded > 0) notes.push(`${folded} ordinary threads are counted under their headings but not listed.`);
-    if (notes.length) notes.push("active_open lists every thread.");
+    if (notes.length) notes.push("search {view: \"threads\"} lists every thread.");
     trace.close(output, {
       key: "holding", name: "What you're holding",
       from: d.areaData ? "Open threads, grouped by the mind's areas, with those due to come back first." : "Open threads, grouped by their kind, highest priority first.",
@@ -560,8 +560,8 @@ function renderGround(d: GroundData, v2: GroundMarks, trace: SectionTrace = new 
   }
 
   trace.close(output, { key: "body", name: "Body interrupt", from: "One line, only when a drive sits at its limit or a charged want has gone unmet for more than two days." });
-  output += GROUND_HERE;
-  trace.close(output, { key: "closing", name: "Closing line", from: "The line that ends every grounding." });
+  output += LAND_CLOSE;
+  trace.close(output, { key: "closing", name: "Closing line", from: "The line that ends every landing." });
 
   return output;
 }

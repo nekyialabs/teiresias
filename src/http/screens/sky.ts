@@ -27,7 +27,7 @@
 
 import { dbOf } from "../../db";
 import { readMindFlag } from "../../shared/mind-settings";
-import { linkCounts, linkRows, ORPHAN_KINDS, THING_LIVE, thingOnNoThing, UNWOVEN_KINDS } from "../../memory/unlinked";
+import { linkCounts, linkRows, OBSERVATION_CURRENT, OBSERVATION_LIVE, ORPHAN_KINDS, THING_LIVE, thingOnNoThing, UNWOVEN_KINDS } from "../../memory/unlinked";
 import { MAX_OFFSET, intParam, iso, num, oneLine, type ScreenCtx } from "./common";
 
 export const ENTITY_CAP = 2000;
@@ -65,7 +65,7 @@ export async function skyView(ctx: ScreenCtx): Promise<Record<string, unknown>> 
     ),
     db.many(
       `SELECT e.id, e.name, e.entity_type, e.salience, e.closed_at,
-              count(o.id) FILTER (WHERE o.archived_at IS NULL AND o.superseded_by IS NULL) AS memories,
+              count(o.id) FILTER (WHERE ${OBSERVATION_LIVE}) AS memories,
               count(o.id) AS memories_all
        FROM entities e LEFT JOIN observations o ON o.entity_id = e.id
        GROUP BY e.id ORDER BY memories DESC, memories_all DESC, e.id LIMIT $1`,
@@ -73,10 +73,10 @@ export async function skyView(ctx: ScreenCtx): Promise<Record<string, unknown>> 
     ),
     db.many(
       `SELECT o.id, o.entity_id, left(o.content, 400) AS text, o.archived_at IS NOT NULL AS archived,
-              o.superseded_by IS NOT NULL AS superseded, o.superseded_by, o.added_at,
+              NOT (${OBSERVATION_CURRENT}) AS superseded, o.superseded_by, o.added_at,
               NOT EXISTS (SELECT 1 FROM embeddings em WHERE em.source_type = 'observation' AND em.source_id = o.id) AS unembedded
        FROM observations o
-       ORDER BY (o.archived_at IS NOT NULL OR o.superseded_by IS NOT NULL), o.id DESC
+       ORDER BY NOT (${OBSERVATION_LIVE}), o.id DESC
        LIMIT $1 OFFSET $2`,
       [limit, offset],
     ),

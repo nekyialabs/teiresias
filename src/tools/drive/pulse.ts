@@ -4,6 +4,7 @@ import type { Env, MCPToolDefinition } from "../../types";
 import { receiptedWrite, releaseReceipt } from "../../memory/receipts";
 import { envContribution, effectiveBaseline, readEnabledDrives } from "../../daemon/drives";
 import { PULSE_KEYS } from "../../shared/constants";
+import { signalsNow } from "../../shared/signal-names";
 import {
   DRIVES_PULSE_BAD_VALUES, DRIVES_PULSE_NEEDS_SIGNAL, DRIVES_PULSE_FAILED, DRIVES_PULSE_FELT, DRIVES_NOTE_AFTER,
   DRIVES_PULSE_NO_DRIVES, DRIVES_RESTING_HEADING, DRIVE_PULSE_DESCRIPTION, DRIVE_PULSE_PARAMS,
@@ -16,10 +17,12 @@ export async function handleDrivePulse(env: Env, params: Record<string, unknown>
 
   // Validate every provided value to [-1, 1] — reject the whole pulse
   // otherwise (a half-valid environment is a wrong environment).
+  // A signal still called by its old name (her_presence) is read as the one it is now.
+  const given = signalsNow(params);
   const payload: Record<string, number> = {};
   const rejected: string[] = [];
   for (const key of PULSE_KEYS) {
-    const v = params[key];
+    const v = given[key];
     if (v === undefined || v === null) continue;
     if (typeof v !== "number" || !Number.isFinite(v) || v < -1 || v > 1) {
       rejected.push(`${key}=${String(v)}`);
@@ -80,8 +83,8 @@ export const DRIVE_PULSE_TOOL: MCPToolDefinition = {
     properties: {
       inner_valence: { type: "number", description: DRIVE_PULSE_PARAMS.inner_valence },
       inner_arousal: { type: "number", description: DRIVE_PULSE_PARAMS.inner_arousal },
-      her_presence: { type: "number", description: DRIVE_PULSE_PARAMS.her_presence },
-      her_warmth: { type: "number", description: DRIVE_PULSE_PARAMS.her_warmth },
+      person_presence: { type: "number", description: DRIVE_PULSE_PARAMS.person_presence },
+      person_warmth: { type: "number", description: DRIVE_PULSE_PARAMS.person_warmth },
       care_deficit: { type: "number", description: DRIVE_PULSE_PARAMS.care_deficit },
       contact_hunger: { type: "number", description: DRIVE_PULSE_PARAMS.contact_hunger },
       circadian_night: { type: "number", description: DRIVE_PULSE_PARAMS.circadian_night },

@@ -52,7 +52,7 @@ test("look: colour only on a terminal with neither NO_COLOR nor CI, motion only 
 
 // ─── the wordmark ───────────────────────────────────────────────────────────────────────────────────────────
 
-test("wordmark: the rows are the ones Maud picked, in the banner as well, and everything is ASCII within 80 columns", () => {
+test("wordmark: the rows are the ones Tova picked, in the banner as well, and everything is ASCII within 80 columns", () => {
   assert.equal(WORD.length, 5);
   WORD.forEach((row, i) => assert.equal(BANNER[2 + i].slice(WORD_LEFT).trimEnd().startsWith(row.trimEnd()), true, `row ${i}`));
   assert.equal(BANNER.length, 10);

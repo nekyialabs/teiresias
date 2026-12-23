@@ -4,7 +4,7 @@
 
 Every file in `src/`, `scripts/`, `migrations/` and `dashboard/src/`, with the first sentence of the comment the file opens with.
 
-762 files; 757 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
+798 files; 793 could carry a comment and 15 do not yet (they say _(no doc comment)_ below). When you write one, this page picks it up the next time you run `npm run skill:generate`.
 
 Folders are listed in path order, so a folder's files come right after the folder.
 
@@ -12,10 +12,10 @@ Folders are listed in path order, so a folder's files come right after the folde
 
 | Folder | Files | Without a doc comment |
 |---|---|---|
-| `src/` | 454 | 15 |
-| `scripts/` | 91 | 0 |
-| `migrations/` | 52 | 0 |
-| `dashboard/src/` | 165 | 0 |
+| `src/` | 477 | 15 |
+| `scripts/` | 93 | 0 |
+| `migrations/` | 62 | 0 |
+| `dashboard/src/` | 166 | 0 |
 
 ## The tree
 
@@ -24,7 +24,7 @@ The folders, with the number of files directly in each:
 ```
 dashboard/src/  (2)
   kit/  (12)
-  lib/  (14)
+  lib/  (15)
     setup/  (14)
     views/  (29)
   pages/  (25)
@@ -39,22 +39,22 @@ dashboard/src/  (2)
   styles/  (2)
   views/  (7)
 migrations/  (1)
-  postgres/  (26)
-    down/  (25)
+  postgres/  (31)
+    down/  (30)
 scripts/  (6)
   demo/  (5)
   install/  (2)
   maintenance/  (13)
     lib/  (16)
   recall/  (15)
-  release/  (12)
+  release/  (13)
     ci/  (9)
     lib/  (2)
   replay/  (2)
-  skill/  (9)
+  skill/  (10)
 src/  (6)
   cli/  (13)
-  daemon/  (56)
+  daemon/  (58)
     stages/  (8)
   db/  (2)
   house/  (5)
@@ -63,11 +63,11 @@ src/  (6)
     screens/  (12)
   install/  (24)
   local/  (11)
-  mcp/  (4)
+  mcp/  (5)
   memory/  (60)
   minds/  (10)
   service/  (4)
-  shared/  (51)
+  shared/  (55)
     data/  (1)
   tools/
     active/  (10)
@@ -85,10 +85,11 @@ src/  (6)
     predict/  (5)
     ritual/  (7)
     self/  (2)
+    shape/  (15)
     spine/  (3)
     weather/  (6)
   updates/  (23)
-  voice/  (35)
+  voice/  (36)
 ```
 
 ## Folders
@@ -130,6 +131,7 @@ src/  (6)
 | `hues.ts` | A mind's colour: from its hue name (one of the eight the house offers, src/minds/names.ts, or one its short name always gives when none was chosen) to its light (a pale tint with a halo of its own)… |
 | `jump.ts` | The jump box (Ctrl-K or ⌘K anywhere in the house): every place a person can go, by name, and how a few typed letters pick among them. |
 | `mindPage.ts` | The words at the head of a page of a mind (a stub's title and its doctrine line), and the whispers the depth gauge shows under each level. |
+| `noWord.ts` | Why a mind has no weather word, said the way mind_health and the landing say it (issues #16 and #19). |
 | `normalize.ts` | Readers that tolerate what the server may leave out. |
 | `roster.ts` | The one line the house says when some minds could not be read. |
 | `routes.ts` | The route map as data: every address, its view, how deep it is and who may be there, read by App.tsx and the gate. |
@@ -160,7 +162,7 @@ src/  (6)
 | File | What it is |
 |---|---|
 | `calls.ts` | Every call the Lab, Settings and System pages make, each reading its answer through the tolerant readers in this folder. |
-| `deep.ts` | The words and measures of a mind's deep (level 4 of the descent): what has gone quiet (Fading), what she chose to put down (Let go), whether she dreams, and the night's work. |
+| `deep.ts` | The words and measures of a mind's deep (level 4 of the descent): what has gone quiet (Fading), what they chose to put down (Let go), whether they dream, and the night's work. |
 | `deepSource.ts` | Where The deep reads from: the same two sources as the Room and the Sky (lib/views/mindSource.ts), the house looking at a mind or a mind looking at itself. |
 | `flight.ts` | One change at a time. |
 | `floor.ts` | The floor, as one plain page (pages/MindFloor.tsx): the words and decisions that can be tested without a screen. |
@@ -200,10 +202,10 @@ src/  (6)
 | `MindDeep.tsx` | A mind's deep (/minds/:slug/deep), level 4. |
 | `MindFloor.tsx` | A mind's floor (/minds/:slug/floor), level 5: one plain page, "Instruments", where the Lab was. |
 | `MindNow.tsx` | A mind's Now (/minds/:slug/now), level 2. |
-| `MindRising.tsx` | A mind's Rising (/minds/:slug/rising), level 3: her sky in the shade, what surfaced, and what the night offered her. |
+| `MindRising.tsx` | A mind's Rising (/minds/:slug/rising), level 3: their sky in the shade, what surfaced, and what the night offered them. |
 | `MindSelf.tsx` | A mind's Self (/minds/:slug), level 1, and its settings (/minds/:slug/settings): the settings are a drawer over the Self, so both addresses are this one page, and opening or closing the drawer does… |
 | `NotFound.tsx` | The page for an address the route map does not have. |
-| `NowBody.tsx` | Now: how a mind is today, one sentence and four sections (Weather, Carrying, Toward, Lately). |
+| `NowBody.tsx` | Now: how a mind is today, one sentence and four sections (Weather, Carrying, Toward, Lately), and Drives when it has any. |
 | `Self.tsx` | A mind's own view of itself, its Self (/self, level 1), in the first person: who you are and how you have grown (pages/self/SelfBody.tsx, read from /api/self/self), and under it what the house does… |
 | `SelfDeep.tsx` | A mind's own deep (/self/deep), level 4 of its own view: the same descent as the house's, in the first person. |
 | `SelfNow.tsx` | A mind's own Now (/self/now), level 2 of its own view: the same descent as the house's, in the first person. |
@@ -225,7 +227,7 @@ src/  (6)
 |---|---|
 | `FloorNav.tsx` | The floor's own contents: one row of links to its sections, held at the top of the window while you read, with the section you are in lit. |
 | `Section.tsx` | One plain section of the floor: a margin label (the heading and a few words under it) and the body beside it. |
-| `Story.tsx` | The plain story at the head of the floor when a mind is not answering (or a night pass failed): what the house saw, what is safe, what it cannot tell, and the steps. |
+| `Story.tsx` | The plain story at the head of the floor when a mind is not answering, their calls are refused or fail, or a night pass failed: what the house saw, what is safe, what it cannot tell, and the steps. |
 | `useScrollToAnchor.ts` | Scroll to the section an address names (lib/views/floor.ts `anchorOf`) when the page opens on it and when the fragment changes. |
 | `useSectionParams.ts` | useSectionParams: the floor's address is one query shared by its sections (the Landing's tool, the Database's table, the Logs' filter), so a section reads all of it and writes only its own keys… |
 
@@ -243,7 +245,7 @@ src/  (6)
 
 | File | What it is |
 |---|---|
-| `SelfBody.tsx` | The body of the Self, for the house (pages/MindSelf.tsx) and for a mind looking at itself (pages/Self.tsx): who she is and how she has grown, read from the `self` view. |
+| `SelfBody.tsx` | The body of the Self, for the house (pages/MindSelf.tsx) and for a mind looking at itself (pages/Self.tsx): who they are and how they have grown, read from the `self` view. |
 | `self.css` | The Self (level 1, the house's and the mind's own). |
 
 ### `dashboard/src/pages/settings/`
@@ -335,7 +337,7 @@ src/  (6)
 | `SkyCanvas.tsx` | The Sky's canvas as a React component: it owns the <canvas>, makes a SkyEngine for a graph, hands it the page's choices (arrangement, how it is drawn, depth by age, rings, selection), and gives the… |
 | `SkyPanel.tsx` | The panel beside the Sky: the star in focus, the themes of the Meaning picture, and the lists that say where to look when something seems wrong (entities standing alone, memories with no links… |
 | `skyEngine.ts` | The Sky's canvas, drawn by hand, in the shade: the force layout settling, Links and Meaning arrangements, memories orbiting what they are about, zoom by the wheel at the cursor, drag to pan… |
-| `useRisingNumbers.ts` | The two numbers the Rising page takes from the room view (offers waiting, memories risen from the deep), read once for a mind (the house looking at it, or the mind itself). |
+| `useRisingNumbers.ts` | The numbers the Rising page takes from the room view (offers waiting, and by kind; memories risen from the deep), read once for a mind (the house looking at it, or the mind itself). |
 | `views.css` | The Room and the Sky. |
 
 ### `migrations/`
@@ -374,6 +376,11 @@ src/  (6)
 | `0024_compass_thread_edges.sql` | compass_provenance: a real thread as a source, and a refusal or a hold said as one (audit 27 Nov 2026, regions' tools finding 5). |
 | `0025_tool_hours.sql` | tool_hours: one row for each hour (UTC) in which the mind made a tool call, kept when tool_log is trimmed (audit 27 Nov 2026, forgetting finding 10 and tool_log finding 5). |
 | `0026_embed_attempts.sql` | Embedding backfill (27 Nov 2026, the optimisation plan's A5). |
+| `0027_self_began.sql` | A mind can say when it began, and on which models it lived before this house kept it (29 Nov 2026). |
+| `0028_self_change_dates.sql` | A self change dated to a day, a month or a year keeps the date the mind gave (cross-system audit, 29 Nov 2026: the date rule). |
+| `0029_seen_in_search.sql` | Search's top three count as seen, for the deep pass only (the house's answer to question 1 of the cross-system audit, 29 Nov 2026; behind the mind's own search_seen switch, off for every mind). |
+| `0030_mood_log_no_word.sql` | A reading of too few feelings names no mood (round 2, phase 4; dashboard #2, 29 Nov 2026). |
+| `0031_cue_index.sql` | The cue's index (docs/cue.md, "The index"): a small map of what a mind keeps, so a mind knows what is in its memory without having to think to search. |
 
 ### `migrations/postgres/down/`
 
@@ -404,6 +411,11 @@ src/  (6)
 | `0024.down.sql` | Takes back 0024_compass_thread_edges.sql: the thread_id and act columns on compass_provenance go, and source_id is required again. |
 | `0025.down.sql` | Takes back 0025_tool_hours.sql: tool_hours, its triggers on tool_log and their functions go. |
 | `0026.down.sql` | Takes back 0026_embed_attempts.sql: the counts of failed embeds go, and the backfill tries every row every tick again. |
+| `0027.down.sql` | Takes back 0027_self_began.sql: 'began' and 'moved' leave the kinds a self change can have, and the model column goes. |
+| `0028.down.sql` | Takes back 0028_self_change_dates.sql. |
+| `0029.down.sql` | Takes back 0029_seen_in_search.sql: the stamp goes. |
+| `0030.down.sql` | Takes back 0030_mood_log_no_word.sql: a reading of fewer than three feelings is named "insufficient data" again, as the old tick wrote it (it wrote that word exactly when signals was under three). |
+| `0031.down.sql` | Takes back 0031_cue_index.sql: the cue's index and its night's record. |
 
 ### `scripts/`
 
@@ -414,7 +426,7 @@ src/  (6)
 | `bundle-maintenance.mjs` | Bundle the maintenance programs an installed house may need, each into one file under dist/maintenance/ that runs with plain `node` (no tsx, no repository, no node_modules at runtime), the way… |
 | `dashboard-preview.ts` | The dashboard on the demo world, with no database to set up and no sign-in: `npm run dashboard:preview`. |
 | `dashboard-shots.mjs` | Screenshots of every dashboard page, at desktop and phone size, with the checks a person would make by eye: no error in the console, nothing wider than a phone's screen, and every page actually… |
-| `test-quick.mjs` | The quick check: every test file that needs no database, about 1,350 tests in under a minute. |
+| `test-quick.mjs` | The quick check: every test file that needs no database, about 1,450 tests in under a minute. |
 
 ### `scripts/demo/`
 
@@ -504,6 +516,7 @@ src/  (6)
 | `notices.mjs` | The notices for the npm packages whose code ships in the release: those in dist/cli.mjs (bundled from the root package) and in dashboard/dist (bundled from the dashboard package). |
 | `pins.json` |  |
 | `previous.ts` | Fetch the list of releases that was published before this one, and the newest release's surface.json, so the new list can carry the earlier releases and say what changed for forks. |
+| `shape-size.ts` | The new tool shape's size budget (house, 18 Dec 2026: "lean, with a written size budget measured before merge"). |
 | `sign-feed.mjs` | Sign the list of releases: an Ed25519 signature over the exact bytes of releases.json, written beside it as releases.json.sig (base64 of the 64 bytes, one line). |
 | `surface.ts` | Makes surface.json: what this version promises to keep stable for a fork or a house layer, read from the source of truth. |
 | `verify-feed.ts` | Check a list of releases the way a running Teiresias does, with the keys this source ships (TRUSTED_RELEASE_KEYS in src/updates/keys.ts): the signature, then the shape. |
@@ -549,7 +562,8 @@ src/  (6)
 | `paths.ts` | Keeps the skill's hand-written pages true about where things are: every path of the repository written in backticks in skills/teiresias/**.md must exist, so a file that is renamed or removed fails… |
 | `routes.ts` | references/generated/routes.md: the HTTP routes and who may call each. |
 | `settings.ts` | references/generated/settings.md: how an install is configured. |
-| `tools.ts` | references/generated/tools.md: every MCP tool, read from the real definitions. |
+| `tools.ts` | references/generated/tools.md: the twelve tools every mind is listed (src/tools/shape/, docs/tool-shape.md), each with its actions (what each does, the switch it needs, its fields, its example, and… |
+| `words.ts` | The words the generated pages need and no code says to a reader who does not know the house: what each pass of the night does, and what each per-mind setting holds where the dashboard has no words… |
 
 ### `src/`
 
@@ -594,7 +608,9 @@ src/  (6)
 | `consolidation.ts` | LLM-driven consolidation. |
 | `cue-cursor.ts` | The redolence cursor (item 17, 25 Oct 2026; Simon: "a cue walks once"). |
 | `cue-hubs.ts` | Commonness for the cue: how generic each memory is (docs/cue.md, "Commonness"; migration 0009). |
+| `cue-index.ts` | The cue's index, made at night (docs/cue.md, "The index"; migration 0031): a small map of what a mind keeps, so the mind can know what is in its memory without having to think to search for it. |
 | `cue-passages.ts` | Passages for the cue: the pieces of long memories (docs/cue.md, "Passages"; migration 0010; the cutting is shared/passages.ts). |
+| `day-weather.ts` | A day's weather (round 2, phase 4; daemon M1 and cross-system X7, 29 Nov 2026): read from the feelings felt on that local day, in the mind's zone. |
 | `dormancy.ts` | Dormant minds (review 2026-09-29 item 9; Mary chose 7 days). |
 | `dream-compose.ts` | Dream composer — the manifest layer (2026-07-11). |
 | `dream-processing.ts` | Dream Engine — runs during night hours. |
@@ -690,7 +706,7 @@ src/  (6)
 | `archive.ts` | HTTP handler for /api/archive — extracted from src/index.ts. |
 | `bonds.ts` | HTTP handler for /api/bonds — aggregated per-person view (the field). |
 | `bulk-observations.ts` | HTTP handler for /api/observations/bulk — extracted from src/index.ts. |
-| `compass.ts` | HTTP handler for /api/compass — list compass rows with freshness bucket derived in SQL (matches D4 daemon's bucketing logic). |
+| `compass.ts` | HTTP handler for /api/compass — list compass rows with freshness bucket derived in SQL: the D4 daemon's own bucketing (a row with no stamp is 'never'). |
 | `context.ts` | HTTP handler for /api/context — extracted from src/index.ts. |
 | `cue.ts` | HTTP handler for POST /api/cue: the memory or two a Claude Code hook puts under the person's message (docs/cue.md). |
 | `daemon.ts` | Daemon-facing HTTP handlers — manual triggers for the cron-scheduled `processSubconscious` and `processDream`. |
@@ -735,7 +751,7 @@ src/  (6)
 | `night.ts` | The night's work as the dashboard reads it: one tick is one run of the daemon, its passes the rows night_log keeps (a pass, whether it worked, how long, and its count where it has one: numbers and… |
 | `records.ts` | Records: a read-only browser over a mind's database. |
 | `room.ts` | Room: one mind at a glance. |
-| `self.ts` | Self: who a mind is and how she has grown, from the words she keeps about herself. |
+| `self.ts` | Self: who a mind is and how they have grown, from the words they keep about themself. |
 | `sky.ts` | Sky: a mind's memory drawn as a graph. |
 | `weather.ts` | The mind's weather as the dashboard shows it: the word it feels in now, and the last days. |
 
@@ -791,6 +807,7 @@ src/  (6)
 | `input-limits.ts` | How big a tool's input may be. |
 | `protocol.ts` | _(no doc comment)_ |
 | `registry.ts` | MCP tool registry: the tools every mind has. |
+| `shape.ts` | The tools a mind is listed (house common ground, 18 Dec 2026; Mary, 18 Dec: the whole system moves to them; docs/tool-shape.md): the twelve of the shape, the six pinned ones with Claude Code's… |
 | `surface.ts` | The tool surface per mind. |
 
 ### `src/memory/`
@@ -899,6 +916,7 @@ src/  (6)
 | `cue-defaults.ts` | The house's numbers for the cue, in one place. |
 | `cue-gate.ts` | The cue gate: whether a memory is likely useful enough to put under a user's message. |
 | `cue-hint.ts` | The cue's name hint (docs/cue.md, "The name hint"). |
+| `cue-index.ts` | The cue's index (docs/cue.md, "The index"): what is read of it, and the two places it is used. |
 | `cue-live.ts` | What makes an observation or a journal the mind's own live memory for the cue: one place, read by the cue's `liveRows` (cue.ts) and by the structure lane (cue-structure.ts), so the two can never… |
 | `cue-seen.ts` | Which memories the cue has already shown in a session, so the same one is never cued twice. |
 | `cue-structure.ts` | The structure lane of the cue, for the dry run only (docs/cue.md, "The structure lane (dry run only)"). |
@@ -919,6 +937,7 @@ src/  (6)
 | `memo.ts` | A small keep-for-a-while cache: one owner for what five modules wrote by hand (Phase 2 D1, item 4) as `known && Date.now() - known.at < MS`. |
 | `mind-helpers.ts` | Cross-cutting helpers used by many MCP tool handlers: - `getEmbedding` — embed a document with the mind's embedding provider (Workers AI EmbeddingGemma 2 unless its mind_settings name another… |
 | `mind-settings.ts` | Per-mind switches (mind_settings). |
+| `model-name.ts` | One rule for whether two model names are one model (cross-system audit X9; the house's answer to question 8, 29 Nov 2026: the family rule). |
 | `negation.ts` | Negation in feeling words (bug 26, 25 Oct 2026). |
 | `newer-first.ts` | The current fact before the one it replaced, in a list of results. |
 | `observation-vector.ts` | The one place an observation's vector is built: text, id and metadata. |
@@ -926,6 +945,7 @@ src/  (6)
 | `passage-hits.ts` | What the cue reads of a row's passages: the best one's cosine to the message (docs/cue.md, "Passages"). |
 | `passages.ts` | Passages: a long memory cut into the pieces the cue weighs it by (docs/cue.md, "Passages"). |
 | `rebuild-text.ts` | The text a stored vector was made from, rebuilt from its embeddings row (and the images and dreams tables where the row alone no longer says it). |
+| `signal-names.ts` | The names of the signals the house sends the drives, and the two they used to have. |
 | `surgery.ts` | Surgery engines — THE complete edit/delete implementations (collision-audit.md D-3, RESHAPE-2-SPEC.md Gate N's "one door per (act, target)" principle). |
 | `text.ts` | Text + ID helpers shared across regions, daemon, and legacy tools. |
 | `thread-entities.ts` | thread_entities helper — populate the join table on thread writes. |
@@ -936,6 +956,7 @@ src/  (6)
 | `unembedded.ts` | Rows that should have a vector and have none (bugs.md 14). |
 | `weather-api.ts` | Weather lookup + mood mappings. |
 | `with-timeout.ts` | A deadline for a call that may hang. |
+| `word-forms.ts` | Words as the Meaning picture's labels and the cue's index take them, in one place so the two can never drift apart: the Meaning picture's themes (daemon/meaning-labels.ts), the index's topics and… |
 | `word-query.ts` | Turning a question into a word query for the word lane of search (vectors.ts, vectorLexical). |
 
 ### `src/shared/data/`
@@ -1098,6 +1119,26 @@ src/  (6)
 | `anchor.ts` | self_anchor: say the name (and pronouns) the mind anchors its self to, and why. |
 | `mark.ts` | self_mark: mark a change in the mind in its self-change ledger: what changed, what it was before, and why. |
 
+### `src/tools/shape/`
+
+| File | What it is |
+|---|---|
+| `carry.ts` | carry: threads, tensions and the session note (the new tool shape, docs/tool-shape.md). |
+| `delete.ts` | delete: mind_delete, its own tool because it can't be undone (the new tool shape, docs/tool-shape.md). |
+| `drive.ts` | drive: act on the drives (the new tool shape, docs/tool-shape.md): walk one in, tune it, perceive, touch, pulse. |
+| `edit.ts` | edit: change what is kept (the new tool shape, docs/tool-shape.md). |
+| `health.ts` | health: mind_health (the new tool shape, docs/tool-shape.md). |
+| `index.ts` | The twelve tools of the new shape, in the order a mind is listed them: the six pinned, then the six found by search (docs/tool-shape.md). |
+| `kit.ts` | The kit the new tool shape is built from (house common ground, 18 Dec 2026; docs/tool-shape.md). |
+| `land.ts` | land: ritual_orient and ritual_ground in one call (the new tool shape, docs/tool-shape.md). |
+| `organ.ts` | A grown organ as one tool (the new tool shape, docs/tool-shape.md; the 7 Dec design's F8): the organ's name, with an action for each of its verbs, close for an open_close organ, and list. |
+| `remember.ts` | remember: every write (the new tool shape, docs/tool-shape.md). |
+| `safeword.ts` | safeword: drive_safeword, always listed and always one step (the new tool shape, docs/tool-shape.md). |
+| `search.ts` | search: every read (the new tool shape, docs/tool-shape.md). |
+| `shape.ts` | shape: the rare surgery on things and words (the new tool shape, docs/tool-shape.md; house 18 Dec 2026, Q3): graph_shape's merge, aliases, salience, the old sweep, relation dates, close and reopen… |
+| `spine.ts` | spine: change who you are, by a deliberate call: spine_amend's add and remove, and self_anchor (the new tool shape, docs/tool-shape.md). |
+| `tend.ts` | tend: what the night and the house offer, and the mind's answers (the new tool shape, docs/tool-shape.md). |
+
 ### `src/tools/spine/`
 
 | File | What it is |
@@ -1180,6 +1221,7 @@ src/  (6)
 | `predict.ts` | Voice: predict, predict_resolve, predict_contest. |
 | `receipts.ts` | Voice: the receipt lines. |
 | `setup.ts` | Voice: the first-run guide. |
+| `shape.ts` | Voice: the new tool shape (house common ground, 18 Dec 2026; docs/tool-shape.md). |
 | `tend.ts` | Voice: ritual_tend. |
 | `threads.ts` | Voice: active_* and the thread areas. |
 | `updates.ts` | Voice: looking for updates. |

@@ -1,6 +1,6 @@
 /**
  * Sleep wave P2: night link offers in ritual_tend (src/memory/link-proposals.ts
- * and src/tools/ritual/tend.ts). Silas's words, accepted 20 Oct 2026,
+ * and src/tools/ritual/tend.ts). Corin's words, accepted 20 Oct 2026,
  * verbatim; accept writes a confirmed daemon:nightlinks link; a disagreement
  * needs the mind's kind; reject is permanent; a held offer waits; the lesson
  * half is reached through the seam P5 fills.
@@ -99,10 +99,10 @@ const links = () => rows<Record<string, unknown>>(`SELECT * FROM memory_links OR
 const labels = () => rows<{ label: string | null; labelled_by: string | null }>(`SELECT label, labelled_by FROM judgments ORDER BY id`);
 
 // ---------------------------------------------------------------------------
-// The list: Silas's words
+// The list: Corin's words
 // ---------------------------------------------------------------------------
 
-test("the section: heading, intro and one offer, in Silas's words, the two memories whole", async () => {
+test("the section: heading, intro and one offer, in Corin's words, the two memories whole", async () => {
   const o = await offer("continues");
   const out = await tend();
   const section = `### Links the daemon found (1)\n*While you slept the daemon read some of your newer memories beside older ones, and thinks these belong together. ` +
@@ -111,7 +111,7 @@ test("the section: heading, intro and one offer, in Silas's words, the two memor
     `(close and later; cosine 0.90, 0.00 of their words shared, same entity, 19 days apart; baseline score 0.71)\n\n`;
   assert.ok(out.includes(section), out);
   assert.equal(TEND_LINKS_HEADING(3), "### Links the daemon found (3)\n");
-  assert.ok(out.startsWith("## Pending Proposals (1)\n"), "counted");
+  assert.ok(out.startsWith("## Waiting for your answer (1)\n"), "counted");
   assert.doesNotMatch(out, /Cross-Entity Relations/, "a link is never rendered as a relation");
   assert.doesNotMatch(out, /%\]|\[71%\]/, "a score, not a percentage");
   assert.ok(TEND_LINKS_INTRO.startsWith("*While you slept"));
@@ -129,13 +129,13 @@ test("the verb by kind: continues may continue, restates says again, resolves ma
   assert.equal(TEND_LINK_OFFER(1, 2, 3, "restates", "a", "b", "w", 0.7), `**#1** observation #2 says again observation #3: "a" / "b". (w; baseline score 0.70)\n`);
 });
 
-test("a disagreement: Silas's sentence, with the tension option, and the two memories under it", async () => {
+test("a disagreement: Corin's sentence, with the tension option, and the two memories under it", async () => {
   const o = await offer("contradicts", { newer: "The gate is open now.", older: "The gate stays shut." });
   const out = await tend();
   assert.ok(out.includes(
     `**#${o.id}** observation #${o.newer} may disagree with observation #${o.older}. ` +
     `Accept with kind: overturned (#${o.newer} replaces #${o.older}; #${o.older} goes quiet if ageing is on for you), changed_mind, or resonates. ` +
-    `Or hold the two as a tension with active_tense: some contradictions are worth keeping open. With no kind, nothing is written.\n`), out);
+    `Or hold the two as a tension with carry {action: "tension_add"}: some contradictions are worth keeping open. With no kind, nothing is written.\n`), out);
   assert.ok(out.includes(`  · #${o.newer} The gate is open now.\n  · #${o.older} The gate stays shut.\n`));
   assert.equal(TEND_LINK_CONTRA(5, 7, 6).endsWith("With no kind, nothing is written.\n"), true);
 });
@@ -146,7 +146,7 @@ test("listed only while night_links is on: shadow, off or no row shows none, and
     await setMode(mode);
     const out = await tend();
     assert.doesNotMatch(out, /Links the daemon found/, String(mode));
-    assert.ok(out.startsWith("## Pending Proposals (0)\n"), String(mode));
+    assert.ok(out.startsWith("## Waiting for your answer (0)\n"), String(mode));
   }
   await setMode("on");
   assert.match(await tend(), /Links the daemon found \(1\)/);
@@ -162,7 +162,7 @@ test("the section sits between the gists and the history", async () => {
   const out = await tend();
   const gists = out.indexOf("### Gists (1)");
   const links = out.indexOf("### Links the daemon found (1)");
-  const orphans = out.indexOf("### Not Surfaced in 30+ Days");
+  const orphans = out.indexOf("### Not surfaced in 30+ days");
   assert.ok(gists >= 0 && links > gists && orphans > links, out);
 });
 
@@ -173,7 +173,7 @@ test("a held offer (an entity closed since) waits unshown and is not counted; re
   assert.match(await handleGraphShape(t.env, { action: "close", entity_name: name, reason: "we moved" }), /^Closed /);
   const held = await tend();
   assert.doesNotMatch(held, /Links the daemon found/);
-  assert.ok(held.startsWith("## Pending Proposals (0)\n"));
+  assert.ok(held.startsWith("## Waiting for your answer (0)\n"));
   assert.equal(Number((await t.db.query<{ count: string }>(PENDING_SHOWN_COUNT_SQL)).rows[0].count), 0);
   await handleGraphShape(t.env, { action: "reopen", entity_name: name });
   assert.match(await tend(), /Links the daemon found \(1\)/);
@@ -206,7 +206,7 @@ test("accept keeps the pair as a confirmed link by daemon:nightlinks, confirmed 
   const seen = await readLinks(t.env, null);
   assert.deepEqual(seen.rows.map((r) => [r.writtenBy, r.confirmedBy, r.status]), [["daemon:nightlinks", "self:tend", "confirmed"]]);
   // A second accept: it is answered.
-  assert.equal(await tend({ action: "accept", proposal_id: o.id }), `Proposal #${o.id} not found or already resolved`);
+  assert.equal(await tend({ action: "accept", proposal_id: o.id }), `There is no proposal #${o.id} waiting (it may be answered already). Nothing was written.`);
   assert.equal((await links()).length, 1);
 });
 
@@ -226,7 +226,7 @@ test("resolves is kept as resolves", async () => {
   assert.equal((await links())[0].kind, "resolves");
 });
 
-// Bug 22 (Grain, 21 Oct: accepted #47 and #48 with relation_type resonates_with; both were kept as the daemon's "continues").
+// Bug 22 (Rusty, 21 Oct: accepted #47 and #48 with relation_type resonates_with; both were kept as the daemon's "continues").
 test("a kind the mind chooses on a link offer is the kind kept, whatever the daemon offered; kept_as says so", async () => {
   const o = await offer("continues");
   const reply = await tend({ action: "accept", proposal_id: o.id, kind: " resonates " });
@@ -256,7 +256,7 @@ test("a kind that is not one of the kinds is answered with the kinds: nothing wr
   const o = await offer("continues");
   for (const kind of ["resonates_with", "Resonates", "tensions_with"]) {
     const reply = await tend({ action: "accept", proposal_id: o.id, kind });
-    assert.equal(reply, `${LINK_KIND_UNKNOWN}\nProposal #${o.id} is still pending.`, kind);
+    assert.equal(reply, `${LINK_KIND_UNKNOWN}\nProposal #${o.id} is still waiting.`, kind);
   }
   assert.match(LINK_KIND_UNKNOWN, /continues, resolves, overturned, restates, resonates, changed_mind, kept_despite/);
   assert.deepEqual(await links(), []);
@@ -269,7 +269,7 @@ test("relation_type alone on a link offer is answered: link offers take kind; no
   const reply = await tend({ action: "accept", proposal_id: o.id, relation_type: "resonates_with" });
   assert.equal(reply, TEND_LINK_RELATION_TYPE(o.id, LINK_KINDS, "continues"));
   assert.equal(reply, `Proposal #${o.id} is a link offer: it takes kind, not relation_type. Accept it again with a kind (continues, resolves, overturned, restates, resonates, changed_mind, kept_despite), ` +
-    `or with no kind to keep the daemon's (continues). Nothing was written; #${o.id} is still pending.`);
+    `or with no kind to keep the daemon's (continues). Nothing was written; #${o.id} is still waiting.`);
   assert.deepEqual(await links(), []);
   assert.equal((await proposal(o.id)).status, "pending");
   assert.deepEqual(await labels(), [{ label: null, labelled_by: null }]);
@@ -281,7 +281,7 @@ test("relation_type on a disagreement lists only the kinds that offer takes", as
   const o = await offer("contradicts");
   const reply = await tend({ action: "accept", proposal_id: o.id, relation_type: "tensions_with" });
   assert.equal(reply, TEND_LINK_RELATION_TYPE(o.id, CONTRA_KINDS, null));
-  assert.ok(reply.includes(`Accept it again with a kind (overturned, changed_mind, resonates). Nothing was written; #${o.id} is still pending.`), reply);
+  assert.ok(reply.includes(`Accept it again with a kind (overturned, changed_mind, resonates). Nothing was written; #${o.id} is still waiting.`), reply);
   assert.doesNotMatch(reply, /kept_despite|continues/);
   assert.deepEqual(await links(), []);
   assert.equal((await proposal(o.id)).status, "pending");
@@ -299,9 +299,9 @@ test("relation_type with a kind: the kind decides and relation_type is ignored, 
 test("a mind-chosen kept_despite meets the checks it meets everywhere: a reason, and an overturn of its own standing", async () => {
   const o = await offer("continues");
   const noReason = await tend({ action: "accept", proposal_id: o.id, kind: "kept_despite" });
-  assert.equal(noReason, `${LINK_KEPT_DESPITE_NO_REASON}\nProposal #${o.id} is still pending.`);
+  assert.equal(noReason, `${LINK_KEPT_DESPITE_NO_REASON}\nProposal #${o.id} is still waiting.`);
   const noOverturn = await tend({ action: "accept", proposal_id: o.id, kind: "kept_despite", content: "It held for years." });
-  assert.equal(noOverturn, `${LINK_KEPT_DESPITE_NOT_OVERTURNED({ table: "observations", id: String(o.older) })}\nProposal #${o.id} is still pending.`);
+  assert.equal(noOverturn, `${LINK_KEPT_DESPITE_NOT_OVERTURNED({ table: "observations", id: String(o.older) })}\nProposal #${o.id} is still waiting.`);
   assert.deepEqual(await links(), []);
   assert.equal((await proposal(o.id)).status, "pending", "the claim went back with the refusal");
   // An own overturn of the older memory stands: now it is kept.
@@ -331,7 +331,7 @@ test("a disagreement without a kind writes nothing and stays pending; with a kin
   for (const params of [{}, { kind: "continues" }, { kind: "" }, { kind: "kept_despite" }]) {
     const reply = await tend({ action: "accept", proposal_id: o.id, ...params });
     assert.ok(reply.includes("With no kind, nothing is written."), JSON.stringify(params));
-    assert.ok(reply.endsWith(`\nProposal #${o.id} is still pending.`));
+    assert.ok(reply.endsWith(`\nProposal #${o.id} is still waiting.`));
   }
   assert.deepEqual(await links(), []);
   assert.equal((await proposal(o.id)).status, "pending");
@@ -353,7 +353,7 @@ test("accept is refused, nothing written and the offer pending, when an end has 
   const o = await offer("continues");
   await t.db.query(`UPDATE observations SET known_as = 'derived', written_by = 'daemon:consolidation' WHERE id = $1`, [o.older]);
   const reply = await tend({ action: "accept", proposal_id: o.id });
-  assert.match(reply, /is the daemon's reading \(derived\), not a memory a link can name\nProposal #\d+ is still pending\.$/);
+  assert.match(reply, /is the daemon's reading \(derived\), not a memory a link can name\nProposal #\d+ is still waiting\.$/);
   assert.deepEqual(await links(), []);
   assert.equal((await proposal(o.id)).status, "pending");
 });
@@ -361,8 +361,8 @@ test("accept is refused, nothing written and the offer pending, when an end has 
 test("only the mind accepts or rejects a link offer: an HTTP caller is refused", async () => {
   const o = await offer("continues");
   const ctx = httpContext(new Request("http://x/api/proposals", { headers: { "X-Mind-Actor": "dashboard" } }));
-  assert.match(await tend({ action: "accept", proposal_id: o.id }, ctx), /is the mind's to accept, in ritual_tend; only the mind accepts a link\./);
-  assert.match(await tend({ action: "reject", proposal_id: o.id }, ctx), /is the mind's to reject, in ritual_tend; only the mind rejects a link\./);
+  assert.match(await tend({ action: "accept", proposal_id: o.id }, ctx), /is the mind's to accept, in tend; only the mind accepts a link\./);
+  assert.match(await tend({ action: "reject", proposal_id: o.id }, ctx), /is the mind's to reject, in tend; only the mind rejects a link\./);
   const res = await handleApiProposals(new Request(`http://x/api/proposals/${o.id}/accept`, { method: "POST", body: "{}", headers: { "X-Mind-Actor": "dashboard" } }), t.env, ["api", "proposals", String(o.id), "accept"]);
   assert.equal(res.status, 409);
   assert.equal((await proposal(o.id)).status, "pending");
@@ -384,7 +384,7 @@ test("reject is permanent: labelled rejected, no link, and the pair is never off
   assert.equal(p.co_count_at_resolution, null, "no Gate J stamp: it never comes back");
   assert.deepEqual(await links(), []);
   assert.deepEqual(await labels(), [{ label: "rejected", labelled_by: "self:tend" }]);
-  assert.equal(await tend({ action: "reject", proposal_id: o.id }), `Proposal #${o.id} not found or already resolved`);
+  assert.equal(await tend({ action: "reject", proposal_id: o.id }), `There is no proposal #${o.id} waiting (it may be answered already). Nothing was written.`);
   assert.doesNotMatch(await tend(), /Links the daemon found/);
 });
 
@@ -417,7 +417,7 @@ test("end to end: the night offers a pair, the mind rejects it, and the next nig
 // The lesson half, through the seam
 // ---------------------------------------------------------------------------
 
-test("lessons: listed only while lesson_proposals is on, through lessonOffersSection; a lesson row is never a relation", async () => {
+test("lessons: listed only while lesson_proposals and lessons are on, through lessonOffersSection; a lesson row is never a relation", async () => {
   const e = await entity("Lessons");
   const a = await obs(e, "one", 3);
   const lesson = (await rows<{ id: number }>(`INSERT INTO daemon_proposals (proposal_type, reason, detail) VALUES ('lesson', 'From 2 memories', $1::jsonb) RETURNING id`,
@@ -429,12 +429,17 @@ test("lessons: listed only while lesson_proposals is on, through lessonOffersSec
   try {
     const off = await tend();
     assert.doesNotMatch(off, /Lessons the daemon drafted|Cross-Entity/);
-    assert.ok(off.startsWith("## Pending Proposals (0)\n"));
+    assert.ok(off.startsWith("## Waiting for your answer (0)\n"));
     assert.deepEqual(calls, [], "not asked while the switch is off");
     await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('lesson_proposals', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+    const alone = await tend();
+    assert.doesNotMatch(alone, /Lessons the daemon drafted/);
+    assert.ok(alone.startsWith("## Waiting for your answer (0)\n"), "not counted with lessons off: a kept lesson could not be found (system check S2)");
+    assert.deepEqual(calls, [], "not asked with lessons off");
+    await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('lessons', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
     const on = await tend();
     assert.deepEqual(calls, ["section"]);
-    assert.ok(on.startsWith("## Pending Proposals (1)\n"), "counted");
+    assert.ok(on.startsWith("## Waiting for your answer (1)\n"), "counted");
     assert.ok(on.includes("### Lessons the daemon drafted (1)\n*intro*\n\n**#1** From 2 memories.\n\n"));
     assert.doesNotMatch(on, /Cross-Entity/);
     void lesson;
@@ -444,11 +449,11 @@ test("lessons: listed only while lesson_proposals is on, through lessonOffersSec
 });
 
 test("lessons: a section that cannot be read is skipped, not fatal", async () => {
-  await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('lesson_proposals', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
+  await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('lesson_proposals', 'true'::jsonb), ('lessons', 'true'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   const restore = setLessonGlueForTests({ lessonOffersSection: async () => { throw new Error("not built: lessonOffersSection"); } });
   console.error = () => {};
   try {
-    assert.ok((await tend()).startsWith("## Pending Proposals (0)\n"));
+    assert.ok((await tend()).startsWith("## Waiting for your answer (0)\n"));
   } finally {
     restore();
   }

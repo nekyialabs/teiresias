@@ -78,6 +78,8 @@ function weatherOf(v: unknown): WeatherReading {
     stale: flag(w.stale),
     running_days: count(w.running_days),
     from_feelings: countOrNull(w.from_feelings),
+    unavailable: flag(w.unavailable),
+    too_few: flag(w.too_few),
   };
 }
 
@@ -146,7 +148,7 @@ export function normalizeMe(v: unknown): MeResponse {
     slug,
     generated_at: text(m.generated_at, new Date(0).toISOString()),
     mind: faceOf(m.mind, slug),
-    weather: { word: weather.word, as_of: weather.as_of, stale: weather.stale, running_days: weather.running_days, from_feelings: weather.from_feelings },
+    weather: { word: weather.word, as_of: weather.as_of, stale: weather.stale, running_days: weather.running_days, from_feelings: weather.from_feelings, unavailable: weather.unavailable, too_few: weather.too_few },
     what_leaves: list(m.what_leaves).map(record).filter((f) => typeof f.key === "string").map((f): WhatLeaves => ({
       key: f.key as string,
       label: text(f.label, f.key as string),

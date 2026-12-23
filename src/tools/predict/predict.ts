@@ -58,6 +58,7 @@ import {
 } from "../../voice/predict";
 import { handlePredictOpen } from "./open";
 import { parseDateOnly, COLUMNS, type PredictionRow, renderRow, clockOf } from "./rows";
+import { notKept, refused } from "../../shared/call-trace";
 
 // ============================================================
 // predict — make a claim.
@@ -67,14 +68,14 @@ export async function handlePredict(env: Env, params: Record<string, unknown>): 
   const claim = (params.claim as string | undefined)?.trim();
   const expectByRaw = params.expect_by;
 
-  if (!claim) return PREDICT_NEEDS_CLAIM;
+  if (!claim) return refused(PREDICT_NEEDS_CLAIM);
 
   const { value: expectBy, error: dateError } = parseDateOnly(expectByRaw);
-  if (dateError) return PREDICT_NOT_WRITTEN(dateError);
+  if (dateError) return refused(PREDICT_NOT_WRITTEN(dateError));
 
   // about (memory_entities, 0011): what the claim is about, checked before anything is written.
   const about = await aboutOf(env, params, "predict");
-  if (typeof about === "string") return about;
+  if (typeof about === "string") return refused(about);
 
   const prov = await provenanceSql(env, mcpContext());
   // With a write receipt in play (memory/receipts.ts) the row is written on a transaction that takes it first.
@@ -89,7 +90,7 @@ export async function handlePredict(env: Env, params: Record<string, unknown>): 
     return inserted;
   })) as PredictionRow | null;
 
-  if (!row) return PREDICT_FAILED;
+  if (!row) return notKept(PREDICT_FAILED);
 
   return PREDICT_CLAIMED(renderRow(row, clockOf(env))) + await linkAbout(env, mcpContext(), [{ table: "predictions", id: String(row.id) }], about);
 }
@@ -114,7 +115,7 @@ export async function predictVerb(env: Env, params: Record<string, unknown>): Pr
   if (!claim) {
     // A date with no claim to belong to is a mistake, not a request to list.
     if (params.expect_by !== undefined && params.expect_by !== null && params.expect_by !== "") {
-      return "predict: expect_by is the date a claim should resolve by, and there is no claim here. Give the claim, or leave expect_by out to list the open predictions. Nothing was written.";
+      return refused("remember: expect_by is the date a claim should resolve by, and there is no claim here. Give the claim, or leave expect_by out to list the open predictions. Nothing was written.");
     }
     return handlePredictOpen(env, { limit: params.limit });
   }

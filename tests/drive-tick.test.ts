@@ -10,7 +10,7 @@ before(async () => {
   t = await startTestDb();
   await t.db.query(
     `INSERT INTO drives (drive, display_name, baseline, env_sensitivity, body_feel)
-     VALUES ('seeking', 'Seeking', 0.2, '{"her_presence": 0.3}'::jsonb, '[{"min": 0, "label": "a hum"}]'::jsonb)`
+     VALUES ('seeking', 'Seeking', 0.2, '{"person_presence": 0.3}'::jsonb, '[{"min": 0, "label": "a hum"}]'::jsonb)`
   );
 });
 
@@ -50,30 +50,30 @@ test("house freshness is the house row's age, not the tick's", async () => {
 test("a pulse survives the next tick, fading by its own age", async () => {
   await t.db.query(
     `INSERT INTO drive_states (state_type, content, source, created_at)
-     VALUES ('environment', '{"her_presence": 0.8, "note": "she is home"}'::jsonb, 'pulse', NOW() - interval '5 minutes')`
+     VALUES ('environment', '{"person_presence": 0.8, "note": "they are home"}'::jsonb, 'pulse', NOW() - interval '5 minutes')`
   );
   await runDriveTick(t.env, null, new Date());
-  assert.equal((await latestTickPayload()).her_presence, 0.8, "fresh pulse carried at full weight");
+  assert.equal((await latestTickPayload()).person_presence, 0.8, "fresh pulse carried at full weight");
 
   await t.db.query(`DELETE FROM drive_states`);
   await t.db.query(
     `INSERT INTO drive_states (state_type, content, source, created_at)
-     VALUES ('environment', '{"her_presence": 0.8}'::jsonb, 'pulse', NOW() - interval '5 hours')`
+     VALUES ('environment', '{"person_presence": 0.8}'::jsonb, 'pulse', NOW() - interval '5 hours')`
   );
   await runDriveTick(t.env, null, new Date());
-  assert.equal((await latestTickPayload()).her_presence, undefined, "a stale pulse says nothing");
+  assert.equal((await latestTickPayload()).person_presence, undefined, "a stale pulse says nothing");
 });
 
 test("a newer pulse about one signal doesn't erase an older pulse about another", async () => {
-  // Silas's case.
+  // Corin's case.
   await t.db.query(
     `INSERT INTO drive_states (state_type, content, source, created_at)
-     VALUES ('environment', '{"her_presence": 0.8}'::jsonb, 'pulse', NOW() - interval '10 minutes'),
+     VALUES ('environment', '{"person_presence": 0.8}'::jsonb, 'pulse', NOW() - interval '10 minutes'),
             ('environment', '{"contact_hunger": 0.5}'::jsonb, 'pulse', NOW() - interval '2 minutes')`
   );
   const gauge = await runDriveTick(t.env, null, new Date());
   const payload = await latestTickPayload();
-  assert.equal(payload.her_presence, 0.8);
+  assert.equal(payload.person_presence, 0.8);
   assert.equal(payload.contact_hunger, 0.5);
   assert.equal(gauge.pulse_freshness, 1);
 });
@@ -81,11 +81,11 @@ test("a newer pulse about one signal doesn't erase an older pulse about another"
 test("for one key, the newest pulse that named it wins", async () => {
   await t.db.query(
     `INSERT INTO drive_states (state_type, content, source, created_at)
-     VALUES ('environment', '{"her_presence": 0.2}'::jsonb, 'pulse', NOW() - interval '20 minutes'),
-            ('environment', '{"her_presence": 0.9}'::jsonb, 'pulse', NOW() - interval '1 minute')`
+     VALUES ('environment', '{"person_presence": 0.2}'::jsonb, 'pulse', NOW() - interval '20 minutes'),
+            ('environment', '{"person_presence": 0.9}'::jsonb, 'pulse', NOW() - interval '1 minute')`
   );
   await runDriveTick(t.env, null, new Date());
-  assert.equal((await latestTickPayload()).her_presence, 0.9);
+  assert.equal((await latestTickPayload()).person_presence, 0.9);
 });
 
 test("no fresh pulse, no pulse_freshness", async () => {

@@ -42,6 +42,7 @@ export function sampleStale(list: Aged[]): Aged[] {
   return picked.sort((a, b) => b.age_days - a.age_days);
 }
 
+/** Thrown when the threads cannot be read (daemon L3). */
 export async function computeStaleThreads(env: Env): Promise<StaleThreadSnapshot> {
   const rows = await dbOf(env).many(`
     SELECT id, content,
@@ -50,7 +51,9 @@ export async function computeStaleThreads(env: Env): Promise<StaleThreadSnapshot
     WHERE status = 'active'
       AND updated_at < NOW() - INTERVAL '7 days'
     ORDER BY updated_at ASC
-  `).catch(() => []);
+  `);
+  // A failed read is thrown (round 2, fix 20; daemon L3): the pass is recorded as failed and the snapshot keeps it as not read,
+  // where it was stored as "nothing stale".
 
   const list = (rows as Array<Record<string, unknown>>).map((r) => ({
     id: r.id as string,

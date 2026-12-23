@@ -1,9 +1,9 @@
 /**
- * Integration of the embedding and the search behaviours together (faber/emb-int): a
+ * Integration of the embedding and the search behaviours together (ewart/emb-int): a
  * "workers" mind (Workers AI EmbeddingGemma, its own vector space) asking
- * "who is Grain to me" (entity named and record first both apply):
- * Grain's observations are ranked low by the fake vectors and a dream is
- * ranked high. mind_search must put Grain's observations in the top three and
+ * "who is Rusty to me" (entity named and record first both apply):
+ * Rusty's observations are ranked low by the fake vectors and a dream is
+ * ranked high. mind_search must put Rusty's observations in the top three and
  * demote the dream (it is in the daemon's reading, below the memories, with a
  * lower score, and out of Closest), and the entity pull must read only rows
  * stamped with the workers model (the generic model filter).
@@ -92,18 +92,18 @@ async function dream(content: string, tilt: number) {
 
 /**
  * Seven topic observations (filed under Notes) and a dream, all near the
- * query (cosine 99.9% .. 96.2%); three observations under Grain, far off
- * (87.6% .. 85.7%); and two more under Grain stamped with other models (an older embedder,
- * another one), the nearest to the query of Grain's: the pull must not read them.
+ * query (cosine 99.9% .. 96.2%); three observations under Rusty, far off
+ * (87.6% .. 85.7%); and two more under Rusty stamped with other models (an older embedder,
+ * another one), the nearest to the query of Rusty's: the pull must not read them.
  */
 async function seedWorld() {
   const notes = await entity("Notes");
-  const grain = await entity("Grain");
+  const rusty = await entity("Rusty");
   for (const [i, tilt] of [0.12, 0.15, 0.18, 0.2, 0.22, 0.25, 0.28].entries()) await observation(notes, "Notes", `TOPIC-${i + 1} what relations are`, tilt);
   await dream("DREAM-1 a gateway made of water", 0.05);
-  for (const [i, tilt] of [0.55, 0.58, 0.6].entries()) await observation(grain, "Grain", `MARKER-G${i + 1} sat with me`, tilt);
-  await observation(grain, "Grain", "MARKER-GOLDER a row from the wrong space", 0.3, "some-older-embedder");
-  await observation(grain, "Grain", "MARKER-GOTHER a row from the wrong space", 0.31, OTHER_EMBEDDING_MODEL);
+  for (const [i, tilt] of [0.55, 0.58, 0.6].entries()) await observation(rusty, "Rusty", `MARKER-G${i + 1} sat with me`, tilt);
+  await observation(rusty, "Rusty", "MARKER-GOLDER a row from the wrong space", 0.3, "some-older-embedder");
+  await observation(rusty, "Rusty", "MARKER-GOTHER a row from the wrong space", 0.31, OTHER_EMBEDDING_MODEL);
 }
 
 /** The markers in the order the Memories section shows them. */
@@ -128,11 +128,11 @@ const closestOf = (out: string): string => {
   return i < 0 ? "" : out.slice(i, out.indexOf("\n\n", i) + 2);
 };
 
-test(`a workers mind asking "who is Grain to me": Grain's memories in the top 3, the dream demoted, the pull in the Workers space only`, async () => {
+test(`a workers mind asking "who is Rusty to me": Rusty's memories in the top 3, the dream demoted, the pull in the Workers space only`, async () => {
   await seedWorld();
-  const ask = { query: "who is Grain to me", n_results: 5 };
+  const ask = { query: "who is Rusty to me", n_results: 5 };
 
-  // The pull brings Grain's workers-stamped rows in and the boost lifts them; the dream is demoted
+  // The pull brings Rusty's workers-stamped rows in and the boost lifts them; the dream is demoted
   // (a lower score, still after the memories), and out of Closest.
   const text = await search(ask);
   const order = shownOrder(text);

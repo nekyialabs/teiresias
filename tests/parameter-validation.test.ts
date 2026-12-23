@@ -12,7 +12,7 @@ const key = "parameter-test-key";
 before(async () => {
   t = await startTestDb({ MIND_API_KEY: key });
   restore = setEmbedderForTests(async () => Array.from({ length: 768 }, (_, i) => i === 0 ? 1 : 0));
-  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person');
+  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person');
     INSERT INTO observations (entity_id, content, emotion) VALUES (1, 'a memory', 'joy');`);
 });
 after(async () => { restore(); await t.stop(); });

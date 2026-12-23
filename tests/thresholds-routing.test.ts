@@ -71,7 +71,7 @@ test("thread dedupe: a Workers mind's threadDedupe decides what looks like an op
   tilts = [["first thread", 0], ["second thread", tiltFor(0.82)]];
   withBars({ threadDedupe: 0.85 });
   await handleActiveCarry(t.env, { content: "first thread" });
-  assert.match(await handleActiveCarry(t.env, { content: "second thread" }), /^Thread created: /, "0.82 is under 0.85");
+  assert.match(await handleActiveCarry(t.env, { content: "second thread" }), /^Thread opened: /, "0.82 is under 0.85");
 
   await t.db.exec(`TRUNCATE threads RESTART IDENTITY CASCADE; DELETE FROM embeddings`);
   withBars({ threadDedupe: 0.5 });

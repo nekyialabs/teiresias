@@ -117,8 +117,8 @@ test("parseNameAllow reads what is stored and drops what is not an entry", () =>
   assert.deepEqual(parseNameAllow("Aware"), []);
   assert.deepEqual(parseNameAllow({ name: "Aware" }), []);
   assert.deepEqual(
-    parseNameAllow(["Grainy", { name: "Aware", case: "capital" }, { name: "Mind" }, { name: "Odd", case: "shout" }, { name: "  " }, 7, null, { case: "any" }]),
-    [{ name: "Grainy", case: "any" }, { name: "Aware", case: "capital" }, { name: "Mind", case: "any" }],
+    parseNameAllow(["Dusty", { name: "Aware", case: "capital" }, { name: "Mind" }, { name: "Odd", case: "shout" }, { name: "  " }, 7, null, { case: "any" }]),
+    [{ name: "Dusty", case: "any" }, { name: "Aware", case: "capital" }, { name: "Mind", case: "any" }],
   );
 });
 

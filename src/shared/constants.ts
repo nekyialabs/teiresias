@@ -12,7 +12,7 @@ import type { SelfChangeKind } from "../memory/self";
  */
 
 /** The version this program is: the command line, the dashboard, the update check and the surface all read it. */
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "0.2.0";
 
 // Surface pool configuration
 export const SURFACE_POOL_RATIOS = { core: 0.5, novelty: 0.2, dormant: 0.2, edge: 0.1 };
@@ -72,6 +72,11 @@ export const FADE_SHOWN_MAX = 3;
 // queue grows unboundedly (~15/tick, 48 ticks/day; hit 11.5k before this).
 export const PROPOSAL_TTL_DAYS = 30;      // pending older than this → 'expired'
 export const PROPOSAL_PENDING_CAP = 200;  // skip generating new ones above this
+/**
+ * The mind's own corrections (supersede offers, memory/supersede.ts) waiting in tend at once: a cap of their own, so the
+ * daemon's suggestions never crowd one out (round 2, cross-system X5). They never expire.
+ */
+export const SUPERSEDE_PENDING_CAP = 100;
 /**
  * Auto-supersede retires an older observation on its own only when BOTH it and the new one are at most this many
  * characters (code points): a short fact ("lives in X", then "moved to Y") that a newer one replaces. For long,
@@ -163,8 +168,12 @@ export const CONSOLIDATION_MAX_ENTITIES_PER_RUN = 3;
 export const REFLECTION_MIN_OBS = 5;
 export const ACCESS_DECAY_PENALTY = 0.05;
 export const ACCESS_DECAY_AGE_DAYS = 30;
-/** The lowest the unaccessed penalty takes a score, by weight (daemon/novelty.ts unaccessedPenaltySql). */
-export const ACCESS_DECAY_FLOORS = { heavy: 0.2, medium: 0.1, light: 0.05 };
+/**
+ * The lowest the unaccessed penalty takes a score, by weight (daemon/novelty.ts unaccessedPenaltySql): the novelty floors
+ * themselves. They were 0.2, 0.1 and 0.05, under the floors documented above, so a heavy memory never read could sit at 0.25
+ * (round 2, fix 20; daemon L5).
+ */
+export const ACCESS_DECAY_FLOORS = { ...NOVELTY_FLOORS };
 
 // Daemon pass failures (review 2026-09-29 item 4): how long a failed pass is
 // kept in living_surface.failed_passes and shown in mind_health, and how
@@ -415,6 +424,13 @@ export const EVENT_WEIGHTS = ["light", "medium", "heavy"] as const;
  */
 export const HOW_KNOWN = ["lived", "told", "read", "inferred"] as const;
 
+/**
+ * How a happening (and each of its facets) may be declared: HOW_KNOWN, or unknown, which says the mind did not mark
+ * it. The events and observations CHECKs have always allowed unknown; the code refused it, so a mind that could not
+ * say had to guess (house, 7 Dec 2026: how I know is never guessed). A bug fix, so on for every mind.
+ */
+export const EVENT_HOW_KNOWN = [...HOW_KNOWN, "unknown"] as const;
+
 export const CHANNELS = ["conversation", "photo", "voice", "text", "tool", "sensor", "archive"] as const;
 
 export const PARTICIPANT_ROLES = ["with", "present", "spoken_of"] as const;
@@ -426,7 +442,7 @@ export const EVENT_LINKS = ["led_to", "about", "recalls", "same_as"] as const;
 export const INTENSITIES = ["whisper", "present", "strong", "overwhelming"] as const;
 
 export const SELF_CHANGE_KINDS = [
-  "first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew",
+  "first", "named", "chose", "learned", "noticed", "shifted", "retracted", "lost", "grew", "began", "moved",
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -445,8 +461,8 @@ export const AREA_NAME_MAX = 60;
 export const PULSE_KEYS = [
   "inner_valence",
   "inner_arousal",
-  "her_presence",
-  "her_warmth",
+  "person_presence",
+  "person_warmth",
   "care_deficit",
   "contact_hunger",
   "circadian_night",
@@ -479,7 +495,8 @@ export const VALID_KINDS = ["value", "belief", "ideology", "boundary", "commitme
 export const PROVENANCE_SOURCES = ["observation", "journal", "image", "thread", "event"];
 
 // read (0035): you read it about yourself (a paper, a document); what, in told_by.
-export const SELF_HOW_KNOWN = ["lived", "told", "read", "inferred"] as const;
+// unknown: the mind did not mark it (house, 7 Dec 2026: never guessed); self_changes has always allowed it.
+export const SELF_HOW_KNOWN = ["lived", "told", "read", "inferred", "unknown"] as const;
 
 export const GROWN_ORGAN_CAP = 4;
 

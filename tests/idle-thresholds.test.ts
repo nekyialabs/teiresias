@@ -278,8 +278,8 @@ test("consolidation, proposal mode, switch on: an entity of 6 whose memories are
   await setting("forgetting", PROPOSE);
   await setting("idle_thresholds", true);
   assert.equal(CONSOLIDATION_LINKED_MIN_OBS, 6);
-  const { members } = await linkedEntity("Maud", CONSOLIDATION_LINKED_MIN_OBS);
-  const m = model("Maud keeps coming back to the same three things.");
+  const { members } = await linkedEntity("Tova", CONSOLIDATION_LINKED_MIN_OBS);
+  const m = model("Tova keeps coming back to the same three things.");
   assert.equal(await consolidateRelatedObservations(t.env, 3, m.generate), 0, "a gist offered is not a group consolidated");
   assert.equal(m.asked.length, 1);
   const proposals = await rows<{ proposal_type: string; status: string; detail: { members: number[] } }>(`SELECT proposal_type, status, detail FROM daemon_proposals`);
@@ -293,13 +293,13 @@ test("consolidation, proposal mode, switch on: an entity of 6 whose memories are
 test("consolidation, proposal mode, switch on: links join clusters with co-surfacing, and every accepted kind counts", async () => {
   await setting("forgetting", PROPOSE);
   await setting("idle_thresholds", true);
-  const entityId = await entity("Maud");
-  const ids = await memories(entityId, "Maud", 8);
+  const entityId = await entity("Tova");
+  const ids = await memories(entityId, "Tova", 8);
   // 0-1 co-surfaced twice, 1-2 linked (resolves), 2-3 linked (resonates): one cluster of four.
   await t.db.query(`INSERT INTO co_surfacing (obs_a_id, obs_b_id, co_count) VALUES ($1, $2, 2)`, [ids[0], ids[1]]);
   await link(ids[2], ids[1], "resolves");
   await link(ids[3], ids[2], "resonates");
-  const m = model("Maud keeps coming back to the same four things.");
+  const m = model("Tova keeps coming back to the same four things.");
   await consolidateRelatedObservations(t.env, 3, m.generate);
   const [p] = await rows<{ detail: { members: number[] } }>(`SELECT detail FROM daemon_proposals`);
   assert.deepEqual(p.detail.members, ids.slice(0, 4));
@@ -308,8 +308,8 @@ test("consolidation, proposal mode, switch on: links join clusters with co-surfa
 test("consolidation, proposal mode, switch on: a link that is not accepted, shadow, or of another kind makes no cluster", async () => {
   await setting("forgetting", PROPOSE);
   await setting("idle_thresholds", true);
-  const entityId = await entity("Maud");
-  const ids = await memories(entityId, "Maud", 8);
+  const entityId = await entity("Tova");
+  const ids = await memories(entityId, "Tova", 8);
   await link(ids[1], ids[0], "continues", "proposed");
   await link(ids[2], ids[1], "continues", "declined");
   await link(ids[3], ids[2], "overturned");
@@ -327,7 +327,7 @@ test("consolidation, proposal mode, switch on: a link that is not accepted, shad
 test("consolidation, proposal mode, switch on: an entity under 6 is no candidate, however linked", async () => {
   await setting("forgetting", PROPOSE);
   await setting("idle_thresholds", true);
-  await linkedEntity("Maud", CONSOLIDATION_LINKED_MIN_OBS - 1);
+  await linkedEntity("Tova", CONSOLIDATION_LINKED_MIN_OBS - 1);
   const m = model();
   await consolidateRelatedObservations(t.env, 3, m.generate);
   assert.equal(m.asked.length, 0);
@@ -336,7 +336,7 @@ test("consolidation, proposal mode, switch on: an entity under 6 is no candidate
 
 test("consolidation, proposal mode, switch off: 6 linked memories offer nothing; the floor is 10 and only co-surfacing clusters", async () => {
   await setting("forgetting", PROPOSE);
-  const small = await linkedEntity("Maud", CONSOLIDATION_LINKED_MIN_OBS);
+  const small = await linkedEntity("Tova", CONSOLIDATION_LINKED_MIN_OBS);
   assert.ok(small.members.length === 3);
   const big = await linkedEntity("Linnet", CONSOLIDATION_MIN_OBS);
   const m = model();
@@ -352,7 +352,7 @@ test("consolidation, proposal mode, switch off: 6 linked memories offer nothing;
 
 test("consolidation, house mode (no proposal row), switch on: unchanged. Not 6 memories, not link clusters, nothing archived", async () => {
   await setting("idle_thresholds", true);
-  await linkedEntity("Maud", CONSOLIDATION_LINKED_MIN_OBS);
+  await linkedEntity("Tova", CONSOLIDATION_LINKED_MIN_OBS);
   await linkedEntity("Linnet", CONSOLIDATION_MIN_OBS);
   const m = model();
   assert.equal(await consolidateRelatedObservations(t.env, 3, m.generate), 0);
@@ -365,7 +365,7 @@ test("consolidation, proposal mode, switch on: external_consolidation off reads 
   await setting("forgetting", PROPOSE);
   await setting("idle_thresholds", true);
   await setting("external_consolidation", false);
-  await linkedEntity("Maud", CONSOLIDATION_LINKED_MIN_OBS);
+  await linkedEntity("Tova", CONSOLIDATION_LINKED_MIN_OBS);
   const m = model();
   assert.equal(await consolidateRelatedObservations(t.env, 3, m.generate), 0);
   assert.equal(m.asked.length, 0);

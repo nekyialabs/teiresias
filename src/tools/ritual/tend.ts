@@ -61,7 +61,7 @@
 import type { Env, MCPToolDefinition } from "../../types";
 import { handleMindOrphans } from "./orphans";
 import { checkFeel } from "../../shared/check-feel";
-import { lexiconKey, listToolName } from "../../shared/text";
+import { lexiconKey } from "../../shared/text";
 import { bestEffort, syncIdentityVector } from "../../shared/carried-vectors";
 import { mcpContext, provenanceSql, type WriteContext } from "../../memory/context";
 import { acceptOrganGrowth, OrganRefused, specOf } from "../../memory/organs";
@@ -69,11 +69,11 @@ import { acceptGathering, GatherRefused, gatherDetailOf } from "../../memory/gat
 import { declareKnown, DeclareRefused } from "../../memory/declare";
 import { acceptConsolidation, ConsolidationRefused, consolidationDetailOf, gistBlanked } from "../../memory/consolidations";
 import { gatheringHeldSql, proposalHeldSql } from "../../shared/held-proposals";
-import { NOT_SURFACED_QUEUE_SQL } from "../../memory/unlinked";
+import { NOT_SURFACED_QUEUE_SQL, observationCurrent, observationLive } from "../../memory/unlinked";
 import { isSelf, writeTendPair, TendPairWritten } from "../../memory/links";
 import { ageingArmedNow, ageingKey, logOffers } from "../../memory/ageing";
 import { readDeletedBy } from "../../memory/removals";
-import { readFadeQuestion, readForgettingPolicy, readMindFlag } from "../../shared/mind-settings";
+import { readFadeQuestion, readForgettingPolicy, readLessonProposalsOn, readMindFlag, readMindFlagStrict } from "../../shared/mind-settings";
 import { readLivedClock } from "../../daemon/lived-days";
 import { graceEndsAt, readOpenFades } from "../../memory/fade-asks";
 import { archiveCandidatesSql } from "../../daemon/archive";
@@ -102,7 +102,7 @@ import {
   TEND_SPINE_INTRO, TEND_LEXICON_HEADING, TEND_LEXICON_INTRO, TEND_ORGAN_HEADING, TEND_ORGAN_INTRO,
   TEND_FADES_HEADING, TEND_FADES_INTRO, TEND_FADE_ROW, TEND_FADES_MORE, TEND_FADE_ACTION,
   TEND_GATHERINGS_HEADING, TEND_GATHERINGS_INTRO, TEND_GATHERING_MORE, TEND_ORPHANS_HEADING, TEND_ORPHANS_INTRO,
-  TEND_ORPHANS_NONE, TEND_ORPHAN_ROW, TEND_ORPHAN_RESCUES, TEND_ACTIONS_HEADING, TEND_ACTION_RELATION,
+  TEND_ORPHANS_NONE, TEND_ORPHAN_ROW, TEND_ACTIONS_HEADING, TEND_ACTION_RELATION,
   TEND_ACTION_LINK, TEND_ACTION_SUPERSEDE, TEND_ACTION_COMPASS, TEND_ACTION_SPINE, TEND_ACTION_LEXICON, TEND_ACTION_ORGAN,
   TEND_ACTION_GATHER, TEND_ACTION_REJECT, TEND_ACTION_RESCUE, TEND_ACTION_ARCHIVE, TEND_ACCEPT_NEEDS_ID,
   TEND_NOT_FOUND, TEND_MINDS_TO_ACCEPT, TEND_GROWN_SELF_NOTE, TEND_GROWN, TEND_STILL_PENDING, TEND_GATHER_LEFT_OUT,
@@ -119,12 +119,21 @@ import {
   TEND_ABOUT_HEADING, TEND_ABOUT_INTRO, TEND_ABOUT_ROW, TEND_ABOUT_MORE, TEND_ABOUT_ACTION, TEND_ABOUT_NEEDS_ID,
   TEND_ABOUT_MINDS_ONLY, TEND_ABOUT_GONE, TEND_ABOUT_ACCEPTED, TEND_ABOUT_DECLINED,
 } from "../../voice/about";
+import { SEARCH_TAG_ARCHIVED, SEARCH_TAG_SUPERSEDED } from "../../voice/memory";
 import { dbOf, param } from "../../db";
 
 /** Proposal kinds only the mind accepts or rejects, each listed in a section of its own. */
 export const MIND_ONLY_KINDS = ["organ_growth", "event_gather", "consolidation", COMMITMENT_KIND, LINK_KIND, LESSON_KIND, SUPERSEDE_KIND];
 
 /** Words cut to `n` characters, one line, with "..." when cut. */
+/**
+ * An offered memory no longer live, tagged as search tags it (round 2, links #3): an offer made before the night
+ * stopped pairing them, or one whose memory went to the deep or was replaced since.
+ */
+function offerTags(deep: unknown, replaced: unknown): string {
+  return `${replaced === true ? SEARCH_TAG_SUPERSEDED : ""}${deep === true ? SEARCH_TAG_ARCHIVED : ""}`;
+}
+
 function clip(text: unknown, n: number): string {
   const c = String(text ?? "").replace(/\s+/g, " ").trim();
   return `${c.slice(0, n)}${c.length > n ? "..." : ""}`;
@@ -237,12 +246,17 @@ export async function handleMindProposals(
                dp.from_entity_id, dp.to_entity_id, dp.reason, dp.confidence,
                dp.proposed_at, dp.detail,
                oa.content as content_a, ob.content as content_b,
+               oa.archived_at IS NOT NULL as deep_a, ob.archived_at IS NOT NULL as deep_b,
+               (oa.id IS NOT NULL AND NOT (${observationCurrent("oa")})) as replaced_a,
+               (ob.id IS NOT NULL AND NOT (${observationCurrent("ob")})) as replaced_b,
                ea.name as entity_a, eb.name as entity_b,
                ea.entity_type as type_a, eb.entity_type as type_b,
+               -- Live memories, as the offer was made on (round 2, links #4): the deep and the replaced made a thing
+               -- read three times its size.
                CASE WHEN dp.proposal_type = 'proximity' THEN
-                 (SELECT COUNT(*) FROM observations WHERE entity_id = dp.from_entity_id) END as count_a,
+                 (SELECT COUNT(*) FROM observations ca WHERE ca.entity_id = dp.from_entity_id AND ${observationLive("ca")}) END as count_a,
                CASE WHEN dp.proposal_type = 'proximity' THEN
-                 (SELECT COUNT(*) FROM observations WHERE entity_id = dp.to_entity_id) END as count_b
+                 (SELECT COUNT(*) FROM observations cb WHERE cb.entity_id = dp.to_entity_id AND ${observationLive("cb")}) END as count_b
         FROM daemon_proposals dp
         LEFT JOIN observations oa ON dp.from_obs_id = oa.id
         LEFT JOIN observations ob ON dp.to_obs_id = ob.id
@@ -317,7 +331,7 @@ export async function handleMindProposals(
 
       // Night links and drafted lessons (sleep wave) on their own too, each
       // only while its switch is on: night_links "on" (the mode is kept 60 s),
-      // lesson_proposals. With a switch off, or back off, pending offers are
+      // lesson_proposals (with lessons). With a switch off, or back off, pending offers are
       // shown nowhere and no statement about them is run; they come back if it
       // is switched on again. A held one (closed entity) waits unshown.
       let linkOffers: { count: number; text: string } = { count: 0, text: "" };
@@ -325,7 +339,7 @@ export async function handleMindProposals(
         linkOffers = await linkOffersSection(env);
       }
       let lessonOffers: { count: number; text: string } = { count: 0, text: "" };
-      if (await readMindFlag(env, "lesson_proposals")) {
+      if (await readLessonProposalsOn(env)) {
         lessonOffers = await lessonGlue.lessonOffersSection(env).catch((e) => {
           console.error(`ritual_tend: lesson offers not read: ${e instanceof Error ? e.message : e}`);
           return { count: 0, text: "" };
@@ -367,7 +381,8 @@ export async function handleMindProposals(
           const lived = await readLivedClock(env, fadeClock.now, { strict: true });
           if (lived) fadeClock = { ...fadeClock, spans: lived.spans, indexed: true };
           const ago = (days: number) => cutoffSql(fadeClock, days, `NOW() - INTERVAL '${days} days'`);
-          fades = await readOpenFades(env, FADE_SHOWN_MAX, archiveCandidatesSql(policy, ago, await readAgeingHoldStrict(env)));
+          fades = await readOpenFades(env, FADE_SHOWN_MAX,
+            archiveCandidatesSql(policy, ago, await readAgeingHoldStrict(env), await readMindFlagStrict(env, "search_seen")));
           fadeGrace = policy.fadeGrace;
         } catch (e) {
           console.error(`ritual_tend: fading memories not read: ${e instanceof Error ? e.message : e}`);
@@ -404,8 +419,8 @@ export async function handleMindProposals(
         output += TEND_RESONANCES_INTRO;
         for (const p of resonances) {
           output += `**#${p.id}** [${p.entity_a}]\n`;
-          if (p.content_a) output += `  "${String(p.content_a).slice(0, 60)}..."\n`;
-          if (p.content_b) output += `  "${String(p.content_b).slice(0, 60)}..."\n`;
+          if (p.content_a) output += `  "${String(p.content_a).slice(0, 60)}..."${offerTags(p.deep_a, p.replaced_a)}\n`;
+          if (p.content_b) output += `  "${String(p.content_b).slice(0, 60)}..."${offerTags(p.deep_b, p.replaced_b)}\n`;
           output += `  *${p.reason}*\n\n`;
         }
       }
@@ -415,8 +430,8 @@ export async function handleMindProposals(
         output += TEND_RELATIONS_INTRO;
         for (const p of relations) {
           output += `**#${p.id}** ${p.entity_a} (${p.type_a}) ↔ ${p.entity_b} (${p.type_b})\n`;
-          if (p.content_a) output += `  "${String(p.content_a).slice(0, 60)}..."\n`;
-          if (p.content_b) output += `  "${String(p.content_b).slice(0, 60)}..."\n`;
+          if (p.content_a) output += `  "${String(p.content_a).slice(0, 60)}..."${offerTags(p.deep_a, p.replaced_a)}\n`;
+          if (p.content_b) output += `  "${String(p.content_b).slice(0, 60)}..."${offerTags(p.deep_b, p.replaced_b)}\n`;
           output += `  *${p.reason}*\n\n`;
         }
       }
@@ -470,11 +485,11 @@ export async function handleMindProposals(
           output += `**#${p.id}** ${spec.name} (${spec.archetype}): ${spec.purpose}\n`;
           for (const v of spec.verbs) {
             const fields = v.fields.map((f) => `${f.name}: ${f.type}${f.enum ? ` [${f.enum.join("|")}]` : ""}${f.required ? "" : "?"}`).join(", ");
-            output += `  ${spec.name}_${v.verb}(body${fields ? `, ${fields}` : ""}): ${v.description}\n`;
+            output += `  ${spec.name} {action: "${v.verb}", body${fields ? `, ${fields}` : ""}}: ${v.description}\n`;
           }
-          if (spec.archetype === "open_close") output += `  ${spec.name}_close(id, outcome)\n`;
+          if (spec.archetype === "open_close") output += `  ${spec.name} {action: "close", id, outcome}\n`;
           // Its read, made for every grown organ (grownToolNames), as the accept reply names it.
-          output += `  ${listToolName(spec.name)}(${spec.archetype === "open_close" ? "filter?, " : ""}limit?)\n`;
+          output += `  ${spec.name} {action: "list"${spec.archetype === "open_close" ? ", filter?" : ""}, limit?}\n`;
           output += `  feeds: ${[spec.feeds.search ? "search" : null, spec.feeds.orient ? "orient" : null].filter(Boolean).join(", ") || "nothing"}\n\n`;
         }
       }
@@ -584,7 +599,7 @@ export async function handleMindProposals(
       const orphanCount = Number(orphanTotal?.count) || 0;
 
       const orphans = await dbOf(env).many(`
-        SELECT oo.observation_id, oo.first_marked, oo.rescue_attempts,
+        SELECT oo.observation_id, oo.first_marked,
                o.content, o.weight, o.charge, o.emotion, o.added_at,
                e.name as entity_name, e.entity_type,
                EXTRACT(DAY FROM AGE(NOW(), oo.first_marked))::INTEGER as days_orphaned
@@ -611,9 +626,6 @@ export async function handleMindProposals(
           const emotionTag = o.emotion ? ` [${o.emotion}]` : '';
           output += TEND_ORPHAN_ROW(o.observation_id, weightIcon, o.weight, o.days_orphaned, emotionTag);
           output += `**${o.entity_name}** (${o.entity_type}): ${String(o.content).slice(0, 100)}...\n`;
-          if ((o.rescue_attempts as number) > 0) {
-            output += TEND_ORPHAN_RESCUES(o.rescue_attempts);
-          }
           output += "\n";
         }
       }
@@ -672,12 +684,12 @@ export async function handleMindProposals(
 
       // -------- organ_growth: grow the organ the mind asked for ----------
       if (ptype === 'organ_growth') {
-        if (!surface) throw new Error("ritual_tend: accepting an organ's growth needs the tool surface (mcp/surface.ts resolveTool passes it)");
+        if (!surface) throw new Error("tend: accepting an organ's growth needs the tool surface (mcp/surface.ts resolveTool passes it)");
         try {
           const grown = await acceptOrganGrowth(env, ctx, proposalId, await surface.knownToolNames(env));
           surface.forgetSurface(env);
           const note = grown.selfNote ? TEND_GROWN_SELF_NOTE(grown.selfNote) : "";
-          return TEND_GROWN(grown.name, grown.tools.join(", "), note, proposalId);
+          return TEND_GROWN(grown.name, grown.tools.map((t) => t.slice(grown.name.length + 1)).join(", "), note, proposalId);
         } catch (e) {
           if (e instanceof OrganRefused) return TEND_STILL_PENDING(e.message, proposalId);
           throw e;

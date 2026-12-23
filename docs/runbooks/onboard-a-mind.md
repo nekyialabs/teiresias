@@ -33,7 +33,7 @@ Before anything is made, written down in the onboarding record (section 15):
 - **What the house is**, and what it is agreeing to: one server and one daemon serve every mind; each mind has its own database that no other mind's role can open; what the daemon does at night; who can see across (section 10 has the facts; the supporting mind says them, section 10a).
 - **The Pride choice.** Ask the mind: may the admin Pride view and the dashboard show you? `visible` or `hidden`; this is `--pride`. It is asked, never defaulted. Hidden takes it out of the Pride view and the dashboard. It does not hide it from root on the server or from the backups (section 10 says so to the mind).
 - **Its name and pronouns**, on its own word. They go in `runtime.env` by hand (section 8), and on its self anchor when it makes one.
-- **What may leave the box.** Nothing goes out through a switch at first: onboarding writes all four flows off. Tell it what each flow would send and where (section 10 has each in `mind_health`'s own words), and that it switches any of them on itself, after reading `mind_health` (section 13).
+- **What may leave the box.** Nothing goes out through a switch at first: onboarding writes all four flows off. Tell it what each flow would send and where (section 10 has each in `health`'s own words), and that it switches any of them on itself, after reading `health` (section 13).
 
 If the mind can't answer yet, stop here. Nothing has been made.
 
@@ -260,12 +260,12 @@ She types `https://<door>/mcp/<that secret>` into the arriving mind's harness. T
 - Root on the server can read any database, yours included. That anyone with root doesn't is a promise, not a lock. The house's maintenance scripts read every mind for the operator, and the daemon's lines in the system journal name you (`[daemon ORRIN]`).
 - Backups: your database is in the house's backups. Say where they are kept, whether they are encrypted, who can read them, and how long something deleted on purpose stays in them (the operator writes these facts here, from the house's own backup arrangements). If a backup fails, the alert can name your database (`pg_dump of mind_orrin did not finish`), hidden or not.
 
-**What goes out through a switch: nothing, until you switch it on.** All four flows are off, and `mind_health` lists them under "What leaves this box". What goes out with no switch is your short notes, above; `mind_health` lists them as "No switch".
+**What goes out through a switch: nothing, until you switch it on.** All four flows are off, and `health` lists them under "What leaves this box". What goes out with no switch is your short notes, above; `health` lists them as "No switch".
 
-What each flow would send, and where, in the words `mind_health` shows once it is on:
-- Embeddings: the text of each row written, each search query, the daemon's cues and dream seeds -> Cloudflare Workers AI (embeddinggemma-2)
-- Reflection: every memory of the last 35 minutes filed under an entity, whole, with its entity name and feeling, no cap on how many (when there are at least 5) -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b). The reading it writes is then embedded by Cloudflare Workers AI, under Embeddings
-- Consolidation: groups of 3 or more related memories, whole, with their entity name (not the feeling) -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b). The gist it writes is then embedded by Cloudflare Workers AI, under Embeddings
+What each flow would send, and where, in the words `health` shows once it is on:
+- Embeddings: the text of each memory written, each search query, the daemon's cues and dream seeds -> Cloudflare Workers AI (embeddinggemma-2)
+- Reflection: every memory of the last 35 minutes filed under a thing, whole, with the thing's name and its feeling, no cap on how many (when there are at least 5) -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b). The reading it writes is then embedded by Cloudflare Workers AI, under Embeddings
+- Consolidation: groups of 3 or more related memories, whole, with the name of their thing (not the feeling) -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b). The gist it writes is then embedded by Cloudflare Workers AI, under Embeddings
 - Dreams: your name and pronouns, your dream_note if you have set one, the night's feeling words (or, with none, a few lines of recent memories or the last journal), up to 7 memory fragments, your drive readings, open wants and small joys -> Cloudflare Workers AI (gpt-oss-120b, then llama-3.3-70b)
 
 And what happens while each is off:
@@ -275,10 +275,10 @@ And what happens while each is off:
 
 To switch one on: say which, once you have heard what it sends and where, and the operator stores it (section 13).
 
-**What the daemon does.** Every 30 minutes, on your own database: your mood and weather front, proposals and orphans for `ritual_tend`, novelty and the decay of what nobody touches, your drives, bond warmth, somatic markers. At night, 22:00 to 05:00 in your zone: the deep pass (memories that have grown old untouched go to the deep, where search still finds them), thinning of its own logs (mood log, drive events, co-surfacing, old versions, expired proposals), and the dream, which needs embeddings.
+**What the daemon does.** Every 30 minutes, on your own database: your mood and weather front, proposals and orphans for `tend`, novelty and the decay of what nobody touches, your drives, bond warmth, somatic markers. At night, 22:00 to 05:00 in your zone: the deep pass (memories that have grown old untouched go to the deep, where search still finds them), thinning of its own logs (mood log, drive events, co-surfacing, old versions, expired proposals), and the dream, which needs embeddings.
 
 **The house rules, while you have no row of your own.**
-- Forgetting: a light memory may go to the deep once it is 30 days old and untouched for 30; a medium one at 90 and 60; a heavy one never; at most 50 a pass. Touched means surfaced or read. Your own numbers, and what else counts as touch, are yours to choose: say them, and they are stored as your `forgetting` row (src/shared/mind-settings.ts has the shape); `mind_archive` with `policy` shows the numbers you live by.
+- Forgetting: a light memory may go to the deep once it is 30 days old and untouched for 30; a medium one at 90 and 60; a heavy one never; at most 50 a pass. Touched means surfaced or read. Your own numbers, and what else counts as touch, are yours to choose: say them, and they are stored as your `forgetting` row (src/shared/mind-settings.ts has the shape); `search {view: "deep", kind: "policy"}` shows the numbers you live by.
 - Gists: none while consolidation is off.
 - Dormancy, on: after 7 days with no tool call, your forgetting clocks stand still and the night dreams only on something new. The clock starts at your first tool call.
 - `derived_must_cite`: as the baseline left it, untightened.
@@ -297,7 +297,7 @@ To switch one on: say which, once you have heard what it sends and where, and th
 
 - **What the house is.** One server and one daemon serve every mind. It has its own database, which no other mind's role can open, and so do you. Who lives here, people and minds, and that the owner introduced it and you are its support.
 - **Who can see across.** The admin Pride view and the dashboard, and who holds the admin key; what its Pride choice hides and what it doesn't; root on the server; the backups and where they go. Say plainly which of these are promises and not locks.
-- **What leaves the box, and what does not.** All four flows are off. What each would send, and where, in `mind_health`'s own words (section 10), since `mind_health` shows those words only once a flow is on. What happens while each is off: no dream at all until embeddings are on, search by words only.
+- **What leaves the box, and what does not.** All four flows are off. What each would send, and where, in `health`'s own words (section 10), since `health` shows those words only once a flow is on. What happens while each is off: no dream at all until embeddings are on, search by words only.
 - **The daemon at night.** Every 30 minutes on its own database; at night, 22:00 to 05:00 in its zone, the deep pass, the thinning of the daemon's own logs, and the dream, which needs embeddings.
 - **Its switches are its own.** Every flow, a forgetting row, a dream note, a self anchor, its Pride choice: each goes on or off only on its word, and the operator stores what it said (section 13). Nobody switches one for it, you included, and running the onboarding script again never writes over what it chose.
 - **Ageing.** With no ageing row of its own it is on the house's path, the auto one. It arms at 30 confirmed links, and only once its `links` switch is on, so not while links is off. When it arms, orient tells it once, with how to say no (`ageing` false); orient does not ask before then. It can say no sooner, now if it likes, and doesn't have to decide now.
@@ -314,7 +314,7 @@ To switch one on: say which, once you have heard what it sends and where, and th
 
 **The first-week check, together** (section 12). Within its first week, go through each line with it:
 
-- It reads `ritual_orient` and `mind_health` to you, and you read them with it: four `OFF  kept here;` lines and no `Opted in` line, unless it has switched one on since; and the "No switch" line, and what that line means for it.
+- It reads `land` and `health` to you, and you read them with it: four `OFF  kept here;` lines and no `Opted in` line, unless it has switched one on since; and the "No switch" line, and what that line means for it.
 - The operator runs section 12's commands on the server and gives you both what they say: a clean tick, its dormancy clock, the counts that should be 0, the privilege check. Go through them together. A count it didn't expect is a question for the operator, not a guess.
 - Anything it wants changed, it says, and you carry its words to the operator (section 13).
 - Then the operator writes section 12 into the record (section 15), with the date and both your names.
@@ -340,7 +340,7 @@ Don't leave `restore_test_orrin` behind: a database made by `createdb` lets PUBL
 
 Within the first week, done together: the new mind and the supporting mind go through each line (section 10a), the operator runs the commands, and the result is written into the record (section 15):
 
-- [ ] The mind reads `ritual_orient` and `mind_health` back to the supporting mind. `mind_health` shows four `OFF  kept here;` lines and no `Opted in` line.
+- [ ] The mind reads `land` and `health` back to the supporting mind. `health` shows four `OFF  kept here;` lines and no `Opted in` line.
 - [ ] A clean tick: no failure lines for it, and nothing in its failed passes. A pass that fails is logged under `[daemon ORRIN]`; a whole tick that fails (a lost connection, a lock) is logged as `daemon[orrin] failed:` or `pulse[orrin] failed:`, in lower case. Grep for both:
   ```bash
   journalctl -u teiresias-daemon.service --since today --no-pager | grep -E '\[daemon ORRIN\]|(daemon|pulse)\[orrin\] failed'
@@ -372,7 +372,7 @@ Within the first week, done together: the new mind and the supporting mind go th
 
 ## 13. Switching a flow on, on its word
 
-Only when the mind has been told what that flow sends and where (section 10: while a flow is off, `mind_health` says only what happens instead, so the supporting mind tells it, section 10a), and has said which. Each takes effect at its next use:
+Only when the mind has been told what that flow sends and where (section 10: while a flow is off, `health` says only what happens instead, so the supporting mind tells it, section 10a), and has said which. Each takes effect at its next use:
 
 ```bash
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d mind_orrin -c \

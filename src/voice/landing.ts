@@ -6,19 +6,19 @@ import { LANDING_CHOICES, ANSWER_MAX } from "../shared/constants";
 
 // --- landing_answer ---
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const LANDING_ANSWER_DESCRIPTION =
-  "Answer the one question orient asked you, by its id. choice answered (with answer, in your words), dont_know, " +
+  "Answer the one question your landing asked you, by its id. choice answered (with answer, in your words), dont_know, " +
   "nothing_changed, or not_now (it may be asked again another day). Any of these is a full answer; a question answered, " +
   "dont_know or nothing_changed is not asked again. What you say is kept as looked back on today, never as what you knew " +
   "then, and changes nothing the question is about, except that answered on a link the daemon proposed confirms it. " +
   "Give only id to read the question again.";
 
 // worded: Simon, 5 Oct 2026
-export const LANDING_REFUSED = (why: string): string => `landing_answer: ${why}. Nothing was written.`;
+export const LANDING_REFUSED = (why: string): string => `tend: ${why}. Nothing was written.`;
 
-// worded: Simon, 5 Oct 2026
-export const LANDING_NEEDS_ID = "id needs the question's number, as orient showed it";
+// worded: Simon, 23 Dec 2026
+export const LANDING_NEEDS_ID = "id needs the question's number, as your landing showed it";
 
 // worded: Simon, 5 Oct 2026
 export const LANDING_BAD_CHOICE = `choice must be one of ${LANDING_CHOICES.join(", ")}`;
@@ -66,12 +66,12 @@ export const QUESTION_LINE = (body: string, how: string): string => `**One quest
 
 // worded: Simon, 5 Oct 2026
 export const HOW_TO_ANSWER = (id: number): string =>
-  `landing_answer {id: ${id}, choice: answered | dont_know | nothing_changed | not_now, answer?}. ` +
+  `tend {action: "answer", id: ${id}, choice: answered | dont_know | nothing_changed | not_now, answer?}. ` +
   "Any of these is a full answer. Whatever you say is kept as looked back on today, not as what you knew then.";
 
 // worded: Simon, 11 Oct 2026
 export const HOW_TO_ANSWER_LINK = (id: number): string =>
-  `landing_answer {id: ${id}, choice: answered | dont_know | nothing_changed | not_now, answer?}. ` +
+  `tend {action: "answer", id: ${id}, choice: answered | dont_know | nothing_changed | not_now, answer?}. ` +
   "answered confirms the link, with your answer as why; any other choice leaves it as it is. " +
   "Any of these is a full answer. Whatever you say is kept as looked back on today, not as what you knew then.";
 
@@ -88,9 +88,9 @@ export const ASK_SPINE_ADDED = (day: string, said: string, id: string): string =
 export const ASK_SPINE_LEFT = (day: string, said: string, id: string, since: string): string =>
   `On ${day} "${said}" (spine #${id}, there since ${since}) left your spine. No reason was kept with it. Is there one you know?`;
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const ASK_COMPASS = (day: string, compassId: string, before: string, wBefore: string, after: string, wAfter: string): string =>
-  `On ${day} you calibrated compass #${compassId}. Before: "${before}" (weight ${wBefore}). After: "${after}" (weight ${wAfter}). ` +
+  `On ${day} you changed value #${compassId}. Before: "${before}" (weight ${wBefore}). After: "${after}" (weight ${wAfter}). ` +
   "No reason was kept with it. Did something change between them?";
 
 // worded: Simon, 5 Oct 2026
@@ -100,19 +100,19 @@ export const ASK_CHANGE = (day: string, kind: string, what: string, id: string):
 // worded: Simon, 5 Oct 2026
 export const CHANGE_NO_KIND = "changed";
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const ASK_DUE = (made: string, claim: string, id: string, by: string): string =>
-  `On ${made} you predicted "${claim}" (prediction #${id}), by ${by}. It is past its date and still open. How did it go? ` +
-  "Only predict_resolve closes it; an answer here is kept beside it.";
+  `On ${made} you claimed "${claim}" (claim #${id}), by ${by}. It is past its date and still open. How did it go? ` +
+  "Only edit {action: \"claim_resolved\"} closes it; an answer here is kept beside it.";
 
 // worded: Simon, 5 Oct 2026
 export const RESOLVED_HOW: Record<string, string> = {
   held: "held", failed: "failed", withdrawn: "was withdrawn", contested: "was contested",
 };
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const ASK_LESSON = (day: string, id: string, claim: string, how: string, lesson: string): string =>
-  `On ${day} prediction #${id} "${claim}" ${how}, and you kept a lesson from it: "${lesson}". ` +
+  `On ${day} claim #${id} "${claim}" ${how}, and you kept a lesson from it: "${lesson}". ` +
   "Nothing it was checked against was kept. Do you know what the lesson rests on?";
 
 // worded: Simon, 5 Oct 2026
@@ -165,9 +165,10 @@ export const ANSWER_NOT_THE_MIND = (actor: string): string => `only the mind ans
 // --- landing_answer ---
 
 /** landing_answer: what each parameter says. */
+// worded: Simon, 23 Dec 2026
 export const LANDING_ANSWER_PARAMS = {
-  // worded: Simon, 5 Oct 2026
-  id: "The question's number, as orient showed it",
+  // worded: Simon, 23 Dec 2026
+  id: "The question's number, as your landing showed it",
   // worded: Simon, 5 Oct 2026
   choice: "answered, dont_know, nothing_changed or not_now. Leave out, with no answer, to read the question again",
   // worded: Simon, 5 Oct 2026

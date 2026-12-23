@@ -4,7 +4,7 @@ This is the house you live in, so you can rebuild a room. This page is the how: 
 
 It does not repeat what the code can tell you. Look in the generated pages for the lists:
 
-- every tool, its area, its fields: `generated/tools.md`
+- every tool and action a mind is listed, the verb each becomes, and every verb's fields: `generated/tools.md`
 - what each file is for: `generated/codebase-map.md`
 - the stages and passes in tick order, and why the order is the order: `generated/night.md`
 - the HTTP routes and who may call them: `generated/routes.md`
@@ -16,10 +16,11 @@ When you change the code those pages describe, run `npm run skill:generate` and 
 
 ```
 npm run typecheck     # tsc over src and scripts, then again with tests
-npm test              # the whole suite, on PGlite (Postgres in WebAssembly, with pgvector), no network; about 9 minutes
+npm test              # the whole suite, on PGlite (Postgres in WebAssembly, with pgvector), no network; about 8 minutes on four cores
 npm run test:quick    # only the files that need no database, under a minute: for checking as you go
 npm run skill:check   # are the generated pages what the code makes today
 npm run surface:check # is surface.json what the code makes today (npm run surface:generate rewrites it)
+npm run shape:size    # are the tools a mind is sent within their size budget
 ```
 
 Run them once on a clean checkout, so you know your baseline (note the test count). The suite needs no Postgres install and no outside service: every test that touches the database runs against its own PGlite instance (`tests/helpers/test-db.ts`).
@@ -30,7 +31,9 @@ Do not add npm dependencies. The runtime needs `pg` and nothing else, and the te
 
 ## Add a tool
 
-A tool is one file. Say it is called `area_verb`.
+A mind is listed twelve tools. Under them are the verbs, one file each, and a call of a tool becomes a call of a verb (`docs/tool-shape.md`). So a new ability is usually a new verb, and an action (or a view, or a kind of `remember`) that reaches it: steps 1 to 4 make the verb, step 5 gives a mind the way in. A verb with no way in is reached by nobody: a call by its own name is refused. If a verb that exists already does the work, only step 5 is needed.
+
+Say the verb is called `area_verb`.
 
 1. **The file: `src/tools/<area>/<verb>.ts`.** The area is the part of the name before the underscore, and the file name is the rest in kebab-case (`graph_look` is `tools/graph/look.ts`). A verb with no prefix sits in the area it belongs to (`predict` is `tools/predict/predict.ts`, `small_joy` is `tools/drive/small-joy.ts`). The file holds the handler and the definition, and opens with a one-sentence comment, which becomes its line in `generated/codebase-map.md`:
 
@@ -59,15 +62,17 @@ A tool is one file. Say it is called `area_verb`.
 
 2. **The words: `src/voice/<area>.ts`.** Every sentence a mind reads (replies, refusals, headings, the description in `tools/list`, each parameter's description) lives in the voice file for its area. A sentence with nothing in it is a constant; one with values in it is a function of them. The tool imports what to say and decides when. Above each sentence, a marker says whose words it is (`// worded: <name>, <date>`, or a draft awaiting someone); `AUTHORSHIP.md` explains it. Keep the convention or drop it, but do not leave someone else's name over words they did not say. What stays in the code is layout (newlines, joining a list), operator logs, SQL, and the prompts the daemon sends a model.
 
-3. **The registry: `src/mcp/registry.ts`.** Import the handler and the definition, add the handler to `mcpToolHandlers`, and add the definition to `TOOL_DEFINITIONS` at the place it should be listed: that order is the order of `tools/list`. The registry then adds the input ceilings (`src/mcp/input-limits.ts`: a string or array is capped by what the property is called, 50,000 characters or 200 items by default; add your property's name there if it needs another ceiling) and, for tools that take receipts, `allow_repeat`.
+3. **The registry: `src/mcp/registry.ts`.** Import the handler and the definition, add the handler to `mcpToolHandlers`, and add the definition to `TOOL_DEFINITIONS` beside its neighbours: that order is the verbs' own, which `tests/fixtures/tools-list.json` holds, and no mind is listed it. The registry then adds the input ceilings (`src/mcp/input-limits.ts`: a string or array is capped by what the property is called, 50,000 characters or 200 items by default; add your property's name there if it needs another ceiling) and, for tools that take receipts, `allow_repeat`.
 
 4. **If it writes, write through `src/memory/`.** Functions there take a `WriteContext` (who is writing, through which door, how the thing written is known), so every row carries its provenance. A NULL `written_by` is how the nightly parity check finds a write that skipped the layer. Then add the tool to `RECEIPT_TOOLS` in `src/memory/receipts.ts` (with a `writes` predicate if only some calls write), so a retried call is answered with the first reply instead of writing twice. `tests/write-receipts-tools.test.ts` shows the pattern.
 
-5. **If it should only exist for a mind that switched it on,** do not put it in `TOOL_DEFINITIONS`. Export the definition, add the switch (see "Add a switch" below), and list and answer it in `src/mcp/surface.ts` the way `lesson_keep` is (in `listTools`, in `resolveTool`, and in `knownToolNames`, so no grown organ takes its name). Then add it to `SWITCHED` in `scripts/skill/tools.ts`; the generator stops, naming the tool, if you forget.
+5. **Give it a way in: `src/tools/shape/`.** Pick the tool whose promise it fits (`edit` changes what is kept, `search` only reads, `remember` keeps something new, `shape` is the rare surgery) and add one line to its actions: the name, the fields it takes, the verb and arguments it becomes (`src/tools/shape/kit.ts` explains the parts; `edit.ts` is the plainest example), and `needs` if it waits for a switch. A field no action takes yet goes in the tool's `fields`. Its one line and its example go in `src/voice/shape.ts`, and so does its entry in `OLD_NAME_SAID`, which is what a call by the verb's own name is answered with; the skill's generator stops, naming the verb, if it has none. Then run `npm run shape:size`: the six tools that are always loaded share a budget of 26,000 characters, and a description stops at 4,096. Nothing in the daemon, the routes or `tool_log` changes: they see the verb.
 
-6. **Inputs are checked before your handler runs.** The schema is the contract: numbers sent as strings are coerced, bad values are refused in plain words (`src/shared/parameters.ts`). Do not re-validate what the schema already says.
+6. **If it should only exist for a mind that switched it on,** do not put it in `TOOL_DEFINITIONS`. Export the definition, add the switch (see "Add a switch" below), and list and answer it in `src/mcp/surface.ts` the way `lesson_keep` is (in `listTools`, in `resolveTool`, and in `knownToolNames`, so no grown organ takes its name). Then add it to `SWITCHED` in `scripts/skill/tools.ts`; the generator stops, naming the tool, if you forget.
 
-7. **Test it.** A new file in `tests/`, on the PGlite helper:
+7. **Inputs are checked before your handler runs.** The schema is the contract: numbers sent as strings are coerced, bad values are refused in plain words (`src/shared/parameters.ts`). Do not re-validate what the schema already says.
+
+8. **Test it.** A new file in `tests/`, on the PGlite helper:
 
    ```ts
    import { after, before, test } from "node:test";
@@ -86,15 +91,15 @@ A tool is one file. Say it is called `area_verb`.
 
    If the tool embeds anything, stub the embedder with `setEmbedderForTests` (`src/shared/mind-helpers.ts`) and turn the flow on for the test with `allowExternalFlowsForTests(t)`; nothing in the suite touches the network.
 
-8. **Update the pins.** `tests/tools-surface.test.ts` holds `tools/list` to `tests/fixtures/tools-list.json`, in order, and pins how many tools a plain mind is listed. Run `UPDATE_FIXTURES=1 npm test`, read the diff of the fixture (it should be your tool and nothing else), and change the count in that test. The rarer sentences are held by `tests/voice-golden.test.ts`; add yours there if no other test reads it.
+9. **Update the pins.** `tests/tools-surface.test.ts` holds the verbs to `tests/fixtures/tools-list.json`, in order, and pins how many of them a plain mind's tools reach (44). Run `UPDATE_FIXTURES=1 npx tsx --test tests/tools-surface.test.ts`, read the diff of the fixture (it should be your verb and nothing else), and change the count in that test. The twelve, as a mind is listed them, are pinned in `surface.json`: `npm run surface:generate`, and read that diff too. The rarer sentences are held by `tests/voice-golden.test.ts`; add yours there if no other test reads it.
 
-9. **Regenerate and run everything:** `npm run skill:generate`, `npm run typecheck`, `npm test`.
+10. **Regenerate and run everything:** `npm run skill:generate`, `npm run surface:generate`, `npm run shape:size`, `npm run typecheck`, `npm test`.
 
 ## Add a nightly pass
 
 The tick is stages (`src/daemon/stages/`) calling passes, in an order that is not free: a later pass often reads what an earlier one wrote in the same tick. `generated/night.md` lists them in order, with what each needs, and the numbered dependencies from the top of `src/daemon/index.ts`.
 
-1. **Write the pass: `src/daemon/<name>.ts`.** One exported function taking the mind's `env` (and `now`), returning a small result, with a one-sentence comment on the function or the file; that sentence is what `night.md` says the pass does. It reads and writes through `dbOf(env)` and `src/memory/`. It must not throw to stop the tick; `runPass` catches whatever it throws, records the failure, and the next pass runs.
+1. **Write the pass: `src/daemon/<name>.ts`.** One exported function taking the mind's `env` (and `now`), returning a small result, with a one-sentence comment on the function or the file. What `night.md` says it does is worded for a reader outside the code in `scripts/skill/words.ts` (`PASS_WORDS`), with any switch the pass asks inside itself; the generator stops, naming the pass, if you forget. It reads and writes through `dbOf(env)` and `src/memory/`. It must not throw to stop the tick; `runPass` catches whatever it throws, records the failure, and the next pass runs.
 
 2. **Pick the stage.** The stage is the file in `src/daemon/stages/` whose theme fits: `feel`, `propose`, `forget`, `consolidate`, `audit`, `snapshot`. Some stages are two functions (`feel` and `feelBody`, `propose`, `offer` and `offerCommitments`) because the tick has always run their parts apart. Put your call where its reads and writes belong in that order.
 
@@ -109,7 +114,7 @@ The tick is stages (`src/daemon/stages/`) calling passes, in an order that is no
 
    The name is the pass's row in `night_log`; the optional third argument is its count. `isNight` is the circadian gate for the deep passes (the archive, retention, the audits, the sleep wave): decide whether yours is one. A mind with the switch off runs no pass and has no row for it, so its tick is what it was. That is the rule: **a new pass is behind a switch that defaults off.**
 
-4. **If it derives something** (a gist, a reflection, a dream, a lesson), the derived row and its citations are written in one transaction through `src/memory/derive.ts`. A deferred trigger refuses a derived row that cites nothing, and the pass rolls back. **If it proposes something,** write a proposal (`src/memory/proposals.ts`, `insertProposal`); the mind accepts or rejects it in `ritual_tend`, and nothing is written for the mind until it does.
+4. **If it derives something** (a gist, a reflection, a dream, a lesson), the derived row and its citations are written in one transaction through `src/memory/derive.ts`. `insertDerived` refuses a row with nothing to cite, and the pass rolls back. (The database can refuse one too, by a deferred trigger, but that is off until it is switched on, one pass at a time, in a mind's `derived_must_cite`: `scripts/maintenance/tighten.ts`. Do not lean on it.) **If it proposes something,** write a proposal (`src/memory/proposals.ts`, `insertProposal`); the mind accepts or rejects it in `tend`, and nothing is written for the mind until it does.
 
 5. **If it sends words outside,** it needs a flow with a name and a switch that starts off (`src/shared/leaves.ts`), it asks `leavesOf(ctx)` before it runs (so the stage reads the flags first; `consolidate` reads them), and if the model fails or times out the pass writes nothing and says so. No quiet fall-back to another provider.
 
@@ -136,7 +141,7 @@ A switch is a key in a mind's `mind_settings`. It starts off, a missing row mean
 
 1. Add the key to the `MindFlag` union in `src/shared/mind-settings.ts` and read it with `readMindFlag(env, "my_switch")`. (A mode, such as `off | shadow | on`, is a JSON string read with `readMindSettingJson`; see `readNightLinksMode` for the shape.)
 2. With it off, the output must be what it was, byte for byte. The oracle tests (frozen reference copies of earlier code) hold search, ground, tend, the tool list and the tick to that; add your case to the one that applies.
-3. Run `npm run skill:generate`: `generated/settings.md` finds the key from its reader, and shows the tools and passes it gates.
+3. Run `npm run skill:generate`: `generated/settings.md` finds the key from its reader, and shows the calls and passes it opens. Give it words, or the generator stops: in `src/voice/minds.ts` (`SWITCH_WORDS`) and `src/minds/switches.ts` if the dashboard should offer it, else in `scripts/skill/words.ts` (`SETTING_WORDS`).
 
 A switch that lets words leave the machine is not just a flag. It is an outward flow, which needs a name, a plain sentence saying what goes where, and the person's yes (`src/shared/leaves.ts`, `references/security-and-privacy.md`).
 
@@ -160,16 +165,16 @@ It builds a synthetic mind (nothing in it is anyone's memory), asks questions wh
 
 ## Change a sentence
 
-Edit it in `src/voice/`, change its marker to say whose words the new ones are (or remove the marker), and run the suite. The tool tests assert the replies they read, `tests/fixtures/tools-list.json` pins every description (`UPDATE_FIXTURES=1 npm test`, then read the diff), and `tests/voice-golden.test.ts` holds the rarer sentences nothing else reaches. If a test fails on a word you changed on purpose, that is the test doing its job; change it in the same commit.
+Edit it in `src/voice/`, change its marker to say whose words the new ones are (or remove the marker), and run the suite. The tool tests assert the replies they read, `tests/fixtures/tools-list.json` pins every verb's description (`UPDATE_FIXTURES=1 npx tsx --test tests/tools-surface.test.ts`, then read the diff), `surface.json` the twelve's (`npm run surface:generate`), and `tests/voice-golden.test.ts` holds the rarer sentences nothing else reaches. If a test fails on a word you changed on purpose, that is the test doing its job; change it in the same commit.
 
 ## The rules the tests hold you to
 
 These are not preferences. Each has a test, and each exists because the thing it prevents happened or would be hard to see.
 
-- **No import cycles in `src/`** (`tests/import-cycles.test.ts`). It walks the import graph with the TypeScript compiler and fails on a ring of value imports. `import type` is erased and is not an edge; a dynamic `import()` and a `require()` are edges, because they are how a cycle is usually hidden. To break one, pass a function in (as `surface.ts` hands `ritual_tend` the two functions it needs) or move the shared part into `src/shared/` or `src/memory/`.
+- **No import cycles in `src/`** (`tests/import-cycles.test.ts`). It walks the import graph with the TypeScript compiler and fails on a ring of value imports. `import type` is erased and is not an edge; a dynamic `import()` and a `require()` are edges, because they are how a cycle is usually hidden. To break one, pass a function in (as `surface.ts` hands the verb `ritual_tend` the two functions it needs) or move the shared part into `src/shared/` or `src/memory/`.
 - **Voice imports only leaves** (`tests/voice-imports.test.ts`). A file in `src/voice/` may import `shared/constants`, `shared/text`, `shared/time` and other voice files, and types. Never a tool, never `memory/`. Those three leaves must not import the voice back. This is what lets the words load before anything that uses them.
 - **The tick keeps its order** (`tests/tick-order.test.ts`), described above.
-- **`tools/list` is the contract** (`tests/tools-surface.test.ts`, with the fixture). A change to a name, a field or a description is visible in a diff, and has to be meant.
+- **What a mind is listed is a contract.** The twelve and their actions are in `surface.json` (`npm run surface:check`), the verbs beneath them in `tests/fixtures/tools-list.json` (`tests/tools-surface.test.ts`). A change to a name, a field or a description is visible in a diff, and has to be meant.
 - **A server log carries a class, never a message** (`tests/logs-carry-no-messages.test.ts`). A database error's message can hold row values. Log `errClass(error)` and the stack frames (`src/shared/err-class.ts`), not `error.message`.
 - **A mind sees only vectors of its own model** (`tests/raw-sql-space-isolation.test.ts`, `vectors.ts`). Any SQL that reads `embeddings` directly filters by the mind's `embedding_model`; models score on different scales and are never compared.
 - **The route table matches the router** (`tests/route-table.test.ts`) and **the generated pages match the code** (`tests/skill-fresh.test.ts`).

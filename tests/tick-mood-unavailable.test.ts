@@ -13,6 +13,8 @@ import { setEmbedderForTests } from "../src/shared/mind-helpers";
 import type { Env } from "../src/types";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 import { MOOD_UNAVAILABLE } from "../src/voice/orient";
+import { HEALTH_MOOD_UNAVAILABLE } from "../src/voice/health";
+import { handleMindHealth } from "../src/tools/mind/health";
 import { dbOf } from "../src/db";
 import { failWhen } from "./helpers/spy-db";
 
@@ -33,7 +35,7 @@ after(async () => {
 beforeEach(async () => {
   for (const t of [a, b]) {
     await t.db.exec(`TRUNCATE night_log, subconscious, landings, mood_log, relational_state, affect RESTART IDENTITY CASCADE`);
-    await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Maud', 'tender, tender, tender', 'strong', NOW())`);
+    await t.db.query(`INSERT INTO relational_state (person, feeling, intensity, timestamp) VALUES ('Tova', 'tender, tender, tender', 'strong', NOW())`);
   }
 });
 
@@ -49,7 +51,8 @@ test("a failed mood read: the tick completes, it is recorded as a failed pass, t
 
   const failing = {
     ...a.env,
-    DB_OVERRIDE: failWhen(dbOf(a.env), /^(?=[^]*FROM affect\b)(?=[^]*organ IN \('memory', 'journal', 'weather'\))/,
+    // Mood's own read (by recorded time); the day's weather reads the same stream by felt day, and is another pass.
+    DB_OVERRIDE: failWhen(dbOf(a.env), /^(?=[^]*FROM affect\b)(?=[^]*organ IN \('memory', 'journal', 'weather'\))(?=[^]*\brecorded_at AS at\b)/,
       () => Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" }), { later: true }),
   } as unknown as Env;
   const [ra, rb] = await Promise.allSettled([processSubconscious(failing), processSubconscious(b.env)]);
@@ -67,6 +70,8 @@ test("a failed mood read: the tick completes, it is recorded as a failed pass, t
   const orient = await handleMindOrient(a.env);
   assert.ok(orient.includes(MOOD_UNAVAILABLE), orient);
   assert.doesNotMatch(orient, /Mood, the daemon's reading \(as of/, "no older mood is shown as current");
+  // mind_health says it too, never "none detected" (issue #19).
+  assert.ok((await handleMindHealth(a.env)).includes(`Current Mood:   ${HEALTH_MOOD_UNAVAILABLE}\n`));
 
   const other = await nightLog(b);
   assert.ok(other.some((r) => r.pass === "mood_log insert"), "the other mind read its mood");

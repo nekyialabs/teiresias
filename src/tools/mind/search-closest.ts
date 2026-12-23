@@ -22,9 +22,9 @@
  *   - A mind that is armed for ageing is told of a quiet belief it is shown:
  *     the caller adds the vector ids of the lines printed (closestShownIds)
  *     to what it reports as rendered.
- *   - Showing a result here does not count as an access: only what the
- *     sections show is tracked (recordAccessTracking), as before. A result
- *     that appears only in Closest is not bumped.
+ *   - Showing a result here does not count as an access, and neither does
+ *     a section's (since 25 Oct mind_search writes no access at all:
+ *     search.ts). A result that appears only in Closest is not bumped.
  *   - Entity named (search-entity.ts): the questions that
  *     name an entity ("who is Wren to me") are the ones where the memories
  *     filed under it sit a few places down by cosine. If none of them is among
@@ -67,7 +67,7 @@ import { scoreText } from "../../shared/hybrid-search";
 import { settleBelow, type Yields } from "../../shared/newer-first";
 import { BASELINE_THRESHOLDS } from "../../shared/thresholds";
 import {
-  SEARCH_CLOSEST_SCALE, ENTITY_NAMED_TAG, SEARCH_CLOSEST_KIND, SEARCH_CLOSEST_HEADING, SEARCH_CLOSEST_ROW,
+  SEARCH_CLOSEST_SCALE, ENTITY_NAMED_TAG, SEARCH_CLOSEST_KIND, SEARCH_CLOSEST_HEADING, SEARCH_CLOSEST_ROW, SEARCH_TAG_SUPERSEDED,
   SEARCH_REF_OBS, SEARCH_REF_JOURNAL_TITLED, SEARCH_REF_JOURNAL, SEARCH_REF_DREAM, SEARCH_REF_DREAM_ID,
 } from "../../voice/memory";
 import { oneLine } from "../../shared/text";
@@ -146,7 +146,7 @@ export function closestTop(candidates: ClosestCandidate[], opts?: ClosestOptions
   const top = ranked.slice(0, SEARCH_CLOSEST_SHOWN);
   let lines = top;
   if (named?.size && !top.some((c) => named.has(c.vectorId))) {
-    const seat = ranked.slice(SEARCH_CLOSEST_SHOWN).find((c) => c.kind === "observation" && named.has(c.vectorId) && !c.tags?.includes("[superseded]"));
+    const seat = ranked.slice(SEARCH_CLOSEST_SHOWN).find((c) => c.kind === "observation" && named.has(c.vectorId) && !c.tags?.includes(SEARCH_TAG_SUPERSEDED.trim()));
     if (seat) lines = [...top.slice(0, SEARCH_CLOSEST_SHOWN - 1), { ...seat, tags: `${seat.tags ?? ""}${ENTITY_NAMED_TAG}` }];
   }
   // Sinking, not vanishing: an archived candidate that leads the live ones clearly keeps a line, in the place of the last

@@ -82,7 +82,7 @@ ssh <server> teiresias setup-code --new
 Run like that, with no terminal, `status` prints plain aligned rows with no colour. In an interactive SSH session the code is amber if your terminal has colour, and `NO_COLOR=1` turns that off:
 
 ```text
-  Teiresias 1.0.0  running (process 4242)
+  Teiresias 0.2.0  running (process 4242)
 
   Setup     waiting for a password
   Code      K7QM-2XVA-9BDT

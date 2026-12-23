@@ -5,9 +5,10 @@
  * Pure, no DOM and no React: tests/dashboard-room.test.ts holds it.
  */
 
-import { clockTime, groupDigits, numberWord, plural, shortDate } from "../format";
+import { clockTime, dayKey, groupDigits, numberWord, plural, shortDate } from "../format";
 import { count, countOrNull, faceOf, flag, list, record, text, textOrNull } from "../normalize";
 import type { MindFace, ScreenEnvelope } from "../types";
+import { noWordWhy } from "../noWord";
 
 // ── The shape ───────────────────────────────────────────────────────────
 
@@ -20,13 +21,23 @@ export interface RoomWeatherNow {
   from_feelings: number | null;
   running_days: number;
   front: { kind: string; days: number } | null;
+  /** Days (YYYY-MM-DD, newest first) the front_coverage floor left out of the front; none with the switch off. */
+  frontLeftOut: string[];
+  /** The last tick could not read the mood (issue #19); absent from an older server. */
+  unavailable?: boolean;
+  /** The last reading named no mood: too few feelings (issues #16, #19); absent from an older server. */
+  too_few?: boolean;
 }
 
 export interface RoomWeatherDay {
   /** The day in the mind's zone, YYYY-MM-DD. */
   day: string;
+  /** The feeling word felt most that day; null under three feeling words. */
   word: string | null;
+  /** Every feeling word felt that day. */
   readings: number;
+  /** How many of them were the day's word; 0 with no word, or from an older server that does not send it. */
+  word_count: number;
 }
 
 export interface RoomThread {
@@ -62,8 +73,10 @@ export interface RoomBeneath {
   patterns: number;
   pattern_pairs: Array<{ a: string; b: string; count: number }>;
   offers_waiting: number;
-  /** Memories not surfaced in 30+ days, as ritual_tend counts its queue (the wire keeps the older key). */
-  orphans: number;
+  /** The same offers by kind (proposal_type), adding up to offers_waiting; null from a server before it was sent. */
+  offers_by_kind: Record<string, number> | null;
+  /** Memories not surfaced in 30+ days, as ritual_tend counts its queue (the wire keeps the older key); null: not read. */
+  orphans: number | null;
   risen_from_the_deep: number;
   /** dreaming: a dream can be made (search by meaning is on); model_voice: a model words it, else the plain template. */
   dreams: { dreaming: boolean; model_voice: boolean; last_date: string | null };
@@ -118,6 +131,9 @@ function nowOf(v: unknown): RoomWeatherNow {
     from_feelings: countOrNull(w.from_feelings),
     running_days: count(w.running_days),
     front: textOrNull(front.kind) ? { kind: front.kind as string, days: count(front.days) } : null,
+    frontLeftOut: list(w.front_left_out).filter((d): d is string => typeof d === "string"),
+    unavailable: flag(w.unavailable),
+    too_few: flag(w.too_few),
   };
 }
 
@@ -147,7 +163,7 @@ export function normalizeRoom(v: unknown): RoomView {
     mind: { ...faceOf(mind, slug), last_seen: textOrNull(mind.last_seen), connected: flag(mind.connected) },
     weather: {
       now: nowOf(weather.now),
-      days: list(weather.days).map(record).filter((d) => typeof d.day === "string").map((d) => ({ day: d.day as string, word: textOrNull(d.word), readings: count(d.readings) })),
+      days: list(weather.days).map(record).filter((d) => typeof d.day === "string").map((d) => ({ day: d.day as string, word: textOrNull(d.word), readings: count(d.readings), word_count: count(d.word_count) })),
     },
     carrying: {
       open: count(carrying.open),
@@ -186,7 +202,9 @@ export function normalizeRoom(v: unknown): RoomView {
       patterns: count(beneath.patterns),
       pattern_pairs: list(beneath.pattern_pairs).map(record).filter((p) => typeof p.a === "string" || typeof p.b === "string").map((p) => ({ a: text(p.a), b: text(p.b), count: count(p.count) })),
       offers_waiting: count(beneath.offers_waiting),
-      orphans: count(beneath.orphans),
+      offers_by_kind: beneath.offers_by_kind === undefined || beneath.offers_by_kind === null ? null
+        : Object.fromEntries(Object.entries(record(beneath.offers_by_kind)).map(([k, v]) => [k, count(v)] as const).filter(([, v]) => v > 0)),
+      orphans: countOrNull(beneath.orphans),
       risen_from_the_deep: count(beneath.risen_from_the_deep),
       // A server before `dreaming` was sent: read the old way (the voice stood for both).
       dreams: {
@@ -276,9 +294,21 @@ export function frontSentence(now: RoomWeatherNow): string | null {
   return `A standing front: ${now.front.kind.replace(/_/g, " ")}, ${plural(now.front.days, "day", "days")}.`;
 }
 
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
+/**
+ * With the front_coverage switch on, the recent days its floor left out of the front, so "no front" is not read as
+ * "no weather" (Ghost's review of #12). Null when none were left out.
+ */
+export function frontLeftOutSentence(now: RoomWeatherNow): string | null {
+  const n = now.frontLeftOut.length;
+  if (!n) return null;
+  return `${n === 1 ? "One recent day" : `${numberWord(n)[0].toUpperCase()}${numberWord(n).slice(1)} recent days`} not counted toward a front: too few of ${n === 1 ? "its" : "their"} feeling words could be read.`;
+}
+
 /** The mono line at the foot of the weather card: "from 11 feelings · read 15:30 · an older reading". */
 export function weatherFoot(now: RoomWeatherNow, tz: string): string {
-  if (!now.word) return "no reading yet";
+  // No word: a failed read or too few feelings is said, as mind_health says it (issue #19).
+  if (!now.word) return noWordWhy(now) ?? "no reading yet";
   const parts: string[] = [];
   if (now.from_feelings !== null) parts.push(`from ${plural(now.from_feelings, "feeling", "feelings")}`);
   if (now.as_of) parts.push(`read ${clockTime(now.as_of, tz)}`);
@@ -298,12 +328,12 @@ export function threadChip(t: RoomThread): { text: string; tone: ChipToneName } 
   return { text: t.kind ?? t.priority ?? "thread", tone: "plain" };
 }
 
-/** "open 3 days · set high, untouched 24 days · back 28 Oct · waiting on Ada", the parts that are known. */
-export function threadMeta(t: RoomThread): string {
+/** "open 3 days · set high, untouched 24 days · back 28 Oct · waiting on Ada", the parts that are known. tz: the mind's zone, for the day it comes back. */
+export function threadMeta(t: RoomThread, tz?: string): string {
   const parts: string[] = [];
   if (t.age_days !== null) parts.push(t.age_days < 1 ? "opened today" : `open ${plural(t.age_days, "day", "days")}`);
   if (t.stored_priority && t.decayed_from_days != null) parts.push(`set ${t.stored_priority}, untouched ${plural(t.decayed_from_days, "day", "days")}`);
-  if (t.resurface_at) parts.push(`back ${shortDate(t.resurface_at)}`);
+  if (t.resurface_at) parts.push(`back ${shortDate(t.resurface_at, tz)}`);
   if (t.waiting_on) parts.push(`waiting on ${t.waiting_on}`);
   return parts.join(" · ");
 }
@@ -345,7 +375,9 @@ export function beneathLine(b: RoomBeneath): string {
   if (b.patterns > 0) parts.push(`${plural(b.patterns, "pattern", "patterns")} returning`);
   if (b.offers_waiting > 0) parts.push(`${plural(b.offers_waiting, "offer", "offers")} waiting`);
   if (b.risen_from_the_deep > 0) parts.push(`${b.risen_from_the_deep} risen from the deep`);
-  if (b.orphans > 0) parts.push(`${plural(b.orphans, "memory", "memories")} not surfaced in a month`);
+  // worded: Simon, 30 Nov 2026 (from Fable's draft). A count the tick could not read says so, never 0 (round 2, fix 19).
+  if (b.orphans === null) parts.push("not surfaced in a month: not read");
+  else if (b.orphans > 0) parts.push(`${plural(b.orphans, "memory", "memories")} not surfaced in a month`);
   if (!b.dreams.dreaming) parts.push("no dreams (search by meaning is off)");
   else {
     const voice = b.dreams.model_voice ? "" : " (plain template)";
@@ -354,20 +386,12 @@ export function beneathLine(b: RoomBeneath): string {
   return parts.join(" · ");
 }
 
-function dayKey(ms: number, tz: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  } catch {
-    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  }
-}
-
 /** The time column of "Lately": "15:24" for today, "25 Oct" for another day. */
 export function latelyTime(at: string | null, nowMs: number, tz: string): string {
   if (!at) return "";
   const ms = Date.parse(at);
   if (!Number.isFinite(ms)) return "";
-  return dayKey(ms, tz) === dayKey(nowMs, tz) ? clockTime(at, tz) : shortDate(at);
+  return dayKey(ms, tz) === dayKey(nowMs, tz) ? clockTime(at, tz) : shortDate(at, tz);
 }
 
 /** The faint tail of a "Lately" row: "Ada · warm", "journal". */

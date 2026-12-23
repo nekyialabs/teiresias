@@ -6,6 +6,9 @@
  * the conditions around each call. The ordering dependencies are the numbered
  * list in the comment at the top of index.ts.
  *
+ * What a pass does is worded in ./words.ts, for a reader who does not know the
+ * daemon; a pass with no words there stops the generator.
+ *
  * The generator checks its own reading against tests/tick-order.test.ts,
  * which pins the order a real tick records: if the two disagree it stops, so
  * a stage written in a shape this reader does not understand cannot slip
@@ -18,7 +21,8 @@ import ts from "typescript";
 import {
   calleeName, docNodeOf, findFunction, importsOf, innerCall, numberConst, resolveString, source, unwrap,
 } from "./ast";
-import { commentsAbove, firstSentence, leadSentences, leadingComment, oneLine, page, posix, readText, table } from "./lib";
+import { commentsAbove, firstSentence, oneLine, page, posix, readText, table } from "./lib";
+import { PASS_WORDS, type PassWords } from "./words";
 
 const PASS_RUNNERS: Record<string, { nameArg: number; kind: "pass" | "read" | "log" }> = {
   pass: { nameArg: 0, kind: "pass" },
@@ -47,7 +51,8 @@ export interface PassEntry {
   conditions: Condition[];
   /** Mind-settings keys and outward flows the conditions ask. */
   switches: string[];
-  description: string | null;
+  /** The file the pass runs: the one its function is in, or the stage's own when it runs a statement there. */
+  runs: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,10 +100,11 @@ function isOnlyNight(expr: ts.Expression): boolean {
   return ts.isIdentifier(e) && e.text === "isNight";
 }
 
-/** The conditions, as written, apart from a bare `isNight`. */
-function extraConditions(entry: PassEntry, sf: ts.SourceFile): string[] {
+/** The conditions, as written, apart from a bare `isNight`. Each is read from the file it is written in: a helper's condition is not the stage's. */
+function extraConditions(entry: PassEntry): string[] {
   const out: string[] = [];
   for (const c of entry.conditions) {
+    const sf = c.expr.getSourceFile();
     const text = oneLine(c.expr, sf);
     if (!c.negated && isOnlyNight(c.expr)) continue;
     const parts = !c.negated && ts.isBinaryExpression(unwrap(c.expr)) && (unwrap(c.expr) as ts.BinaryExpression).operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
@@ -204,39 +210,13 @@ function primaryCall(callback: ts.Expression | undefined): ts.CallExpression | n
   return call;
 }
 
-/** The comments above a statement, or above the statements around it inside the same function. */
-function commentAround(statement: ts.Node | null, sf: ts.SourceFile): string[] | null {
-  let node: ts.Node | undefined = statement ?? undefined;
-  while (node && !ts.isFunctionLike(node) && !ts.isSourceFile(node)) {
-    if (ts.isStatement(node) && !ts.isBlock(node)) {
-      const found = commentsAbove(node, sf, false);
-      if (found) return found;
-    }
-    node = node.parent;
-  }
-  return null;
-}
-
-/** What a pass does, for its description: what the function it runs says of itself, else the comment above it in the stage. */
-function describePass(callback: ts.Expression | undefined, sf: ts.SourceFile, statement: ts.Node | null): string | null {
+/** The file of the function a pass runs, or the file the pass is written in. */
+function fileRun(callback: ts.Expression | undefined, sf: ts.SourceFile): string {
   const call = primaryCall(callback);
   const callee = call ? calleeName(call) : null;
-  if (call && callee && !callee.via) {
-    const imported = importsOf(sf).get(callee.name);
-    if (imported?.file) {
-      const target = source(imported.file);
-      const fn = findFunction(target, imported.name);
-      const doc = fn ? leadSentences(commentsAbove(docNodeOf(fn), target, true), 40) : null;
-      if (doc) return doc;
-    }
-  }
-  const above = leadSentences(commentAround(statement, sf), 40);
-  if (above) return above;
-  if (call && callee && !callee.via) {
-    const imported = importsOf(sf).get(callee.name);
-    if (imported?.file) return leadSentences(leadingComment(imported.file, readText(imported.file)), 40);
-  }
-  return null;
+  if (!callee) return sf.fileName;
+  // `lessonGlue.runLessonProposals(...)`: the object's own file stands for the function's.
+  return importsOf(sf).get(callee.via ?? callee.name)?.file ?? sf.fileName;
 }
 
 /** A condition, with a negation of `!x` read as `x` (so `if (!isNight) return;` says the rest needs night). */
@@ -296,7 +276,6 @@ function walkNode(node: ts.Node, sf: ts.SourceFile, w: Walk, conds: Condition[],
       const name = resolveString(sf, node.arguments[runner.nameArg]);
       if (name === null) throw new Error(`night: ${posix(w.root, sf.fileName)}: a pass is named by something other than a string or a constant (${oneLine(node, sf).slice(0, 80)})`);
       const callback = node.arguments[runner.nameArg + 1];
-      const description = describePass(callback, sf, here);
       const switches = [...new Set(conds.flatMap((c) => switchesIn(c.expr, sf, locals)))].sort();
       w.entries.push({
         stage: w.stage,
@@ -305,7 +284,7 @@ function walkNode(node: ts.Node, sf: ts.SourceFile, w: Walk, conds: Condition[],
         kind: name === "Night log" ? "log" : runner.kind,
         conditions: conds,
         switches,
-        description,
+        runs: fileRun(callback, sf),
       });
       return;
     }
@@ -432,6 +411,57 @@ function orderingNotes(root: string): { intro: string; items: string[] } {
 }
 
 // ---------------------------------------------------------------------------
+// What each pass does
+// ---------------------------------------------------------------------------
+
+/** A function's text, with the functions of the same file it calls: what a small reader of a setting names, through its own helpers. */
+function textWithHelpers(sf: ts.SourceFile, name: string, seen = new Set<string>()): string {
+  const fn = findFunction(sf, name);
+  if (!fn || seen.has(name)) return "";
+  seen.add(name);
+  let out = fn.getText(sf);
+  const visit = (n: ts.Node): void => {
+    if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) out += textWithHelpers(sf, n.expression.text, seen);
+    ts.forEachChild(n, visit);
+  };
+  visit(fn);
+  return out;
+}
+
+/** Whether the code a file runs names a setting's key: in its own words, in a file it imports, or in the reader it takes from mind-settings.ts. */
+function namesKey(file: string, key: string): boolean {
+  const quoted = new RegExp(`["']${key}["']`);
+  if (quoted.test(readText(file))) return true;
+  return [...importsOf(source(file))].some(([name, imported]) => {
+    if (imported.file === null) return false;
+    // mind-settings.ts names every setting: only the reader that is imported says which one is asked.
+    if (path.basename(imported.file) === "mind-settings.ts") return quoted.test(textWithHelpers(source(imported.file), name));
+    return quoted.test(readText(imported.file));
+  });
+}
+
+/** The words of every pass, checked: each pass has some, none are left over, and each setting they say a pass asks is one its code names. */
+function passWords(root: string, entries: PassEntry[]): Map<string, PassWords> {
+  const names = new Set(entries.map((e) => e.name));
+  const missing = [...names].filter((name) => !Object.hasOwn(PASS_WORDS, name));
+  if (missing.length) throw new Error(`night: ${missing.join(", ")} has no words in scripts/skill/words.ts (PASS_WORDS): say there what the pass does`);
+  const gone = Object.keys(PASS_WORDS).filter((name) => !names.has(name));
+  if (gone.length) throw new Error(`night: scripts/skill/words.ts (PASS_WORDS) words ${gone.join(", ")}, which is no pass of the tick`);
+  for (const name of names) {
+    const files = [...new Set(entries.filter((e) => e.name === name).map((e) => e.runs))];
+    for (const key of PASS_WORDS[name].asks ?? []) {
+      if (!files.some((file) => namesKey(file, key))) {
+        throw new Error(`night: scripts/skill/words.ts says ${name} asks ${key}, but ${files.map((f) => posix(root, f)).join(" and ")} and what it imports never names it`);
+      }
+    }
+  }
+  return new Map([...names].map((name) => [name, PASS_WORDS[name]]));
+}
+
+/** The settings a pass asks: in its stage's condition, and inside itself. */
+export const settingsAsked = (e: PassEntry): string[] => [...new Set([...e.switches, ...(PASS_WORDS[e.name]?.asks ?? [])])];
+
+// ---------------------------------------------------------------------------
 // The page
 // ---------------------------------------------------------------------------
 
@@ -456,29 +486,33 @@ export function renderNight(root: string): string {
   const end = numberConst(timeFile, "NIGHT_END_HOUR");
   const hh = (h: number | null): string => (h === null ? "?" : `${String(h).padStart(2, "0")}:00`);
 
-  const sfOf = (rel: string): ts.SourceFile => source(path.join(root, rel));
-
   const stageTable = table(
     ["#", "Stage", "File", "What it holds"],
     stages.map((s, i) => [String(i + 1), `\`${s.fn}\``, `\`${s.file}\``, s.description ?? "_(no doc comment)_"]),
   );
 
+  const words = passWords(root, entries);
+  const said = new Set<string>();
   let n = 0;
   const passRows = entries.map((e) => {
     n += 1;
-    const sf = sfOf(e.stageFile);
     const when = e.kind === "log" ? "end of every tick" : nightOnly(e) ? "night only" : "every tick";
-    const extra = extraConditions(e, sf);
+    // A condition that only asks a switch is in the Needs column already.
+    const extra = extraConditions(e).filter((c) => !e.switches.some((key) => new RegExp(`^\\(?(?:await )?(?:readMindFlag|readExternal)\\(env, "${key}"\\)\\)?$|^\\w+(?:\\(ctx\\))?\\.${key}$`).test(c)));
+    const { says, asks } = words.get(e.name)!;
+    const what = said.has(e.name) ? "The same, once the switch is read and is on." : says;
+    said.add(e.name);
     const kind = e.kind === "read" ? "read (in the log only if it fails)" : e.kind === "log" ? "writes the night log" : "pass";
     return [
       String(n),
       `\`${e.stage}\``,
       e.name,
       when,
-      e.switches.length ? e.switches.map((s) => `\`${s}\``).join(", ") : "",
+      e.switches.map((s) => `\`${s}\``).join(", "),
+      (asks ?? []).map((s) => `\`${s}\``).join(", "),
       extra.length ? extra.map((c) => `\`${c}\``).join(" and ") : "",
       kind,
-      e.description ?? "_(no description)_",
+      what,
     ];
   });
 
@@ -492,14 +526,14 @@ export function renderNight(root: string): string {
     [
       `The daemon ticks over every mind every 30 minutes. One tick is the ${stages.length} stages below, in this order, each running its passes in the order listed; the stages are called from \`runSubconscious\` in \`src/daemon/index.ts\`. A pass cannot stop the tick: if it fails, it is recorded as failed and the next one runs.`,
       `**Night** is ${hh(start)} to ${hh(end)} in the mind's own time zone (\`isNightAt\`, \`src/shared/time.ts\`). A pass marked "night only" does not run by day. The deep ones (the deep archive, retention, the audits, the sleep wave) are night passes.`,
-      "A **switch** is a per-mind setting that must be on for the pass to run (a missing row means off); the `external_*` ones are the outward flows, and a mind that keeps one home runs none of the passes that need it. \"Also needs\" is the condition as written in the stage.",
+      "**Runs only with** names the per-mind settings that must be on for the pass to run at all (a missing row means off, and the pass then has no row in the night log); the `external_*` ones are the outward flows. **Reads** names the settings a pass asks once it is running: they change what it does, and some of them mean it does nothing. `references/generated/settings.md` says what each setting is. **Also needs** is any other condition, as written in the stage.",
     ].join("\n\n"),
     "## Stages, in order",
     stageTable,
     "## Passes, in order",
     [
       `${entries.length} calls, listed in the order the tick reaches them. The stage name says which function of \`src/daemon/stages\` runs it. "Read" rows are the tick's opening reads: they are recorded in the night log only when they fail.`,
-      table(["#", "Stage", "Pass", "When", "Switch", "Also needs", "Kind", "What it does"], passRows),
+      table(["#", "Stage", "Pass", "When", "Runs only with", "Reads", "Also needs", "Kind", "What it does"], passRows),
     ].join("\n\n"),
     "## The order a tick records",
     [

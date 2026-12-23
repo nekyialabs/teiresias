@@ -33,9 +33,9 @@ after(async () => {
 beforeEach(async () => {
   for (const t of [a, b]) {
     await t.db.exec(`TRUNCATE night_log, subconscious, landings, mood_log, relations, observations, entities RESTART IDENTITY CASCADE`);
-    await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Silas', 'person')`);
+    await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Corin', 'person')`);
     await t.db.query(`INSERT INTO observations (entity_id, content, context, weight) VALUES (1, 'tea in the park', 'default', 'heavy'), (2, 'a long walk', 'default', 'medium')`);
-    await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Maud', 'Silas', 'friend')`);
+    await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Tova', 'Corin', 'friend')`);
   }
 });
 
@@ -62,7 +62,7 @@ test("a good tick: the snapshot has the analysis, and no read is put on the nigh
 });
 
 test("the observation window failing: the tick completes, the failure is recorded, nothing built from the window is invented, and the other mind is untouched", async () => {
-  const bad = failing(a, /FROM observations o\s+JOIN entities e ON o\.entity_id = e\.id\s+WHERE o\.added_at > \$1\s+ORDER BY o\.added_at DESC/);
+  const bad = failing(a, /FROM observations o\s+JOIN entities e ON o\.entity_id = e\.id\s+WHERE o\.added_at > \$1[\s\S]*?ORDER BY o\.added_at DESC/);
   const [ra, rb] = await Promise.allSettled([processSubconscious(bad), processSubconscious(b.env)]);
   assert.equal(ra.status, "fulfilled", "the mind whose read fails still completes its tick");
   assert.equal(rb.status, "fulfilled");

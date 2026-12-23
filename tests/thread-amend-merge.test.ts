@@ -49,7 +49,7 @@ beforeEach(async () => {
 });
 afterEach(() => restore());
 
-const idOf = (reply: string) => /Thread created: (\S+)/.exec(reply)![1];
+const idOf = (reply: string) => /Thread opened: (\S+)/.exec(reply)![1];
 const row = async (id: string) => (await t.db.query<Record<string, any>>(`SELECT * FROM threads WHERE id = $1`, [id])).rows[0];
 const carry = async (content: string, extra: Record<string, unknown> = {}) => idOf(await handleActiveCarry(t.env, { content, force: true, ...extra }));
 const vectors = async () => (await t.db.query<{ id: string; content: string }>(`SELECT id, content FROM embeddings WHERE source_type = 'thread' ORDER BY id`)).rows;
@@ -92,13 +92,13 @@ test("active_amend keeps the earlier version first, changes what is named, moves
 });
 
 test("active_amend: waiting_on finds its entity, an empty string clears, people replaces the tags and leaves what was mentioned", async () => {
-  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Sorrel', 'person'), ('Grain', 'person')`);
-  const id = await carry("talk to Sorrel about the plan", { people: ["Grain"] });
-  assert.deepEqual((await tags(id)).filter((x) => x.role === "tagged"), [{ name: "Grain", role: "tagged" }]);
-  assert.equal(await amend({ thread_id: id, waiting_on: "sorrel", waiting_until: "2026-10-30", resurface_at: "2026-10-28", people: ["Maud", "Sorrel"] }), `Thread ${id} amended.`);
+  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Sorrel', 'person'), ('Rusty', 'person')`);
+  const id = await carry("talk to Sorrel about the plan", { people: ["Rusty"] });
+  assert.deepEqual((await tags(id)).filter((x) => x.role === "tagged"), [{ name: "Rusty", role: "tagged" }]);
+  assert.equal(await amend({ thread_id: id, waiting_on: "sorrel", waiting_until: "2026-10-30", resurface_at: "2026-10-28", people: ["Tova", "Sorrel"] }), `Thread ${id} amended.`);
   let r = await row(id);
   assert.deepEqual([r.waiting_on, r.waiting_on_entity_id], ["sorrel", 2]);
-  assert.deepEqual((await tags(id)).filter((x) => x.role === "tagged").map((x) => x.name), ["Maud", "Sorrel"]);
+  assert.deepEqual((await tags(id)).filter((x) => x.role === "tagged").map((x) => x.name), ["Sorrel", "Tova"]);
   assert.equal(await amend({ thread_id: id, waiting_on: "someone not in entities" }), `Thread ${id} amended.`);
   r = await row(id);
   assert.deepEqual([r.waiting_on, r.waiting_on_entity_id], ["someone not in entities", null]);
@@ -113,19 +113,19 @@ test("active_amend refuses without changing anything: missing, resolved, nothing
   const snapshot = async () => JSON.stringify([await row(id), await readThreadVersions(t.env, id)]);
   const start = await snapshot();
   assert.equal(await amend({ thread_id: "thread-nope", title: "x" }), "There is no thread thread-nope. Nothing was changed.");
-  assert.equal(await amend({ thread_id: id }), "active_amend needs `thread_id` and at least one thing to change. Nothing was changed.");
-  assert.equal(await amend({ title: "x" }), "active_amend needs `thread_id` and at least one thing to change. Nothing was changed.");
+  assert.equal(await amend({ thread_id: id }), "carry {action: \"amend\"} needs `thread_id` and at least one thing to change. Nothing was changed.");
+  assert.equal(await amend({ title: "x" }), "carry {action: \"amend\"} needs `thread_id` and at least one thing to change. Nothing was changed.");
   assert.equal(await amend({ thread_id: id, title: "t".repeat(81) }), "A title is at most 80 characters; that one is 81. Nothing was changed.");
   assert.equal(await amend({ thread_id: id, priority: "huge" }), '"huge" is not a priority; use low, medium, high, urgent, critical. Nothing was changed.');
   assert.equal(await amend({ thread_id: id, waiting_until: "tomorrow" }), '"tomorrow" is not a day; use YYYY-MM-DD. Nothing was changed.');
-  assert.equal(await amend({ thread_id: id, area: "nowhere" }), 'There is no area "nowhere". Nothing was changed. (active_area lists your areas.)');
-  assert.equal(await amend({ thread_id: id, people: ["Nobody"] }), 'No one called "Nobody" is in your entities. Nothing was changed.');
+  assert.equal(await amend({ thread_id: id, area: "nowhere" }), 'There is no area "nowhere". Nothing was changed. (carry {action: "area_list"} lists your areas.)');
+  assert.equal(await amend({ thread_id: id, people: ["Nobody"] }), 'No one called "Nobody" is among your things. Nothing was changed.');
   assert.equal(await amend({ thread_id: id, content: "   " }), "A thread needs words; that one is empty. Nothing was changed.");
   assert.match(await amend({ thread_id: id, content: "x".repeat(THREAD_CONTENT_MAX + 1) }), /a thread holds at most 8000\. Nothing was changed\.$/);
   assert.equal(await snapshot(), start);
   await t.db.query(`UPDATE threads SET status = 'resolved' WHERE id = $1`, [id]);
   const resolved = JSON.stringify([await row(id), await readThreadVersions(t.env, id)]);
-  assert.equal(await amend({ thread_id: id, title: "x" }), `Thread ${id} is resolved, so nothing was changed. If this is something new, open it with active_carry.`);
+  assert.equal(await amend({ thread_id: id, title: "x" }), `Thread ${id} is resolved, so nothing was changed. If this is something new, open it with carry {action: "open"}.`);
   assert.equal(JSON.stringify([await row(id), await readThreadVersions(t.env, id)]), resolved);
 });
 
@@ -146,8 +146,8 @@ test("active_amend renews a priority: a re-saved priority, an append and an amen
 // ---------------------------------------------------------------------------
 
 test("active_merge folds B into A as dated lines, copies B's tags, resolves B as merged, withdraws B's vector, keeps A's earlier version", async () => {
-  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person'), ('Sorrel', 'person')`);
-  const a = await carry("draft the Nekyia launch plan", { people: ["Maud"] });
+  await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person'), ('Sorrel', 'person')`);
+  const a = await carry("draft the Nekyia launch plan", { people: ["Tova"] });
   const b = await carry("launch plan: list the shop items\nthen price them", { people: ["Sorrel"] });
   await appendToThread(t.env, mcpContext(), b, "also check the Ko-fi page");
   assert.equal((await vectors()).length, 2);
@@ -165,7 +165,7 @@ test("active_merge folds B into A as dated lines, copies B's tags, resolves B as
   assert.deepEqual([B.status, B.resolution, B.merged_into], ["resolved", `Merged into ${a}`, a]);
   assert.ok(B.resolved_at);
   assert.ok(B.content.startsWith("launch plan: list the shop items\nthen price them\n["), "B's own words are kept as they were");
-  assert.deepEqual((await tags(a)).filter((x) => x.role === "tagged").map((x) => x.name), ["Maud", "Sorrel"]);
+  assert.deepEqual((await tags(a)).filter((x) => x.role === "tagged").map((x) => x.name), ["Sorrel", "Tova"]);
   assert.deepEqual((await vectors()).map((v) => v.id), [`thread-${a}`], "B's vector is withdrawn, A's remains");
   assert.equal((await vectors())[0].content.includes("then price them"), true, "A's vector is made again from the folded words");
   const versions = await readThreadVersions(t.env, a);
@@ -186,12 +186,12 @@ test("active_merge refuses without changing anything: itself, missing, resolved 
   assert.equal(await merge({ from_id: a, into_id: "thread-nope" }), "There is no thread thread-nope. Nothing was changed.");
   assert.equal(await merge({ from_id: gone, into_id: a }), `Thread ${gone} is resolved, so it was not folded in. Nothing was changed.`);
   assert.equal(await merge({ from_id: a, into_id: gone }), `Thread ${gone} is resolved, so nothing was folded into it. Nothing was changed.`);
-  assert.equal(await merge({ from_id: a }), "active_merge needs `from_id` and `into_id`. Nothing was changed.");
+  assert.equal(await merge({ from_id: a }), "carry {action: \"merge\"} needs `from_id` and `into_id`. Nothing was changed.");
   assert.equal(await state(), start);
   // A target that cannot take B's words.
   await t.db.query(`UPDATE threads SET content = $1 WHERE id = $2`, ["x".repeat(THREAD_CONTENT_MAX - 5), a]);
   const full = await state();
-  assert.equal(await merge({ from_id: b, into_id: a }), `Thread ${a} is too long to take thread ${b}'s words (8000 characters is the most a thread may grow to). Nothing was changed. Shorten one with active_amend first, or carry them as two.`);
+  assert.equal(await merge({ from_id: b, into_id: a }), `Thread ${a} is too long to take thread ${b}'s words (8000 characters is the most a thread may grow to). Nothing was changed. Shorten one with carry {action: "amend"} first, or carry them as two.`);
   assert.equal(await state(), full);
   assert.equal((await row(b)).status, "active");
   assert.equal((await readThreadVersions(t.env, a)).length, 0);

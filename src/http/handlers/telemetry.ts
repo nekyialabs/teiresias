@@ -97,7 +97,7 @@ export async function handleApiTelemetry(_request: Request, env: Env): Promise<R
     | { cooling?: number; stale?: number; graveyard?: number }
     | undefined;
   const compassExerciseSnapshot = livingSurface?.compass_exercise as
-    | { fresh?: number; stale?: number; unexercised?: number }
+    | { fresh?: number; stale?: number; unexercised?: number; never?: number }
     | undefined;
   const bondWarmthSnapshot = livingSurface?.bond_warmth as
     | Array<{ state: string; name: string }>
@@ -150,9 +150,10 @@ export async function handleApiTelemetry(_request: Request, env: Env): Promise<R
       active: n(activeThreads),
       stale_total: n(staleThreads),
       resolved_7d: n(resolvedRecent),
-      cooling: staleThreadsSnapshot?.cooling ?? 0,
-      stale: staleThreadsSnapshot?.stale ?? 0,
-      graveyard: staleThreadsSnapshot?.graveyard ?? 0,
+      // Null: the tick has not read them, or could not (round 2, fix 19). Not 0.
+      cooling: staleThreadsSnapshot ? staleThreadsSnapshot.cooling ?? 0 : null,
+      stale: staleThreadsSnapshot ? staleThreadsSnapshot.stale ?? 0 : null,
+      graveyard: staleThreadsSnapshot ? staleThreadsSnapshot.graveyard ?? 0 : null,
     },
     journals: {
       score: journalScore,
@@ -174,9 +175,12 @@ export async function handleApiTelemetry(_request: Request, env: Env): Promise<R
       by_kind: (compassByKind as Array<{ kind: string; c: number }>)
         .map((r) => ({ kind: r.kind, count: Number(r.c) })),
       edges: n(compassEdges),
-      fresh: compassExerciseSnapshot?.fresh ?? 0,
-      stale: compassExerciseSnapshot?.stale ?? 0,
-      unexercised: compassExerciseSnapshot?.unexercised ?? n(compassCount),
+      // Null when not read; it was every value unexercised (round 2, fix 19).
+      fresh: compassExerciseSnapshot ? compassExerciseSnapshot.fresh ?? 0 : null,
+      stale: compassExerciseSnapshot ? compassExerciseSnapshot.stale ?? 0 : null,
+      unexercised: compassExerciseSnapshot ? compassExerciseSnapshot.unexercised ?? 0 : null,
+      // Rows with no assertion stamp (round 2, fix 20); null from a snapshot before it was counted.
+      never_asserted: compassExerciseSnapshot ? compassExerciseSnapshot.never ?? null : null,
     },
     bonds: bondCounts,
     activity: {

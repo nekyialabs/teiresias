@@ -34,12 +34,12 @@ test("a failed persist is said with console.error, named by the mind, and rethro
   await t.db.exec(`ALTER TABLE subconscious RENAME TO subconscious_away`);
   try {
     await assert.rejects(
-      scheduledTask("daemon[SILAS]", persistSubconscious(t.env, { hot_entities: [] }, new Date())),
+      scheduledTask("daemon[CORIN]", persistSubconscious(t.env, { hot_entities: [] }, new Date())),
     );
   } finally {
     await t.db.exec(`ALTER TABLE subconscious_away RENAME TO subconscious`);
     console.error = real;
   }
-  assert.match(errors[0], /^\[daemon SILAS\] subconscious persist FAILED/);
-  assert.match(errors[1], /^daemon\[SILAS\] failed: /);
+  assert.match(errors[0], /^\[daemon CORIN\] subconscious persist FAILED/);
+  assert.match(errors[1], /^daemon\[CORIN\] failed: /);
 });

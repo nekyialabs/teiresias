@@ -53,6 +53,7 @@ import {
   BOND_MORE_OBS, BOND_CARRYING, BOND_LAST_RESOLVED, BOND_RELATED, BOND_SOMATIC_DETAIL, BOND_ENTER_DESCRIPTION,
   BOND_ENTER_PARAMS,
 } from "../../voice/bonds";
+import { OBSERVATION_LIVE } from "../../memory/unlinked";
 import { dbOf } from "../../db";
 
 interface PersonRow {
@@ -172,10 +173,10 @@ async function gatherBond(env: Env, person: PersonRow, depth: string): Promise<B
   const [recentObs, recentFeelings, openThreads, lastResolvedThread, consolidations, subconscious, somaticRow] =
     await Promise.all([
       dbOf(env).many(`
-        SELECT id, content, weight, emotion, added_at
-        FROM observations
-        WHERE person_id = $1 AND archived_at IS NULL
-        ORDER BY added_at DESC
+        SELECT o.id, o.content, o.weight, o.emotion, o.added_at
+        FROM observations o
+        WHERE o.person_id = $1 AND ${OBSERVATION_LIVE}
+        ORDER BY o.added_at DESC
         LIMIT $2
       `, [person.id, obsLimit]),
 

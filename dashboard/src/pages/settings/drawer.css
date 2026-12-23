@@ -9,7 +9,7 @@
 .dr-sec.careful > .dr-kicker { color: var(--red); }
 .dr-lede { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.6; }
 
-/* About: shown, with what is hers named as hers. */
+/* About: shown, with what is theirs named as theirs. */
 .dr-facts { display: flex; flex-direction: column; gap: 14px; }
 .dr-fact { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dr-fact .lbl { font-size: 13px; color: var(--text-2); }

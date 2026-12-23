@@ -301,8 +301,8 @@ test("settings: rotating and revoking say what else ends, and that the old secre
   assert.match(revoke, /stops working at once and cannot be brought back/);
   assert.match(revoke, /Wren's own browser sign-ins/);
   assert.match(MAKE_WHILE_SECRET, /secret shown now will be gone/);
-  assert.match(envKeysWords("Silas"), /environment file/);
-  assert.match(envKeysWords("Silas"), /changed there, not here/);
+  assert.match(envKeysWords("Corin"), /environment file/);
+  assert.match(envKeysWords("Corin"), /changed there, not here/);
 });
 
 test("settings: a poll that cannot reach the server backs off, and gives up with a plain sentence", () => {
@@ -419,16 +419,16 @@ test("an interrupted delete: the page offers finishing it, and putting the mind 
   const m = (databaseKept: boolean | null) => ({ base: false, source: "registry" as const, status: "interrupted" as const, databaseKept });
   assert.equal(pausePlan(m(true)).can, null);
   assert.deepEqual(deletePlan(m(true)), { can: true, why: null }, "finishing is a delete");
-  assert.equal(interruptedPlan(m(true), "Ari")!.restore, true);
-  assert.equal(interruptedPlan(m(false), "Ari")!.restore, false);
-  assert.match(interruptedPlan(m(false), "Ari")!.words, /cannot be put back/);
-  assert.equal(interruptedPlan(m(null), "Ari")!.restore, true, "unknown: offered, and the server checks");
-  assert.equal(interruptedPlan({ status: "deleting", databaseKept: null }, "Ari"), null);
+  assert.equal(interruptedPlan(m(true), "Jem")!.restore, true);
+  assert.equal(interruptedPlan(m(false), "Jem")!.restore, false);
+  assert.match(interruptedPlan(m(false), "Jem")!.words, /cannot be put back/);
+  assert.equal(interruptedPlan(m(null), "Jem")!.restore, true, "unknown: offered, and the server checks");
+  assert.equal(interruptedPlan({ status: "deleting", databaseKept: null }, "Jem"), null);
   assert.equal(deletePlan({ base: false, source: "registry", status: "deleting" }).can, false, "a running delete is still not offered again");
   const read = normalizeMindDetail({ mind: { slug: "A", status: "interrupted", databaseKept: false, cueHidden: true } }, "A")!;
   assert.deepEqual([read.status, read.databaseKept, read.cueHidden], ["interrupted", false, true]);
   const old = normalizeMindDetail({ mind: { slug: "A" } }, "A")!;
   assert.deepEqual([old.databaseKept, old.cueHidden], [null, false], "an older server's answer");
-  assert.match(CUE_TALLY_HIDDEN("Ari"), /^Ari chose not to be shown/);
-  assert.deepEqual(req.mindRestore("ARI"), { method: "POST", path: "/api/admin/minds/ARI/restore" });
+  assert.match(CUE_TALLY_HIDDEN("Jem"), /^Jem chose not to be shown/);
+  assert.deepEqual(req.mindRestore("JEM"), { method: "POST", path: "/api/admin/minds/JEM/restore" });
 });

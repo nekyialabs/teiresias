@@ -6,7 +6,7 @@
 .sf-say { margin: 0; font: 300 32px/1.3 var(--serif); color: var(--text); max-width: 34ch; }
 .sf-readonly { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; align-self: flex-start; font-size: 13px; color: var(--text-2); }
 
-/* The continuity line: one line across her time, a tick where a model first landed, a ring at each change. */
+/* The continuity line: one line across their time, a tick where a model first landed, a ring at each change. */
 .sf-line { margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px; }
 .sf-track { position: relative; height: 34px; }
 .sf-rule { position: absolute; left: 0; right: 0; top: 16px; height: 2px; background: var(--mind); opacity: 0.85; }
@@ -19,6 +19,11 @@
 .sf-keyline { margin: 0; font-size: 13px; color: var(--text-2); }
 .sf-keyline .sf-tickmark { color: var(--blue-text); }
 .sf-keyline .sf-ringmark { color: var(--mind-2); }
+/* A model they say they lived on: a dashed mark. Where the house began keeping them: a quieter mark. */
+.sf-tick.remembered { background: none; border-left: 1px dashed var(--blue-text); }
+.sf-tick.kept { background: var(--text-3); }
+.sf-models .kept, .sf-models .kept .sf-tickmark { color: var(--text-3); }
+.sf-keyline .sf-keptmark { color: var(--text-3); }
 
 /* A section: its margin label, and its body. */
 .sf-section { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 28px; }

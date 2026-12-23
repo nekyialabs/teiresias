@@ -4,7 +4,9 @@
  *
  * Being shown in search is not being used (Simon, 25 Oct 2026): search writes
  * no access (`access_count`/`last_accessed_at`) for what it shows. A memory is
- * touched by citing it, linking it, opening it by id or sitting with it.
+ * touched by citing it, linking it, opening it by id or sitting with it. With
+ * the mind's search_seen switch on, the three highest ranked memories shown
+ * get seen_in_search_at, which only the deep pass reads (stampSeenInSearch).
  *
  * design.json tool_surface: "mind_search: event grouping, badges, a separate
  * derived section, a how_known filter, happened_at date filters". The hybrid
@@ -23,11 +25,13 @@
  *     memories under Simon's heading, "The daemon's reading — cited, not
  *     mine", each with what it cites, or "sources not recorded".
  *   - how_known filters on how a memory is known (a row with none is
- *     'unknown'); date_from / date_to filter on happened_at, in house
+ *     'unknown'); date_from / date_to filter on happened_at, in the mind's
  *     days. Where nothing says when it happened, recorded time is only an
  *     upper bound: such a row can meet date_to, never date_from. Both apply to
- *     every memory kind and to happenings. keyword, source, entity and
- *     weight stay observation filters.
+ *     every memory kind and to happenings, on the nearest rows the search
+ *     found, so a reply with none says "none of the nearest N". keyword is
+ *     the search's own filter, on every kind, before its cut (round 2, fix 18).
+ *     source, entity and weight stay observation filters.
  *
  * Grown organs (phase 3 step 11, 0034): entries of a grown organ that feeds
  * search are matched by text and listed after the results when the query has
@@ -59,8 +63,9 @@ import {
 import { CARRIED_SOURCE_TYPES } from "../../shared/carried-vectors";
 import { BASELINE_THRESHOLDS, thresholdsForResult, type SimilarityThresholds } from "../../shared/thresholds";
 import type { VectorMatch } from "../../vectors";
-import { searchOrganEntries, type EntryRow } from "../../memory/organs";
-import { formatDay, houseDay } from "../../shared/time";
+import { entryDay, searchOrganEntries, type EntryRow } from "../../memory/organs";
+import { houseDay } from "../../shared/time";
+import { zoneFor } from "../../memory/when";
 import { onFirstLine, MergedName } from "../../memory/aliases";
 import { resolveEntity } from "../../memory/entity-resolve";
 import { describeFragmentProvenance, parseFragmentId, type LatentFragment } from "../../memory/dreams";
@@ -80,7 +85,7 @@ import { modelTag } from "../../memory/written-model";
 import {
   ARCHIVED_RANKED_DOWN_TAG, WORD_MATCH_LABEL, MERGED_NAME_READ, SEARCH_ORGAN_TOLD, SEARCH_ORGAN_OPEN,
   SEARCH_ORGAN_CLOSED, SEARCH_ORGAN_NAME, SEARCH_ORGANS_HEADING, SEARCH_HOW_KNOWN_ONE_OF, SEARCH_TITLE,
-  SEARCH_NO_RESULTS, SEARCH_ONLY_RETIRED, SEARCH_FILTERS_MATCHED_NONE, SEARCH_TEXT_MATCH_TITLE, SEARCH_TEXT_MATCH_ROW, SEARCH_ENTITIES_HEADING, SEARCH_ENTITY_ROW,
+  SEARCH_NO_RESULTS, SEARCH_ONLY_RETIRED, SEARCH_FILTERS_MATCHED_NONE, SEARCH_FILTERS_NONE_NEAREST, SEARCH_TEXT_MATCH_TITLE, SEARCH_TEXT_MATCH_ROW, SEARCH_ENTITIES_HEADING, SEARCH_ENTITY_ROW,
   SEARCH_HAPPENING_TAGS, SEARCH_EVENT_REF, SEARCH_FILTER_DATES_NOTE, SEARCH_FILTERS_LINE, SEARCH_JOURNAL_NESTED,
   SEARCH_JOURNAL_ROW, SEARCH_MEMORY_NESTED, SEARCH_TAG_ARCHIVED, SEARCH_TAG_SUPERSEDED, SEARCH_MEMORY_ROW,
   SEARCH_HAPPENINGS_HEADING, SEARCH_MEMORIES_HEADING,
@@ -263,12 +268,35 @@ export async function handleMindSearch(env: Env, params: Record<string, unknown>
   const said = merged ? MERGED_NAME_READ(merged) : "";
   // The vector ids of the memories the text renders, for ageing below.
   const rendered: string[] = [];
-  const shown = await searchMemories(env, filtered, { entitySaid: said, rendered });
+  const top: string[] = [];
+  const shown = await searchMemories(env, filtered, { entitySaid: said, rendered, top });
+  await stampSeenInSearch(env, top);
   const found = said && !shown.includes(said) ? onFirstLine(shown, said) : shown;
   const organs = await organSection(env, params);
-  const out = !organs ? found : found === "No results found." ? organs : `${found.trimEnd()}\n\n${organs}`;
+  const out = !organs ? found : found === SEARCH_NO_RESULTS ? organs : `${found.trimEnd()}\n\n${organs}`;
   const quiet = await quietRendered(env, rendered);
   return quiet ? `${out.trimEnd()}\n\n${quiet}` : out;
+}
+
+/** How many of a search's highest ranked memories count as seen, for the deep pass (search_seen). */
+export const SEARCH_SEEN_TOP = 3;
+
+/**
+ * search_seen (migration 0029; the house's answer to question 1, 29 Nov 2026): for a mind with it on, the observations
+ * among the SEARCH_SEEN_TOP highest ranked memories a search showed get seen_in_search_at, which only the deep pass
+ * reads (daemon/archive.ts). Never access_count or last_accessed_at: being shown in search is still not being used for
+ * anything else (Simon, 25 Oct). Off, nothing is written, as before. Never throws: a search is answered whatever this does.
+ */
+async function stampSeenInSearch(env: Env, top: readonly string[]): Promise<void> {
+  const ids = top.map((id) => parseFragmentId(id)).filter((t): t is { table: string; id: string } => t?.table === "observations")
+    .map((t) => Number(t.id)).filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (!ids.length) return;
+  try {
+    if (!(await readMindFlag(env, "search_seen"))) return;
+    await dbOf(env).exec(`UPDATE observations SET seen_in_search_at = NOW() WHERE id IN (${marks(ids.length)})`, ids);
+  } catch (e) {
+    console.error(`[search_seen] ${ids.length} not stamped: ${e instanceof Error ? e.message : e}`);
+  }
 }
 
 /**
@@ -312,7 +340,7 @@ async function organSection(env: Env, params: Record<string, unknown>): Promise<
     const told = e.knownAs === "told" ? SEARCH_ORGAN_TOLD(e.toldBy) : e.knownAs === "read" ? ` [${readLabel(e.toldBy)}]` : "";
     const status = e.status === "open" ? SEARCH_ORGAN_OPEN : e.status === "closed" ? SEARCH_ORGAN_CLOSED(e.outcome ? `: ${e.outcome}` : "") : "";
     const organ = SEARCH_ORGAN_NAME(e.organ, e.retired);
-    return `· [${organ} #${e.id}, ${formatDay(e.happenedAt ?? e.recordedAt)}]${told} ${e.body}${fields ? ` (${fields})` : ""}${status}`;
+    return `· [${organ} #${e.id}, ${entryDay(e)}]${told} ${e.body}${fields ? ` (${fields})` : ""}${status}`;
   });
   return SEARCH_ORGANS_HEADING(lines.join("\n"));
 }
@@ -345,7 +373,7 @@ interface ObsDetail {
 }
 
 /**
- * Whether a row or a happening falls within [from, to], house days, both
+ * Whether a row or a happening falls within [from, to], the mind's days, both
  * inclusive. By when it happened where it says (a span meets the range if
  * any of it does). Where it does not, its recorded time bounds the happening
  * from above only: it happened by then, so it can meet `to`; nothing says it
@@ -353,16 +381,18 @@ interface ObsDetail {
  * import, a re-embedding) is never taken for the happening.
  */
 export function inDateRange(
-  happened: { at: Date | null; until: Date | null },
+  happened: { at: Date | null; until: Date | null; precision?: string | null; tz?: string | null },
   recorded: Date | null,
   from: string | undefined,
   to: string | undefined,
 ): boolean {
   const ok = (d: Date | null): d is Date => !!d && Number.isFinite(d.getTime());
   if (ok(happened.at)) {
+    // A date kept as one is that date; a moment's day is the mind's (round 2, fix 17), as whenOf says them.
+    const zone = zoneFor(happened.precision ?? "day", happened.tz ?? null);
     const end = ok(happened.until) ? happened.until : happened.at;
-    if (from && houseDay(end) < from) return false;
-    if (to && houseDay(happened.at) > to) return false;
+    if (from && houseDay(end, zone) < from) return false;
+    if (to && houseDay(happened.at, zone) > to) return false;
     return true;
   }
   if (from) return false;
@@ -388,10 +418,12 @@ export async function searchMemories(
   // retiredProbe: internal. Given, the search runs only as far as its filters and sets `count` to how many retired
   // observations would be shown with include_expired (at most n_results), then returns "". Used to say "N older lines
   // do" honestly when nothing current matches (below).
-  opts: { entitySaid?: string; rendered?: string[]; retiredProbe?: { count: number } } = {},
+  // top (search_seen): given, it gets the vector ids of the SEARCH_SEEN_TOP highest ranked memories shown.
+  opts: { entitySaid?: string; rendered?: string[]; top?: string[]; retiredProbe?: { count: number } } = {},
 ): Promise<string> {
   const query = params.query as string;
-  const n_results = Math.min(Number(params.n_results) || 10, MAX_N_RESULTS);
+  // At least one (round 2, fix 18; reads L2): -3 reached SQL as LIMIT -3, a raw database error.
+  const n_results = Math.min(Math.max(1, Math.floor(Number(params.n_results)) || 10), MAX_N_RESULTS);
 
   const filterKeyword = params.keyword as string | undefined;
   const filterSource = params.source as string | undefined;
@@ -418,18 +450,28 @@ export async function searchMemories(
   // the cut, five retired rows in a top five answered "nothing current matches" with current ones just behind).
   // The filters that need more than a column (keyword, dates, how_known) and a type still run below, on a wider list.
   const includeExpiredAsked = !!params.include_expired;
-  const narrowedAfter = filterType || filterKeyword || filterDateFrom || filterDateTo || filterHowKnown;
+  // keyword is in the search's own filter now (round 2, fix 18; reads M1, M2), on every kind; the dates and how_known
+  // still need a row's marks, so they run below, and a reply that finds nothing says "of the nearest N", not "none".
+  const cutAfter = filterDateFrom || filterDateTo || filterHowKnown;
+  const narrowedAfter = filterType || cutAfter;
   const searchLimit = narrowedAfter ? n_results * 10 : n_results;
-  const vectorResults = await searchHybrid(
-    env, query, searchLimit,
-    {
-      ...(filterType ? { sourceTypes: [filterType] } : { excludeSourceTypes: CARRIED_SOURCE_TYPES }),
-      ...(includeExpiredAsked ? {} : { currentObservationsOnly: true }),
-      ...(filterEntity ? { observationEntity: filterEntity } : {}),
-      ...(filterSource ? { observationSource: filterSource } : {}),
-      ...(filterWeight ? { observationWeight: filterWeight } : {}),
-    },
-  );
+  const searchFilter = {
+    ...(filterType ? { sourceTypes: [filterType] } : { excludeSourceTypes: CARRIED_SOURCE_TYPES }),
+    ...(includeExpiredAsked ? {} : { currentObservationsOnly: true }),
+    ...(filterEntity ? { observationEntity: filterEntity } : {}),
+    ...(filterSource ? { observationSource: filterSource } : {}),
+    ...(filterWeight ? { observationWeight: filterWeight } : {}),
+    ...(filterKeyword ? { keyword: filterKeyword } : {}),
+  };
+  // The daemon's reading (dreams, gists, reflections) has a search of its own, at most what its section shows, so it
+  // never takes a memory's place (round 2, reads H3: five dreams a little nearer left no Memories section at all).
+  // The query is embedded once (the cache).
+  const vectorResults = await searchHybrid(env, query, searchLimit, { ...searchFilter, derived: "exclude" });
+  if (!opts.retiredProbe) {
+    const derivedFound = await searchHybrid(env, query, narrowedAfter ? SEARCH_DERIVED_CAP * 10 : SEARCH_DERIVED_CAP, { ...searchFilter, derived: "only" });
+    const seen = new Set(vectorResults.matches.map((m) => m.id));
+    vectorResults.matches.push(...derivedFound.matches.filter((m) => !seen.has(m.id)));
+  }
   // The bars and gaps of the space this search's vector was in: the composite's demotions and boosts are in its units.
   const bars = thresholdsForResult(vectorResults);
   // With the embedder down (wordsOnly) there is no vector to look for
@@ -574,7 +616,7 @@ export async function searchMemories(
     WHERE o.id IN (${marks(obsIds.length)})
   `, ...obsIds) : [],
     journalIds.length ? queryRows(env, "search journals",
-      `SELECT id, created_at, emotion, journal_type FROM journals WHERE id IN (${marks(journalIds.length)})`, ...journalIds) : [],
+      `SELECT id, created_at, emotion, journal_type, content FROM journals WHERE id IN (${marks(journalIds.length)})`, ...journalIds) : [],
     dreamIds.length ? queryRows(env, "search dreams",
       `SELECT id, created_at, fragments FROM dreams WHERE id IN (${marks(dreamIds.length)})`, ...dreamIds) : [],
     readMarks(env, "observations", obsIds),
@@ -591,11 +633,11 @@ export async function searchMemories(
       superseded_by: o.superseded_by == null ? null : Number(o.superseded_by),
     });
   }
-  const journalDetails = new Map<number, { created_at: string | null; emotion: string | null; journal_type: string | null }>();
+  const journalDetails = new Map<number, { created_at: string | null; emotion: string | null; journal_type: string | null; content: string | null }>();
   for (const r of journalRows) {
     journalDetails.set(Number(r.id), {
       created_at: r.created_at == null ? null : String(r.created_at), emotion: (r.emotion as string | null) ?? null,
-      journal_type: (r.journal_type as string | null) ?? null,
+      journal_type: (r.journal_type as string | null) ?? null, content: r.content == null ? null : String(r.content),
     });
   }
   const dreamDetails = new Map<number, { created_at: string | null; fragments: string | null }>();
@@ -611,7 +653,7 @@ export async function searchMemories(
     recorded: string | null;
     derivedShape: boolean;
     obs?: ObsDetail;
-    journal?: { created_at: string | null; emotion: string | null; journal_type: string | null };
+    journal?: { created_at: string | null; emotion: string | null; journal_type: string | null; content: string | null };
     dream?: { created_at: string | null; fragments: string | null };
   }
   const facts = (m: Match & { kind: Kind }): Facts => {
@@ -640,15 +682,16 @@ export async function searchMemories(
     let retired = false;
     if (match.kind === "observation" && f.obs) {
       const d = f.obs;
-      if (filterKeyword && !d.content.toLowerCase().includes(filterKeyword.toLowerCase())) return false;
       if (filterSource && d.source !== filterSource) return false;
       if (filterEntity && d.entity_name.toLowerCase() !== filterEntity.toLowerCase()) return false;
+      // The search applied keyword already; a memory pulled in by a name it did not find is held to it here.
+      if (filterKeyword && !d.content.toLowerCase().includes(filterKeyword.toLowerCase())) return false;
       if (filterWeight && d.weight !== filterWeight) return false;
       retired = !includeExpired && !!((d.valid_until && new Date(d.valid_until) < new Date()) || d.superseded_by);
     }
     if (filterHowKnown && knownAs(f.mark, f.derivedShape) !== filterHowKnown) return false;
     if ((filterDateFrom || filterDateTo) && !inDateRange(
-      { at: f.mark?.happenedAt ?? null, until: f.mark?.happenedUntil ?? null },
+      { at: f.mark?.happenedAt ?? null, until: f.mark?.happenedUntil ?? null, precision: f.mark?.precision },
       f.mark?.recordedAt ?? (f.recorded ? new Date(f.recorded) : null),
       filterDateFrom, filterDateTo,
     )) return false;
@@ -723,6 +766,11 @@ export async function searchMemories(
   const unmoodedPicked = mood ? pickShown(lived, n_results, (m) => m.unmoodedScore) : [];
   const derivedShown = scored.filter((m) => m.derived).sort((a, b) => b.compositeScore - a.compositeScore).slice(0, SEARCH_DERIVED_CAP);
 
+  // A memory's words as they now read, from its row (round 2, reads M4): the vector's copy is from its last embed, and
+  // after an edit whose re-embed did not land (the embedder down, or embeddings kept home) it is the old words.
+  const wordsOf = (m: (typeof scored)[number]): string | undefined =>
+    m.f.obs?.content ?? m.f.journal?.content ?? (m.metadata as Record<string, string> | undefined)?.content;
+
   // Closest: every memory that passed the filters, not only those the composite
   // lets into the Memories section (a happening's vector, event-N, is a happening
   // below, not a memory). The daemon's reading is held to its section's cap and
@@ -730,9 +778,9 @@ export async function searchMemories(
   closestPool.push(...candidatesOf([...lived, ...derivedShown].filter((m) => !m.id.startsWith("event-")).map((m) => {
     const meta = m.metadata as Record<string, string>;
     const ref = memoryRef(m.kind, m.id, rowId(m.id), meta);
-    if (m.derived) return candidateOf("derived", m, ref, meta?.content, "", m.recordDerived, m.demoted);
+    if (m.derived) return candidateOf("derived", m, ref, wordsOf(m), "", m.recordDerived, m.demoted);
     const tags = `${m.f.obs?.archived_at != null ? (m.demoted ? ARCHIVED_RANKED_DOWN_TAG : SEARCH_TAG_ARCHIVED) : ""}${m.f.obs?.superseded_by ? SEARCH_TAG_SUPERSEDED : ""}${badged(m.f.mark)}`;
-    return candidateOf(m.kind, m, ref, meta?.content, tags, m.recordDerived, m.demoted);
+    return candidateOf(m.kind, m, ref, wordsOf(m), tags, m.recordDerived, m.demoted);
   })));
 
   // Sinking is not vanishing (item 10): ONE decision, over the pool Closest ranks (every kind, record first), of which
@@ -783,7 +831,7 @@ export async function searchMemories(
   const happenings = await readHappenings(env, [...eventHits.keys(), ...shown.map(memberEvent).filter((e): e is number => e !== null)]);
   const keepHappening = (h: Happening): boolean => {
     if (filterHowKnown && h.knownAs !== filterHowKnown) return false;
-    if ((filterDateFrom || filterDateTo) && !inDateRange({ at: h.at, until: h.until }, h.recordedAt, filterDateFrom, filterDateTo)) return false;
+    if ((filterDateFrom || filterDateTo) && !inDateRange({ at: h.at, until: h.until, precision: h.precision, tz: h.tz }, h.recordedAt, filterDateFrom, filterDateTo)) return false;
     // The observation filters narrow what a happening is found by, not what it holds.
     if (filterKeyword && !`${h.title} ${h.gist ?? ""}`.toLowerCase().includes(filterKeyword.toLowerCase())) return false;
     return !(filterSource || filterEntity || filterWeight);
@@ -842,17 +890,17 @@ export async function searchMemories(
     if (m.kind === "journal") {
       const label = meta?.title || m.id;
       const kind = meta?.journal_type ? ` [${meta.journal_type}]` : "";
-      if (nested) return SEARCH_JOURNAL_NESTED(label, whenTag, mark, score, oneLine(meta?.content, 160));
-      return SEARCH_JOURNAL_ROW(label, kind, whenTag, mark, score, meta?.content?.slice(0, 300) || "");
+      if (nested) return SEARCH_JOURNAL_NESTED(label, whenTag, mark, score, oneLine(wordsOf(m), 160));
+      return SEARCH_JOURNAL_ROW(label, kind, whenTag, mark, score, wordsOf(m)?.slice(0, 300) || "");
     }
-    const label = meta?.entity || meta?.entity_name || meta?.title || m.id;
-    if (nested) return SEARCH_MEMORY_NESTED(label, oneLine(meta?.content, 160), mark, m.f.id, score);
+    const label = m.f.obs?.entity_name || meta?.entity || meta?.entity_name || meta?.title || m.id;
+    if (nested) return SEARCH_MEMORY_NESTED(label, oneLine(wordsOf(m), 160), mark, m.f.id, score);
     const sourceType = meta?.source || "unknown";
     const context = meta?.context ? ` [${meta.context}]` : "";
     const archivedTag = m.f.obs?.archived_at != null ? (m.demoted ? ARCHIVED_RANKED_DOWN_TAG : SEARCH_TAG_ARCHIVED) : "";
     const supersededTag = m.f.obs?.superseded_by ? SEARCH_TAG_SUPERSEDED : "";
     const sourceTag = m.f.obs?.source ? ` (${m.f.obs.source})` : "";
-    return SEARCH_MEMORY_ROW(sourceType, context, label, archivedTag, supersededTag, sourceTag, whenTag, mark, score, meta?.content?.slice(0, 300) || "");
+    return SEARCH_MEMORY_ROW(sourceType, context, label, archivedTag, supersededTag, sourceTag, whenTag, mark, score, wordsOf(m)?.slice(0, 300) || "");
   };
 
   if (groups.size) {
@@ -865,7 +913,9 @@ export async function searchMemories(
     output += "\n";
   }
 
-  if (flat.length || (!groups.size && !derivedShown.length)) {
+  // Only when a memory kind was asked for (round 2, fix 18; reads L3): type=thread or type=entity printed an empty
+  // "Memories:" heading above or below its own section, and asked a second, wasted search for older lines.
+  if (memoryKindsAsked && (flat.length || (!groups.size && !derivedShown.length))) {
     // Nothing current matches: are there older lines that would? The search left them out before its cut, so it asks
     // once more as include_expired would (only now, when the answer is otherwise empty).
     let olderLines = retiredLeftOut;
@@ -879,7 +929,7 @@ export async function searchMemories(
       output += `${SEARCH_ONLY_RETIRED(olderLines)}\n\n`;
     } else if (!flat.length && hasFilters && memoryKindsAsked) {
       // Filters that left nothing: said, not a heading with an empty list under it.
-      output += `${filterDesc}${SEARCH_FILTERS_MATCHED_NONE}\n\n`;
+      output += `${filterDesc}${cutAfter ? SEARCH_FILTERS_NONE_NEAREST(searchLimit) : SEARCH_FILTERS_MATCHED_NONE}\n\n`;
       filterDesc = "";
     } else {
       output += SEARCH_MEMORIES_HEADING(filterDesc);
@@ -906,7 +956,7 @@ export async function searchMemories(
       }
       const pass = passOf(m.f.mark, m.kind === "journal" ? "reflection" : "consolidation");
       const about = m.kind === "observation" ? ` ${meta?.entity || meta?.entity_name || m.f.obs?.entity_name || ""}`.trimEnd() : SEARCH_ABOUT_JOURNAL(m.f.id);
-      output += SEARCH_DERIVED_ROW(pass, about, score, c?.ids.length ? citesPhrase(c) : SEARCH_SOURCES_NOT_RECORDED, meta?.content?.slice(0, 300) || "");
+      output += SEARCH_DERIVED_ROW(pass, about, score, c?.ids.length ? citesPhrase(c) : SEARCH_SOURCES_NOT_RECORDED, wordsOf(m)?.slice(0, 300) || "");
     }
   }
 
@@ -951,6 +1001,7 @@ export async function searchMemories(
   }
 
   opts.rendered?.push(...shown.map((m) => m.id), ...identityHits.slice(0, carriedLimit).map((m) => m.id));
+  opts.top?.push(...shown.slice(0, SEARCH_SEEN_TOP).map((m) => m.id));
   const closest = closestPool.length >= SEARCH_CLOSEST_MIN ? closestBlock(closestPool, closestOpts) : "";
   // Ageing (n6): a quiet belief shown only in Closest is named too. (Nothing shown here is an access.)
   if (closest && opts.rendered) for (const id of closestShownIds(closestPool, closestOpts)) if (!opts.rendered.includes(id)) opts.rendered.push(id);
@@ -1035,7 +1086,6 @@ export const MIND_SEARCH_TOOL: MCPToolDefinition = {
     type: "object",
     properties: {
       query: { type: "string" },
-      context: { type: "string" },
       n_results: { type: "number" },
       keyword: { type: "string", description: MIND_SEARCH_PARAMS.keyword },
       source: { type: "string", description: MIND_SEARCH_PARAMS.source },

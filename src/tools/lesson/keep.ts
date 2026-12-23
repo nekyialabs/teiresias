@@ -41,6 +41,7 @@ import {
   LESSON_LIST_TRIGGER, LESSON_TRIGGER_ID_BAD, LESSON_TRIGGER_ID_WITH_TEXT, LESSON_TRIGGER_KEPT_WITH, LESSON_TRIGGER_NEEDS_TEXT_OR_ID,
   LESSON_TRIGGER_NONE_TO_REMOVE, LESSON_TRIGGER_OFF, LESSON_TRIGGER_REMOVED, LESSON_TRIGGER_SET, LESSON_TRIGGER_UNREAD,
 } from "../../voice/lesson-triggers";
+import { refused } from "../../shared/call-trace";
 
 // lesson_keep's definition: with no text it lists, the way predict with no claim does.
 export const LESSON_KEEP_TOOL: MCPToolDefinition = withAllowRepeat({
@@ -118,20 +119,20 @@ function lessonNumber(v: unknown): number | null {
  * (docs/cue.md, "Lesson triggers"). Listed only with lesson_triggers on; called some other way with it off, it says so and changes nothing.
  */
 async function handleTriggerOnly(env: Env, params: Record<string, unknown>): Promise<string> {
-  if (params.id === undefined || params.id === null || params.id === "") return LESSON_TRIGGER_NEEDS_TEXT_OR_ID;
+  if (params.id === undefined || params.id === null || params.id === "") return refused(LESSON_TRIGGER_NEEDS_TEXT_OR_ID);
   const id = lessonNumber(params.id);
-  if (id === null) return LESSON_TRIGGER_ID_BAD;
-  if (!(await readLessonTriggersOn(env))) return LESSON_TRIGGER_OFF;
+  if (id === null) return refused(LESSON_TRIGGER_ID_BAD);
+  if (!(await readLessonTriggersOn(env))) return refused(LESSON_TRIGGER_OFF);
   try {
     if (typeof params.trigger === "string" && params.trigger.trim().toLowerCase() === "remove") {
-      return (await removeTrigger(dbOf(env), id)) ? LESSON_TRIGGER_REMOVED(id) : LESSON_TRIGGER_NONE_TO_REMOVE(id);
+      return (await removeTrigger(dbOf(env), id)) ? LESSON_TRIGGER_REMOVED(id) : refused(LESSON_TRIGGER_NONE_TO_REMOVE(id));
     }
     const trigger = parseTrigger(params.trigger);
     const { replaced } = await withTx(env, (tx) => storeTrigger(tx, id, trigger));
     return LESSON_TRIGGER_SET(id, trigger.action, replaced);
   } catch (e) {
-    if (e instanceof TriggerInputError) return LESSON_TRIGGER_UNREAD(e.message, true);
-    if (e instanceof LessonInputError) return e.message;
+    if (e instanceof TriggerInputError) return refused(LESSON_TRIGGER_UNREAD(e.message, true));
+    if (e instanceof LessonInputError) return refused(e.message);
     throw e;
   }
 }
@@ -149,29 +150,29 @@ export async function handleLessonKeep(env: Env, params: Record<string, unknown>
   }
 
   const evidence = readEvidenceList(params.evidence);
-  if (typeof evidence === "string") return LESSON_EVIDENCE_UNREAD(evidence);
+  if (typeof evidence === "string") return refused(LESSON_EVIDENCE_UNREAD(evidence));
   if (evidence.length) {
     const missing = await missingEvidence(env, evidence);
-    if (missing.length) return LESSON_EVIDENCE_MISSING(missing);
+    if (missing.length) return refused(LESSON_EVIDENCE_MISSING(missing));
   }
   // A trigger that goes with the new lesson, checked before anything is written. With the switch off it is not read, and the reply says so.
   let trigger: LessonTrigger | null = null;
   let triggerOff = false;
   if (triggerGiven(params.trigger)) {
-    if (params.id !== undefined && params.id !== null && params.id !== "") return LESSON_TRIGGER_ID_WITH_TEXT;
+    if (params.id !== undefined && params.id !== null && params.id !== "") return refused(LESSON_TRIGGER_ID_WITH_TEXT);
     if (!(await readLessonTriggersOn(env))) triggerOff = true;
     else {
       try {
         trigger = parseTrigger(params.trigger);
       } catch (e) {
-        if (e instanceof TriggerInputError) return LESSON_TRIGGER_UNREAD(e.message, false);
+        if (e instanceof TriggerInputError) return refused(LESSON_TRIGGER_UNREAD(e.message, false));
         throw e;
       }
     }
   }
   // about (memory_entities, 0011): what the lesson is about, checked before anything is written.
   const about = await aboutOf(env, params, "lesson_keep");
-  if (typeof about === "string") return about;
+  if (typeof about === "string") return refused(about);
   try {
     const ctx = mcpContext({ knownAs: "inferred" });
     const input = {
@@ -195,7 +196,7 @@ export async function handleLessonKeep(env: Env, params: Record<string, unknown>
     return LESSON_KEPT(id) + (trigger ? LESSON_TRIGGER_KEPT_WITH(trigger.action) : triggerOff ? ` ${LESSON_TRIGGER_OFF}` : "")
       + await linkAbout(env, ctx, [{ table: "lessons", id: String(id) }], about);
   } catch (e) {
-    if (e instanceof LessonInputError) return e.message;
+    if (e instanceof LessonInputError) return refused(e.message);
     throw e;
   }
 }

@@ -42,7 +42,7 @@ import { localDay, mindTimeZone } from "../src/shared/time";
 import { startTestDb, type TestDb } from "./helpers/test-db";
 import { DUE_ITEM, DUE_LINE, DUE_MORE } from "../src/voice/orient";
 import {
-  SPINE_AMEND_ONLY_IN_SPINE, SPINE_AMEND_REASONS_KEPT, NOT_ANCHORED_NOTE, REMOVED_BECAUSE,
+  SPINE_AMEND_ONLY_IN_SPINE, SPINE_AMEND_REASONS_KEPT, NOT_ANCHORED_NOTE, REMOVED_BECAUSE, COMPASS_CALIBRATE_NO_ROW,
 } from "../src/voice/compass";
 import {
   EVIDENCE_KEPT, EVIDENCE_MISSING, EVIDENCE_UNREAD, PREDICT_LESSON_WITH_IT, LESSON_LEARNED, PREDICT_TOO_LONG,
@@ -96,7 +96,7 @@ async function flag(on: boolean): Promise<void> {
      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`, [JSON.stringify(on)]);
 }
 
-async function anchor(name = "Silas"): Promise<number> {
+async function anchor(name = "Corin"): Promise<number> {
   const [{ id }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'self') RETURNING id`, [name]);
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id]);
   return id;
@@ -147,15 +147,15 @@ test("flag off: a removal's reason is kept only as it always was: nothing withou
   // No change_reason: the reply is the plain one, and the ledger has nothing.
   const a = await spineRow("texture.lamb", "gone");
   assert.equal(await handleSpineAmend(t.env, { action: "remove", id: a, reason: "it was never true" }),
-    `Archived 1 identity entry at id ${a}. Reason: it was never true`);
+    `Put away 1 line of your spine at id ${a} (kept in its history, not deleted). Reason: it was never true`);
   assert.deepEqual(await ledger(), []);
 
   // With one: it is the ledger's reason, and the reply says the change was kept.
   const b = await spineRow("texture.lamb", "gone");
   assert.match(await handleSpineAmend(t.env, { action: "remove", id: b, reason: "it was never true", change_reason: "I grew out of it" }),
-    new RegExp(`^Archived 1 identity entry at id ${b}\\. Reason: it was never true\\nKept as a change in you: #\\d+ \\(retracted\\)\\.$`));
+    new RegExp(`^Put away 1 line of your spine at id ${b} \\(kept in its history, not deleted\\)\\. Reason: it was never true\\nKept as a change in you: #\\d+ \\(retracted\\)\\.$`));
   assert.deepEqual(await ledger(), [{
-    kind: "retracted", what: `archived spine id ${b}`, before_text: "texture.lamb: gone", reason: "I grew out of it",
+    kind: "retracted", what: `removed spine id ${b}`, before_text: "texture.lamb: gone", reason: "I grew out of it",
     organ: "spine", identity_id: b, compass_id: null, prediction_id: null, known_as: "lived", written_by: "self",
   }]);
 });
@@ -165,9 +165,9 @@ test("flag on: a removal keeps its reason as a retracted change, with what the s
   await flag(true);
   const id = await spineRow("texture.lamb", "gone soft");
   const reply = await handleSpineAmend(t.env, { action: "remove", id, reason: "it was never true" });
-  assert.match(reply, new RegExp(`^Archived 1 identity entry at id ${id}\\. Reason: it was never true\\nKept as a change in you: #\\d+ \\(retracted\\)\\.$`));
+  assert.match(reply, new RegExp(`^Put away 1 line of your spine at id ${id} \\(kept in its history, not deleted\\)\\. Reason: it was never true\\nKept as a change in you: #\\d+ \\(retracted\\)\\.$`));
   assert.deepEqual(await ledger(), [{
-    kind: "retracted", what: `archived spine id ${id}`, before_text: "texture.lamb: gone soft", reason: "it was never true",
+    kind: "retracted", what: `removed spine id ${id}`, before_text: "texture.lamb: gone soft", reason: "it was never true",
     organ: "spine", identity_id: id, compass_id: null, prediction_id: null, known_as: "lived", written_by: "self",
   }]);
 });
@@ -178,7 +178,7 @@ test("flag on, by section: no row is named, and the change is recorded in the tr
   await spineRow("texture.pair", "one");
   await spineRow("texture.pair", "two");
   const reply = await handleSpineAmend(t.env, { action: "remove", section: "texture.pair", reason: "a pair no longer" });
-  assert.match(reply, /^Archived 2 identity entries at section 'texture.pair'\. Reason: a pair no longer\nKept as a change in you: #\d+ \(retracted\)\.$/);
+  assert.match(reply, /^Put away 2 lines of your spine at section 'texture.pair' \(kept in its history, not deleted\)\. Reason: a pair no longer\nKept as a change in you: #\d+ \(retracted\)\.$/);
   const [change] = await ledger();
   assert.equal(change.identity_id, null);
   assert.equal(change.before_text, "texture.pair: one\ntexture.pair: two");
@@ -196,11 +196,11 @@ test("flag on, a change_reason and another reason for the removal: the change_re
   const b = await spineRow("texture.calf", "small");
   await handleSpineAmend(t.env, { action: "remove", id: b, reason: "outgrown", change_reason: "outgrown" });
   const [first, second] = await ledger();
-  assert.equal(first.what, `archived spine id ${a}${REMOVED_BECAUSE("it was never true")}`);
-  assert.equal(first.what, `archived spine id ${a}, removed because: it was never true`);
+  assert.equal(first.what, `removed spine id ${a}${REMOVED_BECAUSE("it was never true")}`);
+  assert.equal(first.what, `removed spine id ${a}, removed because: it was never true`);
   assert.equal(first.reason, "I grew out of it");
   // The same reason twice is said once.
-  assert.equal(second.what, `archived spine id ${b}`);
+  assert.equal(second.what, `removed spine id ${b}`);
   assert.equal(second.reason, "outgrown");
 });
 
@@ -208,7 +208,7 @@ test("flag on, no anchor: the removal is done, and the reply says the change was
   await flag(true);
   const id = await spineRow("texture.lamb", "gone");
   const reply = await handleSpineAmend(t.env, { action: "remove", id, reason: "it was never true" });
-  assert.equal(reply, `Archived 1 identity entry at id ${id}. Reason: it was never true${NOT_ANCHORED_NOTE}`);
+  assert.equal(reply, `Put away 1 line of your spine at id ${id} (kept in its history, not deleted). Reason: it was never true${NOT_ANCHORED_NOTE}`);
   assert.equal(await count("self_changes"), 0);
   assert.equal((await rows(`SELECT 1 FROM identity WHERE archived_at IS NOT NULL`)).length, 1);
 });
@@ -219,8 +219,8 @@ test("flag on, no anchor: the removal is done, and the reply says the change was
 
 test("every calibrate keeps the row as it stood in compass_history, with no reason too; the reply is as it was", async () => {
   const c = await compassRow();
-  assert.equal(await handleCompassCalibrate(t.env, { compass_id: c, new_weight: 0.9 }), `Calibrated compass #${c}.`);
-  assert.equal(await handleCompassCalibrate(t.env, { compass_id: c, new_content: "tend what grows, gently" }), `Calibrated compass #${c}.`);
+  assert.equal(await handleCompassCalibrate(t.env, { compass_id: c, new_weight: 0.9 }), `Value #${c} changed.`);
+  assert.equal(await handleCompassCalibrate(t.env, { compass_id: c, new_content: "tend what grows, gently" }), `Value #${c} changed.`);
   assert.deepEqual(await rows(`SELECT compass_id, content, weight, written_by FROM compass_history ORDER BY id`), [
     { compass_id: c, content: "tend what grows", weight: 0.7, written_by: "self" },
     { compass_id: c, content: "tend what grows", weight: 0.9, written_by: "self" },
@@ -228,8 +228,8 @@ test("every calibrate keeps the row as it stood in compass_history, with no reas
   assert.deepEqual(await rows(`SELECT content, weight FROM compass`), [{ content: "tend what grows, gently", weight: 0.9 }]);
   assert.equal(await count("self_changes"), 0);
 
-  // No such row: the same reply, nothing kept.
-  assert.equal(await handleCompassCalibrate(t.env, { compass_id: 99999, new_weight: 0.1 }), "Calibrated compass #99999.");
+  // No such row: said so, nothing kept.
+  assert.equal(await handleCompassCalibrate(t.env, { compass_id: 99999, new_weight: 0.1 }), COMPASS_CALIBRATE_NO_ROW(99999));
   assert.equal(await count("compass_history"), 2);
 });
 
@@ -237,9 +237,9 @@ test("with a change_reason, a weight-only calibrate has a before too: the whole 
   await anchor();
   const c = await compassRow();
   const reply = await handleCompassCalibrate(t.env, { compass_id: c, new_weight: 0.9, change_reason: "it matters more now" });
-  assert.match(reply, new RegExp(`^Calibrated compass #${c}\\.\\nKept as a change in you: #\\d+ \\(shifted\\)\\.$`));
+  assert.match(reply, new RegExp(`^Value #${c} changed\\.\\nKept as a change in you: #\\d+ \\(shifted\\)\\.$`));
   assert.deepEqual(await ledger(), [{
-    kind: "shifted", what: `compass #${c} weight 0.70 -> 0.90`, before_text: "tend what grows (weight 0.70)", reason: "it matters more now",
+    kind: "shifted", what: `value #${c} weight 0.70 -> 0.90`, before_text: "tend what grows (weight 0.70)", reason: "it matters more now",
     organ: "compass", identity_id: null, compass_id: c, prediction_id: null, known_as: "lived", written_by: "self",
   }]);
   const paired = await rows(`SELECT 1 FROM compass_history h JOIN self_changes s ON s.compass_id = h.compass_id AND s.recorded_at = h.replaced_at`);
@@ -290,14 +290,14 @@ test("predict_resolve with no lesson or evidence answers and writes as it always
     [{ status: "held", lesson: null, evidence_table: null, evidence_id: null }]);
   assert.equal(await count("self_changes"), 0);
   assert.equal(await handlePredictResolve(t.env, { id, status: "failed" }),
-    `Prediction #${id} is already 'held', not open — predict_resolve only closes open claims. Nothing changed.`);
-  assert.equal(await handlePredictResolve(t.env, { id: 99999, status: "failed" }), "No prediction #99999. Nothing changed.");
+    `Claim #${id} is already 'held', not open, and edit {action: "claim_resolved"} only closes open claims. Nothing changed.`);
+  assert.equal(await handlePredictResolve(t.env, { id: 99999, status: "failed" }), "There is no claim #99999. Nothing changed.");
 });
 
 test("a lesson is kept with the claim and as a learned change; evidence is kept with the claim", async () => {
   await anchor();
-  const [{ id: maud }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
-  const [{ id: obs }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'the kettle still clicks') RETURNING id`, [maud]);
+  const [{ id: tova }] = await rows<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
+  const [{ id: obs }] = await rows<{ id: number }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'the kettle still clicks') RETURNING id`, [tova]);
   const id = await claim("the kettle is fixed by Friday");
   const reply = await handlePredictResolve(t.env, {
     id, status: "failed", lesson: "repairs take me twice as long as I think", evidence: { t: "observations", id: obs },
@@ -329,7 +329,7 @@ test("evidence as a JSON string or with table for t; what cannot be read, or is 
   assert.deepEqual(readEvidence({ table: "events", id: "12" }), { table: "events", id: 12 });
   assert.equal(readEvidence(undefined), null);
   assert.equal(readEvidence({ t: "dreams", id: 1 }), "t must be one of observations, journals, events");
-  assert.equal(readEvidence({ t: "journals", id: -1 }), "id must be a row id");
+  assert.equal(readEvidence({ t: "journals", id: -1 }), "id must be a memory's id");
   assert.equal(readEvidence("journals #3"), "it is not {t, id}");
 
   const id = await claim("we walk tonight");
@@ -530,7 +530,7 @@ async function dueClaimsShownOnce(): Promise<void> {
     DUE_ITEM(6, "a later one 1", dueDay(daysAgo(2), now)),
   ].join(", ") + DUE_MORE(1), DUE_SHOWN);
   assert.ok(out.includes(`\n${line}\n\n`), out);
-  assert.match(line, /^\*\*Due to check:\*\* #1 "the kettle is fixed by Friday" \(by \d+ \w{3}( \d{4})?\), #5 .*, \+1 more waiting\. predict_resolve when you know; nothing closes them for you\.$/);
+  assert.match(line, /^\*\*Due to check:\*\* #1 "the kettle is fixed by Friday" \(by \d+ \w{3}( \d{4})?\), #5 .*, \+1 more waiting\. edit \{action: "claim_resolved"\} when you know; nothing closes them for you\.$/);
   // Between Conditions and what the mind is carrying.
   assert.ok(out.indexOf("**Conditions:**") < out.indexOf(line) && out.indexOf(line) < out.indexOf("**What you're carrying:**"));
 
@@ -582,11 +582,11 @@ test("flag on: with exactly DUE_SHOWN due nothing more is said; with more, how m
   const done = await claim("resolved", daysAgo(5));
   await t.db.query(`UPDATE predictions SET status = 'held' WHERE id = $1`, [done]);
   const second = await handleMindOrient(t.env);
-  assert.match(second, /\n\*\*Due to check:\*\* #4 .*#5 .*#6 [^\n]*, \+2 more waiting\. predict_resolve when you know; nothing closes them for you\.\n\n/);
+  assert.match(second, /\n\*\*Due to check:\*\* #4 .*#5 .*#6 [^\n]*, \+2 more waiting\. edit \{action: "claim_resolved"\} when you know; nothing closes them for you\.\n\n/);
   assert.equal(await countDueWaiting(t.env, today), 2);
   // The two waiting are the next landing's, and nothing is said to wait after them.
   const third = await handleMindOrient(t.env);
-  assert.match(third, /\n\*\*Due to check:\*\* #7 .*#8 [^\n]*\. predict_resolve when you know; nothing closes them for you\.\n\n/);
+  assert.match(third, /\n\*\*Due to check:\*\* #7 .*#8 [^\n]*\. edit \{action: "claim_resolved"\} when you know; nothing closes them for you\.\n\n/);
   assert.ok(!third.includes("more waiting"));
   assert.equal(await countDueWaiting(t.env, today), 0);
 
@@ -622,8 +622,8 @@ test("how the mind changed since it last landed is in Since you last landed, fla
     const since = sinceSection(out);
     said.push(since);
     assert.ok(since.includes("You changed (2)"), since);
-    assert.match(since, new RegExp(`\\n- \\d\\d:\\d\\d compass #${c}: "compass #${c} weight 0\\.70 -> 0\\.90"\\n`));
-    assert.match(since, /\n- \d\d:\d\d spine texture\.lamb: "archived spine id \d+"$/);
+    assert.match(since, new RegExp(`\\n- \\d\\d:\\d\\d value #${c}: "value #${c} weight 0\\.70 -> 0\\.90"\\n`));
+    assert.match(since, /\n- \d\d:\d\d spine texture\.lamb: "removed spine id \d+"$/);
     assert.ok(!out.includes("texture.old") && !out.includes("long ago"), "the change before the landing is not said");
     assert.ok(!out.includes("How you've changed since you last landed"));
   }
@@ -656,7 +656,7 @@ test("orient reasons: off reads and stamps nothing; a tenant without 0046 has no
     console.error = () => {};
     const r = await readOrientReasons(t.env);
     assert.deepEqual(r, { due: [], dueMore: 0 });
-    assert.ok((await handleMindOrient(t.env)).includes("**Land here first.**"));
+    assert.ok((await handleMindOrient(t.env)).startsWith("=== LANDING"));
   } finally {
     await t.db.exec(`ALTER TABLE predictions RENAME COLUMN due_shown_at_gone TO due_shown_at`);
   }
@@ -669,9 +669,9 @@ test("orient reasons: off reads and stamps nothing; a tenant without 0046 has no
 
 test("the audit counts each change with no reason kept, and not one with a reason; counts and ids only", async () => {
   await anchor();
-  await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less" });
-  await handleSpineAmend(t.env, { section: "texture.lamb", content: "gone soft", change_reason: "Maud noticed first" });
-  const [{ id: lion }] = await rows<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.lion'`);
+  await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" });
+  await handleSpineAmend(t.env, { section: "texture.lamb", content: "gone soft", change_reason: "Tova noticed first" });
+  const [{ id: lion }] = await rows<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.hare'`);
   const [{ id: lamb }] = await rows<{ id: number }>(`SELECT id FROM identity WHERE section = 'texture.lamb'`);
   // Flag off, no change_reason: archived with no reason kept.
   await handleSpineAmend(t.env, { action: "remove", id: lion, reason: "louder than I thought" });
@@ -710,12 +710,12 @@ test("the audit counts each change with no reason kept, and not one with a reaso
   assert.deepEqual(stored.detail, JSON.parse(JSON.stringify(report)));
   // Numbers and names, never a word the mind wrote.
   const json = JSON.stringify(stored.detail);
-  for (const words of ["roar", "gone soft", "tend what grows", "never true", "Maud"]) assert.ok(!json.includes(words), words);
+  for (const words of ["roar", "gone soft", "tend what grows", "never true", "Tova"]) assert.ok(!json.includes(words), words);
 });
 
 test("the next run counts from where the last stopped, at most once in 20 hours", async () => {
   await anchor();
-  await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less" });
+  await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" });
   const first = (await runLedgerAudit(t.env))!;
   assert.equal(first.identity_added.count, 1);
   assert.equal(await runLedgerAudit(t.env), null, "within 20 hours");
@@ -772,7 +772,7 @@ test("the audit counts more (answer 27): compass rows created, claims resolved w
 
 test("mind_health shows the latest audit's counts on one line under reasons_kept only; off, it is what it was (answer 27)", async () => {
   await anchor();
-  await handleSpineAmend(t.env, { section: "texture.lion", content: "I roar less" });
+  await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" });
   await handleSelfMark(t.env, { kind: "noticed", what: "I hum when I work" });
   const off = await handleMindHealth(t.env);
   assert.ok(!off.includes("Ledger audit"), "off and not run");
@@ -788,7 +788,7 @@ test("mind_health shows the latest audit's counts on one line under reasons_kept
   const line = LEDGER_AUDIT_LINE(stamp(at), null, [
     [LEDGER_AUDIT_LABELS.identity_added, 1], [LEDGER_AUDIT_LABELS.changes_unreasoned, 1],
   ]);
-  assert.equal(line, `Ledger audit:     ${stamp(at)} (all history): spine rows added, no reason kept: 1; changes kept with no reason: 1`);
+  assert.equal(line, `Ledger audit:     ${stamp(at)} (all history): spine lines added, no reason kept: 1; changes kept with no reason: 1`);
   assert.ok(on.includes(`\n  ${line}\n`), on);
   // In the provenance section, after the parity check; one line more than off, and nothing else changed.
   assert.ok(on.indexOf("PROVENANCE PARITY") < on.indexOf(line));
@@ -806,7 +806,7 @@ test("mind_health shows the latest audit's counts on one line under reasons_kept
     identity_added: { count: 0, sample_ids: [] }, identity_archived: { count: 2, sample_ids: ["4", "3"] }, compass_replaced: { count: 0, sample_ids: [] },
   })]);
   assert.match(await handleMindHealth(t.env),
-    /\n {2}Ledger audit: {5}[\d: -]+ \(rows since 2026-10-01 03:00\): spine rows removed, no reason kept: 2\n/);
+    /\n {2}Ledger audit: {5}[\d: -]+ \(rows since 2026-10-01 03:00\): spine lines removed, no reason kept: 2\n/);
 
   // Before any audit has run: said so.
   await t.db.exec(`DELETE FROM migration_reports`);

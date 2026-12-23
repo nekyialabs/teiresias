@@ -52,7 +52,7 @@ async function setting(key: string, value: unknown): Promise<void> {
   resetToolSurfaceForTests();
 }
 const asked = async () => { await setting("fade_question", true); await setting("lessons", true); };
-const entity = async (name = "Maud") =>
+const entity = async (name = "Tova") =>
   (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'person') RETURNING id`, [name])).rows[0].id;
 const obs = async (e: number, content: string, weight = "light", ageDays = 40) =>
   (await t.db.query<{ id: number }>(

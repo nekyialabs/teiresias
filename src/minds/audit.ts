@@ -2,7 +2,7 @@
  * The audit log: one JSON line for every write the house makes through the admin routes.
  *
  *   <data dir>/audit.log   (mode 0600 where the OS has modes; append only, never rewritten or rotated here)
- *     {"time":"2026-10-26T14:03:11.000Z","who":"house","action":"connector.create","slug":"ARI","connector":"c_1a2b3c4d5e6f","outcome":"ok"}
+ *     {"time":"2026-10-26T14:03:11.000Z","who":"house","action":"connector.create","slug":"JEM","connector":"c_1a2b3c4d5e6f","outcome":"ok"}
  *
  * `who` is "house" (a signed-in person) or "admin-key". `outcome` is "ok", "refused" (with a `reason`, a fixed
  * word), "started" (a job that goes on after the answer) or "failed". `detail` carries a few fixed-vocabulary

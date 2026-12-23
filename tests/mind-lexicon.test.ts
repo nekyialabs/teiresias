@@ -12,7 +12,7 @@ import { compareSelfRead, recordSelfRead, scoreSelfRead } from "../src/memory/se
 import { startTestDb, type TestDb } from "./helpers/test-db";
 
 // Per-mind affect lexicon (2026-09-23): a mind's own words are read before
-// the shared (Silas-built) lexicon, for that mind only, and a mind with no
+// the shared (Corin-built) lexicon, for that mind only, and a mind with no
 // words of its own must read exactly as it did before.
 
 let t: TestDb;
@@ -35,7 +35,7 @@ beforeEach(async () => {
 // Real signal, including tokens the shared lexicon can't read and a compound.
 const COUNTS = { settled: 6, tender: 4, "quiet pride": 2, fraught: 3, "moved, warm": 1, zxqv: 2 };
 
-async function observe(emotion: string, times = 1, entity = "Maud"): Promise<void> {
+async function observe(emotion: string, times = 1, entity = "Tova"): Promise<void> {
   const e = await t.db.query<{ id: number }>(
     `INSERT INTO entities (name, entity_type) VALUES ($1, 'person')
      ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
@@ -93,7 +93,7 @@ test("weather_word adds, lists, and removes, and refuses feels out of range", as
   assert.equal((await t.db.query(`SELECT 1 FROM mind_lexicon`)).rows.length, 0);
 
   assert.match(await handleWeatherWord(t.env, { action: "add", term: "  Fraught ", valence: -0.6, arousal: 0.8, note: "deadlines" }), /^"fraught" now reads as stormy/);
-  assert.match(await handleWeatherWord(t.env, { action: "add", term: "tender", valence: 0.4, arousal: 0.3 }), /overrides the shared entry/);
+  assert.match(await handleWeatherWord(t.env, { action: "add", term: "tender", valence: 0.4, arousal: 0.3 }), /read in place of the shared word/);
   // add again replaces
   await handleWeatherWord(t.env, { action: "add", term: "fraught", valence: -0.5, arousal: 0.7 });
   const row = await t.db.query<{ valence: number; source: string; note: string | null }>(`SELECT valence, source, note FROM mind_lexicon WHERE term = 'fraught'`);
@@ -101,18 +101,18 @@ test("weather_word adds, lists, and removes, and refuses feels out of range", as
 
   const list = await handleWeatherWord(t.env, { action: "list" });
   assert.match(list, /YOUR WORDS \(2\)/);
-  assert.match(list, new RegExp(`shared lexicon holds ${BASE_LEXICON_SIZE} words`));
+  assert.match(list, new RegExp(`shared list holds ${BASE_LEXICON_SIZE} feeling words`));
   assert.match(list, /fraught: stormy \(valence -0\.5, arousal 0\.7\)/);
-  assert.match(list, /tender: .* · overrides shared/);
+  assert.match(list, /tender: .* · in place of the shared one/);
 
-  assert.match(await handleWeatherWord(t.env, { action: "remove", term: "Tender" }), /removed.*shared entry for it applies again/);
+  assert.match(await handleWeatherWord(t.env, { action: "remove", term: "Tender" }), /removed.*shared word is read again/);
   assert.match(await handleWeatherWord(t.env, { action: "remove", term: "tender" }), /isn't one of your words/);
   assert.equal((await t.db.query(`SELECT term FROM mind_lexicon`)).rows.length, 1);
 });
 
 test("self_read scores the mind's words, and the no-words message points to weather_word", async () => {
   const snap = { dominant: "clear", valence: 0.71, arousal: 0.29 };
-  assert.match(compareSelfRead("fraught", snap), /no scorable words.*weather_word/);
+  assert.match(compareSelfRead("fraught", snap), /no feeling words.*shape \{action: "word_add"\}/);
   await handleWeatherWord(t.env, { action: "add", term: "fraught", valence: -0.6, arousal: 0.8 });
   const mind = await loadMindLexicon(t.env);
   assert.match(compareSelfRead("fraught", snap, mind), /^Read vs snapshot: apart\. Your words read as stormy/);
@@ -170,7 +170,7 @@ test("ritual_tend lists lexicon additions; accept needs the feel and writes it; 
     (await t.db.query<{ id: number }>(`SELECT id FROM daemon_proposals WHERE lexicon_term = $1`, [term])).rows[0].id;
 
   const list = await handleMindProposals(t.env, { action: "list" });
-  assert.match(list, /### Lexicon Additions \(2\)/);
+  assert.match(list, /### Feeling words offered \(2\)/);
   assert.match(list, new RegExp(`\\*\\*#${await id("fraught")}\\*\\* "fraught"`));
   assert.doesNotMatch(list, /Cross-Entity Relations/, "a lexicon proposal is not a relation");
 
@@ -264,7 +264,7 @@ test("lexicon proposals never push the shared pending queue past its cap", async
   assert.equal(pending.rows[0].n, 200);
 });
 
-// 21 Oct (bug 23, Grain's first night offers): when and where something was felt is not a feeling word.
+// 21 Oct (bug 23, Rusty's first night offers): when and where something was felt is not a feeling word.
 test("a time or a place used three times is not proposed as a feeling word; a real one in the same data still is", async () => {
   await observe("night", 3);
   await observe("morning landing", 4);

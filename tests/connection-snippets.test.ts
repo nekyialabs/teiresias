@@ -16,7 +16,7 @@ const ADDRESS_APPS: ConnectorApp[] = ["claude-desktop", "claude-ai", "chatgpt"];
 test("every app the guide offers has a connection (and so does every other app a connector can be for)", () => {
   assert.deepEqual([...HEADER_APPS, ...ADDRESS_APPS].sort(), [...CONNECTOR_APPS].sort());
   for (const app of CONNECTOR_APPS) {
-    const c = connectionFor(app, ORIGINS[0], "SILAS", SECRET);
+    const c = connectionFor(app, ORIGINS[0], "CORIN", SECRET);
     assert.ok(c.snippet.length > 20 && c.where.length > 10, app);
   }
 });
@@ -24,7 +24,7 @@ test("every app the guide offers has a connection (and so does every other app a
 test("an app that takes the secret in a header gets the plain /mcp address, and the secret only in an Authorization: Bearer header", () => {
   for (const origin of ORIGINS) {
     for (const app of HEADER_APPS) {
-      const c = connectionFor(app, origin, "SILAS", SECRET);
+      const c = connectionFor(app, origin, "CORIN", SECRET);
       assert.equal(c.carries, "header", app);
       assert.equal(c.url, `${origin}/mcp`, `${app} at ${origin}`);
       assert.equal(c.url.includes(SECRET), false, "the secret is not in the address it is told to call");
@@ -37,7 +37,7 @@ test("an app that takes the secret in a header gets the plain /mcp address, and 
 test("an app that takes the address alone gets the secret in the path, and no header to set", () => {
   for (const origin of ORIGINS) {
     for (const app of ADDRESS_APPS) {
-      const c = connectionFor(app, origin, "SILAS", SECRET);
+      const c = connectionFor(app, origin, "CORIN", SECRET);
       assert.equal(c.carries, "address", app);
       assert.equal(c.url, `${origin}/mcp/${SECRET}`, `${app} at ${origin}`);
       assert.ok(c.snippet.includes(c.url), `${app}'s steps give the whole address`);

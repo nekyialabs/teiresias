@@ -17,7 +17,7 @@ before(async () => { t = await startTestDb(); });
 after(async () => t.stop());
 beforeEach(async () => {
   await t.db.exec(`TRUNCATE observations, entities, embeddings, daemon_proposals RESTART IDENTITY CASCADE`);
-  await t.db.exec(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Maud', 'person', 'default')`);
+  await t.db.exec(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Tova', 'person', 'default')`);
 });
 
 const LONG_A = "the lighthouse keeper kept an orchard ledger by the harbour wall ".repeat(6);   // over 280
@@ -68,7 +68,7 @@ test("a dry run lists ids, lengths, overlap and similarity, never the words, and
   assert.ok(p.similarity > 0.9 && p.similarity < 0.95, `similarity ${p.similarity}`);
   assert.equal(await snapshot(), before);
 
-  const text = renderReofferPlan("MAUD", plan, false) + JSON.stringify(plan);
+  const text = renderReofferPlan("TOVA", plan, false) + JSON.stringify(plan);
   assert.doesNotMatch(text, /lighthouse|orchard|kettle|train|harbour/i);
   assert.match(text, /dry run: nothing was changed/);
 });
@@ -79,7 +79,7 @@ test("apply brings the older one back and offers the pair; accept retires it aga
   await retire(a, b, 20);
 
   const log: ReofferWrite[] = [];
-  const plan = await applyReoffer(t.env, "MAUD", [a], 0, [a], (w) => log.push(w));
+  const plan = await applyReoffer(t.env, "TOVA", [a], 0, [a], (w) => log.push(w));
   assert.equal(plan.refused, null);
   assert.deepEqual(log.map((w) => w.write), ["unretire", "clear_supersedes", "offer"]);
 
@@ -109,7 +109,7 @@ test("apply brings the older one back and offers the pair; accept retires it aga
   const c = await obs(LONG_A + " again", 40);
   const d = await obs(LONG_B + " again", 35, 100);
   await retire(c, d, 35);
-  await applyReoffer(t.env, "MAUD", [c], 0, [c], noLog);
+  await applyReoffer(t.env, "TOVA", [c], 0, [c], noLog);
   const second = (await t.db.query<R>(`SELECT id FROM daemon_proposals WHERE from_obs_id = $1`, [c])).rows[0];
   await rejectSupersedeProposal(t.env, Number(second.id));
   const kept = (await t.db.query<R>(`SELECT superseded_by, valid_until FROM observations WHERE id = $1`, [c])).rows[0];
@@ -130,7 +130,7 @@ test("a chain: the offer names the live end, and the later rows are left alone",
   await retire(a, b, 40);
   await retire(b, c, 30);
 
-  const plan = await applyReoffer(t.env, "MAUD", [a], 0, [a], noLog);
+  const plan = await applyReoffer(t.env, "TOVA", [a], 0, [a], noLog);
   assert.equal(plan.pairs[0].offer_to, c);
   assert.deepEqual(plan.pairs[0].chain, [b, c]);
   const bRow = (await t.db.query<R>(`SELECT superseded_by, supersedes FROM observations WHERE id = $1`, [b])).rows[0];
@@ -150,7 +150,7 @@ test("a run that would go over the pending cap is refused whole, and nothing cha
     [PROPOSAL_PENDING_CAP],
   );
   const before = await snapshot();
-  const plan = await applyReoffer(t.env, "MAUD", [a], 0, [a], noLog);
+  const plan = await applyReoffer(t.env, "TOVA", [a], 0, [a], noLog);
   assert.match(plan.refused ?? "", /cap/);
   assert.equal(await snapshot(), before);
 });
@@ -160,7 +160,7 @@ test("apply refuses when the pairs are not the ones the dry run showed", async (
   const b = await obs(LONG_B, 20, 100);
   await retire(a, b, 20);
   const before = await snapshot();
-  const plan = await applyReoffer(t.env, "MAUD", [a], 0, [a, 999], noLog);
+  const plan = await applyReoffer(t.env, "TOVA", [a], 0, [a, 999], noLog);
   assert.match(plan.refused ?? "", /not the ones expected/);
   assert.equal(await snapshot(), before);
 });
@@ -213,7 +213,7 @@ test("--next says what it left out, grouped by reason, and the order it takes; -
   assert.equal(plan.skipped.length, 0, "nothing was named, so nothing named was skipped");
   assert.equal(plan.next, 5);
 
-  const text = renderReofferPlan("MAUD", plan, false);
+  const text = renderReofferPlan("TOVA", plan, false);
   assert.match(text, /--next order: long pairs with low overlap first, then long with overlap >= 0\.3, then short; oldest retired first within each\./);
   assert.match(text, new RegExp(`left out by --next \\(2\\): no vectors of one model for both observations, so tend could not say how alike they are: ${v1}, ${w1}\\n`));
   assert.match(text, new RegExp(`left out by --next \\(1\\): no live newer observation at the end of its chain: ${d1}$`));
@@ -222,7 +222,7 @@ test("--next says what it left out, grouped by reason, and the order it takes; -
   assert.equal(await snapshot(), before);
 
   // The apply check is the pairs alone: the dry run's one pair is what --expect names.
-  const applied = await applyReoffer(t.env, "MAUD", [], 5, [l1], noLog);
+  const applied = await applyReoffer(t.env, "TOVA", [], 5, [l1], noLog);
   assert.equal(applied.refused, null);
   assert.equal(applied.left_out.length, 3);
 });
@@ -231,9 +231,9 @@ test("the order line is printed only when --next was used, and nothing is said o
   const a = await obs(LONG_A, 30);
   const b = await obs(LONG_B, 20, 100);
   await retire(a, b, 20);
-  const named = renderReofferPlan("MAUD", await planReofferReadOnly(t.env, [a], 0), false);
+  const named = renderReofferPlan("TOVA", await planReofferReadOnly(t.env, [a], 0), false);
   assert.doesNotMatch(named, /--next order|left out/);
-  const next = renderReofferPlan("MAUD", await planReofferReadOnly(t.env, [], 1), false);
+  const next = renderReofferPlan("TOVA", await planReofferReadOnly(t.env, [], 1), false);
   assert.match(next, /--next order:/);
   assert.doesNotMatch(next, /left out/);
 });
@@ -242,7 +242,7 @@ test("the pair line separates the similarity from the group, and the header uses
   const a = await obs(LONG_A, 30);
   const b = await obs(LONG_B, 20, 100);
   await retire(a, b, 20);
-  const lines = renderReofferPlan("MAUD", await planReofferReadOnly(t.env, [a], 0), false).split("\n");
+  const lines = renderReofferPlan("TOVA", await planReofferReadOnly(t.env, [a], 0), false).split("\n");
   const pair = lines.find((l) => l.startsWith(`${a} -> ${b}`))!;
   assert.match(pair, /\d\.\d{3} {3,}long, low overlap/);
   assert.doesNotMatch(pair, /\d{3}long/);

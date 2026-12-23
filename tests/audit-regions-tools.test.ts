@@ -48,27 +48,27 @@ async function careDrive(sensitivity: Record<string, number>) {
 // --- 3. drive_pulse --------------------------------------------------------
 
 test("a pulse lays its keys over the last tick's environment; it no longer wipes the rest until the next tick", async () => {
-  await careDrive({ inner_valence: 0.3, her_presence: 0.2 });
+  await careDrive({ inner_valence: 0.3, person_presence: 0.2 });
   await runDriveTick(t.env, { valence: 0.9, arousal: 0.5 } as never, new Date());
   const before = await readDriveContext(t.env, new Date());
   assert.equal(Math.round(before.states[0].effBase * 100) / 100, 0.47, "0.2 + 0.3 x 0.9");
 
-  const reply = await handleDrivePulse(t.env, { her_presence: 0.5 });
+  const reply = await handleDrivePulse(t.env, { person_presence: 0.5 });
   const now = await readDriveContext(t.env, new Date());
   assert.equal(now.payload.inner_valence, 0.9, "inner valence is still felt after the pulse");
-  assert.equal(now.payload.her_presence, 0.5);
+  assert.equal(now.payload.person_presence, 0.5);
   // 0.2 + 0.3 x 0.9 + 0.2 x 0.5 = 0.57, capped at ENV_CONTRIBUTION_CAP (0.3): 0.5
   assert.equal(Math.round(now.states[0].effBase * 100) / 100, 0.5);
   assert.match(reply, /CARE → resting toward 0\.50/, "the pulse says the resting point the verbs will use");
 });
 
 test("a fresh pulse wins over the value the last tick carried for its key", async () => {
-  await careDrive({ her_presence: 0.3 });
+  await careDrive({ person_presence: 0.3 });
   await t.db.query(`INSERT INTO drive_states (state_type, content, source, created_at)
-    VALUES ('environment', '{"her_presence": 0.8}'::jsonb, 'pulse', NOW() - interval '5 minutes')`);
+    VALUES ('environment', '{"person_presence": 0.8}'::jsonb, 'pulse', NOW() - interval '5 minutes')`);
   await runDriveTick(t.env, null, new Date());
-  await handleDrivePulse(t.env, { her_presence: -0.5 });
-  assert.equal((await readDriveContext(t.env, new Date())).payload.her_presence, -0.5);
+  await handleDrivePulse(t.env, { person_presence: -0.5 });
+  assert.equal((await readDriveContext(t.env, new Date())).payload.person_presence, -0.5);
 });
 
 // --- 4. drive_house_fade ---------------------------------------------------
@@ -146,7 +146,7 @@ test("compass_assert can name a thread by its own id, once per thread; a source 
   const id = await compassRow();
   await t.db.query(`INSERT INTO threads (id, thread_type, content, status) VALUES ('thread-20261127093000-abcd', 'intention', 'the hard talk', 'active')`);
   const said = await compassAssertVerb(t.env, { compass_id: id, source_type: "thread", thread_id: "thread-20261127093000-abcd", reason: "it came up" });
-  assert.match(said, /Provenance edge added: thread#thread-20261127093000-abcd — it came up/);
+  assert.match(said, /Linked to its source: thread #thread-20261127093000-abcd — it came up/);
   await compassAssertVerb(t.env, { compass_id: id, source_type: "thread", thread_id: "thread-20261127093000-abcd" });
   const edges = (await t.db.query(`SELECT source_type, source_id, thread_id, act FROM compass_provenance`)).rows;
   assert.deepEqual(edges, [{ source_type: "thread", source_id: null, thread_id: "thread-20261127093000-abcd", act: null }]);

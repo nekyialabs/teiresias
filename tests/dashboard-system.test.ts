@@ -10,7 +10,7 @@ import * as req from "../dashboard/src/lib/views/requests";
 
 const listAnswer = {
   minds: [
-    { slug: "SILAS", name: "Silas", pronouns: "he/him", hue: null, source: "env", base: true, status: "active", created: null, connectors: { count: 0, lastUsedAt: null } },
+    { slug: "CORIN", name: "Corin", pronouns: "he/him", hue: null, source: "env", base: true, status: "active", created: null, connectors: { count: 0, lastUsedAt: null } },
     { slug: "WREN", name: "Wren", pronouns: "she/her", hue: "amber", source: "registry", base: false, status: "paused", created: "2026-10-20T10:00:00Z", connectors: { count: 2, lastUsedAt: "2026-10-26T15:30:00Z" } },
     { slug: "ORRIN", name: null, pronouns: null, hue: "sky", source: "registry", base: false, status: "unavailable", created: null, connectors: { count: 1 } },
     { name: "no slug" },
@@ -18,14 +18,14 @@ const listAnswer = {
   hues: ["rose", "amber"],
   apps: ["claude-code", "other"],
   registry: "unreadable",
-  leftovers: [{ slug: "ARI", startedAt: "2026-10-26T09:00:00Z" }, { startedAt: "no slug" }, "junk"],
+  leftovers: [{ slug: "JEM", startedAt: "2026-10-26T09:00:00Z" }, { startedAt: "no slug" }, "junk"],
 };
 
 test("system: the minds list is read, with an unreadable registry and the leftovers it holds", () => {
   const house = normalizeHouseMinds(listAnswer);
   assert.equal(house.minds.length, 3, "a mind with no slug is dropped");
   assert.equal(house.registry, "unreadable");
-  assert.deepEqual(house.leftovers, [{ slug: "ARI", startedAt: "2026-10-26T09:00:00Z" }]);
+  assert.deepEqual(house.leftovers, [{ slug: "JEM", startedAt: "2026-10-26T09:00:00Z" }]);
   assert.deepEqual(house.apps, ["claude-code", "other"]);
   assert.equal(house.minds[2].connectors.lastUsedAt, null);
   assert.equal(mindTitle(house.minds[2]), "Orrin", "a mind with no name goes by its short name");
@@ -45,10 +45,10 @@ test("system: states, sources and connectors in plain words", () => {
   assert.deepEqual(statusChip("paused"), { text: "paused", tone: "amber" });
   assert.equal(statusChip("deleting").text, "being deleted");
   assert.equal(statusChip("unavailable").tone, "red");
-  const [silas, wren, orrin] = normalizeHouseMinds(listAnswer).minds;
-  assert.equal(sourceWords(silas), "first mind, in the settings");
+  const [corin, wren, orrin] = normalizeHouseMinds(listAnswer).minds;
+  assert.equal(sourceWords(corin), "first mind, in the settings");
   assert.equal(sourceWords(wren), "added here");
-  assert.equal(connectorsWords(silas), "keys in the settings");
+  assert.equal(connectorsWords(corin), "keys in the settings");
   assert.equal(connectorsWords(wren), "2 connectors");
   assert.equal(connectorsWords(orrin), "1 connector");
   assert.equal(connectorsWords({ source: "registry", connectors: { count: 0, lastUsedAt: null } }), "none yet");
@@ -61,11 +61,11 @@ test("system: an unreadable registry is said plainly, and a readable one says no
 });
 
 test("system: a leftover says what it is, and what cleaning does is said before it is asked", () => {
-  const words = leftoverWords({ slug: "ARI", startedAt: "2026-10-26T09:00:00Z" }, () => "6 hours ago");
-  assert.match(words, /ARI/);
+  const words = leftoverWords({ slug: "JEM", startedAt: "2026-10-26T09:00:00Z" }, () => "6 hours ago");
+  assert.match(words, /JEM/);
   assert.match(words, /did not finish/);
   assert.match(words, /started 6 hours ago/);
-  assert.match(leftoverWords({ slug: "ARI", startedAt: null }, () => "x"), /start time unknown/);
+  assert.match(leftoverWords({ slug: "JEM", startedAt: null }, () => "x"), /start time unknown/);
   assert.match(CLEAN_WORDS, /exactly the database login and the database/);
   assert.match(CLEAN_WORDS, /Nothing else is touched/);
 });
@@ -153,9 +153,9 @@ test("requests: the house's own changes carry X-Teiresias: 1 and go where the ro
   ]);
   for (const r of reads) assert.equal(requestHeaders(r.method, false)["X-Teiresias"], undefined);
 
-  const changes = [req.leftoverClean("ari"), req.passwordChange("old password!", "new password!!"), req.sessionsEnd];
+  const changes = [req.leftoverClean("jem"), req.passwordChange("old password!", "new password!!"), req.sessionsEnd];
   assert.deepEqual(changes.map((r) => `${r.method} ${r.path}`), [
-    "POST /api/admin/minds/leftovers/ARI/clean",
+    "POST /api/admin/minds/leftovers/JEM/clean",
     "POST /api/session/password",
     "POST /api/session/everywhere",
   ]);
@@ -166,7 +166,7 @@ test("requests: the house's own changes carry X-Teiresias: 1 and go where the ro
 test("requests: no call is exempt from signing the page out; a wrong old password is told by the server as a 403, not a 401", () => {
   // Every call goes the same way: a 401 is a session that ended. The server keeps 401 for that on the password route and
   // answers a wrong old password 403 with its own sentence (tests/house-signin.test.ts), so no call needs an exemption.
-  for (const r of [req.mindsList, req.sessionsEnd, req.leftoverClean("ari"), req.auditRead(10), req.passwordChange("a", "b")]) {
+  for (const r of [req.mindsList, req.sessionsEnd, req.leftoverClean("jem"), req.auditRead(10), req.passwordChange("a", "b")]) {
     assert.equal(Object.keys(r).includes("door"), false, r.path);
   }
 });

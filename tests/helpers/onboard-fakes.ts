@@ -3,8 +3,8 @@
  * (PG 18), with the env files in a temp directory.
  *
  * Shaped like a server set up by hand: PUBLIC has no CONNECT on postgres or template1,
- * and one other mind is there already (role mind_silas_app, database
- * mind_silas, PUBLIC revoked).
+ * and one other mind is there already (role mind_corin_app, database
+ * mind_corin, PUBLIC revoked).
  *
  * What is real: every catalog read and write (roles with SCRAM verifiers,
  * CREATE DATABASE, REVOKE, has_database_privilege, aclexplode, pg_depend),
@@ -50,37 +50,37 @@ import { startBareTestDb, type TestDb } from "./test-db";
 export const MIGRATIONS_DIR = join(__dirname, "..", "..", "migrations", "postgres");
 
 /** The other mind's password, in the env files and in its role's verifier. */
-export const SILAS_PASSWORD = "silas-password-0f1e2d3c4b5a69788796a5b4c3d2e1f0";
+export const CORIN_PASSWORD = "corin-password-0f1e2d3c4b5a69788796a5b4c3d2e1f0";
 
-/** postgres-tenants.env as the tests start it: Silas and Grain, Grain quoted. */
+/** postgres-tenants.env as the tests start it: Corin and Rusty, Rusty quoted. */
 export const TENANTS_ENV = [
   "# Copy to /etc/teiresias/postgres-tenants.env, keep mode 0600, and never commit populated values.",
-  "MIND_SILAS_DATABASE=mind_silas",
-  "MIND_SILAS_USER=mind_silas_app",
-  `MIND_SILAS_PASSWORD=${SILAS_PASSWORD}`,
+  "MIND_CORIN_DATABASE=mind_corin",
+  "MIND_CORIN_USER=mind_corin_app",
+  `MIND_CORIN_PASSWORD=${CORIN_PASSWORD}`,
   "",
-  "MIND_GRAIN_DATABASE=mind_grain",
-  "MIND_GRAIN_USER=mind_grain_app",
-  `MIND_GRAIN_PASSWORD="grain-password-9a8b7c6d5e4f3a2b1c0d"`,
+  "MIND_RUSTY_DATABASE=mind_rusty",
+  "MIND_RUSTY_USER=mind_rusty_app",
+  `MIND_RUSTY_PASSWORD="rusty-password-9a8b7c6d5e4f3a2b1c0d"`,
   "",
 ].join("\n");
 
-/** runtime.env as the tests start it, with TENANT_SLUGS=GRAIN. */
+/** runtime.env as the tests start it, with TENANT_SLUGS=RUSTY. */
 export const RUNTIME_ENV = [
   "LOCAL_MIND_HOST=127.0.0.1",
   "LOCAL_MIND_PORT=8797",
   "LOCAL_POSTGRES_HOST=127.0.0.1",
   "LOCAL_POSTGRES_PORT=5432",
   "",
-  "BASE_MIND_SLUG=SILAS",
-  "MIND_NAME=Silas",
-  "# Comma-separated non-Silas tenants.",
-  "TENANT_SLUGS=GRAIN",
+  "BASE_MIND_SLUG=CORIN",
+  "MIND_NAME=Corin",
+  "# Comma-separated non-Corin tenants.",
+  "TENANT_SLUGS=RUSTY",
   "",
   "MIND_API_KEY=example-api-key-1a2b3c4d5e6f7a8b9c0d",
-  "MCP_CONNECTOR_SECRET=silas-connector-1a2b3c4d5e6f7a8b",
-  "GRAIN_MIND_API_KEY=second-api-key-2b3c4d5e6f7a8b9c0d1e",
-  "GRAIN_MCP_CONNECTOR_SECRET=grain-connector-2b3c4d5e6f7a8b9c",
+  "MCP_CONNECTOR_SECRET=corin-connector-1a2b3c4d5e6f7a8b",
+  "RUSTY_MIND_API_KEY=second-api-key-2b3c4d5e6f7a8b9c0d1e",
+  "RUSTY_MCP_CONNECTOR_SECRET=rusty-connector-2b3c4d5e6f7a8b9c",
   "ADMIN_KEY=admin-key-3c4d5e6f7a8b9c0d1e2f",
   "GEMINI_API_KEY=gemini-key-4d5e6f7a8b9c0d1e2f3a",
   "",
@@ -127,9 +127,9 @@ export async function startFakeCluster(opts: { tenants?: string; runtime?: strin
   for (const sql of [
     "REVOKE CONNECT ON DATABASE postgres FROM PUBLIC",
     "REVOKE CONNECT ON DATABASE template1 FROM PUBLIC",
-    `CREATE ROLE mind_silas_app LOGIN PASSWORD ${literal(scramVerifier(SILAS_PASSWORD))}`,
-    "CREATE DATABASE mind_silas OWNER mind_silas_app",
-    "REVOKE CONNECT ON DATABASE mind_silas FROM PUBLIC",
+    `CREATE ROLE mind_corin_app LOGIN PASSWORD ${literal(scramVerifier(CORIN_PASSWORD))}`,
+    "CREATE DATABASE mind_corin OWNER mind_corin_app",
+    "REVOKE CONNECT ON DATABASE mind_corin FROM PUBLIC",
   ]) {
     await db.exec(sql);
   }

@@ -132,7 +132,27 @@ export interface VectorQueryFilter {
   observationEntity?: string;
   observationSource?: string;
   observationWeight?: string;
+  /**
+   * mind_search's keyword, applied before the top-K cut and to every kind (round 2, fix 18; reads M1 and M2): a row is
+   * kept only when its text holds the words, apart from case. An observation's and a journal's own text is read (as
+   * it now reads); any other kind, its vector's copy (content or title). Applied after the cut, a matching memory
+   * outside the nearest hundred was never seen, and journals and dreams were never tested at all.
+   */
+  keyword?: string;
+  /**
+   * The daemon's own reading (cross-system conflict 2): a dream, and an observation or journal known as derived (a
+   * consolidation, a reflection). "exclude" leaves it out before the top-K cut, so it never takes a memory's place;
+   * "only" keeps nothing else. mind_search runs one search of each (round 2, reads H3).
+   */
+  derived?: "exclude" | "only";
 }
+
+/** Whether the vector row `e` is the daemon's own reading, as mind_search's derived section reads one (knownAs). */
+const DERIVED_ROW_SQL = `(e.source_type = 'dream'
+  OR (e.source_type = 'observation' AND COALESCE((SELECT dvo.known_as = 'derived' OR dvo.source IS NOT DISTINCT FROM 'consolidated'
+       FROM observations dvo WHERE dvo.id = e.source_id), false))
+  OR (e.source_type = 'journal' AND COALESCE((SELECT dvj.known_as = 'derived' OR dvj.journal_type IS NOT DISTINCT FROM 'reflection'
+       FROM journals dvj WHERE dvj.id = e.source_id), false)))`;
 
 export interface VectorQueryOptions {
   topK: number;
@@ -192,6 +212,11 @@ async function supportsIterativeScan(conn: Q, key: string): Promise<boolean> {
  * lexical query so both halves of a hybrid search see the same rows.
  * Appends its values to `params` (numbered after whatever is already there).
  */
+/** Words for an ILIKE pattern: a backslash, a percent sign and an underscore are themselves, not wildcards. */
+function likeEscaped(words: string): string {
+  return words.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
 function buildFilterSql(
   filter: VectorQueryFilter | undefined,
   params: unknown[]
@@ -215,6 +240,16 @@ function buildFilterSql(
         OR (e.source_type = 'journal' AND EXISTS (SELECT 1 FROM journals asof_j WHERE asof_j.id = e.source_id AND asof_j.created_at <= ${at})))`,
     );
   }
+  if (f.keyword) {
+    params.push(`%${likeEscaped(f.keyword)}%`);
+    const k = `$${params.length}`;
+    where.push(`(CASE e.source_type
+        WHEN 'observation' THEN COALESCE((SELECT ko.content ILIKE ${k} FROM observations ko WHERE ko.id = e.source_id), false)
+        WHEN 'journal' THEN COALESCE((SELECT kj.content ILIKE ${k} FROM journals kj WHERE kj.id = e.source_id), false)
+        ELSE COALESCE(e.metadata->>'content', '') ILIKE ${k} OR COALESCE(e.metadata->>'title', '') ILIKE ${k} END)`);
+  }
+  if (f.derived === "exclude") where.push(`NOT ${DERIVED_ROW_SQL}`);
+  if (f.derived === "only") where.push(DERIVED_ROW_SQL);
   // The observation-only conditions, in one lookup of the row's own observation: any other kind passes. Written against e.source_type and
   // e.source_id, which the unembedded branch exposes too, so both halves of a hybrid search see the same rows.
   const obs: string[] = [];

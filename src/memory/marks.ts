@@ -15,7 +15,7 @@
  */
 
 import type { Env } from "../types";
-import { formatDay, HOUSE_TZ } from "../shared/time";
+import { formatDay } from "../shared/time";
 import { formatWhen, Precision } from "./when";
 import { WORDS } from "../voice/orient";
 import { oneLine } from "../shared/text";
@@ -122,7 +122,7 @@ export function badge(mark: Mark | undefined, derivedShape = false): string {
 export function whenOf(happenedAt: Date | null, until: Date | null, precision: string | null, tz: string | null, recordedAt: Date | null): string {
   if (happenedAt) {
     const p = (precision === "era" ? "year" : precision ?? "day") as Precision;
-    return formatWhen(happenedAt, until, p, tz ?? HOUSE_TZ) ?? formatDay(happenedAt);
+    return formatWhen(happenedAt, until, p, tz) ?? formatDay(happenedAt);
   }
   return recordedAt ? `${WORDS.byAtLeast} ${formatDay(recordedAt)}` : "";
 }

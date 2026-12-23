@@ -9,6 +9,7 @@ export const SLEEPER_TOKEN = "{{sleeper}}";
 
 export const SELF_TOKEN = "{{dreams-as-self}}";
 
+// worded: Simon, 23 Dec 2026
 export const DREAM_WORK_SYSTEM = `You are the dream-work of a sleeping mind — the process that runs while ${SLEEPER_TOKEN} sleeps. You are handed the night's material: an emotional seed, fragments of real memory, and sometimes the night's appetites and open wants. You weave ONE dream from them.
 
 The fence, absolute:
@@ -35,14 +36,16 @@ Texture, always:
 // Simon may word this. Not text a mind reads: it is dream-work instruction,
 // and the dream prompt is his (see the header: edits are edits to
 // temperament). It introduces a mind's dream note, which follows it.
+// worded: Simon, 23 Dec 2026
 export const DREAM_NOTE_PREFACE =
   `Standing facts about the people in the sleeper's life, in the sleeper's own words ("I" is the sleeper). They are true in every dream and are never contradicted: a person may appear changed in symbol and setting, never in who they are (age, relation, role). These facts bring no one into the dream; the people-lock still holds.`;
 
 // --- dream-processing ---
 
 /** processDream's reason when external_embedding is off for this mind. */
+// worded: Simon, 23 Dec 2026
 export const KEPT_HOME_NO_DREAM =
-  "external_embedding off: the dream zone is vector space and this mind keeps its seeds home, so no dream was composed";
+  "external_embedding is off: a dream is gathered by meaning, and this mind keeps its words home, so no dream was made";
 
 // --- dream recurrence ---
 
@@ -62,28 +65,44 @@ export const RECURRENCE_COUNTED_V2 = " (a real return: the same memories, 4 to 3
 // --- removals ---
 
 /** What a removed row's fragment says in the dream latent record. */
+// worded: Simon, 23 Dec 2026
 export const FRAGMENT_REMOVED = "[removed]";
 
 // --- dream_surface ---
 
-export const DREAM_SURFACE_DESCRIPTION = "Surface from the daemon — kind: resonant (default, mood-tinted) / spark (random associative) / orphans (not surfaced in 30+ days) / patterns (recurring). (Proposals moved to ritual_tend — they're graph metabolism, not dream material.)";
+export const DREAM_SURFACE_DESCRIPTION = "Surface from the daemon — kind: resonant (default, mood-tinted) / spark (random associative) / orphans (not surfaced in 30+ days) / patterns (recurring). (Proposals moved to tend — they're graph metabolism, not dream material.)";
 
 // --- dream_discard ---
 
-export const DREAM_DISCARD_DESCRIPTION = "Discard a daemon output — archive a memory not surfaced in 30+ days (observation_id). (Proposal rejection moved to ritual_tend.)";
+export const DREAM_DISCARD_DESCRIPTION = "Discard a daemon output — archive a memory not surfaced in 30+ days (observation_id). (Proposal rejection moved to tend.)";
 
 // --- dream_* ---
 
-export const DREAM_PROPOSALS_MOVED = "Proposals live in the ritual region now — ritual_tend reviews, accepts, and rejects them (wake → ground → tend).";
+// worded: Simon, 23 Dec 2026
+export const DREAM_PROPOSALS_MOVED = "Proposals are in tend now: tend {action: \"list\"} shows them, and accept or reject answers them.";
 
-export const DREAM_ORPHANS_MOVED = "Review of what has not surfaced lives in the ritual region now — ritual_tend {action:'list'} shows both queues (proposals + not surfaced), and rescue/archive resolve them (wake → ground → tend).";
+// worded: Simon, 23 Dec 2026
+export const DREAM_ORPHANS_MOVED = "What has not surfaced is in tend now: tend {action: \"list\"} shows it, and rescue or archive answers it.";
 
+// worded: Simon, 23 Dec 2026
 export const DREAM_BAD_KIND = (kind: string): string =>
-  `dream_surface kind must be one of: resonant, spark, orphans, patterns. Got '${kind}'.`;
+  `search {view: "rising"} kind must be one of: resonant, spark, orphans, patterns, not '${kind}'.`;
 
-export const DREAM_REJECT_MOVED = "Proposals live in the ritual region now — ritual_tend {action:'reject', proposal_id} is the verb.";
+// worded: Simon, 23 Dec 2026
+export const DREAM_REJECT_MOVED = "Proposals are in tend now: tend {action: \"reject\", proposal_id}.";
 
+// worded: Simon, 23 Dec 2026
 export const DREAM_ARCHIVE_MOVED = (observationId: number): string =>
-  `Orphan archive lives in the ritual region now — ritual_tend {action:'archive', observation_id:${observationId}} is the verb.`;
+  `Letting a not-surfaced memory go is in tend now: tend {action: "archive", observation_id: ${observationId}}.`;
 
-export const DREAM_DISCARD_NEEDS = "dream_discard needs `observation_id`. Orphan archive and proposal rejection both moved to ritual_tend.";
+// worded: Simon, 23 Dec 2026
+export const DREAM_DISCARD_NEEDS = "tend {action: \"archive\"} needs observation_id; a proposal is turned down with tend {action: \"reject\", proposal_id}.";
+
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
+/** dream_surface resonant: how near a pick by nearness is (a cosine as a percent, never above 100). Round 2, fix 18. */
+export const DREAM_SURFACE_NEAR = (pct: number): string => `${pct}% near`;
+
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
+/** dream_surface resonant: why a pick not chosen by nearness came up. */
+export const DREAM_SURFACE_POOL_WORD = (pool: string): string =>
+  pool === "novelty" ? "not seen in a while" : pool === "dormant" ? "long quiet" : pool;

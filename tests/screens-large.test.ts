@@ -17,7 +17,7 @@ const KEY = "key-for-the-large-mind-test";
 const ADMIN = "admin-key-for-the-large-mind-test";
 const MEMORIES = 10_000;
 const BOUND_MS = 15_000;
-const SLUG = envMindSlug({ BASE_MIND_SLUG: "SILAS" } as Env).toLowerCase();
+const SLUG = envMindSlug({ BASE_MIND_SLUG: "CORIN" } as Env).toLowerCase();
 
 let t: TestDb;
 let env: Env;
@@ -127,7 +127,8 @@ test("room, lab, home, logs, me, landing: a few statements each, right numbers",
 
   const home = await timed(view("home"));
   assert.ok(home.ms < BOUND_MS);
-  assert.equal(home.body.memories.total, MEMORIES);
+  // Home counts the live memories (round 2, X6), as the Lab's live count does.
+  assert.equal(home.body.memories.total, live);
 
   const logs = await timed(`${view("logs")}?calls_size=100&ticks_size=50`);
   assert.ok(logs.ms < BOUND_MS);

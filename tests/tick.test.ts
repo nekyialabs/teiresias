@@ -144,7 +144,7 @@ const EARLIER = {
 };
 
 interface Seeded {
-  maud: number;
+  tova: number;
   park: number;
   /** The archived memory the fresh cue smells of. */
   deep: number;
@@ -166,9 +166,9 @@ async function seed(t: TestDb): Promise<Seeded> {
     [JSON.stringify(EARLIER)]);
   const entity = async (name: string, type: string) =>
     (await one<{ id: number }>(t, `INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id`, [name, type])).id;
-  const maud = await entity("Maud", "person");
+  const tova = await entity("Tova", "person");
   const park = await entity("Millbrook Park", "place");
-  const names: Record<number, string> = { [maud]: "Maud", [park]: "Millbrook Park" };
+  const names: Record<number, string> = { [tova]: "Tova", [park]: "Millbrook Park" };
 
   const obs = async (entityId: number, content: string, o: {
     emotion?: string; weight?: string; age?: string; archived?: string; vector?: "content" | "named" | "none";
@@ -190,13 +190,13 @@ async function seed(t: TestDb): Promise<Seeded> {
     return id;
   };
 
-  const stairs = await obs(maud, "the pavilion stairs in the rain", { emotion: "glimmery, warm", age: "2 days" });
-  await obs(maud, "she laughed at the gate", { emotion: "glimmery", age: "3 days" });
-  await obs(maud, "the bandstand after dark", { emotion: "glimmery, tender", weight: "heavy", age: "4 days" });
+  const stairs = await obs(tova, "the pavilion stairs in the rain", { emotion: "glimmery, warm", age: "2 days" });
+  await obs(tova, "she laughed at the gate", { emotion: "glimmery", age: "3 days" });
+  await obs(tova, "the bandstand after dark", { emotion: "glimmery, tender", weight: "heavy", age: "4 days" });
   const roof = await obs(park, "rain on the bandstand roof", { emotion: "quiet", age: "6 days" });
   await obs(park, "a crisp packet in the fountain", { weight: "light", age: "60 days" });
-  const deep = await obs(maud, LAMP, { emotion: "tender", weight: "heavy", age: "400 days", archived: "30 days", vector: "content" });
-  const cue = await obs(maud, "The lamp she kept on, in the old flat.", { age: "5 minutes" });
+  const deep = await obs(tova, LAMP, { emotion: "tender", weight: "heavy", age: "400 days", archived: "30 days", vector: "content" });
+  const cue = await obs(tova, "The lamp she kept on, in the old flat.", { age: "5 minutes" });
   const orphan = await obs(park, "the gate that sticks in winter", { age: "200 days" });
   await t.db.query(`UPDATE observations SET kept_at = NOW() - interval '1 day', kept_reason = 'mine' WHERE id = $1`, [orphan]);
   await t.db.query(`INSERT INTO orphan_observations (observation_id, first_marked) VALUES ($1, NOW() - interval '100 days')`, [orphan]);
@@ -204,7 +204,7 @@ async function seed(t: TestDb): Promise<Seeded> {
   await t.db.query(`
     INSERT INTO threads (id, thread_type, content, status, created_at, updated_at)
     VALUES ('t-council', 'intention', 'write to the council about the bandstand', 'active', NOW() - interval '60 days', NOW() - interval '40 days')`);
-  return { maud, park, deep, cue, orphan };
+  return { tova, park, deep, cue, orphan };
 }
 
 async function setFlag(t: TestDb, key: string, on: boolean): Promise<void> {
@@ -324,9 +324,9 @@ for (const [when, hour] of [["night", 2], ["day", 14]] as const) {
       // What went out to be embedded: the first tick's own texts, then nothing: the cue was walked once.
       const cue = "The lamp she kept on, in the old flat.";
       assert.deepEqual(sentBy[0], night
-        ? ["write to the council about the bandstand", "Maud is a person. Primary context: default", "Millbrook Park is a place. Primary context: default",
+        ? ["write to the council about the bandstand", "Tova is a person. Primary context: default", "Millbrook Park is a place. Primary context: default",
           "glimmery, tender, warm, quiet", `glimmery, tender, warm, quiet\n${DREAM}`, cue]
-        : ["write to the council about the bandstand", "Maud is a person. Primary context: default", "Millbrook Park is a place. Primary context: default", cue]);
+        : ["write to the council about the bandstand", "Tova is a person. Primary context: default", "Millbrook Park is a place. Primary context: default", cue]);
       assert.deepEqual(sentBy[1], []);
 
       // The dream: by night one, from the snapshot's drives (the tick's own
@@ -359,7 +359,7 @@ for (const [when, hour] of [["night", 2], ["day", 14]] as const) {
       assert.equal((surface.risen_from_the_deep as unknown[]).length, 0);
       assert.deepEqual(Object.keys(surface), [
         "pending_proposals", "orphan_count", "novelty_distribution", "strongest_co_surface", "bond_warmth", "identity_hunt_proposed", "stale_threads",
-        "compass_exercise", "risen_from_the_deep", "weather_front", "modulation", "unacked_startles", "drives",
+        "compass_exercise", "risen_from_the_deep", "weather_front", "weather_front_left_out", "modulation", "unacked_startles", "drives",
         ...(night ? ["retention"] : []), "failed_passes",
       ]);
     });
@@ -380,7 +380,7 @@ function prng(seed: number): () => number {
   };
 }
 
-const WORDS = ["rain", "the", "stairs", "Maud", "lamp", "gate", "warm", "quiet", "bandstand", "night", "old", "flat", "she", "laughed"];
+const WORDS = ["rain", "the", "stairs", "Tova", "lamp", "gate", "warm", "quiet", "bandstand", "night", "old", "flat", "she", "laughed"];
 const EMOTIONS = [null, "", "warm", "Warm, tender", " moved , warm,,witnessed", "a, b, c, d, e, f, g, h, i, j", "quiet", "WARM"];
 const MOODS = ["", "quiet", "insufficient data", "wistful"];
 
@@ -398,10 +398,10 @@ test("dreamSeeds: the emotional seed, the unresolved, the last journal, then the
   }), { emotionSeed: "Warm, tender, moved, witnessed", seeds: ["Warm, tender, moved, witnessed", "u1. u2", "the journal", "r1. r2"] });
   assert.equal(dreamSeeds({ ...base, emotional: [{ content: "x", emotion: "a, b, c, d, e, f, g, h, i, j" }] }).emotionSeed, "a, b, c, d, e, f, g, h");
 
-  // No emotion on record: the mood the daemon read, unless it had too little to read.
+  // No emotion on record: the mood the daemon read, unless it had too little to read (dreamMoodOf gives '' then).
   assert.deepEqual(dreamSeeds({ ...base, dominantMood: "wistful" }), { emotionSeed: "wistful", seeds: ["wistful"] });
   // Then the words of the recent and the unresolved, 80 characters each.
-  assert.deepEqual(dreamSeeds({ ...base, dominantMood: "insufficient data", emotional: [{ content: long }], unresolved: [{ content: "bbb" }] }), {
+  assert.deepEqual(dreamSeeds({ ...base, dominantMood: "", emotional: [{ content: long }], unresolved: [{ content: "bbb" }] }), {
     emotionSeed: `${"w".repeat(80)}. bbb`,
     seeds: [`${"w".repeat(80)}. bbb`, "bbb"],
   });
@@ -425,7 +425,7 @@ test("dreamSeeds: the first seed is the emotional seed, for any material", () =>
     const unresolved = Array.from({ length: Math.floor(r() * 6) }, () => ({ content: text(40) }));
     const dominantMood = pick(MOODS);
     const lastJournal = pick([null, { content: null }, { content: "" }, { content: text(80) }]);
-    const residue = Array.from({ length: Math.floor(r() * 4) }, (_, i) => ({ id: 100 + i, content: text(40), entity_name: "Maud" }));
+    const residue = Array.from({ length: Math.floor(r() * 4) }, (_, i) => ({ id: 100 + i, content: text(40), entity_name: "Tova" }));
     const material = { emotional, unresolved, dominantMood, journal: lastJournal?.content, residue };
     const seeds = dreamSeeds(material);
     assert.equal(seeds.seeds[0], seeds.emotionSeed, `case ${c}`);
@@ -439,42 +439,42 @@ test("ritual_tend lists the daemon's proposals and orphans", async () => {
   await identifyOrphans(now.env);
   const shown = await handleMindProposals(now.env, { action: "list" });
   // Proposal and memory ids, and the days an orphan has waited, are the run's.
-  const normalised = shown.replace(/\*\*#\d+\*\*/g, "**#N**").replace(/queued \d+d ago/, "queued Nd ago");
+  const normalised = shown.replace(/\*\*#\d+\*\*/g, "**#N**").replace(/listed \d+ days ago/, "listed N days ago");
   assert.equal(normalised, [
-    "## Pending Proposals (2)",
+    "## Waiting for your answer (2)",
     "",
-    "*Connections the daemon thinks should exist. Review and accept or reject.*",
+    "*What the daemon offers. Accept or reject each.*",
     "",
-    "### Cross-Entity Relations (1)",
-    "*Co-surfacing pairs between different entities*",
+    "### Between two things (1)",
+    "*Pairs on different things that keep surfacing together*",
     "",
-    "**#N** Maud (person) ↔ Millbrook Park (place)",
+    "**#N** Tova (person) ↔ Millbrook Park (place)",
     '  "the pavilion stairs in the rain..."',
     '  "rain on the bandstand roof..."',
     '  *Co-surfaced 3x: "the pavilion stairs in the rain..." ↔ "rain on the bandstand roof..."*',
     "",
-    "### Lexicon Additions (1)",
-    "*Emotion words you keep using that the affect lexicon can't read. Say how each feels to teach it; it counts toward your mood from then on.*",
+    "### Feeling words offered (1)",
+    "*Feeling words you keep using that the house can't read. Say how each feels to teach it; it counts toward your mood from then on.*",
     "",
     '**#N** "glimmery"',
     `  *"glimmery" came up 3 times in your emotion words over the last 14 days, and the affect lexicon can't read it.*`,
     "",
-    "### Not Surfaced in 30+ Days (1 total, showing 1)",
-    "*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*",
+    "### Not surfaced in 30+ days (1 total, showing 1)",
+    "*Medium and heavy observations that haven't surfaced in 30+ days. Worth another look?*",
     "",
-    "**#N** ◼ [medium] queued Nd ago",
+    "**#N** ◼ [medium] listed N days ago",
     "**Millbrook Park** (place): the gate that sticks in winter...",
     "",
     "---",
-    "**Actions (ritual_tend):**",
-    "  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)",
-    "  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)",
-    "  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)",
-    "  {action:'accept', proposal_id, valence, arousal, note?} → teaches the word to your lexicon (lexicon_addition; valence -1..1, arousal 0..1)",
-    "  {action:'accept', proposal_id} → grows the organ (organ_growth)",
-    `  {action:'reject', proposal_id} → dismisses it; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}`,
-    "  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue",
-    "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)",
+    "**What you can do (tend):**",
+    "  {action:'accept', proposal_id, relation_type} → makes the relation (between two things, within one, or two that may be related)",
+    "  {action:'accept', proposal_id, kind, content?} → names it as a value (kind: value, belief, ideology, boundary or commitment)",
+    "  {action:'accept', proposal_id, section, content?} → adds it to your spine, in that section",
+    "  {action:'accept', proposal_id, valence, arousal, note?} → teaches the house the word (valence -1 to 1, arousal 0 to 1)",
+    "  {action:'accept', proposal_id} → grows the organ",
+    `  {action:'reject', proposal_id} → turns it down; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}`,
+    "  {action:'rescue', observation_id} → brings a memory on the not-surfaced list back to the surface, and off the list",
+    "  {action:'archive', observation_id} → lets a not-surfaced memory go to the deep (edit {action: \"bring_back\"} brings it back)",
     TEND_DECLARE_ACTION,
   ].join("\n"));
 });

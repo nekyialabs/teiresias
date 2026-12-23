@@ -10,7 +10,7 @@
  *   - Removals since the landing, by who (the ledger, 0038, is tested in
  *     removals.test.ts).
  *
- * The wording is Silas's (accepted 11 Oct 2026), one constant per string.
+ * The wording is Corin's (accepted 11 Oct 2026), one constant per string.
  */
 
 import assert from "node:assert/strict";
@@ -79,29 +79,29 @@ function sinceOf(out: string): string {
 // ---------------------------------------------------------------------------
 
 test("'You also wrote' counts the mind's own writes no group shows, and only those", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   await t.db.query(`INSERT INTO landings (landed_at) VALUES (NOW() - interval '5 hours')`);
   const obs = (content: string, knownAs: string, writtenBy: string, extra = "", values: unknown[] = []) =>
     t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by${extra ? `, ${extra}` : ""}, added_at)
       VALUES ($1, $2, $3, $4${values.map((_, i) => `, $${i + 5}`).join("")}, NOW() - interval '1 hour')`,
-      [maud, content, knownAs, writtenBy, ...values]);
+      [tova, content, knownAs, writtenBy, ...values]);
   // Counted: lived and unmarked, from any window of the mind, and from tend.
   await obs("lived in another window", "lived", "self");
   await obs("not marked how I knew", "unknown", "self");
   await obs("kept while tending", "lived", "self:tend");
   // Not counted: shown in their own groups, the daemon's, or not the mind's.
-  await obs("Maud told me", "told", "self", "told_by_entity_id", [maud]);
+  await obs("Tova told me", "told", "self", "told_by_entity_id", [tova]);
   await obs("from the essay", "read", "self", "told_by_note", ["the essay"]);
   await obs("a caller wrote this", "unknown", "http:dashboard");
   await t.db.query(`INSERT INTO observations (entity_id, content, source, known_as, written_by, added_at)
-    VALUES ($1, 'a gist', 'consolidated', 'derived', 'daemon:consolidation', NOW() - interval '1 hour')`, [maud]);
+    VALUES ($1, 'a gist', 'consolidated', 'derived', 'daemon:consolidation', NOW() - interval '1 hour')`, [tova]);
   // In a happening Happened lists: counted there.
   const ev = await one<{ id: number }>(`INSERT INTO events (title, known_as, written_by, recorded_at)
-    VALUES ('tea with Maud', 'lived', 'self', NOW() - interval '2 hours') RETURNING id`);
+    VALUES ('tea with Tova', 'lived', 'self', NOW() - interval '2 hours') RETURNING id`);
   await obs("the tea was too hot", "lived", "self", "event_id", [ev.id]);
   // Before the landing: not since.
   await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by, added_at)
-    VALUES ($1, 'yesterday', 'lived', 'self', NOW() - interval '30 hours')`, [maud]);
+    VALUES ($1, 'yesterday', 'lived', 'self', NOW() - interval '30 hours')`, [tova]);
   await t.db.query(`INSERT INTO journals (entry_date, content, known_as, written_by, created_at) VALUES
     ('2026-10-02', 'a journal of mine', 'lived', 'self', NOW() - interval '1 hour'),
     ('2026-10-02', 'the daemon reflecting', 'derived', 'daemon:reflection', NOW() - interval '1 hour')`);
@@ -116,9 +116,9 @@ test("'You also wrote' counts the mind's own writes no group shows, and only tho
 });
 
 test("a landing that only wrote is not 'nothing new recorded'", async () => {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   await t.db.query(`INSERT INTO landings (landed_at) VALUES (NOW() - interval '2 hours')`);
-  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'just this', 'unknown', 'self')`, [maud]);
+  await t.db.query(`INSERT INTO observations (entity_id, content, known_as, written_by) VALUES ($1, 'just this', 'unknown', 'self')`, [tova]);
   const since = sinceOf(await handleMindOrient(t.env));
   assert.equal(since, "**Since you last landed:**\nYou also wrote: 1 memory");
 });
@@ -129,16 +129,16 @@ test("a landing that only wrote is not 'nothing new recorded'", async () => {
 
 /** An archived memory with a vector, and a fresh cue that smells like it. */
 async function seedRiser() {
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const deep = await one<{ id: number }>(`
     INSERT INTO observations (entity_id, content, emotion, weight, added_at, archived_at)
     VALUES ($1, 'the lamp she kept on in the old flat', 'tender', 'heavy', NOW() - interval '400 days', NOW() - interval '30 days')
-    RETURNING id`, [maud]);
+    RETURNING id`, [tova]);
   await t.db.query(`INSERT INTO embeddings (id, source_type, source_id, embedding, content, metadata, embedding_model) VALUES ($1, 'observation', $2, $3, $4, $5, '@cf/google/embeddinggemma-300m')`,
-    [`obs-${maud}-${deep.id}`, deep.id, `[${VECTOR.join(",")}]`, "the lamp", JSON.stringify({ source: "observation" })]);
+    [`obs-${tova}-${deep.id}`, deep.id, `[${VECTOR.join(",")}]`, "the lamp", JSON.stringify({ source: "observation" })]);
   const cue = await one<{ id: number }>(`
-    INSERT INTO observations (entity_id, content, added_at) VALUES ($1, 'a lamp left on tonight', NOW() - interval '5 minutes') RETURNING id`, [maud]);
-  return { maud, deep: deep.id, cue: cue.id };
+    INSERT INTO observations (entity_id, content, added_at) VALUES ($1, 'a lamp left on tonight', NOW() - interval '5 minutes') RETURNING id`, [tova]);
+  return { tova, deep: deep.id, cue: cue.id };
 }
 
 const surfaced = (id: number) =>
@@ -197,7 +197,7 @@ test("orient shows a riser once, in 'Since you last landed'; shown is when it co
   const since = sinceOf(await handleMindOrient(t.env));
   assert.ok(since.includes([
     "Risen from the deep (1)",
-    `- [Maud] the lamp she kept on in the old flat (tender) [#${s.deep}, raised by: "a lamp left on tonight"]`,
+    `- [Tova] the lamp she kept on in the old flat (tender) [#${s.deep}, raised by: "a lamp left on tonight"]`,
     RISEN_FOOTNOTE,
   ].join("\n")), since);
   const row = await surfaced(s.deep);
@@ -223,9 +223,9 @@ test("a riser touched when it rose is not counted surfaced twice when orient sho
 
 test("the night prunes risen rows shown long ago, and old ones no longer risers; a waiting riser stays", async () => {
   const s = await seedRiser();
-  const maud = await entity("Maud too");
-  const gone = (await one<{ id: number }>(`INSERT INTO observations (entity_id, content, archived_at) VALUES ($1, 'rescued since', NULL) RETURNING id`, [maud])).id;
-  const waiting = (await one<{ id: number }>(`INSERT INTO observations (entity_id, content, archived_at) VALUES ($1, 'still deep', NOW() - interval '50 days') RETURNING id`, [maud])).id;
+  const tova = await entity("Tova too");
+  const gone = (await one<{ id: number }>(`INSERT INTO observations (entity_id, content, archived_at) VALUES ($1, 'rescued since', NULL) RETURNING id`, [tova])).id;
+  const waiting = (await one<{ id: number }>(`INSERT INTO observations (entity_id, content, archived_at) VALUES ($1, 'still deep', NOW() - interval '50 days') RETURNING id`, [tova])).id;
   await t.db.query(`
     INSERT INTO risen (risen_at, source_type, source_id, score, shown_at, touched_at) VALUES
       (NOW() - interval '40 days', 'observation', $1, 0.8, NOW() - interval '35 days', NOW() - interval '35 days'),
@@ -257,9 +257,9 @@ test("the removals line says how many went and who removed them, and is left out
   const s: SinceLanding = {
     since: new Date(), fromLanding: true, happened: empty, told: empty, read: { ...empty, rowsTotal: 0 },
     changed: empty, derived: empty, alsoWrote: { memories: 0, journals: 0 }, risen: null, night: null,
-    removed: [{ actor: "http:maud", count: 2 }, { actor: "self", count: 1 }, { actor: "self:tend", count: 1 }],
+    removed: [{ actor: "http:tova", count: 2 }, { actor: "self", count: 1 }, { actor: "self:tend", count: 1 }],
   };
-  assert.equal(renderSinceLanding(s), "**Since you last landed:**\nRemoved since you last landed: 4 (2 by maud (through the API), 2 by you)\n");
+  assert.equal(renderSinceLanding(s), "**Since you last landed:**\nRemoved since you last landed: 4 (2 by tova (through the API), 2 by you)\n");
   assert.equal(renderSinceLanding({ ...s, removed: [{ actor: "self", count: 3 }] }),
     "**Since you last landed:**\nRemoved since you last landed: 3 (by you)\n");
   assert.equal(renderSinceLanding({ ...s, removed: [] }), "**Since you last landed:** nothing new recorded.\n");

@@ -52,7 +52,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 const initialised = (): void => {
   mkdirSync(home, { recursive: true });
-  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "SILAS", pgVersion: null });
+  writeState(path.join(home, "install.json"), { format: 1, createdAt: "2026-11-01T00:00:00Z", initialized: true, pgPort: 5440, serverPort: 8797, baseSlug: "CORIN", pgVersion: null });
 };
 
 async function run(argv: string[], over: { noApp?: boolean } = {}) {

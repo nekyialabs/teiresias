@@ -1,16 +1,16 @@
 /**
- * The words and measures of a mind's deep (level 4 of the descent): what has gone quiet (Fading), what she chose to put down
- * (Let go), whether she dreams, and the night's work. It reads only what the server already gives:
+ * The words and measures of a mind's deep (level 4 of the descent): what has gone quiet (Fading), what they chose to put down
+ * (Let go), whether they dream, and the night's work. It reads only what the server already gives:
  *
- *   lab        the counts (how many memories lie in the deep, whether she dreams) and the last tick with its passes
+ *   lab        the counts (how many memories lie in the deep, whether they dream) and the last tick with its passes
  *   records    `observations` in the state archived (the memories, and when they went down) and `deep_moves` (who moved
- *              what down, by which rule and for what reason; a memory she let go is the rule `let_go`)
+ *              what down, by which rule and for what reason; a memory they let go is the rule `let_go`)
  *
  * The house reads these through the admin views, a mind through its own (lib/views/deepSource.ts). The same page serves both;
  * `Who` (lib/views/now.ts) is the one thing that tells them apart. Pure: no DOM, no React (tests/dashboard-deep.test.ts).
  */
 
-import { clockTime, numberWord, plural, shortDate } from "../format";
+import { clockTime, dayKey, numberWord, plural, shortDate } from "../format";
 import type { LabView } from "./lab";
 import { her2, type Who } from "./now";
 import type { Cell, RecordsPage } from "./records";
@@ -38,13 +38,18 @@ interface Move {
   at: string | null;
 }
 
-/** The moves down that were hers by her own choice: the rule is `let_go`. Newest first, as the server sorts them. */
+/**
+ * The moves down that were theirs by their own choice and still stand: the rule is `let_go`, newest first, as the server sorts them.
+ * The server's let_go state gives each memory once; a memory seen twice here (an older server's page) is told once, by its newest.
+ */
 function letGoMoves(moves: RecordsPage | null): Move[] {
   if (!moves) return [];
   const out: Move[] = [];
+  const seen = new Set<number>();
   for (const r of moves.rows) {
     const id = num(r.observation_id);
-    if (id === null || r.move !== "to_deep" || r.rule !== "let_go") continue;
+    if (id === null || r.move !== "to_deep" || r.rule !== "let_go" || seen.has(id)) continue;
+    seen.add(id);
     out.push({ id, rule: "let_go", reason: str(r.reason), at: str(r.at) });
   }
   return out;
@@ -88,7 +93,8 @@ export interface Fading {
 }
 
 // worded: DRAFT (Fable), awaiting Simon
-export function fadingOf(d: DeepData, show = 3): Fading {
+/** tz: the mind's zone, for the day a memory moved down (the UTC day without it). */
+export function fadingOf(d: DeepData, show = 3, tz?: string): Fading {
   const total = Math.max(d.lab.counts.memories.archived, d.archived?.total ?? 0);
   const said =
     total === 0
@@ -96,12 +102,12 @@ export function fadingOf(d: DeepData, show = 3): Fading {
       :`${capital(total === 1 ? "one memory lies" : `${numberWord(total)} memories lie`)} further down: not gone, just quiet.`;
   if (total === 0) return { said, items: [], unread: null };
   if (!d.archived) return { said, items: [], unread: "The list of them could not be read just now." };
-  // What she let go is told under Let go, not here twice.
+  // What they let go is told under Let go, not here twice.
   const letGo = new Set(letGoMoves(d.moves).map((m) => m.id));
   const items = archivedRows(d.archived)
     .filter((a) => !letGo.has(a.id))
     .slice(0, show)
-    .map((a): FadingItem => ({ id: a.id, text: a.text, note: a.at ? `moved down ${shortDate(a.at)}` : "moved down" }));
+    .map((a): FadingItem => ({ id: a.id, text: a.text, note: a.at ? `moved down ${shortDate(a.at, tz)}` : "moved down" }));
   return { said, items, unread: null };
 }
 
@@ -109,9 +115,9 @@ export function fadingOf(d: DeepData, show = 3): Fading {
 
 export interface LetGoItem {
   id: number;
-  /** The memory, or null when it is not among the ones we hold (the page then says only that she let one go). */
+  /** The memory, or null when it is not among the ones we hold (the page then says only that they let one go). */
   text: string | null;
-  /** Her own words, kept as she wrote them. */
+  /** Their own words, kept as they wrote them. */
   reason: string | null;
   /** "let go 9 Nov" */
   note: string;
@@ -121,11 +127,14 @@ export interface LetGo {
   items: LetGoItem[];
   empty: string | null;
   unread: string | null;
+  /** "The newest three of twelve." when more are let go than are shown; null otherwise. */
+  more: string | null;
 }
 
 // worded: DRAFT (Fable), awaiting Simon
-export function letGoOf(who: Who, d: DeepData, show = 3): LetGo {
-  if (!d.moves) return { items: [], empty: null, unread: "What was let go could not be read just now." };
+/** tz: the mind's zone, for the day they let one go (the UTC day without it). */
+export function letGoOf(who: Who, d: DeepData, show = 3, tz?: string): LetGo {
+  if (!d.moves) return { items: [], empty: null, unread: "What was let go could not be read just now.", more: null };
   const held = new Map(archivedRows(d.archived).map((a) => [a.id, a]));
   const complete = whole(d.archived);
   const items: LetGoItem[] = [];
@@ -133,11 +142,14 @@ export function letGoOf(who: Who, d: DeepData, show = 3): LetGo {
     const mem = held.get(m.id) ?? null;
     // A memory that is not in the archive any more was brought back up: it is not let go now.
     if (!mem && complete) continue;
-    items.push({ id: m.id, text: mem?.text ?? null, reason: m.reason, note: m.at ? `let go ${shortDate(m.at)}` : "let go" });
+    items.push({ id: m.id, text: mem?.text ?? null, reason: m.reason, note: m.at ? `let go ${shortDate(m.at, tz)}` : "let go" });
     if (items.length >= show) break;
   }
   const empty = items.length === 0 ? (who.you ? "You have not let anything go yet." : `${who.name} has not let anything go yet.`) : null;
-  return { items, empty, unread: null };
+  // The page read is one of 100; its total is every memory let go now, so a longer list is said, not hidden (round 2, fix 19).
+  const total = d.moves.state === "let_go" ? Math.max(d.moves.total, items.length) : letGoMoves(d.moves).length;
+  const more = items.length > 0 && total > items.length ? `The newest ${numberWord(items.length)} of ${numberWord(total)}.` : null;
+  return { items, empty, unread: null, more };
 }
 
 // ── Dreams ──────────────────────────────────────────────────────────────
@@ -202,7 +214,15 @@ const DOING: Record<string, string> = {
   Commitments: "Listened for promises made.",
   "Lesson proposals": "Drafted lessons.",
   "Parity check": "Checked the records agree.",
+  // round 2, fix 19 (dashboard #12): the night-only passes, said once they count
+  "Meaning projection": "Placed the memories in the picture of what they mean.",
+  "Cue commonness": "Weighed how common each memory is.",
+  "Cue passages": "Cut long memories into passages.",
+  "Name pass": "Linked the names of things where they are mentioned.",
 };
+
+/** A tick is late past two ticks' time, as the server says it (src/http/screens/home.ts LATE_TICKS, a tick every 30 minutes). */
+const LATE_AFTER_MS = 2 * 30 * 60_000;
 
 function passOf(p: TickPass): NightPass {
   const failed = p.status === "fail";
@@ -218,19 +238,11 @@ function worthTelling(t: Tick, show: number): NightPass[] {
   return [...failed, ...did].slice(0, show).map(passOf);
 }
 
-function dayKey(ms: number, tz: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  } catch {
-    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
-  }
-}
-
 /** "at 15:30" for today, "on 9 Nov at 15:30" for another day. */
 function whenWords(at: string, nowMs: number, tz: string): string {
   const ms = Date.parse(at);
   if (!Number.isFinite(ms)) return "at a time not known";
-  return dayKey(ms, tz) === dayKey(nowMs, tz) ? `at ${clockTime(at, tz)}` : `on ${shortDate(at)} at ${clockTime(at, tz)}`;
+  return dayKey(ms, tz) === dayKey(nowMs, tz) ? `at ${clockTime(at, tz)}` : `on ${shortDate(at, tz)} at ${clockTime(at, tz)}`;
 }
 
 export function nightOf(d: DeepData, tz: string, show = 5): Night {
@@ -246,7 +258,11 @@ export function nightOf(d: DeepData, tz: string, show = 5): Night {
   let next: string | null = null;
   if (d.lab.next_tick_expected) {
     const when = Date.parse(d.lab.next_tick_expected);
-    next = Number.isFinite(when) && when < d.nowMs ? "The next is due now." : `The next is about ${whenWords(d.lab.next_tick_expected, d.nowMs, tz).replace(/^at /, "")}.`;
+    // worded: Simon, 30 Nov 2026 (from Fable's draft). Three days late was "The next is due now." (round 2, fix 19; dashboard #14).
+    const lastMs = Date.parse(t.at);
+    next = !Number.isFinite(when) || when >= d.nowMs
+      ? `The next is about ${whenWords(d.lab.next_tick_expected, d.nowMs, tz).replace(/^at /, "")}.`
+      : Number.isFinite(lastMs) && d.nowMs - lastMs > LATE_AFTER_MS ? "The next is late: none has run since." : "The next is due now.";
   }
   const passes = worthTelling(t, show);
   const shown = t.passes > 0

@@ -85,7 +85,7 @@ async function seed(): Promise<void> {
   }
   await t.db.query(`INSERT INTO threads (id, thread_type, content, priority, status, resolution, resolved_at)
     VALUES ('r1', 'task', 'thread r1', 'high', 'resolved', 'done', NOW() - interval '3 hours')`);
-  await t.db.query(`INSERT INTO identity (section, content) VALUES ('texture.lion', 'I roar less')`);
+  await t.db.query(`INSERT INTO identity (section, content) VALUES ('texture.hare', 'I leap less')`);
   await t.db.query(`INSERT INTO journals (entry_date, content, created_at) VALUES ('2026-10-04', 'what I wrote this morning', NOW() - interval '3 hours')`);
 }
 
@@ -94,7 +94,7 @@ function holdingLines(out: string): string[] {
   return out.slice(at, out.indexOf("\n\n", at)).split("\n").slice(1);
 }
 
-const FLAT_REST = "\n\n**Recently completed:**\n+ thread r1 → done\n\n**What's been happening:**\n2026-10-04: what I wrote this morning\n\n**Texture:** I roar less\n\n**Ground here.**\n";
+const FLAT_REST = "\n\n**Recently completed:**\n+ thread r1 → done\n\n**What's been happening:**\n2026-10-04: what I wrote this morning\n\n**Texture:** I leap less\n\n**Land here.**\n";
 
 test("a heading per thread_type with its count, at most three each (critical, urgent, high first), the rest counted", async () => {
   await seed();
@@ -115,7 +115,7 @@ test("a heading per thread_type with its count, at most three each (critical, ur
     "· thread d1",
   ]);
   assert.equal(GROUND_GROUP_HEADING("intention", 5), "**intention** (5)");
-  assert.equal(GROUND_GROUP_MORE(2), "  (+ 2 more → active_open)");
+  assert.equal(GROUND_GROUP_MORE(2), "  (+ 2 more → search {view: \"threads\"})");
   assert.equal(GROUND_GROUP_SHOWN, 3);
   // The rest of ground follows the threads.
   assert.equal(out.slice(out.indexOf("\n\n**Recently completed:**")), FLAT_REST);
@@ -134,7 +134,7 @@ test("with ground_holding: holding picks what is shown, grouping lays it out, th
 });
 
 test("no threads: ground says so", async () => {
-  assert.equal(await handleMindGround(t.env), "=== GROUNDING ===\n\n**What you're holding:**\nNo active threads.\n\n**Ground here.**\n");
+  assert.equal(await handleMindGround(t.env), "=== GROUNDING ===\n\n**What you're holding:**\nNo active threads.\n\n**Land here.**\n");
 });
 
 test("groupThreads: a dozen headings at most, the rest gathered under other; unnamed types are other too", () => {

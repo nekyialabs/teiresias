@@ -41,7 +41,7 @@
  */
 
 import type { Env } from "../types";
-import { readFadeQuestionStrict, readForgettingPolicy, type ForgettingPolicy } from "../shared/mind-settings";
+import { readFadeQuestionStrict, readForgettingPolicy, readMindFlagStrict, type ForgettingPolicy } from "../shared/mind-settings";
 import { askFades, idsSql, lapseFades, lockMovableFades } from "../memory/fade-asks";
 import { withTx } from "../memory/tx";
 import { cutoffSql, type ActiveClock } from "./dormancy";
@@ -68,10 +68,14 @@ export const DEEP_PASS_BY = "daemon:archive";
  * preview. Every number written into the text comes from a policy, whose
  * numbers are whole and bounded (parseForgettingPolicy).
  *
- * Touched means surfaced OR read (Simon, 2 Oct): last_accessed_at, which
- * search, recall, read and timeline set, counts the same as
- * last_surfaced_at. 610 of his memories were read in the month before this
- * pass archived them. A pending rescue (rescued_at set, not yet surfaced)
+ * Touched means surfaced OR read (Simon, 2 Oct): last_accessed_at counts the
+ * same as last_surfaced_at. 610 of his memories were read in the month before
+ * this pass archived them. Since 25 Oct being shown in search is not being
+ * used (Simon): only the mind's own reading sets last_accessed_at, which is
+ * sitting with a memory (mind_sit) and opening it by its id (episode_recall,
+ * scope observation). A search list, a recall by theme, person or place,
+ * Closest and Connected set nothing (cross-system audit, 29 Nov: this comment
+ * still said search and recall did). A pending rescue (rescued_at set, not yet surfaced)
  * is held here for RESCUE_HOLD_DAYS: without it, a rescued memory was
  * archived again the next night; with no end, one that never surfaced would
  * be held from the deep for good (review of 84c77c4, finding 3).
@@ -91,13 +95,19 @@ export const DEEP_PASS_BY = "daemon:archive";
  * fade unseen. A mind that closed nothing has closed_at NULL on every
  * entity, and the candidates are the ones they always were.
  *
+ * A mind with search_seen on (migration 0029; the house's answer to
+ * question 1, 29 Nov 2026) has seen_in_search_at read beside them too: the
+ * first three memories a search of hers showed. Only here: never ranking,
+ * novelty or the orphan pass. Off (`seen` false), the clause is as it was.
+ *
  * Nor is a belief an armed mind overturned (`hold`, phase 7 n6,
  * memory/ageing.ts readAgeingHoldStrict): ageing offers it less, which
  * would starve its last_surfaced_at, and quieter must never mean forgotten
  * sooner. With no hold the text is the one it always was.
  */
-export function archiveCandidatesSql(policy: ForgettingPolicy, ago: (days: number) => string, hold: readonly number[] = []): string {
+export function archiveCandidatesSql(policy: ForgettingPolicy, ago: (days: number) => string, hold: readonly number[] = [], seen = false): string {
   const touches = ["o.last_surfaced_at", "o.last_accessed_at"];
+  if (seen) touches.push("o.seen_in_search_at");
   // Ageing (n6): the quiet beliefs of an armed mind are held. Only whole
   // numbers above 0 are written into the text; none, and it is as it was.
   const held = [...new Set(hold.filter((id) => Number.isSafeInteger(id) && id > 0))];
@@ -329,9 +339,11 @@ export async function askedTonight(env: Env, now: Date): Promise<number> {
 export async function runDeepArchivePass(
   env: Env,
   clock?: ActiveClock,
-  opts: { policy?: ForgettingPolicy; now?: Date; hold?: readonly number[] } = {},
+  opts: { policy?: ForgettingPolicy; now?: Date; hold?: readonly number[]; seen?: boolean } = {},
 ): Promise<number> {
   const rules = opts.policy ?? (await readForgettingPolicy(env));
+  // search_seen, read strictly: a failed read throws and nothing moves, never a pass that forgets the stamp.
+  const seen = opts.seen ?? (await readMindFlagStrict(env, "search_seen"));
   const now = opts.now ?? clock?.now ?? new Date();
   // Ages on the forgetting clock (./dormancy): a dormant spell is not counted.
   // With no clock, or none paused, each is the wall-clock text it always was.
@@ -346,7 +358,7 @@ export async function runDeepArchivePass(
     room = Math.min(ARCHIVE_PER_PASS, Math.max(0, rules.perNight - (await movedToDeepTonight(env, now))));
   }
 
-  const candidates = archiveCandidatesSql(rules, ago, opts.hold ?? []);
+  const candidates = archiveCandidatesSql(rules, ago, opts.hold ?? [], seen);
   let archivedCount: number;
   // Read strictly: a failed read throws and the pass moves nothing, never the plain path for a mind that is asked.
   if (await readFadeQuestionStrict(env)) {

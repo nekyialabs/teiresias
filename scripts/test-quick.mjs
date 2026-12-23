@@ -1,5 +1,5 @@
 /**
- * The quick check: every test file that needs no database, about 1,350 tests in under a minute.
+ * The quick check: every test file that needs no database, about 1,450 tests in under a minute.
  *
  *   npm run test:quick
  *

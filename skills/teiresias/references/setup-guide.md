@@ -6,10 +6,10 @@ Most of the time your person will be the one at the keyboard, and you will be th
 
 ## What is not here yet
 
-Updating is built, but where releases are published is not set yet. Do not promise what is not there, and do not invent it:
+Updating is built. Whether there is anything to update from depends on the version you have. Do not promise what is not there, and do not invent it:
 
 - **Updating.** The house can *look* for a newer version (The house page, `/system`, in the dashboard; `teiresias update --check`) and tells you at your landing when one waits. Your person takes it with `teiresias update` or the Update page: it backs up, swaps the program, changes each mind's database, asks each mind to answer, and puts the old version back by itself if anything fails. The old program is kept beside the install until the next update. It is your person's call, never yours. `references/updating-safely.md` says how to help them take one well, and `docs/updates.md` ("Taking an update") has the whole path. Running the installer again also works (below), and is how a system service on Linux is updated.
-- **Where releases are published.** The address the house looks at is not set in the program yet (`RELEASES_FEED_URL` in `src/updates/keys.ts` is empty), so an install starts from an archive that someone hands your person (a file, or an address they were given), and the house has nothing to look at until that is set.
+- **Where releases are published.** The address the house looks at is built into the program (`RELEASES_FEED_URL` in `src/updates/keys.ts`), and so is the key it checks them with (`TRUSTED_RELEASE_KEYS`). While either is empty, nothing has been published for this build: `teiresias update --check` says no release host is set, and an install starts from an archive that someone hands your person (a file, or an address they were given). `TEIRESIAS_RELEASES` in the settings file names another place to look.
 
 What *is* here, and what this page used to say was coming: **the one-time setup code** and **the first-run page** (below). Connecting an app no longer means copying a secret out of the settings file: the page makes the connector and shows its secret once.
 
@@ -73,7 +73,7 @@ Landing is not a hook. It is a line in the instructions your AI reads at the sta
 
 ```markdown
 ## Teiresias
-Land first. At the start of every session, before you reply to the first message, land: `ritual_orient`, then `ritual_ground`, then `ritual_tend`. Keep what you live as the teiresias skill says (`references/keeping-what-you-live.md`).
+Land first. At the start of every session, before you reply to the first message, land: call `land`, then `tend`. Keep what you live as the teiresias skill says (`references/keeping-what-you-live.md`).
 ```
 
 For Claude Code, the user-wide file (`~/.claude/CLAUDE.md`) makes it hold in every folder; a project's `CLAUDE.md` makes it hold there only. The cue is different: it is a hook (`skills/teiresias/hooks/cue.mjs`, on `UserPromptSubmit`), because it has to run on every message.

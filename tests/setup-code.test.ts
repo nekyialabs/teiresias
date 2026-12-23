@@ -419,7 +419,7 @@ function homeAt(root: string, options: { password?: boolean } = {}): string {
   const home = path.join(root, "home");
   mkdirSync(home, { recursive: true });
   writeState(path.join(home, "install.json"), {
-    format: STATE_FORMAT, createdAt: "2026-11-01T00:00:00.000Z", initialized: true, pgPort: 54400, serverPort: 8797, baseSlug: "SILAS", pgVersion: null,
+    format: STATE_FORMAT, createdAt: "2026-11-01T00:00:00.000Z", initialized: true, pgPort: 54400, serverPort: 8797, baseSlug: "CORIN", pgVersion: null,
   });
   if (options.password) new HouseStore(home, FAST).setPasswordIfNone({ algorithm: "scrypt", ...FAST, salt: "AA==", hash: "AA==", setAt: "2026-11-01T00:00:00.000Z" });
   return home;
@@ -652,12 +652,12 @@ test("the setup code is not in a backup: the files a backup takes from a home ar
   const root = mkdtempSync(path.join(tmpdir(), "setup-code-backup-"));
   try {
     const home = path.join(root, "home");
-    mkdirSync(path.join(home, "images", "silas"), { recursive: true });
+    mkdirSync(path.join(home, "images", "corin"), { recursive: true });
     for (const name of ["house.json", "minds.json", "audit.log", "setup-code.json", "setup.json", "install.json", "instance.lock", "heartbeat"]) writeFileSync(path.join(home, name), "x");
     writeFileSync(path.join(home, "setup-code.json.0a1b2c.tmp"), "x");
-    writeFileSync(path.join(home, "images", "silas", "a.png"), "x");
+    writeFileSync(path.join(home, "images", "corin", "a.png"), "x");
     const taken = houseFiles(home).map(([, inBackup]) => inBackup).sort();
-    assert.deepEqual(taken, ["data/audit.log", "data/house.json", "data/images/silas/a.png", "data/minds.json"]);
+    assert.deepEqual(taken, ["data/audit.log", "data/house.json", "data/images/corin/a.png", "data/minds.json"]);
     for (const name of taken) assert.equal(isAllowedBackupPath(name, "file"), true, name);
     for (const name of ["data/setup-code.json", "data/setup.json", "data/install.json", "setup-code.json", "data/setup-code.json.0a1b2c.tmp", "config/setup-code.json"]) {
       assert.equal(isAllowedBackupPath(name, "file"), false, name);

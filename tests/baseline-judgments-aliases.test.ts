@@ -70,7 +70,7 @@ test("a judgment with a pass not on the list, words where a slug goes, or a rule
 
 test("a judgment's word sits on a context note only, never beside an id, never long", () => withDb(async (t) => {
   await row(t, `pass, subject_type, word`, `'context', 'context', '${"x".repeat(64)}'`);
-  await assert.rejects(row(t, `pass, subject_type, word`, `'name', 'context', 'Maud'`), /judgments_word_check/);
+  await assert.rejects(row(t, `pass, subject_type, word`, `'name', 'context', 'Tova'`), /judgments_word_check/);
   await assert.rejects(row(t, `pass, subject_type, subject_id, word`, `'context', 'context', 4, 'gardening'`), /judgments_word_check/);
   await assert.rejects(row(t, `pass, subject_type, word`, `'context', 'context', '${"x".repeat(65)}'`), /judgments_word_check/);
   await assert.rejects(row(t, `pass, subject_type, word`, `'context', 'context', ''`), /judgments_word_check/);
@@ -89,7 +89,7 @@ test("a judgment's label comes whole, from someone other than the daemon", () =>
   // Not the daemon, not a word that is no label, not a half-written one.
   await assert.rejects(label(`labelled_by = 'daemon:judge'`), /judgments_label_check/);
   await assert.rejects(label(`labelled_by = 'daemon'`), /judgments_label_check/);
-  await assert.rejects(label(`labelled_by = 'Maud'`), /judgments_label_check/);
+  await assert.rejects(label(`labelled_by = 'Tova'`), /judgments_label_check/);
   await assert.rejects(label(`label = 'expired'`), /judgments_label_check/);
   await assert.rejects(label(`labelled_at = NULL`), /judgments_label_check/);
   // NULL-safe: a label with no labelled_by, and a labelled_by and labelled_at with no label, are refused too.
@@ -123,68 +123,68 @@ const resolve = async (t: TestDb, p: string) =>
   (await t.db.query<{ id: number | null }>(`SELECT person_entity_id($1) AS id`, [p])).rows[0].id;
 
 test("person_entity_id resolves a name merged away, apart from case and spaces", () => withDb(async (t) => {
-  const maud = await entity(t, "Maud");
-  const silas = await entity(t, "Silas");
-  await alias(t, "Maud Hale", maud);
-  await alias(t, "Silas Hale", silas, "http:dashboard");
+  const tova = await entity(t, "Tova");
+  const corin = await entity(t, "Corin");
+  await alias(t, "Tova Lusk", tova);
+  await alias(t, "Corin Lusk", corin, "http:dashboard");
 
-  assert.equal(await resolve(t, "Maud Hale"), maud);
-  assert.equal(await resolve(t, "maud  HALE"), maud, "apart from case and spaces");
-  assert.equal(await resolve(t, "Silas Hale"), silas);
-  assert.equal(await resolve(t, "Maud Ann"), null, "anything looser stays unresolved");
+  assert.equal(await resolve(t, "Tova Lusk"), tova);
+  assert.equal(await resolve(t, "tova  LUSK"), tova, "apart from case and spaces");
+  assert.equal(await resolve(t, "Corin Lusk"), corin);
+  assert.equal(await resolve(t, "Tova Ann"), null, "anything looser stays unresolved");
   // A live entity's own name still resolves, exactly or apart from case and spaces.
-  assert.equal(await resolve(t, "Maud"), maud);
-  assert.equal(await resolve(t, "maud"), maud);
+  assert.equal(await resolve(t, "Tova"), tova);
+  assert.equal(await resolve(t, "tova"), tova);
   assert.equal(await resolve(t, "Nobody Here"), null);
 
   // A feeling written to the old spelling links through the relational_state trigger.
-  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Maud Hale', 'held', 'strong')`);
-  assert.deepEqual((await t.db.query(`SELECT entity_id FROM relational_state`)).rows, [{ entity_id: maud }]);
+  await t.db.query(`INSERT INTO relational_state (person, feeling, intensity) VALUES ('Tova Lusk', 'held', 'strong')`);
+  assert.deepEqual((await t.db.query(`SELECT entity_id FROM relational_state`)).rows, [{ entity_id: tova }]);
 }));
 
 test("a live entity of the name wins over an alias, which never takes a name", () => withDb(async (t) => {
-  const maud = await entity(t, "Maud");
-  await alias(t, "Maud Hale", maud);
-  const newHale = await entity(t, "maud hale");
-  assert.equal(await resolve(t, "Maud Hale"), newHale);
-  await t.db.query(`DELETE FROM entities WHERE id = $1`, [newHale]);
-  assert.equal(await resolve(t, "Maud Hale"), maud, "the alias answers again once the entity is gone");
+  const tova = await entity(t, "Tova");
+  await alias(t, "Tova Lusk", tova);
+  const newLusk = await entity(t, "tova lusk");
+  assert.equal(await resolve(t, "Tova Lusk"), newLusk);
+  await t.db.query(`DELETE FROM entities WHERE id = $1`, [newLusk]);
+  assert.equal(await resolve(t, "Tova Lusk"), tova, "the alias answers again once the entity is gone");
 }));
 
 test("two survivors for one folded name resolve to neither, never a guess", () => withDb(async (t) => {
-  const maud = await entity(t, "Maud");
-  const silas = await entity(t, "Silas");
-  await alias(t, "Silas Hale", silas);
-  await alias(t, "SILAS HALE", maud);
-  assert.equal(await resolve(t, "silas hale"), null);
-  assert.equal(await resolve(t, "Silas Hale"), silas, "the exact one still resolves");
-  assert.equal(await resolve(t, "SILAS HALE"), maud, "and so does the other, exactly");
-  await t.db.query(`DELETE FROM entity_aliases WHERE name = 'SILAS HALE'`);
-  assert.equal(await resolve(t, "silas hale"), silas);
+  const tova = await entity(t, "Tova");
+  const corin = await entity(t, "Corin");
+  await alias(t, "Corin Lusk", corin);
+  await alias(t, "CORIN LUSK", tova);
+  assert.equal(await resolve(t, "corin lusk"), null);
+  assert.equal(await resolve(t, "Corin Lusk"), corin, "the exact one still resolves");
+  assert.equal(await resolve(t, "CORIN LUSK"), tova, "and so does the other, exactly");
+  await t.db.query(`DELETE FROM entity_aliases WHERE name = 'CORIN LUSK'`);
+  assert.equal(await resolve(t, "corin lusk"), corin);
 }));
 
 test("an alias is words, made by a slug, for a survivor that is there, under a name no one else holds", () => withDb(async (t) => {
-  const maud = await entity(t, "Maud");
-  const silas = await entity(t, "Silas");
-  await alias(t, "Maud Hale", maud);
-  for (const by of ["self", "self:tend", "http:dashboard", "host:merge-maud-hale-into-maud"]) await alias(t, `Maud of ${by}`, maud, by);
+  const tova = await entity(t, "Tova");
+  const corin = await entity(t, "Corin");
+  await alias(t, "Tova Lusk", tova);
+  for (const by of ["self", "self:tend", "http:dashboard", "host:merge-tova-lusk-into-tova"]) await alias(t, `Tova of ${by}`, tova, by);
 
-  await assert.rejects(alias(t, " ", maud), /entity_aliases_name_check/);
-  await assert.rejects(alias(t, "", maud), /entity_aliases_name_check/);
-  await assert.rejects(alias(t, "M.", maud, "Maud said so"), /entity_aliases_made_by_check/);
-  await assert.rejects(alias(t, "M.", maud, ""), /entity_aliases_made_by_check/);
+  await assert.rejects(alias(t, " ", tova), /entity_aliases_name_check/);
+  await assert.rejects(alias(t, "", tova), /entity_aliases_name_check/);
+  await assert.rejects(alias(t, "M.", tova, "Tova said so"), /entity_aliases_made_by_check/);
+  await assert.rejects(alias(t, "M.", tova, ""), /entity_aliases_made_by_check/);
   await assert.rejects(alias(t, "M.", 99999), /entity_aliases_entity_fk/);
-  await assert.rejects(alias(t, "Maud Hale", silas), /entity_aliases_pkey/);
-  assert.ok((await t.db.query<{ made_at: Date | null }>(`SELECT made_at FROM entity_aliases WHERE name = 'Maud Hale'`)).rows[0].made_at,
+  await assert.rejects(alias(t, "Tova Lusk", corin), /entity_aliases_pkey/);
+  assert.ok((await t.db.query<{ made_at: Date | null }>(`SELECT made_at FROM entity_aliases WHERE name = 'Tova Lusk'`)).rows[0].made_at,
     "made_at defaults to now");
 }));
 
 test("a survivor deleted takes its aliases with it", () => withDb(async (t) => {
-  const maud = await entity(t, "Maud");
-  const silas = await entity(t, "Silas");
-  await alias(t, "Maud Hale", maud);
-  await alias(t, "Silas Hale", silas);
-  await t.db.query(`DELETE FROM entities WHERE id = $1`, [silas]);
-  assert.deepEqual((await t.db.query(`SELECT name FROM entity_aliases ORDER BY name`)).rows, [{ name: "Maud Hale" }]);
-  assert.equal(await resolve(t, "Silas Hale"), null);
+  const tova = await entity(t, "Tova");
+  const corin = await entity(t, "Corin");
+  await alias(t, "Tova Lusk", tova);
+  await alias(t, "Corin Lusk", corin);
+  await t.db.query(`DELETE FROM entities WHERE id = $1`, [corin]);
+  assert.deepEqual((await t.db.query(`SELECT name FROM entity_aliases ORDER BY name`)).rows, [{ name: "Tova Lusk" }]);
+  assert.equal(await resolve(t, "Corin Lusk"), null);
 }));

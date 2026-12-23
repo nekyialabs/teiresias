@@ -190,7 +190,7 @@ test("a connection dropped mid-upsert rejects the upsert instead of crashing the
 
 test("the skip line names the mind", async () => {
   const pg = fakePostgres();
-  const env = { MIND_TENANT_SLUG: "MAUD" } as Env;
+  const env = { MIND_TENANT_SLUG: "TOVA" } as Env;
   const logged: string[] = [];
   const origLog = console.log;
   console.log = (...args: unknown[]) => { logged.push(args.join(" ")); };
@@ -199,5 +199,5 @@ test("the skip line names the mind", async () => {
   } finally {
     console.log = origLog;
   }
-  assert.ok(logged.some((l) => /skipped for MAUD/.test(l)), `logged: ${logged.join(" | ")}`);
+  assert.ok(logged.some((l) => /skipped for TOVA/.test(l)), `logged: ${logged.join(" | ")}`);
 });

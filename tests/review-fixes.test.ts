@@ -88,7 +88,7 @@ test("over the wire, an observation of 20,000 emoji is taken", async () => {
     new Request("http://mind/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mind_write", arguments: args } }) }),
     t.env, { serverName: "t", serverVersion: "0", tools: TOOLS, toolHandlers: mcpToolHandlers },
   ).then((r) => r.json() as Promise<{ result: { content: Array<{ text: string }> } }>);
-  const out = await call({ type: "observation", entity_name: "Maud", observations: ["\u{1F33F}".repeat(20_000)] });
+  const out = await call({ type: "observation", entity_name: "Tova", observations: ["\u{1F33F}".repeat(20_000)] });
   assert.match(out.result.content[0].text, /^Added 1 observation/);
 });
 

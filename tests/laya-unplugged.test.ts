@@ -21,10 +21,10 @@ import { startTestDb } from "./helpers/test-db";
 
 const tableThere = async (db: PGlite): Promise<boolean> => (await db.query<{ r: unknown }>(`SELECT to_regclass('laya_days') AS r`)).rows[0].r !== null;
 
-test("the switch list has no laya, and exactly the 28 other switches", () => {
+test("the switch list has no laya, and exactly the 31 other switches", () => {
   assert.equal(switchDef("laya"), undefined);
   assert.equal(SWITCHES.some((s) => /laya/i.test(s.key)), false);
-  assert.equal(SWITCHES.length, 28, "25 with laya; lesson_triggers made it 24 on 16 Nov 2026; the regions audit 27, link_fade unlisted 26, tool_log_trim 27 and proximity_evidence 28, on 27 Nov");
+  assert.equal(SWITCHES.length, 31, "25 with laya; lesson_triggers made it 24 on 16 Nov 2026; the regions audit 27, link_fade unlisted 26, tool_log_trim 27 and proximity_evidence 28, on 27 Nov; search_seen 29 and front_coverage 30, on 29 Nov; cue_index 31, on 1 Dec");
 });
 
 test("the route table has no Laya route", () => {
@@ -33,8 +33,8 @@ test("the route table has no Laya route", () => {
 
 test("the runtime does not read LAYA_URL, LAYA_KEY_FILE or LAYA_MODEL: a settings file that has them gives an environment without them", () => {
   const settings = {
-    BASE_MIND_SLUG: "SILAS",
-    MIND_SILAS_DATABASE: "mind_silas", MIND_SILAS_USER: "mind_silas_app", MIND_SILAS_PASSWORD: "silas-password",
+    BASE_MIND_SLUG: "CORIN",
+    MIND_CORIN_DATABASE: "mind_corin", MIND_CORIN_USER: "mind_corin_app", MIND_CORIN_PASSWORD: "corin-password",
     MIND_API_KEY: "example-api-key-for-test",
   };
   const without = buildLocalEnv(parseLocalRuntimeConfig(settings), settings);

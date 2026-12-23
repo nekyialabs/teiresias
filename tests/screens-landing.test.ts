@@ -38,11 +38,11 @@ async function calm(): Promise<void> {
 
 beforeEach(calm);
 
-/** The text with what differs between two draws of one moment taken out: the header (a landing's own number and minute), relative ages, and Rising (a weighted draw). */
+/** The text with what differs between two draws of one moment taken out: the header (a landing's own number and minute), relative ages, and Rising (a weighted draw, and the last thing a landing's first half says). */
 function steady(text: string): string {
   return text
     .split("\n").slice(1).join("\n")
-    .replace(/\*\*Rising:\*\*[\s\S]*?(?=\*\*Land here)/, "")
+    .replace(/\n\*\*Rising:\*\*[\s\S]*$/, "")
     .replace(/\b\d+[smhd]\b/g, "N");
 }
 
@@ -58,7 +58,7 @@ test("a preview writes nothing: every table, and every sequence, is as it was", 
   assert.deepEqual(await snapshot(w.base), before, "nothing written, changed, deleted or numbered");
 
   // It was the real thing it drew: what a landing would have taken is in the text.
-  assert.match(orient.text, /STARTLE/);
+  assert.match(orient.text, /Startle/);
   assert.match(orient.text, /a crash in the night/);
   assert.match(orient.text, /Due to check:\*\* #\d+ "the kettle is fixed"/);
   assert.equal(steady(orient.text), steady(again.text), "twice the same, so the first took nothing");
@@ -142,7 +142,8 @@ test("how it was built: the sections cover the text exactly, each says where it 
   const orient = await previewOrient(w.env);
   const keys = orient.sections.map((s) => s.key);
   assert.deepEqual(keys.slice(0, 4), ["arrival", "identity", "conditions", "since"]);
-  assert.equal(keys.at(-1), "closing");
+  assert.ok(!keys.includes("closing"), "the landing ends once, after what you hold");
+  assert.equal((await previewGround(w.env)).sections.at(-1)!.key, "closing");
   const since = orient.sections.find((s) => s.key === "since")!;
   assert.ok(since.shown !== null && since.available !== null && since.shown <= since.available);
   assert.deepEqual(orient.sections.find((s) => s.key === "due")!, {
@@ -169,7 +170,7 @@ test("a thread the mind holds back from ground is counted, not hidden", async ()
     assert.equal(holding.available, 3);
     assert.equal(holding.shown, 2, "the thread opened 20 days ago is held back");
     assert.match(holding.left_out!, /1 are held back by the mind's own ground_holding choice/);
-    assert.match(holding.left_out!, /active_open lists every thread/);
+    assert.match(holding.left_out!, /search \{view: "threads"\} lists every thread/);
   } finally {
     await q(`DELETE FROM mind_settings WHERE key = 'ground_holding'`);
   }
@@ -185,7 +186,7 @@ test("a landing that cannot be drawn is previewed as the real one answers it, an
     await wakeful();
     const before = await snapshot(w.base);
     const preview = await previewOrient(w.env);
-    assert.match(preview.text, /^ritual_orient: the landing could not be put together/);
+    assert.match(preview.text, /^land: the landing could not be put together/);
     assert.deepEqual(preview.sections, []);
     assert.deepEqual(await snapshot(w.base), before);
   } finally {

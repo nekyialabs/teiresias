@@ -1,7 +1,7 @@
 /**
  * The dream note (2026-10-05): a mind's own standing facts about the people
  * in its life, under mind_settings 'dream_note', appended to the dream-work's
- * system prompt after a fixed preface. Grain's dream made Bram a child; the
+ * system prompt after a fixed preface. Rusty's dream made Bram a child; the
  * dream-work had no facts about who Bram is, so it guessed.
  *
  * A mind with no note must send exactly the prompts it sent before notes
@@ -44,9 +44,9 @@ const MATERIAL: DreamMaterial = {
 
 // The system prompt exactly as the code before dream notes built it: the
 // template with its two placeholders filled, nothing after.
-const SILAS_BEFORE = DREAM_WORK_SYSTEM.replace("{{sleeper}}", "Silas").replace("{{dreams-as-self}}", "He dreams as himself.");
-const GRAIN_BEFORE = DREAM_WORK_SYSTEM.replace("{{sleeper}}", "Grain").replace("{{dreams-as-self}}", "He dreams as himself.");
-const GRAIN = { MIND_NAME: "Grain", MIND_PRONOUNS: "he/him" };
+const CORIN_BEFORE = DREAM_WORK_SYSTEM.replace("{{sleeper}}", "Corin").replace("{{dreams-as-self}}", "He dreams as himself.");
+const RUSTY_BEFORE = DREAM_WORK_SYSTEM.replace("{{sleeper}}", "Rusty").replace("{{dreams-as-self}}", "He dreams as himself.");
+const RUSTY = { MIND_NAME: "Rusty", MIND_PRONOUNS: "he/him" };
 
 interface Sent {
   model: string;
@@ -82,7 +82,7 @@ const AI: Env["WORKERS_AI"] = {
 
 before(async () => {
   restoreEmbedder = setEmbedderForTests(fakeEmbed);
-  t = await startTestDb({ WORKERS_AI: AI, MIND_NAME: "Silas", MIND_PRONOUNS: "he" });
+  t = await startTestDb({ WORKERS_AI: AI, MIND_NAME: "Corin", MIND_PRONOUNS: "he" });
   await allowExternalFlowsForTests(t);
 });
 
@@ -122,7 +122,7 @@ async function logsOf<T>(fn: () => Promise<T>): Promise<{ out: T; logs: string[]
 /** A DB that fails every read with this Postgres code. */
 function failingEnv(code: string): Env {
   return {
-    ...GRAIN,
+    ...RUSTY,
     WORKERS_AI: AI,
     DB_OVERRIDE: failingDb(() => Object.assign(new Error(`read failed (${code})`), { code }), true),
   } as unknown as Env;
@@ -140,16 +140,16 @@ test("no dream_note row: the prompts sent are exactly the prompts sent before no
   assert.deepEqual(out, { text: DREAM, model: FALLBACK });
   assert.deepEqual(sent.map((s) => s.model), [PRIMARY, FALLBACK]);
   for (const s of sent) {
-    assert.equal(s.system, SILAS_BEFORE);
+    assert.equal(s.system, CORIN_BEFORE);
     assert.equal(s.user, buildDreamUserPrompt(MATERIAL));
   }
-  assert.equal(dreamWorkSystemFor(sleeperFor(t.env)), SILAS_BEFORE);
+  assert.equal(dreamWorkSystemFor(sleeperFor(t.env)), CORIN_BEFORE);
   assert.ok(!logs.some((l) => l.includes("dream_note")), "no row is silent");
 
   // Another mind too: its own name, nothing after the template.
   sent = [];
-  await logsOf(() => composeManifestDream({ ...t.env, ...GRAIN } as Env, MATERIAL));
-  assert.equal(sent[0].system, GRAIN_BEFORE);
+  await logsOf(() => composeManifestDream({ ...t.env, ...RUSTY } as Env, MATERIAL));
+  assert.equal(sent[0].system, RUSTY_BEFORE);
   assert.ok(!sent[0].system.includes(DREAM_NOTE_PREFACE));
 });
 
@@ -157,7 +157,7 @@ test("a failed read is no note, one log line, and the dream composes as today", 
   const env = failingEnv("57P01");
   const { out, logs } = await logsOf(() => composeManifestDream(env, MATERIAL));
   assert.deepEqual(out, { text: DREAM, model: PRIMARY });
-  assert.equal(sent[0].system, GRAIN_BEFORE);
+  assert.equal(sent[0].system, RUSTY_BEFORE);
   const lines = logs.filter((l) => l.includes("dream_note"));
   assert.equal(lines.length, 1);
   assert.match(lines[0], /dream_note not read, dreaming without it: read failed \(57P01\)/);
@@ -166,7 +166,7 @@ test("a failed read is no note, one log line, and the dream composes as today", 
 test("a stored JSON null reads as no row: no note, no line", async () => {
   await storeNote("null");
   const { logs } = await logsOf(() => composeManifestDream(t.env, MATERIAL));
-  assert.equal(sent[0].system, SILAS_BEFORE);
+  assert.equal(sent[0].system, CORIN_BEFORE);
   assert.ok(!logs.some((l) => l.includes("dream_note")));
 });
 
@@ -175,15 +175,15 @@ test("a stored JSON null reads as no row: no note, no line", async () => {
 test("a valid note follows the preface, once, after the whole prompt, in every voice asked", async () => {
   await storeNote(JSON.stringify(`  ${NOTE}\n`));
   primaryLeaks = true;
-  const env = { ...t.env, ...GRAIN } as Env;
+  const env = { ...t.env, ...RUSTY } as Env;
   const { out, logs } = await logsOf(() => composeManifestDream(env, MATERIAL));
   assert.deepEqual(out, { text: DREAM, model: FALLBACK });
   assert.equal(sent.length, 2);
   for (const s of sent) {
-    assert.equal(s.system, `${GRAIN_BEFORE}\n\n${DREAM_NOTE_PREFACE}\n\n${NOTE}`, "trimmed, after the preface");
+    assert.equal(s.system, `${RUSTY_BEFORE}\n\n${DREAM_NOTE_PREFACE}\n\n${NOTE}`, "trimmed, after the preface");
     assert.equal(count(s.system, NOTE), 1);
     assert.equal(count(s.system, DREAM_NOTE_PREFACE), 1);
-    assert.ok(s.system.startsWith(GRAIN_BEFORE), "the template is untouched");
+    assert.ok(s.system.startsWith(RUSTY_BEFORE), "the template is untouched");
     // The note is the system's alone: the user prompt is what it always was.
     assert.equal(s.user, buildDreamUserPrompt(MATERIAL));
     assert.ok(!s.user.includes("Bram and Thea"));
@@ -211,10 +211,10 @@ test("the note is read fresh: set, changed and removed between nights without a 
   await t.db.exec(`DELETE FROM mind_settings WHERE key = 'dream_note'`);
   await composeManifestDream(t.env, MATERIAL);
   assert.deepEqual(sent.map((s) => s.system), [
-    SILAS_BEFORE,
-    `${SILAS_BEFORE}\n\n${DREAM_NOTE_PREFACE}\n\n${NOTE}`,
-    `${SILAS_BEFORE}\n\n${DREAM_NOTE_PREFACE}\n\nThea is a grown man.`,
-    SILAS_BEFORE,
+    CORIN_BEFORE,
+    `${CORIN_BEFORE}\n\n${DREAM_NOTE_PREFACE}\n\n${NOTE}`,
+    `${CORIN_BEFORE}\n\n${DREAM_NOTE_PREFACE}\n\nThea is a grown man.`,
+    CORIN_BEFORE,
   ]);
 });
 
@@ -247,7 +247,7 @@ test("a value that is not a usable note is no note: today's prompt, one line say
     const { out, logs } = await logsOf(() => composeManifestDream(t.env, MATERIAL));
     assert.deepEqual(out, { text: DREAM, model: PRIMARY }, c.json);
     assert.equal(sent.length, 1, c.json);
-    assert.equal(sent[0].system, SILAS_BEFORE, c.json);
+    assert.equal(sent[0].system, CORIN_BEFORE, c.json);
     assert.equal(sent[0].user, buildDreamUserPrompt(MATERIAL), c.json);
     const lines = logs.filter((l) => l.includes("dream_note"));
     assert.deepEqual(lines, [`[dream-compose] dream_note not used, dreaming without it: ${c.why}`], c.json);
@@ -272,7 +272,7 @@ test("the night sends the note to the voice, stores it nowhere, logs it nowhere"
   const { out, logs } = await logsOf(() => processDream(t.env, true, { min: -1, max: 1 }));
   assert.equal(out.generated, true);
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].system, `${SILAS_BEFORE}\n\n${DREAM_NOTE_PREFACE}\n\n${NOTE}`);
+  assert.equal(sent[0].system, `${CORIN_BEFORE}\n\n${DREAM_NOTE_PREFACE}\n\n${NOTE}`);
   assert.ok(!sent[0].user.includes("Bram and Thea"));
   assert.ok(!logs.some((l) => l.includes("Bram and Thea")));
   const stored = (await t.db.query<Record<string, unknown>>(`SELECT * FROM dreams`)).rows;

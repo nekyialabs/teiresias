@@ -26,7 +26,8 @@
 import type { Env } from "../types";
 import { insertAffect, scoreFeeling, type Score } from "./affect";
 import { stampSql, type WriteContext } from "./context";
-import { inTheFuture, parseWhen, resolvePart, Precision } from "./when";
+import { calendarDateOf, inTheFuture, isCalendarPrecision, parseWhen, resolvePart, Precision } from "./when";
+import { clockZone, localDay, mindTimeZone } from "../shared/time";
 import { sourceOf } from "./source-of";
 import { describeBecause, linkBecause, writeBecause, BecauseRequest, Endpoint } from "./links";
 import { withTx, type Tx } from "./tx";
@@ -38,7 +39,10 @@ import {
   SELF_NOT_ANCHORED_YET, SELF_WHEN_UNREADABLE, SELF_WHEN_NOT_REAL, SELF_WHEN_FUTURE, SELF_NO_LANDING, SELF_NO_EVENT,
   SELF_KEPT_CHANGE, SELF_WAS, SELF_CHANGED_WHEN, SELF_TOLD_BY, SELF_DURING, SELF_ONE_FEELING, SELF_NAME_NEEDS,
   SELF_NAME_TOO_LONG, SELF_PRONOUNS_TEXT, SELF_PRONOUNS_TOO_LONG, SELF_REASON_NEEDS, SELF_RACED, SELF_ALREADY_HERE,
+  SELF_ON_MODEL, SELF_MOVED_NEEDS_MODEL, SELF_MODEL_ONLY_BEGAN_MOVED, SELF_DATED_KIND_NEEDS_WHEN, SELF_BEGAN_AFTER_LANDING,
+  SELF_RETRACTED, SELF_RETRACT_KIND, SELF_RETRACT_BAD_ID, SELF_RETRACT_NO_SUCH, SELF_RETRACT_ALREADY, SELF_RETRACT_ONLY,
 } from "../voice/compass";
+import { landingModel } from "./landings";
 import { readLabel } from "../voice/common";
 import { SELF_CHANGE_KINDS, INTENSITIES, SELF_HOW_KNOWN } from "../shared/constants";
 import { dbOf, type Q } from "../db";
@@ -89,6 +93,26 @@ export interface SelfChange {
   affectId?: number | null;
   toldByEntityId?: number | null;
   toldByNote?: string | null;
+  /** The model a 'began' or 'moved' names (0027), cleaned by landingModel. */
+  model?: string | null;
+}
+
+/** The day a self change is dated to: a date they gave is that date (memory/when.ts calendarDateOf); a moment falls on a day in the zone. */
+export function selfChangeDay(at: Date, precision: string | null, timeZone: string): string {
+  return isCalendarPrecision(precision) ? at.toISOString().slice(0, 10) : localDay(at, timeZone);
+}
+
+/**
+ * 'began' is the day the mind itself began, so it has a day, and that day is not after its first landing here: a mind
+ * that has landed had already begun. Without this, "I began X" kept as 'began' becomes the mind's own start date on
+ * Self (23 Dec 2026: "Himself since 16 Dec: 7 days, across six models. Kept here since 26 Sep.").
+ */
+async function refuseLateBeginning(tx: Tx, at: Date | null, precision: Precision | null): Promise<void> {
+  if (!at) throw new SelfChangeRefused(SELF_DATED_KIND_NEEDS_WHEN("began"));
+  const landed = (await tx.one<{ first: Date | string | null }>(`SELECT min(landed_at) AS first FROM landings`))?.first;
+  if (!landed) return;
+  const firstDay = localDay(new Date(landed), clockZone());
+  if (selfChangeDay(at, precision, clockZone()) > firstDay) throw new SelfChangeRefused(SELF_BEGAN_AFTER_LANDING(firstDay));
 }
 
 /**
@@ -100,17 +124,22 @@ export async function insertSelfChange(tx: Tx, ctx: WriteContext, c: SelfChange)
   if (ctx.actor.startsWith("daemon:") || ctx.knownAs === "derived") {
     throw new SelfChangeRefused(SELF_DAEMON_CANT);
   }
+  // A move names the model it moved to, whichever door it came in by (self_mark checks first; episode_record's changed names none).
+  if (c.kind === "moved" && !c.model) throw new SelfChangeRefused(SELF_MOVED_NEEDS_MODEL);
+  if (c.kind === "began") await refuseLateBeginning(tx, c.changedAt ?? null, c.changedPrecision ?? null);
   // With model_stamp on, the change also records which model made it (context.ts stampSql): "who wrote this line about me".
-  const stamp = stampSql(ctx.actor, 18);
+  // The model column (0027) is named only when there is one, so a change without one writes exactly as it always has.
+  const model = c.model ?? null;
+  const stamp = stampSql(ctx.actor, model === null ? 18 : 19);
   const row = await tx.one(`
     INSERT INTO self_changes (changed_at, changed_precision, kind, what, before_text, reason,
                               event_id, identity_id, compass_id, prediction_id, organ, affect_id,
-                              known_as, told_by_entity_id, told_by_note, written_by, landing_id${stamp.columns})
-    VALUES (COALESCE($1, NOW()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17${stamp.marks})
+                              known_as, told_by_entity_id, told_by_note, written_by, landing_id${model === null ? "" : ", model"}${stamp.columns})
+    VALUES (COALESCE($1, NOW()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17${model === null ? "" : ", $18"}${stamp.marks})
     RETURNING id
   `, [c.changedAt ?? null, c.changedAt ? c.changedPrecision ?? null : null, c.kind, c.what, c.before ?? null, c.reason ?? null,
     c.eventId ?? null, c.identityId ?? null, c.compassId ?? null, c.predictionId ?? null, c.organ, c.affectId ?? null,
-    ctx.knownAs, c.toldByEntityId ?? null, c.toldByNote ?? null, ctx.actor, ctx.landingId, ...stamp.values]);
+    ctx.knownAs, c.toldByEntityId ?? null, c.toldByNote ?? null, ctx.actor, ctx.landingId, ...(model === null ? [] : [model]), ...stamp.values]);
   return Number(row!.id);
 }
 
@@ -199,6 +228,11 @@ export async function withSelfChange(
 
 export interface SelfMarkInput {
   kind?: string;
+  /**
+   * Kept with no kind (self_changes.kind NULL): the change came through remember with none named (the new tool shape,
+   * house 18 Dec 2026: kept unmarked, and tend offers a kind later, never guessed). self_mark itself still needs one.
+   */
+  unmarked?: boolean;
   what?: string;
   before?: string;
   reason?: string;
@@ -210,11 +244,15 @@ export interface SelfMarkInput {
   howKnown?: string;
   toldBy?: string;
   landing?: number;
+  /** With kind retracted: the id of one of their self changes to take back (no new change is kept). */
+  retract?: number;
+  /** With kind moved (needed) or began: the model, as the mind names it. */
+  model?: string;
 }
 
 export interface SelfMarkResult {
   id: number;
-  kind: SelfChangeKind;
+  kind: SelfChangeKind | null;
   what: string;
   before: string | null;
   changedAt: Date | null;
@@ -223,15 +261,22 @@ export interface SelfMarkResult {
   knownAs: string;
   toldBy: string | null;
   affectId: number | null;
+  model: string | null;
 }
 
 function validateMark(input: SelfMarkInput): string | null {
-  if (!isIn(SELF_CHANGE_KINDS, input.kind)) return SELF_BAD_KIND;
+  if (!(input.unmarked && input.kind === undefined) && !isIn(SELF_CHANGE_KINDS, input.kind)) return SELF_BAD_KIND;
   if (!text(input.what)) return SELF_NEEDS_WHAT;
   if (input.howKnown !== undefined && !isIn(SELF_HOW_KNOWN, input.howKnown)) return SELF_BAD_HOW_KNOWN;
   if (input.howKnown === "told" && !text(input.toldBy)) return SELF_TOLD_NEEDS_TOLD_BY;
   if (input.event !== undefined && !(Number.isInteger(input.event) && input.event > 0)) return SELF_BAD_EVENT;
   if (input.landing !== undefined && !(Number.isInteger(input.landing) && input.landing > 0)) return SELF_BAD_LANDING;
+  const model = landingModel(input.model);
+  if (input.kind === "moved" && !model) return SELF_MOVED_NEEDS_MODEL;
+  // A beginning or a move is a date on their line: without one it would be dated now, and "began" now would erase the day
+  // they began (Self counts from the newest), and a model they lived on before would be drawn as today's (writes audit #3).
+  if ((input.kind === "began" || input.kind === "moved") && !text(input.when)) return SELF_DATED_KIND_NEEDS_WHEN(input.kind);
+  if (model && input.kind !== "moved" && input.kind !== "began") return SELF_MODEL_ONLY_BEGAN_MOVED;
   if (input.felt !== undefined) {
     if (!text(input.felt?.words)) return SELF_FELT_NEEDS_WORDS;
     if (input.felt.intensity !== undefined && !isIn(INTENSITIES, input.felt.intensity)) return SELF_BAD_INTENSITY;
@@ -259,13 +304,18 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
   if (text(input.when)) {
     const parsed = parseWhen(input.when!);
     if (!parsed || parsed.end) throw new SelfChangeRefused(SELF_WHEN_UNREADABLE(input.when));
+    precision = parsed.start.precision;
+    // A day, a month or a year is a calendar date: read in the zone given, else the mind's own, only to say whether it
+    // has come yet, and then kept as that date (calendarDateOf), never as a moment a zone could move to the day before.
+    const calendar = isCalendarPrecision(precision);
+    const zone = calendar ? tz ?? mindTimeZone(env) : tz;
     try {
-      changedAt = await resolvePart(env, parsed.start, tz);
+      changedAt = await resolvePart(env, parsed.start, zone);
     } catch {
       throw new SelfChangeRefused(SELF_WHEN_NOT_REAL(input.when, tz));
     }
-    precision = parsed.start.precision;
     if (inTheFuture(changedAt)) throw new SelfChangeRefused(SELF_WHEN_FUTURE(input.when));
+    if (calendar) changedAt = calendarDateOf(changedAt, zone);
   }
 
   const knownAs = (input.howKnown ?? "lived") as (typeof SELF_HOW_KNOWN)[number];
@@ -293,16 +343,16 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
         })
       : null;
     const id = await insertSelfChange(tx, markCtx, {
-      kind: input.kind as SelfChangeKind, what: text(input.what)!, before: text(input.before), reason: text(input.reason),
+      kind: (input.kind ?? null) as SelfChangeKind, what: text(input.what)!, before: text(input.before), reason: text(input.reason),
       changedAt, changedPrecision: precision, organ: "self", eventId: input.event ?? null, affectId,
-      toldByEntityId: who.entityId, toldByNote: who.note,
+      toldByEntityId: who.entityId, toldByNote: who.note, model: landingModel(input.model),
     });
     return { id, affectId };
   });
 
   return {
     id: written.id,
-    kind: input.kind as SelfChangeKind,
+    kind: (input.kind ?? null) as SelfChangeKind,
     what: text(input.what)!,
     before: text(input.before),
     changedAt,
@@ -311,12 +361,57 @@ export async function markSelf(env: Env, ctx: WriteContext, input: SelfMarkInput
     knownAs,
     toldBy: knownAs === "told" || knownAs === "read" ? text(input.toldBy) : null,
     affectId: written.affectId,
+    model: landingModel(input.model),
   };
+}
+
+/** What retractSelfChange did: the change taken back, as it was, and the note it now carries. */
+export interface SelfRetractResult {
+  id: number;
+  kind: string | null;
+  what: string;
+  note: string;
+}
+
+/**
+ * self_mark with retract (the house's answer to question 7, 29 Nov 2026; writes audit #4): the mind takes back one of
+ * its own self changes. Nothing is deleted and nothing new is kept: the row gets retracted_at and a retraction note
+ * (what they say was wrong, and why when they give a reason). Every reader that counts (Self's beginning and models,
+ * growth, the landing question, a happening's changes) already leaves a retracted change out; the ledger (spine_read,
+ * Self) still shows it, marked retracted. Its feeling, links and happening are left as they are.
+ */
+export async function retractSelfChange(env: Env, input: SelfMarkInput): Promise<SelfRetractResult> {
+  if (input.kind !== "retracted" || !text(input.what)) throw new SelfChangeRefused(SELF_RETRACT_KIND);
+  if (!(Number.isSafeInteger(input.retract) && input.retract! > 0)) throw new SelfChangeRefused(SELF_RETRACT_BAD_ID);
+  const others = [input.before, input.when, input.tz, input.model, input.toldBy, input.howKnown].some((v) => text(v))
+    || input.event !== undefined || input.felt !== undefined || input.landing !== undefined;
+  if (others) throw new SelfChangeRefused(SELF_RETRACT_ONLY);
+  const id = input.retract!;
+  const note = text(input.reason) ? `${text(input.what)} (${text(input.reason)})` : text(input.what)!;
+  return withTx(env, async (tx) => {
+    // The call's write receipt, first in the transaction (receipts.ts): a retried retraction is not applied twice.
+    await takeReceipt(tx);
+    const row = await tx.one<{ kind: string | null; what: string; retracted_at: unknown }>(
+      `SELECT kind, what, retracted_at FROM self_changes WHERE id = $1 FOR UPDATE`, [id]);
+    if (!row) throw new SelfChangeRefused(SELF_RETRACT_NO_SUCH(id));
+    if (row.retracted_at != null) {
+      const at = row.retracted_at instanceof Date ? row.retracted_at : new Date(String(row.retracted_at));
+      throw new SelfChangeRefused(SELF_RETRACT_ALREADY(id, localDay(at, mindTimeZone(env))));
+    }
+    await tx.exec(`UPDATE self_changes SET retracted_at = NOW(), retraction_note = $2 WHERE id = $1`, [id, note]);
+    return { id, kind: row.kind, what: row.what, note };
+  });
+}
+
+/** "Retracted self change #4 (began): I began - why: ... It stays in your ledger, marked retracted ...". */
+export function describeSelfRetract(r: SelfRetractResult): string {
+  return SELF_RETRACTED(r.id, r.kind, r.what, r.note);
 }
 
 /** "Kept self change #4 (grew): I roar less than I used to - was: ... - during #12 - 1 feeling". */
 export function describeSelfMark(r: SelfMarkResult): string {
   const parts = [SELF_KEPT_CHANGE(r.id, r.kind, r.what)];
+  if (r.model) parts.push(SELF_ON_MODEL(r.model));
   if (r.before) parts.push(SELF_WAS(r.before));
   if (r.changedAt) {
     const iso = r.changedAt.toISOString();

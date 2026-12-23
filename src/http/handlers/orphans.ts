@@ -10,7 +10,7 @@ import { dbOf } from "../../db";
 /** The archive door's answer for a memory the mind kept. */
 function keptRefusal(id: number): Response {
   return jsonResponse({
-    error: `observation ${id} is kept by the mind (mind_archive keep): it is not archived from here; the mind can unkeep it`,
+    error: `observation ${id} is kept by the mind (edit {action: "keep"}): it is not archived from here; the mind can unkeep it`,
     kept: true,
   }, 409);
 }

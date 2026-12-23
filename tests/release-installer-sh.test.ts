@@ -275,7 +275,7 @@ test("install.sh: off a terminal it prints the picked banner and the ok lines as
   assert.equal(r.out.includes(String.fromCharCode(27)), false, "no escape sequence when stdout is not a terminal");
   assert.match(r.out, /^[\x09\x0a\x20-\x7e]*$/, "ASCII only");
   const lines = r.out.split("\n");
-  // The banner is the one Maud picked, the same rows the CLI prints (src/cli/art.ts), after one blank line.
+  // The banner is the one Tova picked, the same rows the CLI prints (src/cli/art.ts), after one blank line.
   assert.deepEqual(lines.slice(1, 1 + BANNER.length), [...BANNER]);
   const oks = lines.filter((l) => /^ {2}ok /.test(l));
   assert.ok(oks.length >= 4, r.out);

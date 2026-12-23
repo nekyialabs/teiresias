@@ -56,7 +56,7 @@ export const SWITCHES: readonly SwitchDef[] = [
   feature("links"),
   feature("link_names", ["links"]),
   feature("lessons"),
-  feature("lesson_proposals", ["external_consolidation"]),
+  feature("lesson_proposals", ["external_consolidation", "lessons"]),
   feature("thread_areas"),
   feature("idle_thresholds"),
   // link_fade is not listed (audit 27 Nov 2026, finding 6): it can only lower a daemon-made link that no mind confirmed,
@@ -73,6 +73,7 @@ export const SWITCHES: readonly SwitchDef[] = [
   feature("identity_diff"),
   feature("fade_question", ["lessons"]),
   feature("cue"),
+  feature("cue_index"),
   feature("lesson_triggers", ["lessons"]),
   // Bug fixes of the regions audit (27 Nov 2026): on unless stored false, as dormancy.
   { key: "drive_house_fade", kind: "feature", editable: true, defaultOn: true, junkIsOn: true },
@@ -80,6 +81,8 @@ export const SWITCHES: readonly SwitchDef[] = [
   feature("lesson_strength_rank", ["lessons"]),
   feature("tool_log_trim"),
   feature("proximity_evidence"),
+  feature("search_seen"),
+  feature("front_coverage"),
   { key: "dormancy", kind: "feature", editable: true, defaultOn: true, junkIsOn: true },
   { key: "pride_visible", kind: "visibility", editable: false, defaultOn: true, junkIsOn: false },
 ];

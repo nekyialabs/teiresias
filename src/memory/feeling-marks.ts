@@ -1,6 +1,7 @@
 /** Who wrote a feeling, in the words ritual_orient, bond_enter and episode_recall put after it (mine, told by, read), and whether another engine wrote it. */
 
 import { formatClock } from "../shared/time";
+import { sameModel } from "../shared/model-name";
 import { WORDS, LANDED_AS, ORIENT_DURING, ORIENT_TOLD_BY_AT } from "../voice/orient";
 import { readLabel } from "../voice/common";
 
@@ -46,15 +47,9 @@ export function feelingOwnership(mark: FeelingMark | undefined, now = new Date()
 export function otherEngine(landedAs: string | null | undefined, currentModel: string | null): string {
   const was = landedAs?.trim();
   const now = currentModel?.trim();
-  if (!was || !now || modelFamily(was) === modelFamily(now)) return "";
+  if (!was || !now || sameModel(was, now)) return "";
   return LANDED_AS(was);
 }
 
-/**
- * A model name reduced to compare: lower case, the part before " / " or a
- * cron note, "claude" dropped, letters and digits only. "gpt-5.5 / openai-codex
- * cron" and "gpt-5.5" are one; "Opus 5.5" and "claude-opus-5-5" are one.
- */
-export function modelFamily(model: string): string {
-  return model.toLowerCase().split("/")[0].replace(/\bcron\b/g, "").replace(/claude/g, "").replace(/[^a-z0-9]/g, "");
-}
+// The family rule lives with the other model-name rules (shared/model-name.ts); kept exported here for its readers.
+export { modelFamily } from "../shared/model-name";

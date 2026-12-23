@@ -27,7 +27,7 @@ test("a bare % (or any wildcard) deletes nothing", async () => {
     assert.equal(await left(), 3, id);
   }
   // an underscore is not a one-character wildcard: this prefix would match only if _ were
-  assert.match((await tense({ action: "sit", tension_id: "tension-2026111_1030" })).error, /not found/);
+  assert.match((await tense({ action: "sit", tension_id: "tension-2026111_1030" })).error, /There is no tension/);
 });
 
 test("a prefix that starts two tensions is refused with how many, and nothing is written", async () => {

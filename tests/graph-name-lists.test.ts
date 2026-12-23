@@ -18,15 +18,15 @@ let env: Env;
 before(async () => { t = await startTestDb(); env = t.env as unknown as Env; });
 after(async () => { await t.stop(); });
 
-let robin = 0; let tamsin = 0; let quill = 0;
+let robin = 0; let tamsin = 0; let bryce = 0;
 beforeEach(async () => {
   await t.db.exec(`DELETE FROM mind_self; DELETE FROM entity_aliases; DELETE FROM entities;
     DELETE FROM mind_settings WHERE key IN ('name_allow', 'cue_hint_always_here', 'cue_mode')`);
   const e = async (name: string, type: string): Promise<number> => (await dbOf(env).one<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id`, [name, type]))!.id;
   robin = await e("Robin", "person");
   tamsin = await e("Tamsin", "person");
-  quill = await e("Quill", "self");
-  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [quill]);
+  bryce = await e("Bryce", "self");
+  await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [bryce]);
   await t.db.query(`INSERT INTO entity_aliases (entity_id, name, made_by) VALUES ($1, 'Tam', 'test:alias')`, [tamsin]);
 });
 
@@ -56,7 +56,7 @@ test("list says the cue mode as it is, and does not change it", async () => {
 test("allow: the default case is capital, and the reply says how to widen it", async () => {
   const out = await call({ action: "allow", name: "  Hope " });
   assert.match(out, /Added 'Hope'.*only where it starts with a capital/);
-  assert.match(out, /call allow again with case "any"/);
+  assert.match(out, /shape \{action: "name_allow"\} again with case "any"/);
   assert.match(out, /next run/);
   assert.deepEqual(await stored("name_allow"), [{ name: "Hope", case: "capital" }]);
 });
@@ -83,9 +83,9 @@ test("allow: empty names and a missing name are refused", async () => {
 });
 
 test("allow: the mind's own self is allowed, and the reply says it is still skipped", async () => {
-  const out = await call({ action: "allow", name: "quill" });
+  const out = await call({ action: "allow", name: "bryce" });
   assert.match(out, /name of your own self.*changes nothing/);
-  assert.deepEqual(await stored("name_allow"), [{ name: "quill", case: "capital" }]);
+  assert.deepEqual(await stored("name_allow"), [{ name: "bryce", case: "capital" }]);
 });
 
 test("unallow removes a name, says when it was not there, and removing the last leaves []", async () => {

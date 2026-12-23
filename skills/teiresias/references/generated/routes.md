@@ -11,7 +11,7 @@ A request is for one mind: its key (or connector secret) picks the mind, and the
 | Who | Meaning |
 |---|---|
 | `public` | no credential is asked (a door may still refuse: first-run only, a wrong password, a Host it does not answer to). |
-| `mind-key` | that mind's own key (Bearer or Basic), or the internal key. |
+| `mind-key` | that mind's own key (Bearer or Basic), and nothing else. |
 | `mind` | that mind's own key; for GET and HEAD a session for that mind works too. Which mind is chosen by the key. |
 | `connector` | the connector secret in the path, or the mind's key. |
 | `admin` | the admin key, or a house session. Reads across minds. |
@@ -48,8 +48,8 @@ A request is for one mind: its key (or connector secret) picks the mind, and the
 
 | Method | Path | Who | Answered by | What it does |
 |---|---|---|---|---|
-| GET | `/api/search` | mind | `handleApiSearch` (`src/http/handlers/search.ts`) | Search the mind's memories with the same ranking as `mind_search`, as JSON. |
-| GET | `/api/health` | mind | `handleApiHealth` (`src/http/handlers/health.ts`) | `mind_health` as text, wrapped in JSON. |
+| GET | `/api/search` | mind | `handleApiSearch` (`src/http/handlers/search.ts`) | Search the mind's memories with the same ranking as `search`, as JSON. |
+| GET | `/api/health` | mind | `handleApiHealth` (`src/http/handlers/health.ts`) | `health` as text, wrapped in JSON. |
 | GET | `/api/telemetry` | mind | `handleApiTelemetry` (`src/http/handlers/telemetry.ts`) | The same diagnostics as structured JSON, for the dashboard's health page. |
 | POST | `/api/process` | mind | `handleApiProcess` (`src/http/handlers/daemon.ts`) | Run one daemon tick for this mind now (the HTTP form of `/process`). |
 | POST | `/api/cue` | mind | `handleApiCue` (`src/http/handlers/cue.ts`) | The cue (docs/cue.md): body `{ message, session }`, answers `{ reason, text, lines }` with zero to two lines of the mind's own memory to put under the person's message. Empty with the `cue` switch off, past a deadline (about 0.8 s) and on any error. Writes nothing and keeps no message. A Claude Code hook calls it (`skills/teiresias/hooks/cue.mjs`). With `dry: true` (and optionally `as_of`, `hub`, `cue_journals`, `rare_uncommon`, `lowers_only`, `passages`) it is a test of the mind's own cue: the candidates before the gate, with the gate's verdict on each; it needs no `cue` switch, marks nothing seen and counts nothing. |
@@ -102,13 +102,13 @@ A request is for one mind: its key (or connector secret) picks the mind, and the
 | GET | `/api/weather` | mind | `handleApiInnerWeather` (`src/http/handlers/inner-weather.ts`) | The inner weather now. |
 | GET | `/api/weather/trend` | mind | `handleApiWeatherTrend` (`src/http/handlers/weather-trend.ts`) | Mood by day over `?days=` (default 7). |
 | GET | `/api/weather/cloud` | mind | `handleApiMoodCloud` (`src/http/handlers/mood-cloud.ts`) | The mood cloud's weighted words (empty unless the `mood_cloud` switch is on). |
-| GET | `/api/predictions` | mind | `handleApiPredictions` (`src/http/handlers/predictions.ts`) | The predictions ledger, newest first. Read-only: claims are made only through the `predict` tools. |
+| GET | `/api/predictions` | mind | `handleApiPredictions` (`src/http/handlers/predictions.ts`) | The predictions ledger, newest first. Read-only: claims are made only through `remember {as: "claim"}` and `edit {action: "claim_resolved"}`. |
 | POST | `/api/drives/env` | mind | `handleApiDrivesEnv` (`src/http/handlers/drives-env.ts`) | A device or house pushes an environment reading to the drive layer (one `drive_states` row; nothing else is written). |
 | GET | `/api/self` | mind | `src/http/handlers/screens.ts` | The names of the views a mind can read about itself. |
 | GET | `/api/self/:view` | mind | `src/http/handlers/screens.ts` | One of the mind's own views (the views are listed below the table). Read-only: nothing is marked as read, no tick, no landing. |
 | GET | `/api/dreams/living-surface` | mind | `handleApiLivingSurface` (`src/http/handlers/living-surface.ts`) | The full structured snapshot of the last tick. |
 | GET | `/api/dreams/last` | mind | `handleApiDreamLast` (`src/http/handlers/dream-last.ts`) | The most recent dream, whole. |
-| GET | `/api/dreams/proposals` | mind | `handleApiProposals` (`src/http/handlers/proposals.ts`) | What the daemon has proposed and is waiting on (the same queue as `ritual_tend`). |
+| GET | `/api/dreams/proposals` | mind | `handleApiProposals` (`src/http/handlers/proposals.ts`) | What the daemon has proposed and is waiting on (the same queue as `tend`). |
 | POST | `/api/dreams/proposals/:id/accept` | mind | `handleApiProposals` (`src/http/handlers/proposals.ts`) | Accept a proposal. |
 | POST | `/api/dreams/proposals/:id/reject` | mind | `handleApiProposals` (`src/http/handlers/proposals.ts`) | Reject a proposal. |
 | GET | `/api/dreams/orphans` | mind | `handleApiOrphans` (`src/http/handlers/orphans.ts`) | Memories nothing has surfaced for a long time. |

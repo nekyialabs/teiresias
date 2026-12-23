@@ -1,4 +1,4 @@
-// Read-side fixes from Faber's tools_v2 report of 5 Oct 2026
+// Read-side fixes from Ewart's tools_v2 report of 5 Oct 2026
 // (point 11), each read on the
 // path the server runs: the database's TimeZone is Europe/London, and the pg
 // driver hands a DATE back as a Date at midnight in this process's zone,
@@ -98,7 +98,7 @@ test("predict with no claim: a claim past its day is flagged overdue, and each d
 
   const listed = await call("predict", {});
   assert.doesNotMatch(listed, /GMT|Summer Time|\d\d:\d\d:\d\d/, listed);
-  assert.match(listed, /^=== OPEN PREDICTIONS — oldest first \(5, 2 overdue\) ===\n/);
+  assert.match(listed, /^=== OPEN CLAIMS, oldest first \(5, 2 overdue\) ===\n/);
   const lines = listed.split("\n").slice(1);
   assert.deepEqual(lines, [
     `#${rowanClaim} · open ⚑ OVERDUE · "the rowan fruits by mid-August" · expect by ${shown("2026-08-19")}`,
@@ -112,12 +112,12 @@ test("predict with no claim: a claim past its day is flagged overdue, and each d
 
 test("predict, predict_resolve and predict_contest show the date as the house shows a day", async () => {
   const made = await handlePredict(t.env, { claim: "the rowan fruits", expect_by: "2025-08-19" });
-  assert.match(made, /^Claimed — #(\d+) · open ⚑ OVERDUE · "the rowan fruits" · expect by 19 Aug 2025\n/, made);
+  assert.match(made, /^Claimed: #(\d+) · open ⚑ OVERDUE · "the rowan fruits" · expect by 19 Aug 2025\n/, made);
   const id = Number(/#(\d+)/.exec(made)![1]);
 
   const contested = await handlePredictContest(t.env, { id, claim: "it fruits in September", expect_by: "2099-09-30" });
-  assert.match(contested, /^Contested — new claim #(\d+): "it fruits in September" · expect by 30 Sep 2099\n/, contested);
-  const newer = Number(/new claim #(\d+)/.exec(contested)![1]);
+  assert.match(contested, /^Contested\. New claim #(\d+): "it fruits in September" · expect by 30 Sep 2099\n/, contested);
+  const newer = Number(/New claim #(\d+)/.exec(contested)![1]);
 
   const resolved = await handlePredictResolve(t.env, { id: newer, status: "held", resolution: "it did" });
   assert.equal(resolved, `Resolved — #${newer} · held · "it fruits in September" · expect by 30 Sep 2099 · contests #${id} · resolution: it did`);
@@ -167,21 +167,15 @@ async function felt(words: string, at: string, toward: number | null = null): Pr
      VALUES ($1, 'present', $2, 'weather', $3, 'lived', 'self')`, [words, toward, at]);
 }
 
-async function moodAt(at: string, dominant: string): Promise<void> {
-  await t.db.query(`INSERT INTO mood_log (logged_at, dominant, valence, arousal, signals) VALUES ($1, $2, 0.4, 0.3, 5)`, [at, dominant]);
-}
-
 async function seedWeather(): Promise<void> {
-  const maud = Number((await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`))[0].id);
+  const tova = Number((await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`))[0].id);
+  // The curve is each day's own feelings (round 2, phase 4), so each day with a word has three feeling words.
   // British Summer Time: written at 22:07 on 4 Oct (21:07 UTC), and just after midnight on 5 Oct (23:30 UTC on the 4th).
-  await felt("grateful she named the stall", "2026-10-04T22:07:00+01:00", maud);
-  await felt("glad of the morning", "2026-10-05T00:30:00+01:00", maud);
-  await moodAt("2026-10-04T22:07:00+01:00", "grateful");
-  await moodAt("2026-10-05T00:30:00+01:00", "glad");
-  // Greenwich Mean Time: late on 15 Jan, and just after midnight on 16 Jan.
-  await felt("cold and fond", "2026-01-15T23:30:00+00:00", maud);
+  await felt("grateful, named the stall, warm", "2026-10-04T22:07:00+01:00", tova);
+  await felt("glad, of the morning, light", "2026-10-05T00:30:00+01:00", tova);
+  // Greenwich Mean Time: late on 15 Jan, and just after midnight on 16 Jan (two words: too few for a word that day).
+  await felt("fond, cold, quiet", "2026-01-15T23:30:00+00:00", tova);
   await felt("the frost, quietly", "2026-01-16T00:30:00+00:00");
-  await moodAt("2026-01-15T23:30:00+00:00", "fond");
 }
 
 /** The lines under a heading of the trend, up to the next blank line. */
@@ -197,19 +191,19 @@ function section(trend: string, heading: string): string[] {
 function assertDaysAsFelt(trend: string): void {
   // Each feeling under the day it was felt in London, summer and winter alike.
   assert.deepEqual(section(trend, "**Toward people** (by the day it was felt):"), [
-    "2026-10-05: glad of the morning (present), toward Maud — 1x",
-    "2026-10-04: grateful she named the stall (present), toward Maud — 1x",
-    "2026-01-15: cold and fond (present), toward Maud — 1x",
+    "2026-10-05: glad, of the morning, light (present), toward Tova, 1x",
+    "2026-10-04: grateful, named the stall, warm (present), toward Tova, 1x",
+    "2026-01-15: fond, cold, quiet (present), toward Tova, 1x",
   ]);
   assert.deepEqual(section(trend, "**Toward no one in particular:**"), [
     "2026-01-16: the frost, quietly (present) — 1x",
   ]);
-  // The mood curve, by the same days.
-  const curve = section(trend, "**Mood curve** (the daemon's reading):");
-  assert.deepEqual(curve.map((l) => [l.slice(0, 12), l.slice(l.indexOf(" — "))]), [
-    ["2026-10-05: ", " — dominant: glad [1 ticks]"],
-    ["2026-10-04: ", " — dominant: grateful [1 ticks]"],
-    ["2026-01-15: ", " — dominant: fond [1 ticks]"],
+  // The mood curve, by the same days: each day read from the feelings felt on it.
+  const curve = section(trend, "**Mood curve** (each day read from the feelings felt that day):");
+  assert.deepEqual(curve.map((l) => [l.slice(0, 12), l.slice(l.indexOf("; "))]), [
+    ["2026-10-05: ", "; dominant: glad [3 feeling words]"],
+    ["2026-10-04: ", "; dominant: grateful [3 feeling words]"],
+    ["2026-01-15: ", "; dominant: fond [3 feeling words]"],
   ]);
 }
 
@@ -243,28 +237,28 @@ test("graph_look survey with a limit says how many of how many: 15 of 46, not 15
   const total = (out: string) => out.split("\n").at(-1);
   const surveyed = await call("graph_look", { mode: "survey", limit: 15 });
   assert.equal(surveyed.split("\n").filter((l) => l.startsWith("- **")).length, 15);
-  assert.equal(total(surveyed), "Total: 15 of 46 entities");
+  assert.equal(total(surveyed), "Total: 15 of 46 things");
   // With nothing left out, the line is as it was.
-  assert.equal(total(await call("graph_look", { mode: "survey" })), "Total: 46 entities");
-  assert.equal(total(await call("graph_look", { mode: "survey", limit: 46 })), "Total: 46 entities");
+  assert.equal(total(await call("graph_look", { mode: "survey" })), "Total: 46 things");
+  assert.equal(total(await call("graph_look", { mode: "survey", limit: 46 })), "Total: 46 things");
   // Filtered, the total is of what the filter matches.
-  assert.equal(total(await call("graph_look", { mode: "survey", entity_type: "concept", limit: 5 })), "Total: 5 of 12 entities");
-  assert.equal(total(await call("graph_look", { mode: "survey", context: "creative-space", limit: 3 })), "Total: 3 of 5 entities");
-  assert.equal(total(await call("graph_look", { mode: "survey", context: "creative-space", entity_type: "concept", limit: 2 })), "Total: 2 of 3 entities");
-  assert.equal(total(await call("graph_look", { mode: "survey", context: "creative-space" })), "Total: 5 entities");
+  assert.equal(total(await call("graph_look", { mode: "survey", entity_type: "concept", limit: 5 })), "Total: 5 of 12 things");
+  assert.equal(total(await call("graph_look", { mode: "survey", context: "creative-space", limit: 3 })), "Total: 3 of 5 things");
+  assert.equal(total(await call("graph_look", { mode: "survey", context: "creative-space", entity_type: "concept", limit: 2 })), "Total: 2 of 3 things");
+  assert.equal(total(await call("graph_look", { mode: "survey", context: "creative-space" })), "Total: 5 things");
 });
 
 // ============================================================================
 // ritual_tend's list footer: a line for each action that applies
 // ============================================================================
 
-const GROWTH_LINE = "  {action:'accept', proposal_id} → grows the organ (organ_growth)";
-const GATHER_LINE = "  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening (event_gather)";
+const GROWTH_LINE = "  {action:'accept', proposal_id} → grows the organ";
+const GATHER_LINE = "  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening";
 
 /** The Actions footer of ritual_tend's list, line by line. */
 async function footer(): Promise<string[]> {
   const list = await handleMindProposals(t.env, {});
-  return list.slice(list.indexOf("---\n**Actions (ritual_tend):**")).split("\n").slice(2);
+  return list.slice(list.indexOf("---\n**What you can do (tend):**")).split("\n").slice(2);
 }
 
 const flag = (key: string, on: boolean) =>
@@ -282,15 +276,15 @@ test("ritual_tend's footer has a line for declare for every mind, and for accept
   await flag("event_gather", true);
   try {
     assert.deepEqual(await footer(), [
-      "  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)",
-      "  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)",
-      "  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)",
-      "  {action:'accept', proposal_id, valence, arousal, note?} → teaches the word to your lexicon (lexicon_addition; valence -1..1, arousal 0..1)",
+      "  {action:'accept', proposal_id, relation_type} → makes the relation (between two things, within one, or two that may be related)",
+      "  {action:'accept', proposal_id, kind, content?} → names it as a value (kind: value, belief, ideology, boundary or commitment)",
+      "  {action:'accept', proposal_id, section, content?} → adds it to your spine, in that section",
+      "  {action:'accept', proposal_id, valence, arousal, note?} → teaches the house the word (valence -1 to 1, arousal 0 to 1)",
       GROWTH_LINE,
       GATHER_LINE,
-      "  {action:'reject', proposal_id} → dismisses it; a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it. Any other rejection dismisses that proposal; a compass or spine addition can be offered again if the pattern recurs.",
-      "  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue",
-      "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (mind_archive can bring it back)",
+      "  {action:'reject', proposal_id} → turns it down; a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it. Any other rejection dismisses that proposal; a value or a spine line can be offered again if the pattern recurs.",
+      "  {action:'rescue', observation_id} → brings a memory on the not-surfaced list back to the surface, and off the list",
+      "  {action:'archive', observation_id} → lets a not-surfaced memory go to the deep (edit {action: \"bring_back\"} brings it back)",
       TEND_DECLARE_ACTION,
     ]);
     // A gathering's line goes with event_gather off, and a growth's stays.
@@ -306,8 +300,8 @@ test("ritual_tend's declare line asks only for what declare needs: ids and how_k
   const required = /^  \{action:'declare', ([^}]*)\}/.exec(TEND_DECLARE_ACTION)![1]
     .split(", ").filter((p) => !p.endsWith("?"));
   assert.deepEqual(required, ["ids", "how_known"]);
-  const [{ id: maud }] = await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`);
-  const [{ id }] = await rows<{ id: string }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'we planted the rowan') RETURNING id`, [maud]);
+  const [{ id: tova }] = await rows<{ id: string }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`);
+  const [{ id }] = await rows<{ id: string }>(`INSERT INTO observations (entity_id, content) VALUES ($1, 'we planted the rowan') RETURNING id`, [tova]);
   assert.equal((await handleMindProposals(t.env, { action: "declare", ids: [Number(id)], how_known: "lived" })).split("\n")[0],
     `Declared 1 observation as lived: #${id}.`);
   assert.deepEqual(await rows(`SELECT known_as FROM observations`), [{ known_as: "lived" }]);
@@ -320,13 +314,13 @@ test("ritual_tend's declare line asks only for what declare needs: ids and how_k
 test("compass_assert on a row already there says its id and how many times it is asserted now, as the create says its id", async () => {
   const content = "TEST ROW: not a belief of mine.";
   const created = await call("compass_assert", { content, kind: "belief", weight: 0.05 });
-  const id = Number(/^Compass row created — id=(\d+),/.exec(created)?.[1]);
+  const id = Number(/^Kept as value #(\d+) /.exec(created)?.[1]);
   assert.ok(id, created);
-  assert.equal(await call("compass_assert", { content, kind: "belief" }), `Asserted — id=${id}, asserted 2x: ${content}`);
-  assert.equal(await call("compass_assert", { compass_id: id }), `Asserted — id=${id}, asserted 3x: ${content}`);
-  assert.equal(ASSERTED(id, 3, content), `Asserted — id=${id}, asserted 3x: ${content}`);
+  assert.equal(await call("compass_assert", { content, kind: "belief" }), `Stood on value #${id}, 2x now: ${content}`);
+  assert.equal(await call("compass_assert", { compass_id: id }), `Stood on value #${id}, 3x now: ${content}`);
+  assert.equal(ASSERTED(id, 3, content), `Stood on value #${id}, 3x now: ${content}`);
   assert.deepEqual(await rows(`SELECT id::int AS id, asserted_count FROM compass`), [{ id, asserted_count: 3 }]);
 
   // The same asserting by content alone.
-  assert.equal(await call("compass_assert", { content }), `Asserted — id=${id}, asserted 4x: ${content}`);
+  assert.equal(await call("compass_assert", { content }), `Stood on value #${id}, 4x now: ${content}`);
 });

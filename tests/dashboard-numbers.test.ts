@@ -113,13 +113,22 @@ test("the house's totals carry the stalest mind's last tick beside the newest", 
 });
 
 test("running days end today, or yesterday while today has no reading yet; a run that ended before is not running", () => {
-  const day = (word: string | null, i: number): WeatherDay => ({ day: `2026-11-${String(10 + i).padStart(2, "0")}`, word, readings: word ? 1 : 0, valence: null });
-  const of = (...words: Array<string | null>) => runningDays(words.map(day));
+  const day = (word: string | null, i: number): WeatherDay => ({ day: `2026-11-${String(10 + i).padStart(2, "0")}`, word, readings: word ? 3 : 0, word_count: word ? 3 : 0, valence: null });
+  const of = (...words: Array<string | null>) => runningDays(words.map(day), "easy");
   assert.equal(of("calm", "easy", "easy", "easy"), 3);
   assert.equal(of("easy", "easy", "easy", null), 3, "today not read yet: the run ends yesterday");
   assert.equal(of("easy", "easy", null, null), 0, "no reading yesterday or today: nothing is running");
   assert.equal(of(null, null, null), 0);
   assert.equal(of("easy", null, "easy"), 1, "a gap breaks a run");
+});
+
+test("the run is the days of the word shown, never another word's (round 2, dashboard #3, probe N1)", () => {
+  const day = (word: string | null, i: number): WeatherDay => ({ day: `2026-11-${String(10 + i).padStart(2, "0")}`, word, readings: word ? 3 : 0, word_count: word ? 3 : 0, valence: null });
+  const days = ["restless", "restless", "restless", "easy", "easy", "easy"].map(day);
+  assert.equal(runningDays(days, "easy"), 3);
+  assert.equal(runningDays(days, "restless"), 0, "the last tick read restless, but the last three days were easy: no run of restless");
+  assert.equal(runningDays(["restless", "restless", null].map(day), "restless"), 2, "today not read yet: yesterday's run of the word shown");
+  assert.equal(runningDays(days, null), 0, "no word shown, no run");
 });
 
 test("a score said as a percentage stays within 0 to 100", () => {

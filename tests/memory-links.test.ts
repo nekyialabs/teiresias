@@ -94,7 +94,7 @@ async function linksOn(on = true): Promise<void> {
   resetToolSurfaceForTests();
 }
 
-async function entity(name = "Maud"): Promise<number> {
+async function entity(name = "Tova"): Promise<number> {
   return (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'person') RETURNING id`, [name])).rows[0].id;
 }
 
@@ -129,7 +129,7 @@ async function call(name: string, params: Record<string, unknown> = {}, env: Env
   return handler(env, params);
 }
 
-async function anchor(name = "Silas"): Promise<void> {
+async function anchor(name = "Corin"): Promise<void> {
   const id = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, 'self') RETURNING id`, [name])).rows[0].id;
   await t.db.query(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [id]);
 }
@@ -331,7 +331,7 @@ test("mind_link confirming what the daemon proposed says so", async () => {
   const linked = await call("mind_link", { from: { t: "observations", id: newer }, to: { t: "observations", id: older }, kind: "continues" });
   assert.equal(linked, LINKED_CONFIRMING(id, O(newer), O(older), "continues"));
   assert.match(await call("mind_link", { action: "list" }), /the daemon's, confirmed by you/);
-  // Said as confirmed, never as the mind's own (Silas, 5 Oct, answer 36): the row stays the daemon's.
+  // Said as confirmed, never as the mind's own (Corin, 5 Oct, answer 36): the row stays the daemon's.
   assert.equal(linked, `Linked: observation #${newer} → observation #${older} (continues), link #${id}. The daemon had proposed it; you've confirmed it.`);
   const other = await proposed(newer, older, "resonates");
   const confirmed = await call("mind_link", { action: "confirm", link_id: other, reason: "so it is" });
@@ -344,7 +344,7 @@ test("mind_link list says in one short line why the daemon proposed a link, a te
   const [a, b, c, d] = [await obs(e, "planted the rowan", 10), await obs(e, "the rowan flowered", 5), await obs(e, "bare", 2), await obs(e, "fruit", 1)];
   await linksOn();
   const offered = await proposed(b, a, "continues");
-  await withTx(t.env, (tx) => writeTendPair(tx, mcpContext({ actor: "self:tend" }), { a: c, b, judgment: "resonance proposal #4: Internal resonance (3x)" }));
+  await withTx(t.env, (tx) => writeTendPair(tx, mcpContext({ actor: "self:tend" }), { a: c, b, judgment: "resonance proposal #4: Within one thing (3x)" }));
   // A daemon row may carry the words it read instead of a judgment; a long judgment is cut to one short line.
   const [{ id: read }] = (await t.db.query<{ id: number }>(`
     INSERT INTO memory_links (from_table, from_id, to_table, to_id, family, kind, status, known_as, written_by, quote, quote_start, quote_end)
@@ -361,7 +361,7 @@ test("mind_link list says in one short line why the daemon proposed a link, a te
   const block = (id: number) => listed.split("\n#").find((x) => x.startsWith(`${id} `))!;
   assert.equal(block(offered).split("\n")[1], LINK_WHY("names it"));
   assert.equal(LINK_WHY("names it"), "    why the daemon proposed it: names it");
-  assert.match(listed, /· the daemon's pair, linked by you in tend [^\n]*\n {4}why the daemon proposed it: resonance proposal #4: Internal resonance \(3x\)/);
+  assert.match(listed, /· the daemon's pair, linked by you in tend [^\n]*\n {4}why the daemon proposed it: resonance proposal #4: Within one thing \(3x\)/);
   assert.equal(block(read).split("\n")[1], LINK_WHY(LINK_WHY_QUOTE("as I said on the 1st")));
   const longWhy = block(long).split("\n")[1];
   assert.ok(longWhy.length <= LINK_WHY("").length + 100 && longWhy.endsWith("…"), longWhy);
@@ -381,7 +381,7 @@ test("because on mind_write, episode_record and weather_log: linked from what ea
   await linksOn();
   const because = [{ t: "observations", id: cited }];
 
-  const wrote = await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["the rowan flowered"], because, reason: "it grew from that" });
+  const wrote = await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["the rowan flowered"], because, reason: "it grew from that" });
   assert.ok(wrote.endsWith(`\n${BECAUSE_KEPT(["observation #1"])}`), wrote);
   const journal = await call("mind_write", { type: "journal", entry: "the rowan again", because: [{ t: "observations", id: cited, kind: "continues" }] });
   assert.ok(journal.endsWith(`\n${BECAUSE_KEPT(["observation #1 (continues)"])}`), journal);
@@ -390,10 +390,10 @@ test("because on mind_write, episode_record and weather_log: linked from what ea
 
   // A relation is not a memory; a memory that is not there is refused: nothing written either way.
   const before = await count("observations");
-  assert.equal(await call("mind_write", { type: "relation", from_entity: "Maud", to_entity: "Linnet", relation_type: "planted", because }),
+  assert.equal(await call("mind_write", { type: "relation", from_entity: "Tova", to_entity: "Linnet", relation_type: "planted", because }),
     BECAUSE_REFUSED("mind_write", BECAUSE_NOT_A_MEMORY("relation")));
   assert.equal(await count("relations"), 0);
-  assert.equal(await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["x"], because: [{ t: "observations", id: 99 }] }),
+  assert.equal(await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["x"], because: [{ t: "observations", id: 99 }] }),
     BECAUSE_REFUSED("mind_write", LINK_NO_SUCH(O(99))));
   assert.equal(await count("observations"), before);
 
@@ -406,11 +406,11 @@ test("because on mind_write, episode_record and weather_log: linked from what ea
   assert.ok(told.endsWith(`\n${BECAUSE_KEPT(["observation #1"])}`), told);
 
   // A feeling that cites a memory.
-  const felt = await call("weather_log", { person: "Maud", feeling: "tender", because, reason: "the rowan" });
-  assert.equal(felt, `Relational state recorded: feeling tender (present) toward Maud\n${BECAUSE_KEPT(["observation #1"])}`);
+  const felt = await call("weather_log", { person: "Tova", feeling: "tender", because, reason: "the rowan" });
+  assert.equal(felt, `Kept: feeling tender (present) toward Tova\n${BECAUSE_KEPT(["observation #1"])}`);
   // weather_log with nothing recorded has nothing to link from.
-  assert.equal(await call("weather_log", { person: "Maud", retract: true, because }),
-    `Retracted 1 feeling toward Maud (#1). Kept in the history, marked retracted, no longer read as current.\n${BECAUSE_NOTHING}`);
+  assert.equal(await call("weather_log", { person: "Tova", retract: true, because }),
+    `Retracted 1 feeling toward Tova (#1). Kept in the history, marked retracted, no longer read as current.\n${BECAUSE_NOTHING}`);
 
   const rows = await links();
   assert.deepEqual(rows.map((r) => [r.from_table, r.to_id, r.family, r.kind, r.written_by, r.reason]), [
@@ -434,22 +434,22 @@ test("because on spine_amend and compass: with a change_reason the links are kep
   const kept = `\n${BECAUSE_KEPT(["observation #1"])}`;
 
   assert.equal(await call("spine_amend", { section: "texture.trees", content: "I tend trees", change_reason: "the rowan taught me", because }),
-    `Spine entry added to texture.trees.\nKept as a change in you: #1 (named).${kept}`);
+    `Added to your spine at texture.trees.\nKept as a change in you: #1 (named).${kept}`);
   assert.equal(await call("spine_amend", { section: "texture.paths", content: "I walk paths", because }),
-    `Spine entry added to texture.paths.${kept}`);
+    `Added to your spine at texture.paths.${kept}`);
   assert.equal(await call("spine_amend", { action: "remove", section: "texture.paths", reason: "outgrown", because }),
-    `Archived 1 identity entry at section 'texture.paths'. Reason: outgrown
+    `Put away 1 line of your spine at section 'texture.paths' (kept in its history, not deleted). Reason: outgrown
 ${BECAUSE_KEPT(["observation #1" + BECAUSE_ALREADY])}`);
 
-  assert.match(await call("compass_assert", { content: "tend what grows", kind: "value", because }), /^Compass row created — id=1, kind=value, content="tend what grows"\.\nBecause: observation #1\.$/);
+  assert.match(await call("compass_assert", { content: "tend what grows", kind: "value", because }), /^Kept as value #1 \(value\): "tend what grows"\.\nBecause: observation #1\.$/);
   assert.equal(await call("compass_assert", { compass_id: 1, because: [{ t: "observations", id: cited, kind: "restates" }] }),
-    `Asserted — id=1, asserted 2x: tend what grows\n${BECAUSE_KEPT(["observation #1 (restates)"])}`);
+    `Stood on value #1, 2x now: tend what grows\n${BECAUSE_KEPT(["observation #1 (restates)"])}`);
   assert.equal(await call("compass_calibrate", { compass_id: 1, new_weight: 0.9, change_reason: "it holds", because }),
-    `Calibrated compass #1.\nKept as a change in you: #2 (shifted).\n${BECAUSE_KEPT(["observation #1" + BECAUSE_ALREADY])}`);
+    `Value #1 changed.\nKept as a change in you: #2 (shifted).\n${BECAUSE_KEPT(["observation #1" + BECAUSE_ALREADY])}`);
   assert.match(await call("compass_refuse", { compass_id: 1, reason: "refused to cut it", because }), /\nBecause: observation #1 \(already linked\)\.$/);
   assert.match(await call("compass_hold", { compass_id: 1, reason: "deciding", because }), /\nBecause: observation #1 \(already linked\)\.$/);
   // A compass row that is not there links nothing, and says so.
-  assert.equal(await call("compass_assert", { compass_id: 9, because }), `No compass row matched id=9.\n${BECAUSE_NOTHING}`);
+  assert.equal(await call("compass_assert", { compass_id: 9, because }), `No value matched id=9. Nothing was written.\n${BECAUSE_NOTHING}`);
 
   const rows = await links();
   assert.deepEqual(rows.map((r) => [r.from_table, r.from_id, r.kind, r.reason]), [
@@ -471,7 +471,7 @@ test("because refused inside the change's transaction leaves the change and the 
   // a because is dated by the act, not by the age of the row acted on.
   await t.db.query(`INSERT INTO compass (kind, content, created_at) VALUES ('value', 'old bearing', NOW() - interval '20 days')`);
   const reply = await call("compass_assert", { compass_id: 1, change_reason: "still", because: [{ t: "observations", id: older, kind: "continues" }, { t: "compass", id: 1 }] });
-  assert.equal(reply, `Asserted — id=1, asserted 1x: old bearing\nKept as a change in you: #1 (chose).\n${BECAUSE_KEPT(["observation #1 (continues)"])}\n` +
+  assert.equal(reply, `Stood on value #1, 1x now: old bearing\nKept as a change in you: #1 (chose).\n${BECAUSE_KEPT(["observation #1 (continues)"])}\n` +
     `Not linked: ${LINK_ITSELF({ table: "compass", id: "1" })}.`);
   assert.equal((await links()).length, 1);
   assert.equal(await count("self_changes"), 1);
@@ -491,7 +491,7 @@ test("a because with a kind on a verb that acts on an older row is dated by the 
   // A bearing set 20 days ago: in the change's transaction (change_reason), and after the verb (none).
   await t.db.query(`INSERT INTO compass (kind, content, created_at) VALUES ('value', 'prune hard', NOW() - interval '20 days')`);
   assert.equal(await call("compass_calibrate", { compass_id: 1, new_weight: 0.2, change_reason: "it flowered unpruned", because: [{ t: "observations", id: answer, kind: "changed_mind" }] }),
-    `Calibrated compass #1.\nKept as a change in you: #1 (shifted).\n${BECAUSE_KEPT(["observation #2 (changed_mind)"])}`);
+    `Value #1 changed.\nKept as a change in you: #1 (shifted).\n${BECAUSE_KEPT(["observation #2 (changed_mind)"])}`);
   assert.match(await call("compass_hold", { compass_id: 1, reason: "watching", because: [{ t: "observations", id: question, kind: "continues" }] }),
     /\nBecause: observation #1 \(continues\)\.$/);
 
@@ -545,7 +545,7 @@ test("endpoint ids are canonical and range-checked: another spelling is the same
     LINK_REFUSED(LINK_NO_SUCH({ table: "events", id: "99999999999" })));
   assert.equal(await call("mind_link", { action: "retract", link_id: 1e20 }), LINK_REFUSED(LINK_NEEDS_ID("retract")));
   const before = await count("observations");
-  assert.equal(await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["x"], because: [ob(99999999999)] }),
+  assert.equal(await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["x"], because: [ob(99999999999)] }),
     BECAUSE_REFUSED("mind_write", LINK_NO_SUCH(O(99999999999))));
   assert.equal(await count("observations"), before);
   // A because naming the row acted on, under another spelling, is that row.
@@ -570,9 +570,9 @@ test("the row a verb links from is canonical too: compass_calibrate and compass_
 
   // Itself, under another spelling: in the change's transaction (change_reason), and after the verb (none).
   assert.equal(await call("compass_calibrate", { compass_id: "07", new_weight: 0.9, change_reason: "it holds", because: [{ t: "compass", id: 7, kind: "restates" }] }),
-    `Calibrated compass #07.\nKept as a change in you: #1 (shifted).\nNot linked: ${LINK_ITSELF(bearing)}.`);
+    `Value #07 changed.\nKept as a change in you: #1 (shifted).\nNot linked: ${LINK_ITSELF(bearing)}.`);
   assert.equal(await call("compass_refuse", { compass_id: "007", reason: "refused to cut it", because: [{ t: "compass", id: "7" }] }),
-    `Refusal recorded against compass #007 (edge #1): refused to cut it\nNot linked: ${LINK_ITSELF(bearing)}.`);
+    `Refusal kept against value #007 (source #1): refused to cut it\nNot linked: ${LINK_ITSELF(bearing)}.`);
   assert.equal((await links()).length, 0);
 
   // One live link per pair and kind, whichever spelling of the row acted on each verb was given.
@@ -580,12 +580,12 @@ test("the row a verb links from is canonical too: compass_calibrate and compass_
   const because = [{ t: "observations", id: cited }];
   const already = `\n${BECAUSE_KEPT(["observation #1" + BECAUSE_ALREADY])}`;
   assert.equal(await call("compass_calibrate", { compass_id: "07", new_weight: 0.8, change_reason: "still holds", because }),
-    `Calibrated compass #07.\nKept as a change in you: #2 (shifted).\n${BECAUSE_KEPT(["observation #1"])}`);
+    `Value #07 changed.\nKept as a change in you: #2 (shifted).\n${BECAUSE_KEPT(["observation #1"])}`);
   const refused = await call("compass_refuse", { compass_id: 7, reason: "refused again", because });
-  assert.equal(refused, `Refusal recorded against compass #7 (edge #2): refused again${already}`);
-  assert.equal(await call("compass_calibrate", { compass_id: "0007", new_weight: 0.7, because }), `Calibrated compass #0007.${already}`);
+  assert.equal(refused, `Refusal kept against value #7 (source #2): refused again${already}`);
+  assert.equal(await call("compass_calibrate", { compass_id: "0007", new_weight: 0.7, because }), `Value #0007 changed.${already}`);
   const mine = await call("compass_refuse", { compass_id: "07", reason: "and again", change_reason: "it is mine", because });
-  assert.equal(mine, `Refusal recorded against compass #07 (edge #3): and again\nKept as a change in you: #3 (chose).${already}`);
+  assert.equal(mine, `Refusal kept against value #07 (source #3): and again\nKept as a change in you: #3 (chose).${already}`);
   assert.deepEqual((await links()).map((r) => [r.from_table, r.from_id, r.to_table, r.to_id, r.status]), [
     ["compass", "7", "observations", String(cited), "confirmed"],
   ]);
@@ -645,10 +645,10 @@ test("because on active_tense, active_resolve and want_met: from the tension, th
   await t.db.query(`INSERT INTO threads (id, thread_type, content, status) VALUES ('thread-linnet', 'intention', 'watch the rowan', 'active')`);
   assert.equal(await call("active_resolve", { thread_id: "thread-linnet", resolution_note: "watched", because }),
     `Thread resolved: thread-linnet\n${BECAUSE_KEPT(["observation #1"])}`);
-  assert.equal(await call("active_resolve", { thread_id: "thread-none", resolution_note: "x", because }), `Thread not found: thread-none\n${BECAUSE_NOTHING}`);
+  assert.equal(await call("active_resolve", { thread_id: "thread-none", resolution_note: "x", because }), `There is no thread thread-none. Nothing was changed.\n${BECAUSE_NOTHING}`);
 
   await t.db.query(`INSERT INTO inner_entries (kind, body, charge) VALUES ('quiet_want', 'see it flower', 0.4)`);
-  assert.match(await call("want_met", { id: 1, note: "it did", because }), /^Want met — #1: "see it flower"[\s\S]*\nBecause: observation #1\.$/);
+  assert.match(await call("want_met", { id: 1, note: "it did", because }), /^Want met, #1: "see it flower"[\s\S]*\nBecause: observation #1\.$/);
 
   const rows = await links();
   assert.deepEqual(rows.map((r) => [r.from_table, r.from_id, r.reason]), [
@@ -661,14 +661,14 @@ test("because on active_tense, active_resolve and want_met: from the tension, th
 
 test("without the links flag a because is ignored: every reply is what it was, nothing is linked, nothing touched, changed.reason not kept", async () => {
   const calls: Array<[string, Record<string, unknown>]> = [
-    ["mind_write", { type: "observation", entity_name: "Maud", observations: ["the rowan flowered"] }],
-    ["mind_write", { type: "relation", from_entity: "Maud", to_entity: "Maud", relation_type: "is" }],
+    ["mind_write", { type: "observation", entity_name: "Tova", observations: ["the rowan flowered"] }],
+    ["mind_write", { type: "relation", from_entity: "Tova", to_entity: "Tova", relation_type: "is" }],
     ["episode_record", { title: "the rowan in flower", changed: { what: "I notice trees now", reason: "the rowan" } }],
     ["episode_record", { entry: "a telling" }],
     ["spine_amend", { section: "texture.trees", content: "I tend trees", change_reason: "the rowan" }],
     ["compass_assert", { content: "tend what grows", kind: "value" }],
     ["compass_assert", { compass_id: 9 }],
-    ["weather_log", { person: "Maud", feeling: "tender" }],
+    ["weather_log", { person: "Tova", feeling: "tender" }],
     ["want_met", { id: 1 }],
     ["active_resolve", { observation_id: 1, resolution_note: "x" }],
   ];
@@ -711,15 +711,15 @@ test("tend: an accepted pair is kept as the daemon's resonates link, newer to ol
   const propose = async () => (await t.db.query<{ id: number }>(`
     INSERT INTO daemon_proposals (proposal_type, from_obs_id, to_obs_id, from_entity_id, to_entity_id, reason, confidence)
     VALUES ('resonance', $1, $2, $3, $3, $4, 0.8) RETURNING id`,
-    [older, newer, e, `Internal resonance (3x): "planted the rowan..." ↔ "the rowan flowered..."`])).rows[0].id;
+    [older, newer, e, `Within one thing (3x): "planted the rowan..." ↔ "the rowan flowered..."`])).rows[0].id;
 
   const id = await propose();
   const reply = await handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "resonates_with" });
-  assert.equal(reply, `Created relation: **Maud** --[resonates_with]--> **Maud**\nProposal #${id} accepted.`);
+  assert.equal(reply, `Relation made: **Tova** --[resonates_with]--> **Tova**\nProposal #${id} accepted.`);
   assert.deepEqual(await links(), [{
     id: 1, from_table: "observations", from_id: String(newer), to_table: "observations", to_id: String(older),
     family: "history", kind: "resonates", status: "confirmed", known_as: "derived", written_by: "daemon:proposals",
-    confirmed_by: "self:tend", judgment: `resonance proposal #${id}: Internal resonance (3x)`, reason: null,
+    confirmed_by: "self:tend", judgment: `resonance proposal #${id}: Within one thing (3x)`, reason: null,
     resolution_note: null, shadow: false, resolved: true,
   }]);
   assert.doesNotMatch(String((await links())[0].judgment), /rowan/);
@@ -746,7 +746,7 @@ test("tend, with the links flag: the accept reply names the link it kept, or the
   const [older, newer, third] = [await obs(e, "planted the rowan", 10), await obs(e, "the rowan flowered"), await obs(e, "bare", 5)];
   const propose = async (a: number, b: number) => (await t.db.query<{ id: number }>(`
     INSERT INTO daemon_proposals (proposal_type, from_obs_id, to_obs_id, from_entity_id, to_entity_id, reason, confidence)
-    VALUES ('resonance', $1, $2, $3, $3, 'Internal resonance (3x)', 0.8) RETURNING id`, [a, b, e])).rows[0].id;
+    VALUES ('resonance', $1, $2, $3, $3, 'Within one thing (3x)', 0.8) RETURNING id`, [a, b, e])).rows[0].id;
   // Each accept here is of a pair in the one entity, and the first writes the entity's relation to itself;
   // an accept after it would write only the link (CS-2, tests/co-surfacing.test.ts). This test is about the
   // reply's link line, so each accept starts with no relation.
@@ -754,7 +754,7 @@ test("tend, with the links flag: the accept reply names the link it kept, or the
     await t.db.exec(`DELETE FROM relations`);
     return handleMindProposals(t.env, { action: "accept", proposal_id: id, relation_type: "resonates_with" }, ctx);
   };
-  const created = (id: number, line = "") => `Created relation: **Maud** --[resonates_with]--> **Maud**${line}\nProposal #${id} accepted.`;
+  const created = (id: number, line = "") => `Relation made: **Tova** --[resonates_with]--> **Tova**${line}\nProposal #${id} accepted.`;
   await linksOn();
 
   const first = await propose(older, newer);
@@ -784,7 +784,7 @@ test("tend, with the links flag: the accept reply names the link it kept, or the
 });
 
 // ---------------------------------------------------------------------------
-// A memory deleted takes its links (Silas, 5 Oct, answer 11)
+// A memory deleted takes its links (Corin, 5 Oct, answer 11)
 // ---------------------------------------------------------------------------
 
 /** A link the mind made itself, straight into the table: any endpoints. */
@@ -813,7 +813,7 @@ test("deleting an observation takes every link from or to it, any status and the
 
   const before = await count("removals");
   const reply = await handleMindDelete(t.env, { observation_id: b });
-  assert.equal(reply, `Deleted observation #${b}: "the rowan flowered..." [embedding cleaned]`, "the reply is what it was");
+  assert.equal(reply, `Deleted observation #${b}: "the rowan flowered..." Its vector went with it.`, "the reply is what it was");
   assert.deepEqual((await links()).map((l) => l.id), [kept], "only the link that does not touch it stays");
   assert.equal(await count(`memory_links WHERE id = ANY(ARRAY[${[own, tend, offered, shadow, gone].join(",")}]::bigint[])`), 0);
   assert.deepEqual(await removalsOf("memory_links"), [{ row_id: null, actor: "self", n_rows: 5 }]);
@@ -840,16 +840,16 @@ test("deleting an observation takes every link from or to it, any status and the
 });
 
 test("an entity deleted takes its observations' links; a journal, a thread, a tension and a feeling deleted take theirs; each in the ledger by who deleted", async () => {
-  const maud = await entity();
+  const tova = await entity();
   const garden = await entity("Garden");
-  const [m1, m2] = [await obs(maud, "Maud planted it", 10), await obs(maud, "Maud watered it", 5)];
+  const [m1, m2] = [await obs(tova, "Tova planted it", 10), await obs(tova, "Tova watered it", 5)];
   const [g0, g1] = [await obs(garden, "the garden bare", 20), await obs(garden, "the garden in rain", 1)];
   await ownRow("observations", g1, "observations", m1, "continues");
   await ownRow("observations", m2, "observations", m1, "continues");
   await ownRow("observations", g1, "observations", m2, "resonates");
   const stays = await ownRow("observations", g1, "observations", g0, "continues");
-  assert.equal(await handleMindDelete(t.env, { entity_name: "Maud" }), "Deleted entity 'Maud' with 2 observations [embeddings cleaned]");
-  assert.deepEqual((await links()).map((l) => l.id), [stays], "only the link that touches none of Maud's memories stays");
+  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova" }), "Deleted the thing 'Tova' with its 2 observations. Their vectors went with them.");
+  assert.deepEqual((await links()).map((l) => l.id), [stays], "only the link that touches none of Tova's memories stays");
   assert.deepEqual(await removalsOf("memory_links"), [{ row_id: null, actor: "self", n_rows: 3 }]);
   await t.db.exec(`TRUNCATE memory_links`);
 
@@ -857,7 +857,7 @@ test("an entity deleted takes its observations' links; a journal, a thread, a te
   const g2 = await obs(garden, "the garden in sun", 0);
   const [{ id: journal }] = (await t.db.query<{ id: number }>(`INSERT INTO journals (content) VALUES ('a long day') RETURNING id`)).rows;
   const toJournal = await ownRow("observations", g2, "journals", journal);
-  assert.match(await handleMindDelete(t.env, { journal_id: journal }), /^Deleted journal #\d+: "a long day\.\.\." \[embedding cleaned\]$/);
+  assert.match(await handleMindDelete(t.env, { journal_id: journal }), /^Deleted journal entry #\d+: "a long day\.\.\." Its vector went with it\.$/);
   assert.deepEqual(await removalsOf("memory_links"), [{ row_id: String(toJournal), actor: "self", n_rows: 1 }]);
 
   await t.db.exec(`TRUNCATE removals`);
@@ -894,8 +894,8 @@ test("an entity deleted takes its observations' links; a journal, a thread, a te
   const l1 = await ownRow("relational_state", f1, "observations", g2);
   await ownRow("relational_state", f2, "observations", g2);
   await ownRow("relational_state", f3, "observations", g2);
-  assert.equal(await call("weather_log", { person: "Garden", clear_id: f1 }), `Deleted relational state entry #${f1} for Garden`);
-  assert.equal(await call("weather_log", { person: "Garden", clear: true }), "Cleared 2 relational state entries for Garden");
+  assert.equal(await call("weather_log", { person: "Garden", clear_id: f1 }), `Deleted feeling #${f1} toward Garden`);
+  assert.equal(await call("weather_log", { person: "Garden", clear: true }), "Cleared 2 feelings toward Garden");
   assert.deepEqual(await removalsOf("memory_links"), [
     { row_id: String(l1), actor: "self", n_rows: 1 },
     { row_id: null, actor: "self", n_rows: 2 },
@@ -937,7 +937,7 @@ test("only memory/links.ts writes memory_links; no daemon file calls a link writ
 test("every word mind_link says is a marked constant (Simon's words, accepted): handleMindLink builds no text of its own, and every text and description in its voice is marked", () => {
   // Every line is marked as his on the line above it: "// worded: Simon, <date>" (5 Oct, or 11 Oct for the lines that had waited).
   // Links round 3 added lines Simon has not yet read; they carry the repo's draft marker instead (`worded: DRAFT (Fable), awaiting Simon`).
-  const MARKED = /\/\/ worded: (Simon, \d{1,2} Oct 2026|DRAFT \(Fable\), awaiting Simon)/;
+  const MARKED = /\/\/ worded: (Simon, \d{1,2} Oct 2026|Simon, 23 Dec 2026|DRAFT \(Fable\), awaiting Simon)/;
   const src = readFileSync(join(SRC, "tools", "mind", "link.ts"), "utf8");
   const body = src.slice(src.indexOf("export async function handleMindLink"));
   assert.ok(!body.includes("`"), "no template literal in handleMindLink");
@@ -968,7 +968,7 @@ test("a because that names a link the daemon proposed confirms it, and says so",
     INSERT INTO memory_links (from_table, from_id, to_table, to_id, family, status, known_as, written_by, judgment)
     VALUES ('compass', '1', 'observations', $1, 'derivation', 'proposed', 'derived', 'daemon:resolver', 'names it')`, [String(older)]);
   const reply = await call("compass_assert", { compass_id: 1, because: [{ t: "observations", id: older }], reason: "it does" });
-  assert.equal(reply, `Asserted — id=1, asserted 1x: tend what grows\n${BECAUSE_KEPT(["observation #1" + BECAUSE_CONFIRMED])}`);
+  assert.equal(reply, `Stood on value #1, 1x now: tend what grows\n${BECAUSE_KEPT(["observation #1" + BECAUSE_CONFIRMED])}`);
   assert.deepEqual((await links()).map((r) => [r.id, r.status, r.written_by, r.confirmed_by, r.reason, r.resolved]),
     [[1, "confirmed", "daemon:resolver", "self", "it does", true]]);
   assert.ok(await linkedAt(older));
@@ -986,23 +986,23 @@ test("with reasons_kept (n2) on too: a removal kept in the ledger by its own rea
   try {
     const because = [{ t: "observations", id: cited }];
     assert.equal(await call("spine_amend", { section: "texture.paths", content: "I walk paths", because }),
-      `Spine entry added to texture.paths.\n${BECAUSE_KEPT(["observation #1"])}`);
+      `Added to your spine at texture.paths.\n${BECAUSE_KEPT(["observation #1"])}`);
     // No change_reason: under reasons_kept the removal's own reason is kept (n2), and the because links (L).
     assert.equal(await call("spine_amend", { action: "remove", section: "texture.paths", reason: "outgrown", because }),
-      `Archived 1 identity entry at section 'texture.paths'. Reason: outgrown\nKept as a change in you: #1 (retracted).\n${BECAUSE_KEPT(["observation #1" + BECAUSE_ALREADY])}`);
+      `Put away 1 line of your spine at section 'texture.paths' (kept in its history, not deleted). Reason: outgrown\nKept as a change in you: #1 (retracted).\n${BECAUSE_KEPT(["observation #1" + BECAUSE_ALREADY])}`);
     // A change_reason and a different removal reason: both kept (n2), the link carries the change_reason (L).
     await call("spine_amend", { section: "texture.gates", content: "I mend gates", because: [{ t: "observations", id: cited, kind: "resonates" }] });
     assert.equal(await call("spine_amend", { action: "remove", id: 2, reason: "the gate is gone", change_reason: "I stopped mending", because }),
-      `Archived 1 identity entry at id 2. Reason: the gate is gone\nKept as a change in you: #2 (retracted).\n${BECAUSE_KEPT(["observation #1"])}`);
+      `Put away 1 line of your spine at id 2 (kept in its history, not deleted). Reason: the gate is gone\nKept as a change in you: #2 (retracted).\n${BECAUSE_KEPT(["observation #1"])}`);
     assert.deepEqual((await t.db.query(`SELECT kind, what, reason, before_text FROM self_changes ORDER BY id`)).rows, [
-      { kind: "retracted", what: "archived spine section 'texture.paths'", reason: "outgrown", before_text: "texture.paths: I walk paths" },
-      { kind: "retracted", what: "archived spine id 2, removed because: the gate is gone", reason: "I stopped mending", before_text: "texture.gates: I mend gates" },
+      { kind: "retracted", what: "removed spine section 'texture.paths'", reason: "outgrown", before_text: "texture.paths: I walk paths" },
+      { kind: "retracted", what: "removed spine id 2, removed because: the gate is gone", reason: "I stopped mending", before_text: "texture.gates: I mend gates" },
     ]);
 
     // compass_calibrate with no change_reason: the history is kept (n2) and the because links from the row (L).
     await t.db.query(`INSERT INTO compass (kind, content, weight) VALUES ('value', 'tend what grows', 0.7)`);
     assert.equal(await call("compass_calibrate", { compass_id: 1, new_weight: 0.9, because }),
-      `Calibrated compass #1.\n${BECAUSE_KEPT(["observation #1"])}`);
+      `Value #1 changed.\n${BECAUSE_KEPT(["observation #1"])}`);
     assert.deepEqual((await t.db.query(`SELECT compass_id, content, weight, written_by FROM compass_history ORDER BY id`)).rows,
       [{ compass_id: 1, content: "tend what grows", weight: 0.7, written_by: "self" }]);
     assert.deepEqual((await links()).map((r) => [r.from_table, r.from_id, r.kind, r.reason]), [
@@ -1018,7 +1018,7 @@ test("with reasons_kept (n2) on too: a removal kept in the ledger by its own rea
 });
 
 // ---------------------------------------------------------------------------
-// kept_despite (0053; Silas, 5 Oct, Grain agreeing): "I overturned this, and I still keep it, for this reason"
+// kept_despite (0053; Corin, 5 Oct, Rusty agreeing): "I overturned this, and I still keep it, for this reason"
 // ---------------------------------------------------------------------------
 
 test("kept_despite: mind_link keeps a belief despite its overturn only with a reason, from a later memory; every reply says the kind in words; list shows the reason", async () => {
@@ -1035,7 +1035,7 @@ test("kept_despite: mind_link keeps a belief despite its overturn only with a re
   for (const reason of [undefined, null, "", "   "]) {
     const r = await call("mind_link", { from: { t: "observations", id: keeper }, to: B, kind: "kept_despite", reason });
     assert.equal(r, LINK_REFUSED(LINK_KEPT_DESPITE_NO_REASON), String(reason));
-    assert.equal(r, "mind_link: kind kept_despite needs a reason: why you keep it, though you overturned it. Nothing was written.");
+    assert.equal(r, "edit: kind kept_despite needs a reason: why you keep it, though you overturned it. Nothing was written.");
     assert.ok(isRefusal(r));
   }
   assert.equal((await links()).length, 1);
@@ -1120,7 +1120,7 @@ test("kept_despite in a because: kept with the reason of the verb and said in wo
   const belief = await obs(e, "the rowan will never fruit", 10);
   const because = [{ t: "observations", id: belief, kind: "kept_despite" }];
   const write = (extra: Record<string, unknown> = {}) =>
-    call("mind_write", { type: "observation", entity_name: "Maud", observations: ["the rowan, kept"], because, ...extra });
+    call("mind_write", { type: "observation", entity_name: "Tova", observations: ["the rowan, kept"], because, ...extra });
 
   // Without the flag: ignored, as any parameter the verb does not know always was.
   const off = await write();
@@ -1133,7 +1133,7 @@ test("kept_despite in a because: kept with the reason of the verb and said in wo
     assert.equal(await write(extra), BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NO_REASON));
   }
   assert.equal(await write(),
-    "mind_write: because with kind kept_despite needs a reason (reason, or change_reason): why you keep it, though you overturned it. Nothing was written.");
+    "remember: because with kind kept_despite needs a reason (reason, or change_reason): why you keep it, though you overturned it. Nothing was written.");
   assert.equal(await count("observations"), before, "nothing the verb would write was written");
   assert.equal((await links()).length, 0);
 
@@ -1151,11 +1151,11 @@ test("kept_despite in a because: kept with the reason of the verb and said in wo
     ["observations", String(belief), "history", "kept_despite", "self", "it still guides me"]);
   // Another kind in the same because needs no reason; kept_despite beside it still does.
   assert.equal(await call("mind_write", {
-    type: "observation", entity_name: "Maud", observations: ["x"],
+    type: "observation", entity_name: "Tova", observations: ["x"],
     because: [{ t: "observations", id: belief, kind: "continues" }, { t: "observations", id: belief, kind: "kept_despite" }],
   }), BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NO_REASON));
   assert.ok((await call("mind_write", {
-    type: "observation", entity_name: "Maud", observations: ["y"], because: [{ t: "observations", id: belief, kind: "continues" }],
+    type: "observation", entity_name: "Tova", observations: ["y"], because: [{ t: "observations", id: belief, kind: "continues" }],
   })).endsWith(`\nBecause: observation #${belief} (continues).`));
 });
 
@@ -1237,7 +1237,7 @@ test("kept_despite keeps only what the mind overturned: with no own overturn of 
   const never = await belief(null);
   const refusal = LINK_REFUSED(LINK_KEPT_DESPITE_NOT_OVERTURNED(O(never.b)));
   assert.equal(refusal,
-    `mind_link: kind kept_despite keeps a memory you overturned, and observation #${never.b} has no overturned link of yours standing. Nothing was written.`);
+    `edit: kind kept_despite keeps a memory you overturned, and observation #${never.b} has no overturned link of yours standing. Nothing was written.`);
   assert.equal(await keep(never.keeper, never.b), refusal);
   assert.ok(isRefusal(refusal));
   await assert.rejects(withTx(t.env, (tx) => writeOwnLink(tx, self(), { from: O(never.keeper), to: O(never.b), kind: "kept_despite", reason: "x" })),
@@ -1267,11 +1267,11 @@ test("kept_despite keeps only what the mind overturned: with no own overturn of 
   // because: refused before the verb writes anything, as a memory that is not there is.
   const before = await count("observations");
   assert.equal(await call("mind_write", {
-    type: "observation", entity_name: "Maud", observations: ["kept"], reason: "it held for years",
+    type: "observation", entity_name: "Tova", observations: ["kept"], reason: "it held for years",
     because: [{ t: "observations", id: other.b, kind: "continues" }, { t: "observations", id: never.b, kind: "kept_despite" }],
   }), BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NOT_OVERTURNED(O(never.b))));
   assert.equal(BECAUSE_REFUSED("mind_write", BECAUSE_KEPT_DESPITE_NOT_OVERTURNED(O(never.b))),
-    `mind_write: because with kind kept_despite names observation #${never.b}, which has no overturned link of yours standing: ` +
+    `remember: because with kind kept_despite names observation #${never.b}, which has no overturned link of yours standing: ` +
     "kept_despite keeps a memory you overturned. Nothing was written.");
   assert.equal(await count("observations"), before);
   // An overturn gone between the check and the write: that link is not kept, and said; the rest are.
@@ -1282,7 +1282,7 @@ test("kept_despite keeps only what the mind overturned: with no own overturn of 
   assert.equal(await count("memory_links WHERE kind = 'kept_despite'"), 3);
 });
 
-test("kept_despite in the tools: mind_link's description and reason say what it is and that it needs a reason; because lists it; each after Silas's accepted words, as they were", async () => {
+test("kept_despite in the tools: mind_link's description and reason say what it is and that it needs a reason; because lists it; each after Corin's accepted words, as they were", async () => {
   assert.ok(MIND_LINK_DESCRIPTION.startsWith("Link two of your memories, so a later you can follow one to the other."));
   assert.ok(MIND_LINK_DESCRIPTION.endsWith(MIND_LINK_KEPT_DESPITE));
   assert.ok(MIND_LINK_DESCRIPTION.includes("A memory you link counts as touched, if your forgetting numbers count links. With kind kept_despite"));
@@ -1295,7 +1295,7 @@ test("kept_despite in the tools: mind_link's description and reason say what it 
   assert.equal(props.reason.description,
     "link and confirm: why, in your words, kept with the link. decline and retract: why not" + MIND_LINK_REASON_KEPT_DESPITE);
   assert.ok(BECAUSE_DESCRIPTION.endsWith(BECAUSE_KEPT_DESPITE));
-  assert.ok(BECAUSE_DESCRIPTION.includes("mind_link shows and retracts them. kind kept_despite"));
+  assert.ok(BECAUSE_DESCRIPTION.includes("search {view: \"links\"} shows them, and edit {action: \"link_retract\"} takes one back. kind kept_despite"));
 
   await linksOn();
   const listed = await listTools(t.env);

@@ -13,7 +13,7 @@ import { resolveTenantEnv, listTenants } from "./tenant";
 import { isHouseApiPath } from "./http/handlers/session";
 import { APP_VERSION } from "./shared/constants";
 import { TOOLS, mcpToolHandlers } from "./mcp/registry";
-import { listTools, resolveTool } from "./mcp/surface";
+import { definitionToday, isShapedTool, resolveTool, retiredTool, routeToolCall, toolInstructions, toolList } from "./mcp/surface";
 import { processSubconscious } from "./daemon";
 import { scheduledTask } from "./local/scheduled";
 import { handleApiEntities } from "./http/handlers/entities";
@@ -46,6 +46,7 @@ import { handleApiCue } from "./http/handlers/cue";
 import { handleApiLessonTriggers } from "./http/handlers/lesson-triggers";
 import type { Env } from "./types";
 import { baseSlugOf } from "./minds/names";
+import { withMindClock } from "./shared/time";
 
 async function handleMCPRequest(request: Request, env: Env): Promise<Response> {
   return handleMcpProtocolRequest(request, env, {
@@ -53,7 +54,12 @@ async function handleMCPRequest(request: Request, env: Env): Promise<Response> {
     serverVersion: APP_VERSION,
     tools: TOOLS,
     toolHandlers: mcpToolHandlers,
-    surface: { list: listTools, resolve: resolveTool },
+    surface: {
+      // A mind is listed the twelve tools of the shape and its organs (docs/tool-shape.md); the verbs run beneath them.
+      list: toolList,
+      resolve: resolveTool,
+      shape: { shaped: isShapedTool, route: routeToolCall, definition: definitionToday, instructions: toolInstructions, retired: retiredTool },
+    },
   });
 }
 
@@ -106,7 +112,8 @@ export async function fetchWith(request: Request, env: Env, handlers: typeof app
   // and a key in a header must not pick a mind for it.
   const isHousePath = isHouseApiPath(pathname);
   const tenantEnv = isAdminPath || isHousePath ? env : forMinds(resolveTenantEnv(request, env));
-  return routeRequest(request, tenantEnv, handlers);
+  // Every day and time a request's answer says is in its mind's zone (round 2, fix 17; shared/time.ts withMindClock).
+  return withMindClock(tenantEnv, () => routeRequest(request, tenantEnv, handlers));
 }
 
 /**

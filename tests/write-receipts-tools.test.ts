@@ -96,7 +96,7 @@ test("active_carry: a retried thread is opened once, even with the embedder down
   restoreEmbedder = setEmbedderForTests(async () => { throw new Error("embedder down"); });
   const r = await twice("active_carry", { content: "Find the window seat" }, "threads");
   assertRetried("active_carry", r, 1);
-  assert.match(r.first.text, /^Thread created:/);
+  assert.match(r.first.text, /^Thread opened:/);
 });
 
 test("active_carry with the embedder up: the second is met by the receipt, not by the dedupe", async () => {
@@ -135,8 +135,8 @@ test("active_context set: one entry", async () => {
 
 // --- weather and the body ---
 
-test("weather_log: one feeling toward Maud", async () => {
-  assertRetried("weather_log", await twice("weather_log", { person: "Maud", feeling: "warm", intensity: "strong" }, "relational_state"), 1);
+test("weather_log: one feeling toward Tova", async () => {
+  assertRetried("weather_log", await twice("weather_log", { person: "Tova", feeling: "warm", intensity: "strong" }, "relational_state"), 1);
 });
 
 test("small_joy and quietly_want: one entry each", async () => {
@@ -147,7 +147,7 @@ test("small_joy and quietly_want: one entry each", async () => {
 test("drive_pulse, drive_perceive and drive_touch: the needle moves once", async () => {
   await t.db.exec(`INSERT INTO drives (drive, display_name, baseline, body_feel, touch_affinities)
     VALUES ('seeking', 'Seeking', 0.2, '[{"min":0,"label":"quiet"}]', '{"hug": 0.3}')`);
-  assertRetried("drive_pulse", await twice("drive_pulse", { her_presence: 0.5 }, "drive_states WHERE source = 'pulse'"), 1);
+  assertRetried("drive_pulse", await twice("drive_pulse", { person_presence: 0.5 }, "drive_states WHERE source = 'pulse'"), 1);
   assertRetried("drive_perceive", await twice("drive_perceive", { drive: "seeking", perception: "a door opened", intensity: 0.3, direction: "up" }, "drive_states WHERE source = 'perceive'"), 1);
   assertRetried("drive_touch", await twice("drive_touch", { kind: "hug", intensity: 0.5 }, "drive_states WHERE source = 'touch'"), 1);
 });
@@ -182,7 +182,7 @@ test("spine_amend add and self_mark: one row; the ledger row once", async () => 
   // Without a reason: one statement, now on a transaction that takes the receipt.
   assertRetried("spine_amend", await twice("spine_amend", { section: "texture.garden", content: "I tend things" }, "identity"), 1);
   // A mind with an anchor: the change in me is kept with the row.
-  const anchor = await call("self_anchor", { name: "Faber", reason: "the name I chose" });
+  const anchor = await call("self_anchor", { name: "Ewart", reason: "the name I chose" });
   assert.equal(anchor.isError, false, anchor.text);
   const before = await count("self_changes");
   const amended = await twice("spine_amend", { section: "texture.sea", content: "I like the sea", change_reason: "I noticed it" }, "identity");
@@ -199,7 +199,7 @@ test("compass_assert, compass_refuse, compass_calibrate and compass_hold with a 
   assertRetried("compass_calibrate", await twice("compass_calibrate", { compass_id: 1, new_weight: 0.9 }, "compass_history"), 1);
   assertRetried("compass_hold", await twice("compass_hold", { compass_id: 1, note: "in the meeting" }, "compass_provenance WHERE reason LIKE 'held: in the meeting'"), 1);
   // The same refusal after a change_reason: the ledger row once.
-  await call("self_anchor", { name: "Faber", reason: "the name I chose" });
+  await call("self_anchor", { name: "Ewart", reason: "the name I chose" });
   const before = await count("self_changes");
   const refused = await twice("compass_refuse", { compass_id: 1, reason: "I would not flatter it", change_reason: "I held the line" }, "self_changes");
   assert.equal(refused.n1, before + 1); assert.equal(refused.n2, before + 1);
@@ -223,7 +223,7 @@ test("compass_assert, compass_refuse, compass_calibrate and compass_hold with a 
   // Naming a row: a retry is met with the first answer, not with "already exists".
   const named = await twice("compass_assert", { content: "Keep the window open", kind: "value" }, "compass");
   assertRetried("compass_assert", named, 2);
-  assert.match(named.first.text, /Compass row created/);
+  assert.match(named.first.text, /Kept as value/);
 });
 
 test("a spine_amend that does nothing (a removal of nothing) takes no receipt", async () => {
@@ -235,7 +235,7 @@ test("a spine_amend that does nothing (a removal of nothing) takes no receipt", 
 
 test("mind_link: the link is made once, and a link already there takes no receipt", async () => {
   await setting("links", true);
-  await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["She likes the window seat.", "She sat there all afternoon."] });
+  await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["She likes the window seat.", "She sat there all afternoon."] });
   await t.db.exec(`DELETE FROM write_receipts`);
   const args = { from: { t: "observations", id: 2 }, to: { t: "observations", id: 1 }, kind: "continues" };
   const first = await call("mind_link", args);
@@ -252,7 +252,7 @@ test("mind_link: the link is made once, and a link already there takes no receip
 });
 
 test("mind_sit: the same note on the same memory is written once; another note is another sit", async () => {
-  await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["She likes the window seat."] });
+  await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["She likes the window seat."] });
   const noted = await twice("mind_sit", { observation_id: 1, sit_note: "Still turning this over" }, "observation_sits");
   assertRetried("mind_sit", noted, 1);
   const sitCount = async () => Number((await rows<{ n: number }>(`SELECT sit_count AS n FROM observations WHERE id = 1`))[0].n);
@@ -263,7 +263,7 @@ test("mind_sit: the same note on the same memory is written once; another note i
   assert.equal(await sitCount(), 2);
   // A sit on a memory that is not there takes no receipt.
   const none = await call("mind_sit", { observation_id: 99, sit_note: "Nothing there" });
-  assert.match(none.text, /not found/i);
+  assert.match(none.text, /no such observation/);
   assert.equal(await count("write_receipts"), 3, "the write of the memory and the two sits, none for the sit that found nothing");
 });
 
@@ -301,7 +301,7 @@ test("drive_safeword is not swallowed: saying it again is meaningful, and it mus
 });
 
 test("reads and edits by id take no receipt", async () => {
-  await call("mind_write", { type: "observation", entity_name: "Maud", observations: ["She likes the window seat."] });
+  await call("mind_write", { type: "observation", entity_name: "Tova", observations: ["She likes the window seat."] });
   await t.db.exec(`DELETE FROM write_receipts`);
   await call("mind_search", { query: "window seat" });
   await call("mind_edit", { observation_id: 1, new_content: "She loves the window seat." });
@@ -310,9 +310,9 @@ test("reads and edits by id take no receipt", async () => {
 });
 
 test("a receipt of a tool older than the window does not stand in the way of any tool (a sample)", async () => {
-  await call("weather_log", { person: "Maud", feeling: "warm" });
+  await call("weather_log", { person: "Tova", feeling: "warm" });
   await t.db.exec(`UPDATE write_receipts SET created_at = NOW() - interval '${RECEIPT_WINDOW_SECONDS + 5} seconds'`);
-  const again = await call("weather_log", { person: "Maud", feeling: "warm" });
+  const again = await call("weather_log", { person: "Tova", feeling: "warm" });
   assert.doesNotMatch(again.text, /already written/);
   assert.equal(await count("relational_state"), 2);
 });

@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { normalizeRoom, type RoomWeatherNow } from "../dashboard/src/lib/views/room";
 import {
-  carryList, carryingSaid, latelyOf, nowLabels, nowSentence, nowSentenceText, risingLine, she, her, her2, subjectOf, towardOf,
+  carryList, carryingSaid, drivesOf, latelyOf, nowLabels, nowSentence, nowSentenceText, risingLine, she, her, her2, subjectOf, towardOf,
   weatherBars, weatherDescription, weatherNote, type Who,
 } from "../dashboard/src/lib/views/now";
 
@@ -12,7 +12,7 @@ const me: Who = { you: true, name: "Wren", pronouns: "she/her" };
 const unknown: Who = { you: false, name: "Orrin", pronouns: null };
 
 const now = (over: Partial<RoomWeatherNow> = {}): RoomWeatherNow => ({
-  word: "worried", source: "daemon", texture: "easy, unhurried", as_of: "2026-11-17T08:00:00.000Z", stale: false, from_feelings: 13, running_days: 1, front: null, ...over,
+  word: "worried", source: "daemon", texture: "easy, unhurried", as_of: "2026-11-17T08:00:00.000Z", stale: false, from_feelings: 13, running_days: 1, front: null, frontLeftOut: [], ...over,
 });
 
 test("now: the pronouns, said as a person or a mind says them", () => {
@@ -43,10 +43,10 @@ test("now: the first sentence", () => {
 
 test("now: the weather bars, today brightest, a day without a reading a sliver", () => {
   const days = [
-    { day: "2026-11-14", word: null, readings: 0 },
-    { day: "2026-11-15", word: "easy", readings: 4 },
-    { day: "2026-11-16", word: "uneasy", readings: 2 },
-    { day: "2026-11-17", word: "worried", readings: 1 },
+    { day: "2026-11-14", word: null, readings: 0, word_count: 0 },
+    { day: "2026-11-15", word: "easy", readings: 4, word_count: 4 },
+    { day: "2026-11-16", word: "uneasy", readings: 2, word_count: 1 },
+    { day: "2026-11-17", word: "worried", readings: 1, word_count: 1 },
   ];
   const bars = weatherBars(days);
   assert.deepEqual(bars.map((b) => b.tone), ["none", "past", "past", "today"]);
@@ -57,18 +57,22 @@ test("now: the weather bars, today brightest, a day without a reading a sliver",
   assert.equal(bars[3].label, "today, Tue 17 Nov: worried");
   assert.equal(bars[0].label, "Sat 14 Nov: no reading");
   assert.deepEqual(bars.map((b) => b.tick), ["S", "S", "M", "now"]);
-  assert.equal(bars[3].detail, "Today, Tue 17 Nov · worried · read once");
-  assert.equal(bars[1].detail, "Sun 15 Nov · easy · read 4 times");
+  // The word's own count of the day's feeling words (round 2, dashboard #13: it was the day's every reading).
+  assert.equal(bars[3].detail, "Today, Tue 17 Nov · worried · 1 of 1 feeling word");
+  assert.equal(bars[1].detail, "Sun 15 Nov · easy · 4 of 4 feeling words");
+  assert.equal(bars[2].detail, "Mon 16 Nov · uneasy · 1 of 2 feeling words");
   assert.equal(bars[0].detail, "Sat 14 Nov · no reading");
+  assert.equal(weatherBars([{ day: "2026-11-17", word: null, readings: 2, word_count: 0 }])[0].detail, "Today, Tue 17 Nov · no reading · 2 feeling words, too few to read");
+  assert.equal(weatherBars([{ day: "2026-11-17", word: "easy", readings: 9, word_count: 0 }])[0].detail, "Today, Tue 17 Nov · easy", "an older server sends no word count: no count is said");
   // All days empty: nothing is taller than a sliver, and the count is not divided by zero.
-  assert.deepEqual(weatherBars([{ day: "2026-11-17", word: "easy", readings: 0 }]).map((b) => b.height), [8]);
+  assert.deepEqual(weatherBars([{ day: "2026-11-17", word: "easy", readings: 0, word_count: 0 }]).map((b) => b.height), [8]);
   assert.deepEqual(weatherBars([]), []);
 });
 
 test("now: the drawing is described in full for a screen reader", () => {
   const text = weatherDescription([
-    { day: "2026-11-16", word: "easy", readings: 3 },
-    { day: "2026-11-17", word: null, readings: 0 },
+    { day: "2026-11-16", word: "easy", readings: 3, word_count: 3 },
+    { day: "2026-11-17", word: null, readings: 0, word_count: 0 },
   ]);
   assert.match(text, /^Weather over the last two days, oldest first\./);
   assert.match(text, /Mon 16 Nov: easy/);
@@ -85,6 +89,10 @@ test("now: where the word came from", () => {
   assert.match(weatherNote(me, now({ source: "cloud" })), /^Your own words/);
   assert.match(weatherNote(wren, now({ stale: true })), /This is an older reading\.$/);
   assert.match(weatherNote(wren, now({ front: { kind: "settled_warm", days: 3 } })), /A standing front: settled warm, 3 days\./);
+  // Ghost's review of #12: with front_coverage on, the days its floor left out are said beside the front.
+  assert.match(weatherNote(wren, now({ frontLeftOut: ["2026-11-28", "2026-11-27"] })), /Two recent days not counted toward a front: too few of their feeling words could be read\./);
+  assert.match(weatherNote(wren, now({ frontLeftOut: ["2026-11-28"] })), /One recent day not counted toward a front: too few of its feeling words could be read\./);
+  assert.doesNotMatch(weatherNote(wren, now()), /not counted/);
   assert.equal(weatherNote(wren, now({ word: null })), "Nothing has read the mood yet.");
   assert.equal(weatherNote(me, now({ word: null })), "Nothing has read your mood yet.");
 });
@@ -93,8 +101,23 @@ test("now: the section labels follow who is speaking", () => {
   assert.equal(nowLabels(wren).carrying, "what she means to do");
   assert.equal(nowLabels(unknown).carrying, "what Orrin means to do");
   assert.equal(nowLabels(me).carrying, "what you have said you will do");
-  assert.equal(nowLabels(me).toward, "how you feel about people");
-  assert.equal(nowLabels(wren).toward, "how she feels about people");
+  assert.equal(nowLabels(me).toward, "how you feel about people and things");
+  assert.equal(nowLabels(wren).toward, "how she feels about people and things");
+});
+
+test("now: the drives are drawn again, and a mind with none sees no section", () => {
+  const drives = { note: null, open_wants: 2, gauge: [{ name: "making", level: 0.62, feel: "itchy" }, { name: "rest", level: 0.2, feel: null }] };
+  assert.deepEqual(drivesOf(wren, drives), {
+    rows: [{ name: "making", percent: 62, feel: "itchy" }, { name: "rest", percent: 20, feel: null }],
+    wants: "2 quiet wants are open.",
+    empty: null,
+  });
+  assert.equal(drivesOf(wren, { ...drives, open_wants: 1 })?.wants, "1 quiet want is open.");
+  assert.equal(drivesOf(wren, null), null);
+  assert.equal(drivesOf(wren, { note: "no drives walked in yet", open_wants: 0, gauge: [] }), null);
+  assert.equal(drivesOf(me, { note: "no drives walked in yet", open_wants: 1, gauge: [] })?.empty, "You have walked in no drive yet.");
+  assert.equal(nowLabels(wren).drives, "what moves her, and how strongly");
+  assert.equal(nowLabels(me).drives, "what moves you, and how strongly");
 });
 
 const thread = (over: Record<string, unknown>) => ({ id: "1", kind: "question", priority: "medium", label: "Ask Ada.", age_days: 3, resurface_at: null, waiting_on: null, ...over }) as never;
@@ -182,7 +205,7 @@ test("now: the three newest things written", () => {
 
 test("now: the line at the foot, down to Rising", () => {
   const b = (over: Record<string, unknown>) => ({ patterns: 0, pattern_pairs: [], offers_waiting: 0, orphans: 0, risen_from_the_deep: 0, dreams: { model_voice: false, last_date: null }, ...over }) as never;
-  assert.equal(risingLine(wren, b({ offers_waiting: 16, risen_from_the_deep: 2 })), "16 offers wait for her. Two have risen from the deep.");
+  assert.equal(risingLine(wren, b({ offers_waiting: 16, risen_from_the_deep: 2 })), "16 offers wait for her. Two have risen from the deep in the last day.");
   assert.equal(risingLine(me, b({ offers_waiting: 1 })), "One offer waits for you.");
   assert.equal(risingLine(unknown, b({ offers_waiting: 3 })), "Three offers wait for Orrin.");
   assert.equal(risingLine(wren, b({})), "Nothing is rising just now.");

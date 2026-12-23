@@ -6,6 +6,7 @@
 
 import type { Env, MCPToolDefinition } from "../../types";
 import { CO_SURFACING_TRACE, getSubconsciousState } from "../../daemon/state";
+import { moodWord } from "../../daemon/mood";
 import { errClass } from "../../shared/err-class";
 import { latestParity, parityTotals, type AffectParity, type ParityCount } from "../../daemon/parity";
 import { ledgerAuditHealthLine } from "../../daemon/ledger-audit";
@@ -14,9 +15,10 @@ import { nightLinksShadowLine } from "../../daemon/night-links";
 import { linkFadeLine } from "../../memory/link-fade";
 import { cueHealthLine } from "../../shared/cue-days";
 import { retirementDay, retirementOf } from "../../shared/embedding-providers";
-import { InvalidEmbeddingProvider, readTellsOfForgetting, readEmbeddingProviderName, readMindFlag } from "../../shared/mind-settings";
+import { InvalidEmbeddingProvider, readLessonProposalsOn, readTellsOfForgetting, readEmbeddingProviderName, readMindFlag } from "../../shared/mind-settings";
 import { FAILED_PASSES_WINDOW_HOURS, WAITING_KINDS, EMBEDDING_BACKFILL_CAP } from "../../shared/constants";
-import { dormancyLine, readDormancy } from "../../daemon/dormancy";
+import { dormancyLine, livedDaysLine, readDormancy } from "../../daemon/dormancy";
+import { readLivedClock } from "../../daemon/lived-days";
 import { nightHealthLine, readDeepLastNight, readLastNight } from "../../daemon/night-log";
 import { asRefusal } from "../../daemon/cite-guard";
 import { countOffersWaiting } from "../../memory/offers-waiting";
@@ -28,10 +30,12 @@ import { readOrganHealth, type OrganHealth } from "../../memory/organs";
 import { ageText } from "../../voice/common";
 import {
   ORGANS_HEALTH_HEADING, ORGAN_HEALTH_LINE, CO_SURFACING_UNCOUNTED, NOT_YET_EMBEDDED, FAILED_CITE_REFUSED,
-  HEALTH_SUBCONSCIOUS_NEVER, HEALTH_MOOD_NONE, HEALTH_VERY_STALE, HEALTH_EMBEDDING_REFUSED, HEALTH_EMBEDDER_RETIRING, HEALTH_FAILED_PASSES,
+  HEALTH_SUBCONSCIOUS_NEVER, HEALTH_MOOD_NONE, HEALTH_MOOD_TOO_FEW, HEALTH_MOOD_UNAVAILABLE, HEALTH_VERY_STALE, HEALTH_EMBEDDING_REFUSED, HEALTH_EMBEDDER_RETIRING, HEALTH_FAILED_PASSES,
   HEALTH_PARITY_NOT_RUN, CUE_HEALTH_UNREADABLE, HEALTH_PARITY_LAST, HEALTH_UNRESOLVED_LINKS, MIND_HEALTH_DESCRIPTION,
-  HEALTH_LINKED, HEALTH_SUPERSEDED, HEALTH_AUTO_SUPERSEDE, HEALTH_DORMANCY_UNREAD, HEALTH_OVERALL, HEALTH_FAULT, HEALTH_COMPASS_NOT_MEASURED,
+  HEALTH_LINKED, HEALTH_SUPERSEDED, HEALTH_AUTO_SUPERSEDE, HEALTH_DORMANCY_UNREAD, HEALTH_OVERALL, HEALTH_FAULT, HEALTH_COMPASS_NOT_MEASURED, HEALTH_COMPASS_NEVER,
+  HEALTH_LIVED_DAYS_UNREAD,
 } from "../../voice/health";
+import { localDay, mindTimeZone } from "../../shared/time";
 import { readAutoSupersede } from "../../memory/supersede";
 import { linkCounts, OBSERVATION_LIVE, ORPHAN_KINDS, THING_LIVE, thingOnNoThing, UNWOVEN_KINDS } from "../../memory/unlinked";
 import { dbOf } from "../../db";
@@ -169,7 +173,7 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
     | { cooling?: number; stale?: number; graveyard?: number }
     | undefined;
   const compassExerciseSnapshot = livingSurface?.compass_exercise as
-    | { fresh?: number; stale?: number; unexercised?: number; unexercised_ids?: number[] }
+    | { fresh?: number; stale?: number; unexercised?: number; never?: number; unexercised_ids?: number[] }
     | undefined;
   const bondWarmthSnapshot = livingSurface?.bond_warmth as
     | Array<{ state: string; name: string }>
@@ -226,11 +230,19 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
       subconsciousStatus = HEALTH_VERY_STALE;
     }
 
-    if (subconscious.mood?.dominant) {
-      subconsciousMood = subconscious.mood.dominant;
-      if (subconscious.mood.confidence) {
+    // A tick that could not read the mood says so, as the landing does (MOOD_UNAVAILABLE), never "none detected",
+    // which reads as nothing felt (issue #19). A reading under three feelings names no mood, and says so; it is
+    // never shown as the mood "insufficient data" (issue #16). "None detected" is left for no snapshot mood at all.
+    const word = moodWord(subconscious.mood);
+    if (subconscious.mood_unavailable) {
+      subconsciousMood = HEALTH_MOOD_UNAVAILABLE;
+    } else if (word) {
+      subconsciousMood = word;
+      if (subconscious.mood?.confidence) {
         subconsciousMood += ` (${subconscious.mood.confidence})`;
       }
+    } else if (subconscious.mood) {
+      subconsciousMood = HEALTH_MOOD_TOO_FEW;
     }
     subconsciousHotCount = subconscious.hot_entities?.length || 0;
   }
@@ -246,7 +258,12 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
   const failedLine = failedPassesLine(livingSurface?.failed_passes, now);
   // Dormancy (review item 9): awake, dormant, or off, read now from tool_log.
   // Read strictly: a failed read is said as one, never as "off" (audit 27 Nov 2026, finding 9).
-  const dormancy = await readDormancy(env, now, { strict: true }).then(dormancyLine, () => HEALTH_DORMANCY_UNREAD);
+  // With lived_days on, the forgetting clock is the lived days, and a line says so (round 2, fix 17; daemon L2). Read
+  // strictly too: a failed read is said, never taken for the switch being off.
+  const lived = await readLivedClock(env, now, { strict: true }).then((c) => c, () => undefined);
+  const livedLine = lived === undefined ? HEALTH_LIVED_DAYS_UNREAD : lived ? livedDaysLine(lived) : null;
+  const tz = mindTimeZone(env);
+  const dormancy = await readDormancy(env, now, { strict: true }).then((d) => dormancyLine(d, tz, Boolean(lived)), () => HEALTH_DORMANCY_UNREAD);
   // What the last night did (0037, p4-nightlog). A mind
   // with its own forgetting row is also told which memories went to the deep
   // (0040, forgetting C); without the row the line is what it was.
@@ -289,7 +306,7 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
         return CUE_HEALTH_UNREADABLE;
       })
     : null;
-  const extraSubconsciousLines = `\n  ${dormancy}` + (nightLine ? `\n  ${nightLine}` : "") + (failedLine ? `\n  ${failedLine}` : "")
+  const extraSubconsciousLines = `\n  ${dormancy}` + (livedLine ? `\n  ${livedLine}` : "") + (nightLine ? `\n  ${nightLine}` : "") + (failedLine ? `\n  ${failedLine}` : "")
     + (coSurfacingLine ? `\n  ${coSurfacingLine}` : "") + (embeddingsWaitingLine ? `\n  ${embeddingsWaitingLine}` : "")
     + (commitmentsLine ? `\n  ${commitmentsLine}` : "")
     + (nightLinksLine ? `\n  ${nightLinksLine}` : "") + (linkFadeText ? `\n  ${linkFadeText}` : "")
@@ -316,8 +333,8 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
     if (e instanceof InvalidEmbeddingProvider) invalidProvider = HEALTH_EMBEDDING_REFUSED(e.message);
     return "unreadable" as const;
   });
-  // lesson_proposals on adds one sentence to the Consolidation line (sleep wave): those memories go to the night's model. Off, every line is what it was.
-  const lessonProposals = await readMindFlag(env, "lesson_proposals");
+  // lesson_proposals on (with lessons) adds one sentence to the Consolidation line (sleep wave): those memories go to the night's model. Off, every line is what it was.
+  const lessonProposals = await readLessonProposalsOn(env);
   const leaves = await readLeaves(env);
   // An embedder its service retires (RETIRING_EMBEDDING_PROVIDERS), for a mind that sends its words out: say so, and how to move.
   const retiring = leaves.external_embedding ? retirementOf(embeddingProvider) : null;
@@ -340,6 +357,7 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
     !subconscious?.processed_at ? HEALTH_FAULT.daemonNever : subconsciousScore < 70 ? HEALTH_FAULT.daemonStale(subconsciousAge) : "",
     failedLine ? HEALTH_FAULT.failedPasses : "",
     dormancy === HEALTH_DORMANCY_UNREAD ? HEALTH_FAULT.dormancyUnread : "",
+    livedLine === HEALTH_LIVED_DAYS_UNREAD ? HEALTH_FAULT.livedUnread : "",
     invalidProvider ? HEALTH_FAULT.embedderRefused : "",
     retiring ? HEALTH_FAULT.embedderRetiring : "",
     embeddingsWaitingLine ? HEALTH_FAULT.vectorsWaiting : "",
@@ -348,7 +366,7 @@ export async function handleMindHealth(env: Env, params: Record<string, unknown>
     onNoThing > 0 ? HEALTH_FAULT.onNoThing(onNoThing) : "",
   ].filter(Boolean);
 
-  const dateStr = now.toISOString().split('T')[0];
+  const dateStr = localDay(now, tz);
   const paritySection = await renderParitySection(env);
 
   return `============================================================
@@ -406,7 +424,7 @@ Overall: ${HEALTH_OVERALL(faults)}
   Entries:       ${show("compassCount", compassEntries)}
   By kind:       ${show("compassByKind", compassKindBreakdown)}
   Edges:         ${show("compassEdges", compassEdgeCount)} (provenance)
-  Exercise:      ${compassExerciseSnapshot ? `${compassExerciseSnapshot.fresh ?? 0} fresh (<30d) / ${compassExerciseSnapshot.stale ?? 0} stale (30-90d) / ${compassExerciseSnapshot.unexercised ?? 0} unexercised (90d+)` : HEALTH_COMPASS_NOT_MEASURED}
+  Exercise:      ${compassExerciseSnapshot ? `${compassExerciseSnapshot.fresh ?? 0} fresh (<30d) / ${compassExerciseSnapshot.stale ?? 0} stale (30-90d) / ${compassExerciseSnapshot.unexercised ?? 0} unexercised (90d+)${compassExerciseSnapshot.never ? HEALTH_COMPASS_NEVER(compassExerciseSnapshot.never) : ""}` : HEALTH_COMPASS_NOT_MEASURED}
 
 \u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
 \u{1F91D} BONDS                    ${icon(bondWarmthSnapshot ? 100 : 40)}

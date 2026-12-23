@@ -74,7 +74,7 @@ test("migration 0023: a mind with such a memory gets one look-back notice, said 
   assert.equal(notices.length, 1);
   const said = renderHouseNotices(notices, new Date());
   assert.match(said, /heavy memories to the deep without asking you/);
-  assert.match(said, /mind_archive put_away/);
+  assert.match(said, /search \{view: "deep", kind: "put_away"\}/);
   assert.doesNotMatch(said, /switched on from the house/);
 
   await t.db.exec(DOWN);

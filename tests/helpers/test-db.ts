@@ -146,9 +146,9 @@ async function serve(db: PGlite, extraEnv: Partial<Env>): Promise<TestDb> {
   const connectionString = `postgresql://postgres@${server.getServerConn()}/postgres`;
   const env = {
     POSTGRES: { connectionString },
-    // SILAS is only a fixture value here: the code has no default base slug, so the test env names one.
-    BASE_MIND_SLUG: "SILAS",
-    MIND_TENANT_SLUG: "SILAS",
+    // CORIN is only a fixture value here: the code has no default base slug, so the test env names one.
+    BASE_MIND_SLUG: "CORIN",
+    MIND_TENANT_SLUG: "CORIN",
     ...extraEnv,
   } as unknown as Env;
   return {

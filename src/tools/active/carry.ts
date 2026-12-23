@@ -23,7 +23,7 @@ export async function handleActiveCarry(env: Env, params: Record<string, unknown
   if (typeof about === "string") return about;
   const reply = await carryThread(env, params);
   if (!about) return reply;
-  const id = /^Thread created: (\S+)/.exec(reply)?.[1];
+  const id = /^Thread opened: (\S+)/.exec(reply)?.[1];
   return reply + await linkAbout(env, mcpContext({ knownAs: "lived" }), id ? [{ table: "threads", id }] : [], about);
 }
 
@@ -61,7 +61,7 @@ async function carryThread(env: Env, params: Record<string, unknown>): Promise<s
     ...(carried?.ok ? { fields: carried.fields } : {}),
   });
   if (carried?.ok && carried.fields.peopleIds?.length) {
-    const id = /^Thread created: (\S+)/.exec(reply)?.[1];
+    const id = /^Thread opened: (\S+)/.exec(reply)?.[1];
     // The thread is open; a failure to tag it must not make the open look failed.
     if (id) {
       try {

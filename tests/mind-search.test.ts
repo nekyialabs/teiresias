@@ -51,10 +51,10 @@ async function setMood(dominant: string, confidence = "high") {
 }
 
 async function addObservation(content: string, tilt: number, emotion: string | null = null) {
-  let entity = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Maud'`)).rows[0];
+  let entity = (await t.db.query<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`)).rows[0];
   if (!entity) {
     entity = (
-      await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person') RETURNING id`)
+      await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person') RETURNING id`)
     ).rows[0];
   }
   const { rows } = await t.db.query<{ id: number }>(
@@ -63,7 +63,7 @@ async function addObservation(content: string, tilt: number, emotion: string | n
   );
   await addVector(`obs-${entity.id}-${rows[0].id}`, "observation", rows[0].id, tilt, {
     source: "observation",
-    entity: "Maud",
+    entity: "Tova",
     content,
   });
   return rows[0].id;

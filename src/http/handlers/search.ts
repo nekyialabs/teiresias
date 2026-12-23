@@ -74,6 +74,8 @@ export async function handleApiSearch(request: Request, env: Env): Promise<Respo
   }
   const now = Date.now();
   const composite = new Map<string, number>();
+  /** The rows scored on the composite (a memory whose facts were read); the rest keep their own similarity. */
+  const onScale = new Set<string>();
   for (const m of matches) {
     const id = rowId(m.id);
     const kind = m.id.startsWith("obs-") ? "obs" : m.id.startsWith("journal-") ? "journal" : m.id.startsWith("dream-") ? "dream" : null;
@@ -82,6 +84,7 @@ export async function handleApiSearch(request: Request, env: Env): Promise<Respo
     const derived = isDerivedRow({
       kind: kind === "obs" ? "observation" : kind, source: f.source, journalType: f.journalType, mark: kind === "obs" ? obsMarks.get(String(id)) : undefined,
     });
+    onScale.add(m.id);
     composite.set(m.id, compositeScore(m.score, {
       addedAt: f.added, weight: f.weight, accessCount: f.access, derived,
       archived: kind === "obs" && isDemoted(f.archivedAt, id, quiet),
@@ -101,7 +104,13 @@ export async function handleApiSearch(request: Request, env: Env): Promise<Respo
   // on "the i-th highest cosine", another row's number, so rank and score could disagree (audit, 27 Nov 2026). The
   // result's own cosine is `cosine` (null for a word match that has none).
   const scoreOf = (m: (typeof matches)[number]): number => (composite.get(m.id) ?? m.score) + (boost.get(m.id) ?? 0);
-  const ranked = matches.map((m, i) => ({ m, i })).sort((a, b) => scoreOf(b.m) - scoreOf(a.m) || a.i - b.i).map((x) => x.m);
+  // A row with no composite (an entity) is scored by its own similarity, on another scale: a raw cosine sat above every
+  // memory of the same closeness (round 2, fix 18; reads L4). The memories come first, by their composite, as mind_search
+  // lists them, and the rest after, by their own; `scale` says which a score is on.
+  const onComposite = (m: (typeof matches)[number]): boolean => onScale.has(m.id);
+  const ranked = matches.map((m, i) => ({ m, i }))
+    .sort((a, b) => Number(onComposite(b.m)) - Number(onComposite(a.m)) || scoreOf(b.m) - scoreOf(a.m) || a.i - b.i)
+    .map((x) => x.m);
 
   return jsonResponse({
     mood,
@@ -112,6 +121,7 @@ export async function handleApiSearch(request: Request, env: Env): Promise<Respo
       id: m.id,
       rank: i + 1,
       score: scoreOf(m),
+      scale: onComposite(m) ? "composite" : "similarity",
       cosine: m.wordMatch ? null : m.score,
       // A word match with no similarity of its own: no cosine to give.
       ...(m.wordMatch ? { word_match: true } : {}),

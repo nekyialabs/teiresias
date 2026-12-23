@@ -22,8 +22,12 @@ export interface InstrumentLine {
 
 export interface WeatherDay {
   day: string;
+  /** The feeling word felt most that day; null under three feeling words. */
   word: string | null;
+  /** Every feeling word felt that day. */
   readings: number;
+  /** How many of them were the day's word; 0 with no word, or from an older server. */
+  word_count: number;
   valence: number | null;
 }
 
@@ -35,7 +39,8 @@ export interface LabCounts {
   spine: number;
   compass: number;
   lessons: { kept: number; used_week: number };
-  predictions: { open: number; next_due: string | null };
+  /** next_due: the next expect_by still to come; overdue, and the oldest of them, apart (absent from an older server: 0, null). */
+  predictions: { open: number; next_due: string | null; overdue: number; overdue_since: string | null };
   weather: { days: WeatherDay[]; now: string | null; fronts: number; running_days: number };
   dreams: { dreaming: boolean; model_voice: boolean; total: number; last_date: string | null };
   drives: { count: number; highest: { name: string; level: number } | null };
@@ -69,7 +74,7 @@ function instrumentOf(v: unknown): InstrumentLine | null {
 function dayOf(v: unknown): WeatherDay | null {
   const d = record(v);
   const day = text(d.day);
-  return day ? { day, word: textOrNull(d.word), readings: count(d.readings), valence: countOrNull(d.valence) } : null;
+  return day ? { day, word: textOrNull(d.word), readings: count(d.readings), word_count: count(d.word_count), valence: countOrNull(d.valence) } : null;
 }
 
 export function normalizeCounts(v: unknown): LabCounts {
@@ -91,7 +96,7 @@ export function normalizeCounts(v: unknown): LabCounts {
     spine: count(c.spine),
     compass: count(c.compass),
     lessons: { kept: count(les.kept), used_week: count(les.used_week) },
-    predictions: { open: count(pre.open), next_due: textOrNull(pre.next_due) },
+    predictions: { open: count(pre.open), next_due: textOrNull(pre.next_due), overdue: count(pre.overdue), overdue_since: textOrNull(pre.overdue_since) },
     weather: {
       days: list(wea.days).map(dayOf).filter((d): d is WeatherDay => d !== null),
       now: textOrNull(wea.now),
@@ -143,9 +148,11 @@ export function dayStrength(day: WeatherDay): number | null {
   return Math.round((0.35 + 0.65 * ((v + 1) / 2)) * 100) / 100;
 }
 
-/** A weather day for a tooltip and a screen reader: "easy, unhurried" or "no reading". */
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
+/** A weather day for a tooltip and a screen reader: "easy (4 of 9 feeling words)" or "no reading". */
 export function dayTitle(day: WeatherDay): string {
-  return `${day.day}: ${day.word ?? "no reading"}${day.word && day.readings > 0 ? ` (${day.readings} reading${day.readings === 1 ? "" : "s"})` : ""}`;
+  const counted = day.word && day.word_count > 0 ? ` (${day.word_count} of ${day.readings} feeling word${day.readings === 1 ? "" : "s"})` : "";
+  return `${day.day}: ${day.word ?? "no reading"}${counted}`;
 }
 
 /** The table a count links to in the Database tab. */
@@ -190,10 +197,23 @@ export function countCards(c: LabCounts): CountCard[] {
     { key: "lessons", label: "Lessons", value: n(c.lessons.kept), sub: `${n(c.lessons.used_week)} used in 7 days`, table: COUNT_TABLE.lessons },
     {
       key: "predictions", label: "Predictions", value: n(c.predictions.open),
-      sub: c.predictions.next_due ? `open · next due ${shortDate(`${c.predictions.next_due}T00:00:00Z`)}` : "open",
+      sub: ["open", ...predictionDates(c.predictions)].join(" · "),
       table: COUNT_TABLE.predictions,
     },
   ];
+}
+
+/**
+ * What the open predictions wait on, apart: the overdue ("2 overdue since 3 Nov") and the next still
+ * to come ("next due 2 Dec"). An overdue one is never said as "next due". The dates are calendar
+ * days, shown as given.
+ */
+// worded: Simon, 30 Nov 2026 (from Fable's draft)
+export function predictionDates(p: LabCounts["predictions"]): string[] {
+  const out: string[] = [];
+  if (p.overdue > 0) out.push(`${groupDigits(p.overdue)} overdue${p.overdue_since ? ` since ${shortDate(`${p.overdue_since}T00:00:00Z`)}` : ""}`);
+  if (p.next_due) out.push(`next due ${shortDate(`${p.next_due}T00:00:00Z`)}`);
+  return out;
 }
 
 /** The line under the weather boxes: "14 days · now easy, unhurried · 0 fronts". */

@@ -7,11 +7,11 @@ import type { Env } from "../src/types";
 const SNAPSHOT = { dominant: "clear", valence: 0.71, arousal: 0.29 };
 
 test("free text splits into phrases without the filler", () => {
-  assert.deepEqual(selfReadTokens("I'm quiet, a little unsteady and proud. Grateful toward Maud"), [
+  assert.deepEqual(selfReadTokens("I'm quiet, a little unsteady and proud. Grateful toward Tova"), [
     "quiet",
     "unsteady",
     "proud",
-    "grateful toward maud",
+    "grateful toward tova",
   ]);
 });
 
@@ -25,11 +25,11 @@ test("a read on the other side of zero is apart, whatever the size", () => {
 
 test("words the lexicon doesn't know are admitted, not guessed", () => {
   assert.equal(scoreSelfRead("zxqv, blorp"), null);
-  assert.match(compareSelfRead("zxqv, blorp", SNAPSHOT), /no scorable words the affect lexicon knows/);
+  assert.match(compareSelfRead("zxqv, blorp", SNAPSHOT), /no feeling words the house can read/);
 });
 
 test("no snapshot still gives the read's own reading", () => {
-  assert.match(compareSelfRead("warm and settled", null), /^Beside no snapshot: your words read as warm, settled/);
+  assert.match(compareSelfRead("warm and settled", null), /^Not set beside the snapshot \(fewer than three of your recent feeling words are ones the house can read\): your words read as warm, settled/);
 });
 
 test("the self-read is stored with the snapshot it met", async () => {
@@ -48,7 +48,7 @@ test("the self-read is stored with the snapshot it met", async () => {
 const ANXIOUS = { dominant: "anxious", valence: -0.5, arousal: 0.7 };
 
 test("negation never counts as agreement", () => {
-  // Silas's case.
+  // Corin's case.
   const out = compareSelfRead("I am not anxious", ANXIOUS);
   assert.doesNotMatch(out, /close/);
   assert.match(out, /1 negated phrase set aside/);

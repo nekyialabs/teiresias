@@ -86,7 +86,7 @@ beforeEach(async () => {
 
 /**
  * One mind with every kind in both states. Ids run from 1 in each table.
- *   things        Sorrel, Maud (a relation), Shed (a memory is about it), Lone and Quiet (alone; Quiet has only a declined row),
+ *   things        Sorrel, Tova (a relation), Shed (a memory is about it), Lone and Quiet (alone; Quiet has only a declined row),
  *                 Gone (alone but in the archive: not counted)
  *   journals      1 bare, 2 about Shed, 3 declined about Quiet, 4 confirmed link to observation 1, 5 a proposed link only,
  *                 6 a shadow link only, 7 a proposed about row (waiting)
@@ -95,20 +95,20 @@ beforeEach(async () => {
  *   events        1 bare, 2 a participant, 3 a place, 4 about, 5 archived
  *   wants         1 bare, 2 about, 3 archived       predictions  1 bare, 2 about
  */
-async function seed(): Promise<{ sorrel: number; maud: number; shed: number; lone: number; quiet: number }> {
+async function seed(): Promise<{ sorrel: number; tova: number; shed: number; lone: number; quiet: number }> {
   const sorrel = await entity("Sorrel");
-  const maud = await entity("Maud");
+  const tova = await entity("Tova");
   const shed = await entity("Shed", "place");
   const lone = await entity("Lone", "concept");
   const quiet = await entity("Quiet", "concept");
   const gone = await entity("Gone", "concept");
   await t.db.query(`UPDATE entities SET salience = 'archive' WHERE id = $1`, [gone]);
-  assert.match(await call("mind_write", { type: "relation", from_entity: "Sorrel", to_entity: "Maud", relation_type: "knows" }), /Relation created/);
+  assert.match(await call("mind_write", { type: "relation", from_entity: "Sorrel", to_entity: "Tova", relation_type: "knows" }), /Relation made/);
 
   for (let i = 1; i <= 7; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-0${i}', $1)`, [`Journal number ${i}, written on a day.`]);
   await about("journals", 2, shed);
   await about("journals", 3, quiet, { status: "declined" });
-  await about("journals", 7, maud, { status: "proposed", role: "mentions", weight: 0.2 });
+  await about("journals", 7, tova, { status: "proposed", role: "mentions", weight: 0.2 });
 
   for (let i = 1; i <= 5; i++) await q(`INSERT INTO observations (entity_id, content) VALUES ($1, $2)`, [sorrel, `Observation ${i}, a fact.`]);
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE id = 3`);
@@ -129,7 +129,7 @@ async function seed(): Promise<{ sorrel: number; maud: number; shed: number; lon
   for (let i = 1; i <= 5; i++) await q(`INSERT INTO events (title, known_as, written_by) VALUES ($1, 'lived', 'self')`, [`Event ${i}`]);
   await t.db.query(`INSERT INTO event_participants (event_id, entity_id, role) VALUES (2, $1, 'with')`, [sorrel]);
   await t.db.query(`UPDATE events SET place_entity_id = $1 WHERE id = 3`, [shed]);
-  await about("events", 4, maud);
+  await about("events", 4, tova);
   await t.db.query(`UPDATE events SET archived_at = NOW() WHERE id = 5`);
 
   for (let i = 1; i <= 3; i++) await q(`INSERT INTO inner_entries (kind, body) VALUES ('quiet_want', $1)`, [`Want ${i}`]);
@@ -138,8 +138,8 @@ async function seed(): Promise<{ sorrel: number; maud: number; shed: number; lon
 
   await q(`INSERT INTO predictions (claim) VALUES ('Prediction 1')`);
   await q(`INSERT INTO predictions (claim) VALUES ('Prediction 2')`);
-  await about("predictions", 2, maud);
-  return { sorrel, maud, shed, lone, quiet };
+  await about("predictions", 2, tova);
+  return { sorrel, tova, shed, lone, quiet };
 }
 
 /** [count, total] by kind, for the view's own count. */
@@ -191,7 +191,7 @@ test("observations are never on no thing: not with no about row, no link, no con
   assert.deepEqual((await linkRows(dbOf(t.env), { view: "orphans", kind: "observations", limit: 50 })).rows, []);
   assert.ok((await linkRows(dbOf(t.env), { view: "orphans", limit: 50 })).rows.every((r) => r.kind !== "observations"));
   const out = await call("graph_look", { mode: "walk", view: "orphans", kind: "observations" });
-  assert.match(out, /observations are never on no thing: every observation sits on a thing/);
+  assert.match(out, /observations are never filed under no thing: every observation sits on a thing/);
   assert.doesNotMatch(out, /· observations:/, "the count lines do not list observations");
   assert.doesNotMatch(await call("graph_look", { mode: "walk", view: "orphans" }), /observation #/);
 });
@@ -226,17 +226,17 @@ test("walk orphans: counts first, then a page with the exact call to put each on
   await seed();
   const out = await call("graph_look", { mode: "walk", view: "orphans" });
   const lines = out.split("\n");
-  assert.equal(lines[0], "=== GRAPH: ON NO THING — 13 in all ===");
+  assert.equal(lines[0], "=== THINGS: FILED UNDER NO THING (13 in all) ===");
   const counted = lines.filter((l) => l.startsWith("· "));
   assert.deepEqual(counted, [
     "· journals: 5 of 7", "· lessons: 3 of 4", "· events: 1 of 4", "· things: 2 of 5", "· wants: 1 of 2", "· predictions: 1 of 2",
   ]);
   assert.ok(out.indexOf("· predictions: 1 of 2") < out.indexOf("all kinds, newest first, 1 to 10 of 13:"), "counts come before the page");
-  assert.match(out, /journal #6 · 2026-\d\d-\d\d · Journal number 6, written on a day\.\n  graph_shape \{action: "about_add", t: "journals", id: 6, names: \["<thing>"\]\}/);
-  assert.match(await call("graph_look", { mode: "walk", view: "orphans", kind: "things" }), /thing #\d+ · .* · Lone \(concept\)\n  mind_write \{type: "relation", from_entity: "Lone", to_entity: "<other thing>", relation_type: "<how>"\}/);
-  assert.match(out, /want #1 · .*\n  graph_shape \{action: "about_add", t: "inner_entries", id: 1, names: \["<thing>"\]\}/);
-  assert.match(out, /prediction #1 · .*\n  graph_shape \{action: "about_add", t: "predictions", id: 1, names: \["<thing>"\]\}/);
-  assert.match(out, /3 more: graph_look \{mode: "walk", view: "orphans", offset: 10\}/);
+  assert.match(out, /journal #6 · 2026-\d\d-\d\d · Journal number 6, written on a day\.\n  edit \{action: "about_add", t: "journals", id: 6, names: \["<thing>"\]\}/);
+  assert.match(await call("graph_look", { mode: "walk", view: "orphans", kind: "things" }), /thing #\d+ · .* · Lone \(concept\)\n  edit \{action: "relate", from_entity: "Lone", to_entity: "<other thing>", relation_type: "<how>"\}/);
+  assert.match(out, /want #1 · .*\n  edit \{action: "about_add", t: "inner_entries", id: 1, names: \["<thing>"\]\}/);
+  assert.match(out, /prediction #1 · .*\n  edit \{action: "about_add", t: "predictions", id: 1, names: \["<thing>"\]\}/);
+  assert.match(out, /3 more: search \{view: "thing", survey: "orphans", offset: 10\}/);
   assert.doesNotMatch(out, /Journal number 7|Observation/, "a row with an offer waiting, and every observation, are not shown");
 });
 
@@ -249,26 +249,26 @@ test("walk unlinked is the older name for walk orphans: the same words, the same
   for (const params of [{}, { kind: "journals", limit: 2 }, { order: "oldest", offset: 3 }]) {
     assert.equal(await call("graph_look", { mode: "walk", view: "unlinked", ...params }), await call("graph_look", { mode: "walk", view: "orphans", ...params }));
   }
-  assert.match(await call("graph_look", { mode: "walk", view: "unlinked" }), /^=== GRAPH: ON NO THING — 13 in all ===/);
-  assert.match(await call("graph_look", { mode: "walk", view: "unlinked", kind: "journals", limit: 2 }), /view: "orphans", kind: "journals", offset: 2\}/);
+  assert.match(await call("graph_look", { mode: "walk", view: "unlinked" }), /^=== THINGS: FILED UNDER NO THING \(13 in all\) ===/);
+  assert.match(await call("graph_look", { mode: "walk", view: "unlinked", kind: "journals", limit: 2 }), /survey: "orphans", kind: "journals", offset: 2\}/);
 });
 
 test("walk unwoven: counts first, then a page with the call to link each, and the thing beside each observation", async () => {
   await seed();
   const out = await call("graph_look", { mode: "walk", view: "unwoven", limit: 50 });
   const lines = out.split("\n");
-  assert.equal(lines[0], "=== GRAPH: WOVEN TO NO OTHER MEMORY — 19 in all ===");
+  assert.equal(lines[0], "=== THINGS: WOVEN TO NO OTHER MEMORY (19 in all) ===");
   assert.deepEqual(lines.filter((l) => l.startsWith("· ")), [
     "· journals: 6 of 7", "· lessons: 3 of 4", "· events: 4 of 4", "· observations: 2 of 3", "· wants: 2 of 2", "· predictions: 2 of 2",
   ]);
   assert.match(out, /slow work, not an alarm/);
-  assert.match(out, /observation #5 on Sorrel \(person\) · .* · Observation 5, a fact\.\n  mind_link \{action: "link", from: \{t: "observations", id: 5\}, to: \{t: "<kind of memory>", id: <its id>\}\}/);
-  assert.match(out, /want #1 · .*\n  mind_link \{action: "link", from: \{t: "inner_entries", id: 1\}/);
-  assert.match(out, /journal #6 · .*\n  mind_link \{action: "link", from: \{t: "journals", id: 6\}/);
-  assert.match(await call("graph_look", { mode: "walk", view: "unwoven" }), /9 more: graph_look \{mode: "walk", view: "unwoven", offset: 10\}/);
+  assert.match(out, /observation #5 on Sorrel \(person\) · .* · Observation 5, a fact\.\n  edit \{action: "link", from: \{t: "observations", id: 5\}, to: \{t: "<kind of memory>", id: <its id>\}\}/);
+  assert.match(out, /want #1 · .*\n  edit \{action: "link", from: \{t: "inner_entries", id: 1\}/);
+  assert.match(out, /journal #6 · .*\n  edit \{action: "link", from: \{t: "journals", id: 6\}/);
+  assert.match(await call("graph_look", { mode: "walk", view: "unwoven" }), /9 more: search \{view: "thing", survey: "unwoven", offset: 10\}/);
   assert.doesNotMatch(out, /Observation 1,|Observation 3,|Observation 4,/, "a linked, archived or superseded observation is not shown");
   const kinds = await call("graph_look", { mode: "walk", view: "unwoven", kind: "things" });
-  assert.match(kinds, /things are not memories, and memory_links does not hold them/);
+  assert.match(kinds, /things are not memories, so none is woven/);
   assert.doesNotMatch(kinds, /· things:/);
 });
 
@@ -301,11 +301,11 @@ test("walk orphans and unwoven pages: limit, offset, order, one kind, the end, a
   assert.match(one, /journals, newest first, 1 to 2 of 5:/);
   assert.match(one, /journal #6 [\s\S]*journal #5 /);
   assert.doesNotMatch(one, /journal #3 /);
-  assert.match(one, /3 more: graph_look \{mode: "walk", view: "orphans", kind: "journals", offset: 2\}/);
+  assert.match(one, /3 more: search \{view: "thing", survey: "orphans", kind: "journals", offset: 2\}/);
   const next = await call("graph_look", { mode: "walk", view: "orphans", kind: "journals", limit: 2, offset: 3 });
   assert.match(next, /journals, newest first, 4 to 5 of 5:/);
   assert.match(next, /journal #3 [\s\S]*journal #1 /);
-  assert.doesNotMatch(next, /more: graph_look/);
+  assert.doesNotMatch(next, /more: search \{view: "thing"/);
   const oldest = await call("graph_look", { mode: "walk", view: "orphans", kind: "journals", order: "oldest", limit: 3 });
   assert.ok(oldest.indexOf("journal #1 ") < oldest.indexOf("journal #3 ") && oldest.indexOf("journal #3 ") < oldest.indexOf("journal #4 "));
   assert.match(oldest, /journals, oldest first, 1 to 3 of 5:/);
@@ -334,7 +334,7 @@ test("walk orphans, unwoven: a kind, an order that is nothing, and nothing left 
   await about("predictions", 1, 1);
   const none = await call("graph_look", { mode: "walk", view: "orphans", kind: "predictions" });
   assert.match(none, /· predictions: 0 of 2/);
-  assert.match(none, /No predictions are on no thing\./);
+  assert.match(none, /No predictions are filed under no thing\./);
   await mlink(["predictions", 1], ["observations", 1]);
   await mlink(["predictions", 2], ["observations", 1]);
   const woven = await call("graph_look", { mode: "walk", view: "unwoven", kind: "predictions" });
@@ -374,14 +374,14 @@ test("walk proposed lists what a pass offered: the memory, the thing, the role, 
   await offer("journals", 1, lone);
   await offer("lessons", 1, shed, 0.35);
   const out = await call("graph_look", { mode: "walk", view: "proposed" });
-  assert.match(out, /^=== GRAPH: ABOUT OFFERS — 3 proposed ===/);
-  // The seeded proposed row (journal 7, Maud) is the oldest.
+  assert.match(out, /^=== THINGS: ABOUT OFFERS \(3 proposed\) ===/);
+  // The seeded proposed row (journal 7, Tova) is the oldest.
   assert.match(out, /about #\d+: lesson #1 → Shed \(mentions 0\.35\) · by daemon:test\n  l1/);
   assert.match(out, /about #\d+: journal #1 → Lone \(mentions 0\.2\) · by daemon:test\n  Journal number 1, written on a day\./);
-  assert.match(out, /about #\d+: journal #7 → Maud \(mentions 0\.2\) · by self/);
+  assert.match(out, /about #\d+: journal #7 → Tova \(mentions 0\.2\) · by self/);
   assert.ok(out.indexOf("lesson #1") < out.indexOf("journal #1 →") && out.indexOf("journal #1 →") < out.indexOf("journal #7"), "newest first");
   const paged = await call("graph_look", { mode: "walk", view: "proposed", limit: 1 });
-  assert.match(paged, /2 more: graph_look \{mode: "walk", view: "proposed", offset: 1\}/);
+  assert.match(paged, /2 more: search \{view: "thing", survey: "proposed", offset: 1\}/);
   assert.match(await call("graph_look", { mode: "walk", view: "proposed", limit: 1, offset: 2 }), /journal #7/);
   assert.match(await call("graph_look", { mode: "walk", view: "proposed", offset: 50 }), /Nothing past 3/);
   await t.db.query(`DELETE FROM memory_entities WHERE status = 'proposed'`);
@@ -389,26 +389,26 @@ test("walk proposed lists what a pass offered: the memory, the thing, the role, 
 });
 
 test("ritual_tend lists a few offers under About offers, capped, with the answers; nothing of it with the switch off", async () => {
-  const { lone, maud } = await seed();
+  const { lone, tova } = await seed();
   await t.db.query(`DELETE FROM memory_entities WHERE status = 'proposed'`);
   const before = await call("ritual_tend", { action: "list" });
   assert.doesNotMatch(before, /About offers/);
   assert.doesNotMatch(before, /about_accept/, "the answers are shown only while an offer waits");
   await offer("journals", 1, lone);
-  for (let i = 2; i <= 6; i++) await offer("journals", i, maud);
+  for (let i = 2; i <= 6; i++) await offer("journals", i, tova);
   for (let i = 1; i <= 7; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', $1)`, [`Extra ${i}`]);
   for (let i = 8; i <= 13; i++) await offer("journals", i, lone);
   const out = await call("ritual_tend", { action: "list" });
   assert.match(out, /### About offers \(10 of 12\)/);
   assert.equal((out.match(/\*\*about #\d+\*\*/g) ?? []).length, 10);
-  assert.match(out, /\(2 more: graph_look \{mode: "walk", view: "proposed"\}\)/);
+  assert.match(out, /\(2 more: search \{view: "thing", survey: "proposed"\}\)/);
   assert.match(out, /\{action:'about_accept', about_id\} → the offered link becomes yours; \{action:'about_decline', about_id\} → declined, and not offered again/);
-  assert.match(out, /## Pending Proposals \(10\)/, "the offers are counted among what is pending");
+  assert.match(out, /## Waiting for your answer \(10\)/, "the offers are counted among what is pending");
 
   await switchOn("links", false);
   const off = await call("ritual_tend", { action: "list" });
   assert.doesNotMatch(off, /About offers|about_accept|about_decline/);
-  assert.match(off, /Pending Proposals \(0\)/);
+  assert.match(off, /Waiting for your answer \(0\)/);
   assert.equal(await call("ritual_tend", { action: "about_accept", about_id: 1 }), (await call("ritual_tend", { action: "no_such_action" })).replace("no_such_action", "about_accept"), "unknown, as it always was");
   const actions = ((await listTools(t.env)).find((x) => x.name === "ritual_tend")!.inputSchema as any).properties;
   assert.deepEqual(actions.action.enum, ["list", "accept", "reject", "rescue", "archive", "declare"]);
@@ -481,10 +481,10 @@ test("live means one thing: an observation past its valid_until and a withdrawn 
   const counts = asObject(all, "unwoven");
   assert.deepEqual(counts.observations, [1, 2], "2 is past valid_until; 5 (valid until tomorrow) is live and woven to no other memory; 1 is linked");
   assert.deepEqual(counts.predictions, [3, 3], "the withdrawn one is not live; the held one is, and woven to nothing");
-  assert.deepEqual(asObject(all).predictions, [2, 3], "and on no thing: 1 and the held one; 2 is about Maud");
+  assert.deepEqual(asObject(all).predictions, [2, 3], "and on no thing: 1 and the held one; 2 is about Tova");
   const rows = (await linkRows(dbOf(t.env), { view: "unwoven", kind: "observations", limit: 50 })).rows.map((r) => Number(r.id));
   assert.deepEqual(rows, [5]);
-  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS")) as any;
+  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN")) as any;
   assert.deepEqual(sky.check.unlinked.items.map((m: any) => m.id), [5], "the Sky's observation list agrees");
   // Long words are cut in SQL: a row's words arrive as the first 100 characters and a mark that more follows.
   await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-09', $1)`, ["x".repeat(500)]);
@@ -529,7 +529,7 @@ test("tend about answers: the id is needed, a row that is not an offer is not an
 
 test("sky: the unlinked list is widened to the kinds with the two counts per kind, and a thing memories are about is not alone", async () => {
   const { shed, lone, quiet } = await seed();
-  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS")) as any;
+  const sky = await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN")) as any;
   // unlinked_kinds / unlinked_more (the keys the dashboard reads) are the rows woven to no other memory: things are not in them.
   assert.deepEqual(sky.check.unlinked_kinds, [
     { kind: "journals", unlinked: 6, total: 7 }, { kind: "lessons", unlinked: 3, total: 4 }, { kind: "events", unlinked: 4, total: 4 },
@@ -558,7 +558,7 @@ test("sky: the unlinked list is widened to the kinds with the two counts per kin
   assert.equal(sky.check.alone.total, 2);
   assert.ok(shed > 0 && lone > 0 && quiet > 0);
   await switchOn("links", false);
-  const off = await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS")) as any;
+  const off = await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN")) as any;
   assert.equal(off.check.unlinked_kinds, undefined, "a mind with links off is sent what it was");
   assert.equal(off.check.unlinked_more, undefined);
   assert.equal(off.check.on_no_thing_kinds, undefined);
@@ -574,7 +574,7 @@ test("sky: the unlinked list is widened to the kinds with the two counts per kin
 test("mind_health: one Linked line, on no thing and woven to no other memory by kind, from the same counts; none with the switch off", async () => {
   await seed();
   const out = await call("mind_health", {});
-  assert.match(out, /\n  Linked:        on no thing: journals 5 of 7 · lessons 3 of 4 · events 1 of 4 · things 2 of 5 · wants 1 of 2 · predictions 1 of 2; woven to no other memory: journals 6 of 7 · lessons 3 of 4 · events 4 of 4 · observations 2 of 3 · wants 2 of 2 · predictions 2 of 2\n/);
+  assert.match(out, /\n  Linked:        filed under no thing: journals 5 of 7 · lessons 3 of 4 · events 1 of 4 · things 2 of 5 · wants 1 of 2 · predictions 1 of 2; woven to no other memory: journals 6 of 7 · lessons 3 of 4 · events 4 of 4 · observations 2 of 3 · wants 2 of 2 · predictions 2 of 2\n/);
   await switchOn("links", false);
   assert.doesNotMatch(await call("mind_health", {}), /Linked:/);
 });
@@ -590,7 +590,7 @@ test("with the links switch off, the rows of links round 1 change nothing a mind
       await call("graph_look", { mode: "walk", view: "orphans" }), await call("graph_look", { mode: "walk", view: "unwoven" })],
     health: clock(await call("mind_health", {})),
     orient: clock((await previewOrient(t.env)).text),
-    sky: JSON.stringify(await skyView(screenCtx(t.env, new URL("http://x/sky"), "SILAS"))),
+    sky: JSON.stringify(await skyView(screenCtx(t.env, new URL("http://x/sky"), "CORIN"))),
     look: await call("graph_look", { name: "Lone" }),
   });
   const withRows = await read();
@@ -603,7 +603,7 @@ test("with the links switch off, the rows of links round 1 change nothing a mind
 test("orient: the one to fix (on no thing), then a quieter line (woven to no other memory), each with where to look; none with the switch off", async () => {
   await seed();
   const out = await handleMindOrient(t.env);
-  assert.match(out, /\*\*What's moving beneath:\*\*\n- 13 on no thing \(journals 5, lessons 3, events 1, things 2, wants 1, predictions 1\): the ones to fix → graph_look \{mode: "walk", view: "orphans"\}\n- 19 woven to no other memory yet \(journals 6, lessons 3, events 4, observations 2, wants 2, predictions 2\): slow work, no alarm → graph_look \{mode: "walk", view: "unwoven"\}/);
+  assert.match(out, /\*\*What's moving beneath:\*\*\n- 13 filed under no thing \(journals 5, lessons 3, events 1, things 2, wants 1, predictions 1\): the ones to fix → search \{view: "thing", survey: "orphans"\}\n- 19 woven to no other memory yet \(journals 6, lessons 3, events 4, observations 2, wants 2, predictions 2\): slow work, no alarm → search \{view: "thing", survey: "unwoven"\}/);
   assert.doesNotMatch(out, /view: "unlinked"/, "the pointer names the new views");
   const beneath = (await previewOrient(t.env)).sections.find((s) => s.key === "beneath")!;
   assert.equal((beneath as unknown as { from: string }).from, ORIENT_BENEATH_FROM_LINKS);
@@ -611,17 +611,17 @@ test("orient: the one to fix (on no thing), then a quieter line (woven to no oth
   // The daemon's snapshot has something beneath, so the section exists for a mind with links off: and says nothing of unlinked.
   await t.db.query(`INSERT INTO subconscious (state_type, data, updated_at) VALUES ('daemon', $1, NOW())`, [JSON.stringify({ living_surface: { pending_proposals: 2 } })]);
   const off = await handleMindOrient(t.env);
-  assert.doesNotMatch(off, /on no thing|woven to no other memory/);
-  assert.match(off, /\*\*What's moving beneath:\*\*\n- 2 connections await tending → ritual_tend/);
+  assert.doesNotMatch(off, /filed under no thing|woven to no other memory/);
+  assert.match(off, /\*\*What's moving beneath:\*\*\n- 2 connections await tending → tend/);
   const offBeneath = (await previewOrient(t.env)).sections.find((s) => s.key === "beneath")!;
   assert.equal((offBeneath as unknown as { from: string }).from, ORIENT_BENEATH_FROM);
   assert.doesNotMatch(ORIENT_BENEATH_FROM, /no link/, "the words that no query counted are not claimed");
   // With links on and a snapshot too: the line follows the daemon's.
   await switchOn("links");
-  assert.match(await handleMindOrient(t.env), /- 2 connections await tending → ritual_tend\n- 13 on no thing[\s\S]*\n- 19 woven to no other memory yet/);
+  assert.match(await handleMindOrient(t.env), /- 2 connections await tending → tend\n- 13 filed under no thing[\s\S]*\n- 19 woven to no other memory yet/);
   // Nothing unlinked, nothing said.
   await t.db.exec(`TRUNCATE journals, lessons, events, observations, inner_entries, predictions, entities, memory_entities, memory_links, relations, event_participants RESTART IDENTITY CASCADE`);
-  assert.doesNotMatch(await handleMindOrient(t.env), /on no thing|woven to no other memory/);
+  assert.doesNotMatch(await handleMindOrient(t.env), /filed under no thing|woven to no other memory/);
 });
 
 test("the one-statement counts are the one-query-per-kind counts, in UNLINKED_KINDS order, in one round trip", async () => {
@@ -655,6 +655,6 @@ test("orient: a mind whose only gap is the slow one (every observation unwoven, 
   await t.db.query(`INSERT INTO entities (name, entity_type) VALUES ('Lonely', 'concept')`);
   await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type, from_entity_id, to_entity_id) SELECT 'Sorrel', 'Lonely', 'knows', (SELECT id FROM entities WHERE name = 'Sorrel'), (SELECT id FROM entities WHERE name = 'Lonely')`);
   const out = await handleMindOrient(t.env);
-  assert.match(out, /\*\*What's moving beneath:\*\*\n(- 2 connections await tending → ritual_tend\n)?- 2 woven to no other memory yet \(observations 2\): slow work, no alarm → graph_look \{mode: "walk", view: "unwoven"\}/);
-  assert.doesNotMatch(out, /on no thing/);
+  assert.match(out, /\*\*What's moving beneath:\*\*\n(- 2 connections await tending → tend\n)?- 2 woven to no other memory yet \(observations 2\): slow work, no alarm → search \{view: "thing", survey: "unwoven"\}/);
+  assert.doesNotMatch(out, /filed under no thing/);
 });

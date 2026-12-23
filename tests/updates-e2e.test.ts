@@ -153,7 +153,7 @@ const show = (label: string, out: string): void => console.log(`      ${label}\n
 
 // ─── A house made before BASE_MIND_SLUG ─────────────────────────────────────────
 
-// A house made before BASE_MIND_SLUG (settings with no such line) is no longer carried on as SILAS's: there is no default base slug, so
+// A house made before BASE_MIND_SLUG (settings with no such line) is no longer carried on as CORIN's: there is no default base slug, so
 // its server refuses to start and says to add the line (tests/base-slug.test.ts). The update test that used to stand here is gone with the default.
 
 // ─── An update that works ───────────────────────────────────────────────────────

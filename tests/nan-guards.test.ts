@@ -60,7 +60,7 @@ const envWith = (results: Array<Record<string, unknown>>): Env => ({
 test("pulse signals: a pulse with an unreadable time is skipped, the others stand", async () => {
   const fresh = new Date(NOW.getTime() - 60e3).toISOString();
   const env = envWith([
-    { content: '{"her_presence": 0.9}', created_at: "not a time" },
+    { content: '{"person_presence": 0.9}', created_at: "not a time" },
     { content: '{"contact_hunger": 0.5}', created_at: fresh },
   ]);
   const got = await readFreshPulseSignals(env, NOW);

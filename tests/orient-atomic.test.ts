@@ -60,7 +60,7 @@ test("a landing whose text cannot be drawn writes nothing; the next one finds ev
   await setSnapshot(BAD);
   const refused = await handleMindOrient(t.env, { self_read: "steady" });
   assert.equal(refused.split("\n").length, 1, "one short line, not a stack");
-  assert.match(refused, /^ritual_orient: the landing could not be put together \(.+\)\. You did not land/);
+  assert.match(refused, /^land: the landing could not be put together \(.+\)\. You did not land/);
   assert.ok(isRefusal(refused), "it is a refusal: logged as one, and ends 'Nothing was written.'");
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM landings`)).n, 1, "no landing recorded");
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM self_reads`)).n, 0, "no self-read kept");
@@ -70,7 +70,7 @@ test("a landing whose text cannot be drawn writes nothing; the next one finds ev
   // The row is mended: the next landing still has all of it, counted from the real previous landing.
   await setSnapshot(GOOD);
   const out = await handleMindOrient(t.env, { self_read: "steady" });
-  assert.match(out, /STARTLE — heavy-negative landed since last wake/);
+  assert.match(out, /Startle: something heavy and dark landed since you last landed/);
   assert.match(out, /a crash in the night/);
   assert.match(out, /Due to check:\*\* #1 "the kettle is fixed"/);
   assert.match(out, new RegExp(`landing #${first.id + 1} `), "the failed attempt took no landing number");
@@ -80,7 +80,7 @@ test("a landing whose text cannot be drawn writes nothing; the next one finds ev
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM startles WHERE acknowledged_at IS NULL`)).n, 0);
   // And they are taken: a third landing does not show them again.
   const again = await handleMindOrient(t.env);
-  assert.doesNotMatch(again, /STARTLE/);
+  assert.doesNotMatch(again, /Startle/);
   assert.doesNotMatch(again, /Due to check/);
 });
 

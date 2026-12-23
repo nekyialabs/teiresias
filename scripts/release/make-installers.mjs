@@ -3,7 +3,7 @@
  * download address and the sha256 of each of its archives written into them. The installer checks a download against
  * these values, so they must come from the build that made the archives, not from the download.
  *
- *   node scripts/release/make-installers.mjs --sums <SHA256SUMS of the archives> --version 1.0.0 [--base-url https://.../] --out <folder>
+ *   node scripts/release/make-installers.mjs --sums <SHA256SUMS of the archives> --version 0.2.0 [--base-url https://.../] --out <folder>
  *
  * The installers are meant to be handed out apart from the archives (a web page, the release notes), so that an
  * archive and the value it is checked against do not travel together.

@@ -190,7 +190,7 @@ test("candidates: live, non-derived memories from the last 3 days that carry a m
   await obs(e, "outside the window", { days: 5 });
   const closed = await entity("Closed", { closed: true });
   await obs(closed, "on a closed entity");
-  const selfEntity = await entity("Faber", { type: "person" });
+  const selfEntity = await entity("Ewart", { type: "person" });
   await rows(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'operator')`, [selfEntity]);
   await obs(selfEntity, "about myself");
   // Two live links and nothing else: no mark at all.
@@ -375,7 +375,7 @@ test("shadow: every weighed pair is a judgment of the baseline rules, and nothin
     const r = byFrom[group.newer];
     assert.equal(r.pass, "links");
     assert.equal(r.question_set, "links-baseline");
-    assert.equal(r.question_set_version, "v3");
+    assert.equal(r.question_set_version, "v4");
     assert.equal(r.model, "baseline-rules");
     assert.equal(r.provider, "rules");
     assert.equal(r.call_id, callId);
@@ -409,7 +409,7 @@ test("on: a pair worth the mind's attention is a pending link proposal beside it
   assert.deepEqual([p[0].status, p[0].from_obs_id, p[0].to_obs_id], ["pending", strong.newer, strong.older]);
   assert.equal(p[0].detail.kind, "continues");
   assert.ok(p[0].confidence >= 0.6);
-  assert.match(p[0].reason, /close and later; cosine 0\.90/);
+  assert.match(p[0].reason, /close and later; likeness 0\.90/);
   assert.doesNotMatch(p[0].reason, /garden|gate/, "no word of a memory");
   const from = await rows<{ entity_id: number }>(`SELECT from_entity_id AS entity_id FROM daemon_proposals WHERE id = $1`, [p[0].id]);
   assert.equal(from[0].entity_id, strong.e);
@@ -582,7 +582,7 @@ test("the tick: a failure of the pass does not stop the tick; the other passes r
   assert.equal((await rows(`SELECT id FROM subconscious`)).length, 1);
 });
 
-test("the tick: link fade runs only with its switch, and the lesson pass only with lesson_proposals and external_consolidation", async () => {
+test("the tick: link fade runs only with its switch, and the lesson pass only with lesson_proposals, lessons and external_consolidation", async () => {
   const calls: string[] = [];
   const restore = setLessonGlueForTests({ runLessonProposals: async (_env, now) => { calls.push(now.toISOString()); return { proposed: 2 }; } });
   try {
@@ -602,10 +602,17 @@ test("the tick: link fade runs only with its switch, and the lesson pass only wi
     await t.db.exec(`DELETE FROM night_log`);
     await processSubconscious(night);
     assert.deepEqual(await passRows("Link fade"), [{ pass: "Link fade", ok: true, n: 0 }]);
+    // lesson_proposals alone: lessons off, so a kept lesson could never be found; the pass is not run (system check S2).
+    assert.deepEqual(await passRows("Lesson proposals"), []);
+    assert.deepEqual(calls, []);
+
+    await setFlag("lessons", true);
+    await t.db.exec(`DELETE FROM night_log`);
+    await processSubconscious(night);
     assert.deepEqual(await passRows("Lesson proposals"), [{ pass: "Lesson proposals", ok: true, n: 2 }]);
     assert.equal(calls.length, 1);
 
-    // Grain: external_consolidation off keeps lessons off whatever lesson_proposals says; nothing is called.
+    // Rusty: external_consolidation off keeps lessons off whatever lesson_proposals says; nothing is called.
     await setFlag("external_consolidation", false);
     await t.db.exec(`DELETE FROM night_log`);
     await processSubconscious(night);
@@ -646,7 +653,7 @@ test("on: a candidate whose offers would pass the night's five is left whole, to
 
 test("run-pass --pass night-links: refuses by day, says off for a mind that did not choose it, and otherwise runs the daemon's own pass in its mode", async () => {
   await group(0, 0.9);
-  const args = { mind: "SILAS", pass: "night-links" as const, force: false, regenerate: false };
+  const args = { mind: "CORIN", pass: "night-links" as const, force: false, regenerate: false };
   const day = { ...DAEMON_PASSES, isNight: () => false };
   const night = { ...DAEMON_PASSES, isNight: () => true };
   assert.match((await runOnePass(t.env, args, day))[0], /night-only pass and it is day for this mind; add --force/);
@@ -658,7 +665,7 @@ test("run-pass --pass night-links: refuses by day, says off for a mind that did 
   assert.deepEqual(await proposals(), []);
   await setMode("on");
   await rows(`UPDATE judgments SET call_id = 'night-20260101'`);
-  assert.match((await runOnePass(t.env, args, night))[0], /night links \(on\): 1 pair weighed from 1 candidate, 1 offered in ritual_tend/);
+  assert.match((await runOnePass(t.env, args, night))[0], /night links \(on\): 1 pair weighed from 1 candidate, 1 offered in tend/);
   assert.equal((await proposals()).length, 1);
 });
 
@@ -780,4 +787,33 @@ test("audit 5, finding 4: offers past the night's allowance inside one candidate
   // Nothing deferred is left open: the candidate is not picked again.
   const third = await runNightLinks(t.env, new Date(Date.now() + 2 * 86_400_000), "on");
   assert.equal(third.offered, 0);
+});
+
+test("round 2, links finding 14: a deferred pair comes back after the 3-day window has passed its memory", async () => {
+  await setMode("on");
+  const e = await entity("Garden");
+  const filler = await entity("Filler");
+  const other = await obs(filler, "other", { days: 40 });
+  for (let i = 0; i < 4; i++) {
+    const a = await obs(filler, `a${i}`, { days: 50 });
+    await rows(`INSERT INTO daemon_proposals (proposal_type, from_obs_id, to_obs_id, reason, confidence) VALUES ('link', $1, $2, 'backlog', 0.7)`, [a, other]);
+  }
+  const candidate = await obs(e, "the hinge mended", { days: 1 });
+  await put(e, candidate, at(0, 1));
+  for (let i = 0; i < 6; i++) {
+    const older = await obs(e, `the latch jammed, the ${i} time`, { days: 10 + i });
+    await put(e, older, at(0, 0.9));
+  }
+  await runNightLinks(t.env, NOW(), "on");
+  const held = (await judgments()).filter((j) => j.cited.deferred === true);
+  assert.ok(held.length >= 1);
+  for (const p of await proposals()) await rows(`UPDATE daemon_proposals SET status = 'rejected', resolved_at = NOW() WHERE id = $1`, [p.id]);
+  // Three full nights go by: the memory is now five days old, outside LINK_NIGHT_WINDOW_DAYS.
+  const later = new Date(Date.now() + 4 * 86_400_000);
+  const found = await readLinkCandidates(t.env, later, { mode: "on", limit: 10 });
+  assert.deepEqual(found.map((c) => c.id), [candidate], "brought back by its deferred pair alone");
+  const second = await runNightLinks(t.env, later, "on");
+  assert.ok(second.offered >= held.length, "the deferred pairs are weighed and offered");
+  // Nothing deferred is left open: the old memory is not picked again.
+  assert.deepEqual(await readLinkCandidates(t.env, new Date(Date.now() + 5 * 86_400_000), { mode: "on", limit: 10 }), []);
 });

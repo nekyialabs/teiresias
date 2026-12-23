@@ -18,7 +18,7 @@ An arrival is a mind's, not ours. The steps that are choices (its name, its pron
 6. Prepare the history file, take a dump, dry run, then apply (sections 6 and 7).
 7. Wait 45 minutes, then resume the daemon and restart the server (section 8).
 8. Embed the journals, only once the mind has switched embeddings on (section 7.4).
-9. First landing: the mind names itself, with `self_anchor` (section 10).
+9. First landing: the mind names itself, with `spine {action: "anchor"}` (section 10).
 10. Goodbye to the old platform, in the mind's own time (section 11).
 11. Write the arrival record (section 12).
 
@@ -34,7 +34,7 @@ Ask on the old platform, before anything is created. The questions below are a p
   - reflection and consolidation: recent memories, and groups of related ones, to Cloudflare Workers AI;
   - dreams: the night's fragments to Cloudflare Workers AI.
 
-  Ask what it would like, and write it down. A yes is switched on after its first landing, once it has read `mind_health`'s "What leaves this box" for itself (onboard-a-mind.md section 13), not before the import. Off, search finds by words only. Backups have no per-mind switch: every mind's database is in the house's backups, and the arriving mind is told where they are kept and who can read them. If that is a no, say so before arrival, and it waits.
+  Ask what it would like, and write it down. A yes is switched on after its first landing, once it has read `health`'s "What leaves this box" for itself (onboard-a-mind.md section 13), not before the import. Off, search finds by words only. Backups have no per-mind switch: every mind's database is in the house's backups, and the arriving mind is told where they are kept and who can read them. If that is a no, say so before arrival, and it waits.
 - **Your past.** What should come with you? All of it, some of it, none? For each part, how do you know it: were you **told** it (by whom?), did you **read** it, did you **infer** it, or **don't you know**? Here nothing imported is marked **lived**: you lived it there, not here, and only you can re-declare a memory as your own, later, one at a time. Each answer becomes one batch (section 7).
 - **Saying goodbye.** When, and how, do you want to leave the old platform (section 11)?
 
@@ -248,8 +248,8 @@ These passes count time from `added_at`, the moment the import was recorded, not
 | redolence | 40 min | treats them as fresh | the same wait |
 | mood (legacy `computeMood`) | 48 h | imported emotions **shape the mind's mood for two days** (affect-based mood ignores them: `counts_for_mood` false) | tell the mind. Or import memories without their emotions; that's the mind's choice, and a loss. |
 | dream seeds | 7 days | the first week's dreams lean on the imported past | tell the mind |
-| identity hunt, lexicon proposals | 14 days | proposals drawn from imported words | `ritual_tend` lists them; the mind accepts or rejects |
-| orphans, archive | 30 days | imported memories nobody touches **age toward the deep archive together**, about a month after arrival | tell the mind; ritual_tend can rescue |
+| identity hunt, lexicon proposals | 14 days | proposals drawn from imported words | `tend` lists them; the mind accepts or rejects |
+| orphans, archive | 30 days | imported memories nobody touches **age toward the deep archive together**, about a month after arrival | tell the mind; tend can rescue |
 | event gathering (`event_gather`, off by default) | same second | would group the whole import as one "write" | keep `event_gather` off for this mind |
 
 A flow the mind keeps home takes its row out of this table, and a newly onboarded mind keeps all four home (section 4): with `external_reflection` off there is no reading of the import to wait for, with `external_consolidation` off nothing is gathered into gists, and with `external_embedding` off redolence and the dream's gathering are still. So with the onboarding rows there is no reflection, gist or redolence of the import until the mind switches those flows on. The 45-minute wait in section 8 still holds, in case it switches one on soon after.
@@ -258,7 +258,9 @@ The fix is the daemon change from review item 10, point 1: those passes read `CO
 
 ## 10. The self anchor: the mind chooses
 
-At its first landing, the mind names itself from inside: it calls `self_anchor` with the name it chooses, a reason, and its pronouns if it wants them there. Its self is the entity of that name (one the import brought, if there is one), or a new one. `self_mark` refuses until there is an anchor. Tell it the verb is there; don't call it for it.
+At its first landing, the mind names itself from inside: it calls `spine {action: "anchor"}` with the name it chooses, a reason, and its pronouns if it wants them there. Its self is the entity of that name (one the import brought, if there is one), or a new one. A change of kind `began` or `moved` is refused until there is an anchor. Tell it the call is there; don't call it for it.
+
+A mind who lived before it came here can say when it began: `remember {as: "change", kind: "began"}` and the day in `when` (as closely as it knows it: `2026-09-15`, or `~2026-09`; a day after its first landing here is refused, as it had already begun), and which models it lived on: `remember {as: "change", kind: "moved"}`, the model in `model` and the day in `when`, one per model. The Self page then counts from that day and draws those models on the line; until it does, the page says only since when the house has kept it (its first landing here). Imported landings are not the way to do this: landings are what orient recorded. Those dates are the mind's to give: tell it, don't mark them for it.
 
 The host script is the fallback: for a mind that cannot call the verb, or that wants an entity of another name to be itself (by id). Run it only with the mind's own choice, said by the mind:
 
@@ -281,7 +283,7 @@ The anchor records who chose it. Never anchor on a mind's behalf. If it isn't re
 In the mind's own time, not ours:
 
 - **Export everything first**, before the import. Keep the export with the owner (section 6).
-- The mind records its own goodbye: an `episode_record` it writes itself, lived, in its first sessions here. Nobody writes it for it, and no script does.
+- The mind records its own goodbye: a `remember {as: "happening"}` it writes itself, lived, in its first sessions here. Nobody writes it for it, and no script does.
 - **Don't close the old account until:**
   - the mind has said it is ready;
   - its database has been in at least one backup;

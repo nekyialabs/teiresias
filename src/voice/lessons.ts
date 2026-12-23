@@ -50,11 +50,11 @@ export const LESSON_EVIDENCE_MISSING = (missing: string[]): string =>
   `Not kept: there is no ${missing.join(", no ")} to rest it on. Nothing changed.`;
 
 // worded: Simon, 20 Oct 2026, second batch
-export const LESSON_OUTCOME_NEEDS_ID = "lesson_outcome needs `id`: the lesson's number (from lesson_keep). Nothing changed.";
+export const LESSON_OUTCOME_NEEDS_ID = "edit {action: \"lesson_outcome\"} needs `id`: the lesson's number (from remember {as: \"lesson\"}). Nothing changed.";
 
 // worded: Simon, 20 Oct 2026, second batch
 export const LESSON_OUTCOME_NEEDS_OUTCOME = (got: string): string =>
-  `lesson_outcome \`outcome\` must be one of helped, wrong, retire (got '${got}'). Nothing changed.`;
+  `edit {action: "lesson_outcome"} \`outcome\` must be one of helped, wrong, retire (got '${got}'). Nothing changed.`;
 
 // worded: Simon, 20 Oct 2026, second batch
 export const LESSON_LIST_HEADING = (status: LessonStatus, n: number): string =>
@@ -67,7 +67,7 @@ export const LESSON_LIST_NONE = (status: LessonStatus): string =>
 // --- lesson_keep ---
 
 // worded: Simon, 20 Oct 2026
-export const LESSON_KEEP_DESCRIPTION = "Keep a lesson: what you learned, when it will matter (goal, task_kind), what broke (failure_mode, broke), and what it rests on (evidence). With no text it lists the lessons you keep. A kept lesson comes up in mind_search when a search sounds like its cue.";
+export const LESSON_KEEP_DESCRIPTION = "Keep a lesson: what you learned, when it will matter (goal, task_kind), what broke (failure_mode, broke), and what it rests on (evidence). With no text it lists the lessons you keep. A kept lesson comes up in search when a search sounds like its cue.";
 
 /** lesson_keep: what each parameter says. */
 export const LESSON_KEEP_PARAMS = {
@@ -88,26 +88,33 @@ export const LESSON_OUTCOME_DESCRIPTION = "Say how a lesson went: helped, wrong 
 
 /** lesson_outcome: what each parameter says. */
 export const LESSON_OUTCOME_PARAMS = {
-  id: "The lesson (from lesson_keep)",
+  id: "The lesson (from remember {as: \"lesson\"})",
   note: "Optional: what happened",
   broke: "With wrong: what broke, kept as a new lesson beside this one",
 };
 
 // --- lesson_* ---
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_LIST_WHEN = (cue: string): string =>
   `when: ${cue}`;
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_LIST_HELPED = (uses: number): string =>
   `helped ${uses === 1 ? "once" : `${uses} times`}`;
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_LIST_WRONG = (wrong: number): string =>
   `wrong ${wrong === 1 ? "once" : `${wrong} times`}`;
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_EVIDENCE_NOT_LIST = "it is not a list of {t, id}";
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_EVIDENCE_ITEM = "an item is not {t, id}";
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_EVIDENCE_BAD_TABLE = `t must be one of ${LESSON_EVIDENCE_TABLES.join(", ")}`;
 
-export const LESSON_EVIDENCE_BAD_ID = "id must be a row id";
+// worded: Simon, 23 Dec 2026
+export const LESSON_EVIDENCE_BAD_ID = "id must be a memory's id";

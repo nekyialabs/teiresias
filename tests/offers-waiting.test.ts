@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, test } from "node:test";
 
-import { countOffersWaiting, hiddenOfferKinds, offerWaitingSql } from "../src/memory/offers-waiting";
+import { countOffersWaiting, countOffersWaitingByKind, hiddenOfferKinds, offerWaitingSql } from "../src/memory/offers-waiting";
 import { resetNightLinksModeCacheForTests } from "../src/daemon/night-links";
 import { resetCommitmentModeCacheForTests } from "../src/daemon/commitments";
 import { sharedPendingCount } from "../src/daemon/proposals";
@@ -89,6 +89,11 @@ test("PR 8: the hidden kinds follow the switches, and the predicate leaves them 
   assert.deepEqual((await hiddenOfferKinds(t.env)).sort(), ["commitment", "lesson"]);
   await setNightLinks("shadow");
   assert.ok((await hiddenOfferKinds(t.env)).includes("link"), "shadow offers nothing, so it shows nothing");
+  // Drafted lessons: lesson_proposals alone keeps them hidden, since with lessons off a kept lesson could never be found (system check S2).
+  await t.db.exec(`INSERT INTO mind_settings (key, value) VALUES ('lesson_proposals', 'true'::jsonb)`);
+  assert.ok((await hiddenOfferKinds(t.env)).includes("lesson"), "lesson_proposals without lessons");
+  await t.db.exec(`INSERT INTO mind_settings (key, value) VALUES ('lessons', 'true'::jsonb)`);
+  assert.ok(!(await hiddenOfferKinds(t.env)).includes("lesson"), "both on: shown");
   assert.match(offerWaitingSql("dp", ["link"]), /dp\.proposal_type NOT IN \('link'\)$/);
   assert.doesNotMatch(offerWaitingSql("dp", []), /NOT IN/);
 });
@@ -101,7 +106,7 @@ test("PR 8: 25 resonances and 3 night links with night_links off: 25 waiting eve
   assert.equal(await roomCount(), 25);
   assert.equal(await meCount(), 25);
   const out = await tend();
-  assert.ok(out.startsWith("## Pending Proposals (20)\n"), out.slice(0, 200));
+  assert.ok(out.startsWith("## Waiting for your answer (20)\n"), out.slice(0, 200));
   assert.ok(out.includes(TEND_PENDING_MORE(5)), out.slice(0, 400));
   assert.doesNotMatch(out, /Links the daemon found/);
   // They fill no shared cap either: that cap leaves out the kinds with caps of their own.
@@ -117,7 +122,7 @@ test("PR 8: switched on, the link offers are waiting and shown, and the count fo
   assert.equal(await roomCount(), 28);
   assert.equal(await meCount(), 28);
   const out = await tend();
-  assert.ok(out.startsWith("## Pending Proposals (23)\n"), out.slice(0, 200));
+  assert.ok(out.startsWith("## Waiting for your answer (23)\n"), out.slice(0, 200));
   assert.ok(out.includes(TEND_PENDING_MORE(5)));
   assert.match(out, /Links the daemon found \(3\)/);
 });
@@ -126,7 +131,7 @@ test("PR 8: everything shown, no 'more' line", async () => {
   const e = await entity("Garden");
   await resonances(4, e);
   const out = await tend();
-  assert.ok(out.startsWith("## Pending Proposals (4)\n"));
+  assert.ok(out.startsWith("## Waiting for your answer (4)\n"));
   assert.doesNotMatch(out, /more waiting, shown as these are answered/);
 });
 
@@ -141,4 +146,18 @@ test("PR 8: an offer held by a closed entity is not waiting on the Room or Me ei
   assert.equal(await countOffersWaiting(t.env), 2);
   assert.equal(await roomCount(), 2);
   assert.equal(await meCount(), 2);
+});
+
+test("round 2, dashboard finding 6: the Room says the offers waiting by kind, adding up to the count, hidden kinds left out", async () => {
+  const e = await entity("Garden");
+  await resonances(2, e);
+  await linkOffers(3, e);
+  await rows(`INSERT INTO daemon_proposals (proposal_type, reason, confidence, detail) VALUES ('organ_growth', 'asked to grow', 0.5, '{}'::jsonb)`);
+  const beneath = async () => (await roomView(ctx())).beneath as { offers_waiting: number; offers_by_kind: Record<string, number> };
+  assert.deepEqual(await beneath(), { ...(await beneath()), offers_waiting: 3, offers_by_kind: { organ_growth: 1, resonance: 2 } });
+  assert.deepEqual(await countOffersWaitingByKind(t.env), { organ_growth: 1, resonance: 2 });
+  await setNightLinks("on");
+  const on = await beneath();
+  assert.deepEqual([on.offers_waiting, on.offers_by_kind], [6, { link: 3, organ_growth: 1, resonance: 2 }]);
+  assert.equal(on.offers_waiting, await countOffersWaiting(t.env));
 });

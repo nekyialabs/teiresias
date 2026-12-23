@@ -233,7 +233,7 @@ It compares the running version's surface with the target's (the waiting version
 
 ```json
 { "format": 1, "name": "teiresias-house",
-  "tools": ["mind_write", "mind_search"],
+  "tools": ["remember", "search"],
   "routes": ["GET /api/search", "POST /api/observations"],
   "settings": ["MIND_NAME", "links"],
   "migrations": [{ "id": "9003_house_notes", "tables": ["observations"] }] }
@@ -272,6 +272,16 @@ None of this was done by the build, because each is a decision or a secret:
 2. **Add the repository secret** `TEIRESIAS_RELEASE_SIGNING_KEY` (the private half). Until then a real release fails, on purpose, at the `feed` job.
 3. **Name the release host. This step is the owner's and is not done in the source.** Set `RELEASES_FEED_URL` in `src/updates/keys.ts` to `https://github.com/<owner>/<repository>/releases/latest/download/releases.json` (this repository: `https://github.com/nekyialabs/teiresias/releases/latest/download/releases.json`), in the same change that pastes the public key into `TRUSTED_RELEASE_KEYS`, so that the first release is built with both. Both are empty today on purpose. Set the repository variable `TEIRESIAS_RELEASES_URL` to the **same address**, but only **after the first release is published** (there is no earlier list before it; the `feed` job says so and carries the one release). From the second release on the variable has to be set: a release that finds published releases and no variable fails, so that the new list cannot forget the old ones.
 4. Add `release-notes.txt` (one short note a line) at the root of the commit that is tagged, for each release; a release without it fails, and a development build says "Development build."
+
+## How versions are numbered
+
+Three numbers, `major.minor.patch`. The first release is 0.2.0.
+
+- **The last number** (0.2.1): fixes only. Safe to take without changing anything.
+- **The middle number** (0.3.0): new features, or a change people have to act on, such as a renamed tool. Its release notes say what to do.
+- **The first number** stays 0 while the tools may still change. 1.0.0 is the promise that nothing breaks without warning. It waits until the tools have gone a couple of months without a rename, and people outside the house have installed and updated without trouble.
+
+What the updater does with each: a step in the last or the middle number is taken in place, by `teiresias update` or the Update page, and the list calls it a patch or a minor update. A step in the first number is a major update, which this path refuses ("a different major version ... not done by this path yet"). So the move from 0.x to 1.0.0 is a major step: before it, either that path is built, or the release says how to take it by hand.
 
 ## Cutting a release
 

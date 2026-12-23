@@ -1,7 +1,7 @@
 /**
  * The name scanner's allow list in a mind (mind_settings 'name_allow'): the night pass, the dry run, a thread's tagging and the cue's
  * anchors all read it through loadScanThings, so they agree; a change of the list is a change of names to the pass; and the default,
- * no row, is the scanner as it was. Invented names, real words from the common list ("Aware", "Grain").
+ * no row, is the scanner as it was. Invented names, real words from the common list ("Aware", "Rusty").
  */
 
 import assert from "node:assert/strict";
@@ -27,7 +27,7 @@ async function allow(value: unknown | null): Promise<void> {
   else await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('name_allow', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`, [JSON.stringify(value)]);
 }
 
-let aware = 0; let grain = 0; let orrin = 0; let bramble = 0;
+let aware = 0; let rusty = 0; let orrin = 0; let bramble = 0;
 beforeEach(async () => {
   console.log = () => {};
   await t.db.exec(`
@@ -38,12 +38,12 @@ beforeEach(async () => {
   `);
   const e = async (name: string, type = "concept"): Promise<number> => Number((await q<{ id: number }>(`INSERT INTO entities (name, entity_type) VALUES ($1, $2) RETURNING id`, [name, type]))[0].id);
   aware = await e("Aware");
-  grain = await e("Grain", "self");
+  rusty = await e("Rusty", "self");
   orrin = await e("Orrin", "person");
   bramble = await e("bramble-clock");
-  await q(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [grain]);
+  await q(`INSERT INTO mind_self (entity_id, anchored_by) VALUES ($1, 'test')`, [rusty]);
   const journals = [
-    "Aware came to the door. Grain let her in.",
+    "Aware came to the door. Rusty let her in.",
     "She felt aware of the draught, and Orrin laughed.",
     "the bramble-clock fired at noon",
   ];
@@ -62,11 +62,11 @@ test("no row: the scanner is as it was (a common name is skipped), apart from th
 });
 
 test("the night pass links an allowed name by its case rule, and the mind's own self stays skipped even when allowed", async () => {
-  await allow([{ name: "Aware", case: "capital" }, { name: "Grain", case: "any" }]);
+  await allow([{ name: "Aware", case: "capital" }, { name: "Rusty", case: "any" }]);
   const loaded = await loadScanThings(dbOf(t.env));
-  assert.deepEqual(loaded.allow, [{ name: "Aware", case: "capital" }, { name: "Grain", case: "any" }]);
+  assert.deepEqual(loaded.allow, [{ name: "Aware", case: "capital" }, { name: "Rusty", case: "any" }]);
   await runNamePass(t.env, new Date("2026-11-10T23:00:00Z"));
-  // Journal 1 has "Aware" (a capital); journal 2 has "aware" (not linked). Grain is the self: skipped though allowed.
+  // Journal 1 has "Aware" (a capital); journal 2 has "aware" (not linked). Rusty is the self: skipped though allowed.
   assert.deepEqual(await links(), ["1:Aware", "2:Orrin", "3:bramble-clock"]);
 });
 
@@ -102,7 +102,7 @@ test("the dry run shows an allowed name as kept, with its rule and its rows, and
   const out = await walkNames(t.env, {});
   assert.match(out, /Names you allowed, kept although they are common English words:/);
   assert.match(out, /· Aware \(only with a capital\): in 1 rows/);
-  assert.match(out, /· Grain \(a common English word\): in 1 rows/);
+  assert.match(out, /· Rusty \(a common English word\): in 1 rows/);
   await allow(null);
   const none = await dryRunNames(dbOf(t.env));
   assert.deepEqual(none.allowed, []);

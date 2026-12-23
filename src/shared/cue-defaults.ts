@@ -136,6 +136,45 @@ export const CUE_HINT_NAME_CHARS = 80;
 /** Days the shown log (cue_hint_shown, migration 0018) is kept. Older rows are deleted at night. */
 export const CUE_HINT_SHOWN_KEEP_DAYS = 400;
 
+// The index (docs/cue.md, "The index"; the `cue_index` switch, off by default): a small map of what a mind keeps, made at night
+// from what is already stored (daemon/cue-index.ts), shown at landing, and its topics' words added to the name hint's tripwires.
+
+/** About this many memories make one topic: k = round(memories / this), kept within CUE_INDEX_TOPICS_MIN and CUE_INDEX_TOPICS_MAX. */
+export const CUE_INDEX_MEMORIES_PER_TOPIC = 100;
+export const CUE_INDEX_TOPICS_MIN = 3;
+export const CUE_INDEX_TOPICS_MAX = 40;
+/** Under this many embedded memories no topics are made (the busiest things are still listed). */
+export const CUE_INDEX_MIN_MEMORIES = 20;
+/**
+ * A topic of fewer memories than this is left out. Four, because a label word of a topic that size is held by at least two of its
+ * memories (meaning-labels.ts asks for two from four up): no word in the index comes from one memory alone.
+ */
+export const CUE_INDEX_MIN_TOPIC = 4;
+/** How many principal components the topics are found in (the Meaning picture's themes use 10; finer topics get a little more room). */
+export const CUE_INDEX_COMPONENTS = 16;
+/** At most this many memories are read for the topics, the newest; the rest are counted as over the cap. */
+export const CUE_INDEX_CAP = 20_000;
+/** The things the night keeps in the index, busiest first; the landing shows the first CUE_INDEX_THINGS_SHOWN of them that are not on the always-here list. */
+export const CUE_INDEX_THINGS_KEPT = 50;
+export const CUE_INDEX_THINGS_SHOWN = 15;
+/**
+ * A topic's trip words: at most CUE_INDEX_TRIP_WORDS of its own words (never a thing's name: the name scanner has those), each at
+ * least CUE_INDEX_TRIP_CHARS long, held by at least two of the topic's memories and by at least CUE_INDEX_TRIP_RATE of them, and with
+ * at least CUE_INDEX_TRIP_PURITY of its use across the topics in this one.
+ */
+export const CUE_INDEX_TRIP_WORDS = 8;
+export const CUE_INDEX_TRIP_CHARS = 4;
+export const CUE_INDEX_TRIP_RATE = 0.1;
+export const CUE_INDEX_TRIP_PURITY = 0.5;
+/** A message trips a topic when it holds at least this many of its trip words (a plural matches its singular)... */
+export const CUE_INDEX_TRIP_MIN = 2;
+/** ...and, while this is on, at least one of those words is not a common English word (the cue's list, shared/common-english.ts). */
+export const CUE_INDEX_TRIP_NEEDS_UNCOMMON = true;
+/** At most this many topics under one message, after the things it names, and never more than CUE_HINT_MAX pointers in all. */
+export const CUE_INDEX_HINT_TOPICS = 2;
+/** The landing's index block is kept to about this many characters: the smallest topics are left out first. */
+export const CUE_INDEX_LANDING_CHARS = 3_200;
+
 /** "capped": among any CUE_JOURNALS_WINDOW candidates in a row, at most CUE_JOURNALS_PER_WINDOW is a journal. */
 export const CUE_JOURNALS_WINDOW = 4;
 export const CUE_JOURNALS_PER_WINDOW = 1;

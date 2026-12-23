@@ -20,7 +20,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 test("a memory that is gone gets no row from a pass: it is skipped, not written", async () => {
   const t = await startTestDb();
   try {
-    await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person')`);
+    await t.db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person')`);
     const r = await withTx(t.env, (tx) => putAbout(tx, { mem: { table: "journals", id: "99" }, entityId: 1, weight: 0.2, explicit: false, actor: NAME_PASS_ACTOR, standing: true }));
     assert.equal(r, "already");
     const r2 = await withTx(t.env, (tx) => putAbout(tx, { mem: { table: "threads", id: "no-such" }, entityId: 1, weight: 0.2, explicit: false, actor: "daemon:other" }));
@@ -35,8 +35,8 @@ async function realMind(): Promise<{ env: import("../src/types").Env; stop: () =
   const { startRealPostgres } = await import("../scripts/recall/backend");
   const real = await startRealPostgres(PG_BIN!);
   const db = dbOf(real.env);
-  await db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Maud', 'person')`);
-  await db.exec(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'Maud.')`);
+  await db.exec(`INSERT INTO entities (name, entity_type) VALUES ('Tova', 'person')`);
+  await db.exec(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-01', 'Tova.')`);
   return { env: real.env, stop: () => real.stop() };
 }
 

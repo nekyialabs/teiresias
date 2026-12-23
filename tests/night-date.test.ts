@@ -51,7 +51,7 @@ beforeEach(async () => {
     DELETE FROM entities; DELETE FROM embeddings;
   `);
   await handleMindWrite(t.env, {
-    type: "observation", entity_name: "Maud",
+    type: "observation", entity_name: "Tova",
     observations: ["the pavilion stairs", "rain on the bandstand", "the drama of it"],
   });
   await handleMindWrite(t.env, {
@@ -139,33 +139,33 @@ test("a tenant's <SLUG>_MIND_TIMEZONE overrides the base zone, and the local env
   const base = {
     ...t.env,
     MIND_TIMEZONE: "Europe/London",
-    TENANT_SLUGS: "GRAIN",
-    POSTGRES_GRAIN: t.env.POSTGRES,
-    IMAGES_GRAIN: {} as R2Bucket,
-    GRAIN_MIND_API_KEY: "grain-key-for-test",
-    GRAIN_MIND_TIMEZONE: "America/New_York",
+    TENANT_SLUGS: "RUSTY",
+    POSTGRES_RUSTY: t.env.POSTGRES,
+    IMAGES_RUSTY: {} as R2Bucket,
+    RUSTY_MIND_API_KEY: "rusty-key-for-test",
+    RUSTY_MIND_TIMEZONE: "America/New_York",
   } as unknown as Env;
-  const grain = tenantEnvFor("GRAIN", base)!;
-  assert.equal(mindTimeZone(grain), "America/New_York");
+  const rusty = tenantEnvFor("RUSTY", base)!;
+  assert.equal(mindTimeZone(rusty), "America/New_York");
   assert.equal(mindTimeZone(base), "Europe/London");
   // Without its own zone a tenant keeps the base one; with neither, London.
-  const plain = tenantEnvFor("GRAIN", { ...base, GRAIN_MIND_TIMEZONE: undefined, MIND_TIMEZONE: "Asia/Tokyo" } as Env)!;
+  const plain = tenantEnvFor("RUSTY", { ...base, RUSTY_MIND_TIMEZONE: undefined, MIND_TIMEZONE: "Asia/Tokyo" } as Env)!;
   assert.equal(mindTimeZone(plain), "Asia/Tokyo");
   assert.equal(mindTimeZone({}), "Europe/London");
   assert.equal(mindTimeZone({ MIND_TIMEZONE: "Not/AZone" }), "Europe/London");
 
-  // 01:30 BST is 20:30 in New York: London's dreaming hours, Grain's evening.
-  const early = await processDream(grain, false, WIDE, false, new Date("2026-09-28T00:30:00Z"));
+  // 01:30 BST is 20:30 in New York: London's dreaming hours, Rusty's evening.
+  const early = await processDream(rusty, false, WIDE, false, new Date("2026-09-28T00:30:00Z"));
   assert.match(early.reason, /not the dreaming hours/);
-  // 01:30 EDT on the 28th (05:30 UTC) is Grain's dreaming hour, keyed the 28th.
-  const night = await processDream(grain, false, WIDE, false, new Date("2026-09-28T05:30:00Z"));
+  // 01:30 EDT on the 28th (05:30 UTC) is Rusty's dreaming hour, keyed the 28th.
+  const night = await processDream(rusty, false, WIDE, false, new Date("2026-09-28T05:30:00Z"));
   assert.equal(night.generated, true, night.reason);
   assert.deepEqual(await dreamDates(), ["2026-09-28"]);
 
   const config = parseLocalRuntimeConfig({
     TENANT_SLUGS: "LINNET",
-    BASE_MIND_SLUG: "SILAS",
-    MIND_SILAS_DATABASE: "mind_silas", MIND_SILAS_USER: "mind_silas_app", MIND_SILAS_PASSWORD: "silas-password",
+    BASE_MIND_SLUG: "CORIN",
+    MIND_CORIN_DATABASE: "mind_corin", MIND_CORIN_USER: "mind_corin_app", MIND_CORIN_PASSWORD: "corin-password",
     MIND_API_KEY: "example-api-key-for-test",
     MIND_LINNET_DATABASE: "mind_linnet", MIND_LINNET_USER: "mind_linnet_app", MIND_LINNET_PASSWORD: "linnet-password",
     LINNET_MIND_API_KEY: "linnet-api-key-for-test",

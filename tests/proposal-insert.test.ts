@@ -13,8 +13,8 @@ let t: TestDb;
 let a: number, b: number, e1: number, e2: number;
 before(async () => {
   t = await startTestDb();
-  e1 = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Faber', 'person', 'default') RETURNING id`)).rows[0].id;
-  e2 = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Silas', 'person', 'default') RETURNING id`)).rows[0].id;
+  e1 = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Ewart', 'person', 'default') RETURNING id`)).rows[0].id;
+  e2 = (await t.db.query<{ id: number }>(`INSERT INTO entities (name, entity_type, primary_context) VALUES ('Corin', 'person', 'default') RETURNING id`)).rows[0].id;
   const obs = async (e: number, c: string) =>
     (await t.db.query<{ id: number }>(`INSERT INTO observations (entity_id, content, written_by) VALUES ($1, $2, 'self') RETURNING id`, [e, c])).rows[0].id;
   a = await obs(e1, "one"); b = await obs(e2, "two");
@@ -39,8 +39,8 @@ const shapes: Array<[string, () => Promise<number>, () => Promise<number>]> = [
       INSERT INTO daemon_proposals
       (proposal_type, from_entity_id, to_entity_id, reason, confidence)
       VALUES ('proximity', $1, $2, $3, $4) RETURNING id
-    `, [e1, e2, "Entity proximity: Faber and Silas", 0.6])),
-   () => insertProposal(dbOf(t.env), { type: "proximity", fromEntityId: e1, toEntityId: e2, reason: "Entity proximity: Faber and Silas", confidence: 0.6 })],
+    `, [e1, e2, "Entity proximity: Ewart and Corin", 0.6])),
+   () => insertProposal(dbOf(t.env), { type: "proximity", fromEntityId: e1, toEntityId: e2, reason: "Entity proximity: Ewart and Corin", confidence: 0.6 })],
   ["identity hunt", async () => idOf(await dbOf(t.env).many(`
         INSERT INTO daemon_proposals
         (proposal_type, from_obs_id, reason, confidence)

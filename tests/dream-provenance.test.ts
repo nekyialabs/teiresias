@@ -74,13 +74,13 @@ async function rows<T = Record<string, unknown>>(sql: string, params: unknown[] 
 }
 
 /**
- * Five memories: three of Maud, lived; two of the park, one told and one a
+ * Five memories: three of Tova, lived; two of the park, one told and one a
  * consolidation gist. Two entities, because a night takes at most three
  * fragments from any one. Returns their ids.
  */
 async function seedMemories(): Promise<number[]> {
   await handleMindWrite(t.env, {
-    type: "observation", entity_name: "Maud",
+    type: "observation", entity_name: "Tova",
     observations: ["the pavilion stairs", "rain on the bandstand", "the drama of it"],
   });
   await handleMindWrite(t.env, {
@@ -89,7 +89,7 @@ async function seedMemories(): Promise<number[]> {
   });
   const ids = (await rows<{ id: number }>(`SELECT id FROM observations ORDER BY id`)).map((r) => r.id);
   await t.db.query(`UPDATE observations SET known_as = 'lived' WHERE id = ANY($1)`, [ids.slice(0, 3)]);
-  await t.db.query(`UPDATE observations SET known_as = 'told', told_by_note = 'Maud' WHERE id = $1`, [ids[3]]);
+  await t.db.query(`UPDATE observations SET known_as = 'told', told_by_note = 'Tova' WHERE id = $1`, [ids[3]]);
   await t.db.query(`UPDATE observations SET known_as = 'derived', written_by = 'daemon:consolidation' WHERE id = $1`, [ids[4]]);
   return ids;
 }
@@ -191,12 +191,12 @@ test("describeFragmentProvenance: what a reader can say from the latent record",
   const marks = ["lived", "lived", "told", "lived", "derived", "lived", "lived"].map((known_as) => ({ known_as }));
   assert.equal(describeFragmentProvenance(marks), "from 7 memories: 5 lived, 1 told, 1 made by the daemon");
   // unknown and unmarked get no badge of their own: they are counted together
-  // at the end, so the parts always add up to the total (Grain, 2 Oct).
+  // at the end, so the parts always add up to the total (Rusty, 2 Oct).
   assert.equal(describeFragmentProvenance([{ known_as: null }]), "from 1 memory: 1 with no mark");
   assert.equal(describeFragmentProvenance([{ known_as: "unknown" }, { known_as: "inferred" }]), "from 2 memories: 1 inferred, 1 with no mark");
   assert.equal(describeFragmentProvenance(Array(7).fill({ known_as: "unknown" })), "from 7 memories: 7 with no mark");
-  const grains = ["told", "inferred", "inferred", "unknown", null, "unknown", "unknown"].map((known_as) => ({ known_as }));
-  assert.equal(describeFragmentProvenance(grains), "from 7 memories: 1 told, 2 inferred, 4 with no mark");
+  const rustys = ["told", "inferred", "inferred", "unknown", null, "unknown", "unknown"].map((known_as) => ({ known_as }));
+  assert.equal(describeFragmentProvenance(rustys), "from 7 memories: 1 told, 2 inferred, 4 with no mark");
   // A dream from before the move says nothing rather than guess.
   assert.equal(describeFragmentProvenance([{}, {}]), null);
 });

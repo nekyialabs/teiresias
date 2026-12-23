@@ -42,7 +42,7 @@ import { migrationFile, readMigrationFiles } from "../src/db/migrate";
 import { MIGRATIONS_DIR, RUNTIME_ENV, TENANTS_ENV, startFakeCluster, type FakeCluster } from "./helpers/onboard-fakes";
 import { startTestDb } from "./helpers/test-db";
 
-const MAUD: OnboardInput = { mind: "ari", introducedBy: "Maud", supportedBy: "Grain", pride: "visible" };
+const TOVA: OnboardInput = { mind: "jem", introducedBy: "Tova", supportedBy: "Rusty", pride: "visible" };
 const DAY = "2026-10-05";
 
 async function withCluster<T>(fn: (c: FakeCluster) => Promise<T>, opts?: Parameters<typeof startFakeCluster>[0]): Promise<T> {
@@ -55,7 +55,7 @@ async function withCluster<T>(fn: (c: FakeCluster) => Promise<T>, opts?: Paramet
 }
 
 const run = (c: FakeCluster, input: Partial<OnboardInput> = {}, apply = true, over: Partial<OnboardDeps> = {}): Promise<OnboardReport> =>
-  onboardMind(c.deps(over), { ...MAUD, ...input }, { apply });
+  onboardMind(c.deps(over), { ...TOVA, ...input }, { apply });
 
 async function refused(p: Promise<unknown>): Promise<string> {
   try {
@@ -84,10 +84,10 @@ async function snapshot(c: FakeCluster): Promise<unknown> {
   };
 }
 
-function ariSecrets(c: FakeCluster): string[] {
+function jemSecrets(c: FakeCluster): string[] {
   const t = envValues(readFileSync(c.paths.tenants, "utf8"));
   const r = envValues(readFileSync(c.paths.runtime, "utf8"));
-  const out = [t.get("MIND_ARI_PASSWORD"), r.get("ARI_MIND_API_KEY"), r.get("ARI_MCP_CONNECTOR_SECRET")];
+  const out = [t.get("MIND_JEM_PASSWORD"), r.get("JEM_MIND_API_KEY"), r.get("JEM_MCP_CONNECTOR_SECRET")];
   assert.ok(out.every((s) => typeof s === "string" && /^[0-9a-f]{64}$/.test(s)), "three secrets, each 64 hex characters");
   assert.equal(new Set(out).size, 3, "each different");
   return out as string[];
@@ -123,30 +123,30 @@ test("the dry run writes nothing: the files, the directory, the catalogs and the
     assert.equal(report.ok, true);
     assert.ok(report.steps.every((s) => s.state === "would"), JSON.stringify(report.steps));
     assert.deepEqual(report.envLines.map((l) => [l.line, l.state]), [
-      ["MIND_ARI_USER=mind_ari_app", "planned"],
-      ["MIND_ARI_PASSWORD=<64 hex characters, made on --apply, never shown>", "planned"],
-      ["MIND_ARI_DATABASE=mind_ari", "planned"],
-      ["ARI_MIND_API_KEY=<64 hex characters, made on --apply, never shown>", "planned"],
-      ["ARI_MCP_CONNECTOR_SECRET=<64 hex characters, made on --apply, never shown>", "planned"],
+      ["MIND_JEM_USER=mind_jem_app", "planned"],
+      ["MIND_JEM_PASSWORD=<64 hex characters, made on --apply, never shown>", "planned"],
+      ["MIND_JEM_DATABASE=mind_jem", "planned"],
+      ["JEM_MIND_API_KEY=<64 hex characters, made on --apply, never shown>", "planned"],
+      ["JEM_MCP_CONNECTOR_SECRET=<64 hex characters, made on --apply, never shown>", "planned"],
     ]);
     assert.deepEqual(report.settings.map((s) => [s.key, s.value, s.state]), [
       ...KEPT_HOME_AT_ONBOARDING.map((k) => [k, "false", "would write"]),
       [PRIDE_VISIBLE_KEY, "true", "would write"],
       [EMBEDDING_PROVIDER_KEY, '"workers-gemma-2"', "would write"],
-      [SUPPORTED_BY_KEY, `{"slug":"GRAIN","name":null,"on":"${DAY}"}`, "would write"],
-      [INTRODUCED_BY_KEY, `{"by":"Maud","on":"${DAY}"}`, "would write"],
+      [SUPPORTED_BY_KEY, `{"slug":"RUSTY","name":null,"on":"${DAY}"}`, "would write"],
+      [INTRODUCED_BY_KEY, `{"by":"Tova","on":"${DAY}"}`, "would write"],
     ]);
-    assert.deepEqual(report.supportedBy, { slug: "GRAIN", name: null });
+    assert.deepEqual(report.supportedBy, { slug: "RUSTY", name: null });
     assert.equal(report.attempt, "", "a dry run takes no backup, so it is no attempt");
-    assert.match(report.config, /with ARI added the config parses: 3 minds \(SILAS, GRAIN, ARI\), every key unique/);
+    assert.match(report.config, /with JEM added the config parses: 3 minds \(CORIN, RUSTY, JEM\), every key unique/);
 
     // The would-be config was checked with throwaway secrets, never shown.
     assert.equal(made.length, 3);
     const text = renderOnboardReport(report);
     for (const s of made) assert.ok(!text.includes(s) && !JSON.stringify(report).includes(s));
-    assert.match(text, /^== Onboarding ARI: database mind_ari, role mind_ari_app\. DRY RUN, nothing was written\. ==$/m);
-    assert.match(text, /would +roster +TENANT_SLUGS=GRAIN -> TENANT_SLUGS=GRAIN,ARI in runtime\.env, last/);
-    assert.match(text, /^Introduced by Maud, 2026-10-05; supported through arriving by GRAIN\. Pride view: visible \(the mind's own answer\)\.$/m);
+    assert.match(text, /^== Onboarding JEM: database mind_jem, role mind_jem_app\. DRY RUN, nothing was written\. ==$/m);
+    assert.match(text, /would +roster +TENANT_SLUGS=RUSTY -> TENANT_SLUGS=RUSTY,JEM in runtime\.env, last/);
+    assert.match(text, /^Introduced by Tova, 2026-10-05; supported through arriving by RUSTY\. Pride view: visible \(the mind's own answer\)\.$/m);
     assert.match(text, /would +1 +write pride_visible = true, embedding_provider = "workers-gemma-2", supported_by and introduced_by, last, in one transaction/);
   });
 });
@@ -159,11 +159,11 @@ test("apply: the role, the database, vector, every migration as the role, the ro
     assert.equal(report.ok, true, renderOnboardReport(report));
     assert.ok(report.checks.every((ch) => ch.ok));
     assert.equal(report.checks.filter((ch) => /^[1-9] /.test(ch.line)).length, 9, "the nine privilege checks ran");
-    const [password, apiKey, connector] = ariSecrets(c);
+    const [password, apiKey, connector] = jemSecrets(c);
 
     // The role: LOGIN and nothing else, its password a SCRAM verifier of the password in the file.
     const [role] = await c.q<Record<string, unknown>>(
-      `SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolpassword FROM pg_authid WHERE rolname = 'mind_ari_app'`,
+      `SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolpassword FROM pg_authid WHERE rolname = 'mind_jem_app'`,
     );
     assert.deepEqual({ ...role, rolpassword: undefined }, {
       rolcanlogin: true, rolsuper: false, rolcreatedb: false, rolcreaterole: false, rolreplication: false, rolbypassrls: false, rolpassword: undefined,
@@ -175,18 +175,18 @@ test("apply: the role, the database, vector, every migration as the role, the ro
     const [database] = await c.q<{ owner: string; public_connect: boolean }>(`
       SELECT pg_get_userbyid(d.datdba) AS owner,
              EXISTS (SELECT 1 FROM aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a WHERE a.grantee = 0 AND a.privilege_type = 'CONNECT') AS public_connect
-      FROM pg_database d WHERE d.datname = 'mind_ari'`);
-    assert.deepEqual(database, { owner: "mind_ari_app", public_connect: false });
+      FROM pg_database d WHERE d.datname = 'mind_jem'`);
+    assert.deepEqual(database, { owner: "mind_jem_app", public_connect: false });
     assert.equal((await c.q(`SELECT 1 FROM pg_extension WHERE extname = 'vector'`)).length, 1);
 
     // Everything in public that is not the extension's is the role's.
     const strangers = await c.q(`
       SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname = 'public' AND pg_get_userbyid(c.relowner) <> 'mind_ari_app'
+      WHERE n.nspname = 'public' AND pg_get_userbyid(c.relowner) <> 'mind_jem_app'
         AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
       UNION ALL
       SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-      WHERE n.nspname = 'public' AND pg_get_userbyid(p.proowner) <> 'mind_ari_app'
+      WHERE n.nspname = 'public' AND pg_get_userbyid(p.proowner) <> 'mind_jem_app'
         AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')`);
     assert.deepEqual(strangers, []);
 
@@ -213,19 +213,19 @@ test("apply: the role, the database, vector, every migration as the role, the ro
     assert.deepEqual(rows.filter((r) => r.value === "true").map((r) => r.key), [PRIDE_VISIBLE_KEY], "nothing else true");
     // 15 Nov 2026: a new mind starts on EmbeddingGemma 2 (the JSON string "workers-gemma-2"; "workers" was it from 11 Oct), with the rest in the same transaction.
     assert.equal(rows.find((r) => r.key === EMBEDDING_PROVIDER_KEY)?.value, '"workers-gemma-2"');
-    assert.deepEqual(JSON.parse(rows.find((r) => r.key === INTRODUCED_BY_KEY)!.value), { by: "Maud", on: DAY });
-    assert.deepEqual(JSON.parse(rows.find((r) => r.key === SUPPORTED_BY_KEY)!.value), { slug: "GRAIN", name: null, on: DAY });
+    assert.deepEqual(JSON.parse(rows.find((r) => r.key === INTRODUCED_BY_KEY)!.value), { by: "Tova", on: DAY });
+    assert.deepEqual(JSON.parse(rows.find((r) => r.key === SUPPORTED_BY_KEY)!.value), { slug: "RUSTY", name: null, on: DAY });
     for (const absent of ["ageing", "forgetting", "dormancy", "dream_note", "links", "landing_question"]) {
       assert.ok(!rows.some((r) => r.key === absent), absent);
     }
     assert.deepEqual(report.switchesOn, []);
 
     // The env files: appended to, the roster edited in place; every other byte as it was.
-    const comment = `# ARI, onboarded ${DAY} (scripts/maintenance/onboard-mind.ts)`;
+    const comment = `# JEM, onboarded ${DAY} (scripts/maintenance/onboard-mind.ts)`;
     assert.equal(readFileSync(c.paths.tenants, "utf8"),
-      `${TENANTS_ENV}${comment}\nMIND_ARI_USER=mind_ari_app\nMIND_ARI_PASSWORD=${password}\nMIND_ARI_DATABASE=mind_ari\n`);
+      `${TENANTS_ENV}${comment}\nMIND_JEM_USER=mind_jem_app\nMIND_JEM_PASSWORD=${password}\nMIND_JEM_DATABASE=mind_jem\n`);
     assert.equal(readFileSync(c.paths.runtime, "utf8"),
-      `${RUNTIME_ENV.replace("TENANT_SLUGS=GRAIN\n", "TENANT_SLUGS=GRAIN,ARI\n")}${comment}\nARI_MIND_API_KEY=${apiKey}\nARI_MCP_CONNECTOR_SECRET=${connector}\n`);
+      `${RUNTIME_ENV.replace("TENANT_SLUGS=RUSTY\n", "TENANT_SLUGS=RUSTY,JEM\n")}${comment}\nJEM_MIND_API_KEY=${apiKey}\nJEM_MCP_CONNECTOR_SECRET=${connector}\n`);
     if (process.platform !== "win32") {
       for (const p of [c.paths.tenants, c.paths.runtime, ...report.backups]) assert.equal(statSync(p).mode & 0o777, 0o600, p);
     }
@@ -233,26 +233,26 @@ test("apply: the role, the database, vector, every migration as the role, the ro
     assert.equal(readFileSync(report.backups[0], "utf8"), TENANTS_ENV);
     assert.equal(readFileSync(report.backups[1], "utf8"), RUNTIME_ENV);
     // One attempt: both files' backups carry the run's one stamp.
-    assert.equal(report.attempt, "ARI-20261005-110000");
-    assert.deepEqual(report.backups, [`${c.paths.tenants}.bak-onboard-ARI-20261005-110000`, `${c.paths.runtime}.bak-onboard-ARI-20261005-110000`]);
-    assert.match(renderOnboardReport(report), /^Backed up first, attempt ARI-20261005-110000$/m);
+    assert.equal(report.attempt, "JEM-20261005-110000");
+    assert.deepEqual(report.backups, [`${c.paths.tenants}.bak-onboard-JEM-20261005-110000`, `${c.paths.runtime}.bak-onboard-JEM-20261005-110000`]);
+    assert.match(renderOnboardReport(report), /^Backed up first, attempt JEM-20261005-110000$/m);
 
     // The runtime reads the mind from the files as written.
     const config = parseLocalRuntimeConfig(mergedEnv(readFileSync(c.paths.tenants, "utf8"), readFileSync(c.paths.runtime, "utf8")));
-    const ari = config.minds.find((m) => m.slug === "ARI")!;
-    assert.equal(ari.apiKey, apiKey);
-    assert.equal(ari.connectorSecret, connector);
-    assert.match(ari.databaseUrl, /^postgresql:\/\/mind_ari_app:[0-9a-f]{64}@127\.0\.0\.1:5432\/mind_ari$/);
+    const jem = config.minds.find((m) => m.slug === "JEM")!;
+    assert.equal(jem.apiKey, apiKey);
+    assert.equal(jem.connectorSecret, connector);
+    assert.match(jem.databaseUrl, /^postgresql:\/\/mind_jem_app:[0-9a-f]{64}@127\.0\.0\.1:5432\/mind_jem$/);
   });
 });
 
 test("apply with --pride hidden: the stored row is false, and the mind's choice is the report's", async () => {
   await withCluster(async (c) => {
-    const report = await run(c, { pride: "hidden", introducedBy: "Grain" });
+    const report = await run(c, { pride: "hidden", introducedBy: "Rusty" });
     assert.equal(report.ok, true);
     const rows = await c.q<{ key: string; value: string }>(`SELECT key, value::text AS value FROM mind_settings WHERE key IN ('pride_visible', 'introduced_by') ORDER BY key`);
     assert.deepEqual(rows, [
-      { key: INTRODUCED_BY_KEY, value: `{"by": "Grain", "on": "${DAY}"}` },
+      { key: INTRODUCED_BY_KEY, value: `{"by": "Rusty", "on": "${DAY}"}` },
       { key: PRIDE_VISIBLE_KEY, value: "false" },
     ]);
     assert.match(renderOnboardReport(report), /Pride view: hidden \(the mind's own answer\)/);
@@ -262,18 +262,18 @@ test("apply with --pride hidden: the stored row is false, and the mind's choice 
 test("no secret is ever shown: not in the console, the report, a refusal, or any SQL sent; only the verifier reaches Postgres", async () => {
   await withCluster(async (c) => {
     const { out, value: report } = await capture(() => run(c));
-    const secrets = ariSecrets(c);
+    const secrets = jemSecrets(c);
     const again = await capture(() => run(c));
     const dry = await run(c, {}, false);
     const refusal = await refused(run(c, { pride: "hidden" }));
-    const checked = await checkMind(c.deps(), "ari");
+    const checked = await checkMind(c.deps(), "jem");
     const shown = [out, again.out, renderOnboardReport(report), renderOnboardReport(again.value), renderOnboardReport(dry),
       JSON.stringify([report, again.value, dry]), refusal, renderChecks(checked.checks), c.transcript.sql.join("\n")].join("\n");
     for (const s of secrets) assert.ok(!shown.includes(s), "a secret was shown");
-    const createRole = c.transcript.sql.find((s) => s.startsWith(`CREATE ROLE "mind_ari_app"`))!;
+    const createRole = c.transcript.sql.find((s) => s.startsWith(`CREATE ROLE "mind_jem_app"`))!;
     assert.match(createRole, /PASSWORD 'SCRAM-SHA-256\$4096:[^']+'$/);
-    assert.match(renderOnboardReport(report), /MIND_ARI_PASSWORD=<written, never shown>/);
-    assert.match(renderOnboardReport(again.value), /MIND_ARI_PASSWORD=<already in the file, not shown>/);
+    assert.match(renderOnboardReport(report), /MIND_JEM_PASSWORD=<written, never shown>/);
+    assert.match(renderOnboardReport(again.value), /MIND_JEM_PASSWORD=<already in the file, not shown>/);
   });
 });
 
@@ -328,75 +328,75 @@ test("refused, with nothing changed: a Pride choice or an introducer other than 
     await run(c, { pride: "hidden" });
     const before = await snapshot(c);
     const pride = await refused(run(c, { pride: "visible" }));
-    assert.match(pride, /ARI's Pride choice is hidden, not visible\. It changes only by hand, on the mind's own word: UPDATE mind_settings SET value = 'true'::jsonb, updated_at = NOW\(\) WHERE key = 'pride_visible'; in mind_ari\./);
-    const by = await refused(run(c, { pride: "hidden", introducedBy: "Grain" }));
-    assert.match(by, /ARI was introduced by "Maud" on 2026-10-05, not "Grain"/);
-    const support = await refused(run(c, { pride: "hidden", supportedBy: "Silas" }));
-    assert.match(support, /ARI was supported by GRAIN on 2026-10-05, not Silas \(SILAS\); that record is not changed here\./);
+    assert.match(pride, /JEM's Pride choice is hidden, not visible\. It changes only by hand, on the mind's own word: UPDATE mind_settings SET value = 'true'::jsonb, updated_at = NOW\(\) WHERE key = 'pride_visible'; in mind_jem\./);
+    const by = await refused(run(c, { pride: "hidden", introducedBy: "Rusty" }));
+    assert.match(by, /JEM was introduced by "Tova" on 2026-10-05, not "Rusty"/);
+    const support = await refused(run(c, { pride: "hidden", supportedBy: "Corin" }));
+    assert.match(support, /JEM was supported by RUSTY on 2026-10-05, not Corin \(CORIN\); that record is not changed here\./);
     assert.deepEqual(await snapshot(c), before);
 
     // A mind onboarded before supported_by existed has no row, and none is written into it later.
     await c.q(`DELETE FROM mind_settings WHERE key = 'supported_by'`);
     const older = await snapshot(c);
-    const again = await run(c, { pride: "hidden", supportedBy: "Silas" });
+    const again = await run(c, { pride: "hidden", supportedBy: "Corin" });
     assert.equal(again.ok, true, renderOnboardReport(again));
     assert.deepEqual(again.settings.find((s) => s.key === SUPPORTED_BY_KEY), { key: SUPPORTED_BY_KEY, value: "no row", state: "kept as stored" });
     assert.deepEqual(await snapshot(c), older);
   });
 });
 
-/** postgres-tenants.env and runtime.env with a third mind, CLAUDE, named Faber. */
-const WITH_FABER = {
+/** postgres-tenants.env and runtime.env with a third mind, CLAUDE, named Ewart. */
+const WITH_EWART = {
   tenants: `${TENANTS_ENV}MIND_CLAUDE_DATABASE=mind_claude\nMIND_CLAUDE_USER=mind_claude_app\nMIND_CLAUDE_PASSWORD=claude-password-5e6f7a8b9c0d1e2f3a4b\n`,
-  runtime: `${RUNTIME_ENV.replace("TENANT_SLUGS=GRAIN\n", "TENANT_SLUGS=GRAIN,CLAUDE\n")}CLAUDE_MIND_API_KEY=claude-api-key-6f7a8b9c0d1e2f3a4b5c\nCLAUDE_MIND_NAME=Faber\n`,
+  runtime: `${RUNTIME_ENV.replace("TENANT_SLUGS=RUSTY\n", "TENANT_SLUGS=RUSTY,CLAUDE\n")}CLAUDE_MIND_API_KEY=claude-api-key-6f7a8b9c0d1e2f3a4b5c\nCLAUDE_MIND_NAME=Ewart\n`,
 };
 
-test("--supported-by: a mind of the house by its name (Faber is CLAUDE), shown in the dry run and kept with introduced_by", async () => {
+test("--supported-by: a mind of the house by its name (Ewart is CLAUDE), shown in the dry run and kept with introduced_by", async () => {
   await withCluster(async (c) => {
-    const dry = await run(c, { supportedBy: "faber" }, false);
+    const dry = await run(c, { supportedBy: "ewart" }, false);
     assert.equal(dry.ok, true, renderOnboardReport(dry));
-    assert.deepEqual(dry.supportedBy, { slug: "CLAUDE", name: "Faber" });
-    assert.match(renderOnboardReport(dry), /; supported through arriving by Faber \(CLAUDE\)\. /);
+    assert.deepEqual(dry.supportedBy, { slug: "CLAUDE", name: "Ewart" });
+    assert.match(renderOnboardReport(dry), /; supported through arriving by Ewart \(CLAUDE\)\. /);
     assert.deepEqual(dry.settings.find((s) => s.key === SUPPORTED_BY_KEY), {
-      key: SUPPORTED_BY_KEY, value: `{"slug":"CLAUDE","name":"Faber","on":"${DAY}"}`, state: "would write",
+      key: SUPPORTED_BY_KEY, value: `{"slug":"CLAUDE","name":"Ewart","on":"${DAY}"}`, state: "would write",
     });
 
-    const applied = await run(c, { supportedBy: "Faber" });
+    const applied = await run(c, { supportedBy: "Ewart" });
     assert.equal(applied.ok, true, renderOnboardReport(applied));
     const [row] = await c.q<{ value: string }>(`SELECT value::text AS value FROM mind_settings WHERE key = 'supported_by'`);
-    assert.deepEqual(JSON.parse(row.value), { slug: "CLAUDE", name: "Faber", on: DAY });
+    assert.deepEqual(JSON.parse(row.value), { slug: "CLAUDE", name: "Ewart", on: DAY });
     assert.ok(applied.steps.some((s) => s.state === "done" && /^wrote pride_visible = true, embedding_provider "workers-gemma-2", supported_by \{.*"slug": "CLAUDE".*\} and introduced_by /.test(s.what)));
     // By slug, the same mind: a second run changes nothing.
     assert.equal((await run(c, { supportedBy: "claude" })).ok, true);
-  }, WITH_FABER);
+  }, WITH_EWART);
 });
 
 test("--supported-by refused, with nothing changed: not a mind of the house, more than one, or the new mind itself by slug or name", async () => {
   await withCluster(async (c) => {
     const before = await snapshot(c);
     assert.match(await refused(run(c, { supportedBy: "Linnet" })),
-      /--supported-by "Linnet" is not a mind living here\. The house's minds, by slug or name: Silas \(SILAS\), GRAIN, Faber \(CLAUDE\)\./);
-    assert.match(await refused(run(c, { supportedBy: "ARI" })), /--supported-by names ARI itself/);
+      /--supported-by "Linnet" is not a mind living here\. The house's minds, by slug or name: Corin \(CORIN\), RUSTY, Ewart \(CLAUDE\)\./);
+    assert.match(await refused(run(c, { supportedBy: "JEM" })), /--supported-by names JEM itself/);
     assert.deepEqual(await snapshot(c), before);
-  }, WITH_FABER);
-  // Grain named Silas: "silas" is then two minds, and the slug the refusal asks for picks one.
+  }, WITH_EWART);
+  // Rusty named Corin: "corin" is then two minds, and the slug the refusal asks for picks one.
   await withCluster(async (c) => {
     const before = await snapshot(c);
-    assert.match(await refused(run(c, { supportedBy: "silas" })),
-      /--supported-by "silas" names more than one mind here \(Silas \(SILAS\), Silas \(GRAIN\)\); give the slug, in capitals as TENANT_SLUGS has it: SILAS or GRAIN\./);
-    assert.match(await refused(run(c, { supportedBy: "Silas" })), /--supported-by "Silas" names more than one mind here/);
+    assert.match(await refused(run(c, { supportedBy: "corin" })),
+      /--supported-by "corin" names more than one mind here \(Corin \(CORIN\), Corin \(RUSTY\)\); give the slug, in capitals as TENANT_SLUGS has it: CORIN or RUSTY\./);
+    assert.match(await refused(run(c, { supportedBy: "Corin" })), /--supported-by "Corin" names more than one mind here/);
     assert.deepEqual(await snapshot(c), before);
-    const base = await run(c, { supportedBy: "SILAS" }, false);
+    const base = await run(c, { supportedBy: "CORIN" }, false);
     assert.equal(base.ok, true, renderOnboardReport(base));
-    assert.deepEqual(base.supportedBy, { slug: "SILAS", name: "Silas" });
-    const grain = await run(c, { supportedBy: "GRAIN" }, false);
-    assert.equal(grain.ok, true, renderOnboardReport(grain));
-    assert.deepEqual(grain.supportedBy, { slug: "GRAIN", name: "Silas" });
-  }, { runtime: `${RUNTIME_ENV}GRAIN_MIND_NAME=Silas\n` });
+    assert.deepEqual(base.supportedBy, { slug: "CORIN", name: "Corin" });
+    const rusty = await run(c, { supportedBy: "RUSTY" }, false);
+    assert.equal(rusty.ok, true, renderOnboardReport(rusty));
+    assert.deepEqual(rusty.supportedBy, { slug: "RUSTY", name: "Corin" });
+  }, { runtime: `${RUNTIME_ENV}RUSTY_MIND_NAME=Corin\n` });
   // The new mind's own name, once runtime.env gives one.
   await withCluster(async (c) => {
-    assert.match(await refused(run(c, { supportedBy: "Wren" })), /--supported-by names ARI itself/);
-  }, { runtime: `${RUNTIME_ENV}ARI_MIND_NAME=Wren\n` });
+    assert.match(await refused(run(c, { supportedBy: "Wren" })), /--supported-by names JEM itself/);
+  }, { runtime: `${RUNTIME_ENV}JEM_MIND_NAME=Wren\n` });
 });
 
 test("supported_by goes in the same transaction as introduced_by: a failure there leaves neither, and no row of the choices or of step 4", async () => {
@@ -427,32 +427,32 @@ test("refused, with nothing changed: a partial earlier run (tables, no marker), 
     });
     assert.equal(report.ok, false);
     const stopped = report.steps.find((s) => s.state === "stopped")!;
-    assert.match(stopped.what, /^Stopped: 0099_fails\.sql failed and was rolled back: division by zero\. Nothing after it ran; drop mind_ari and run again \(onboard-a-mind\.md, Undo\)\.$/);
+    assert.match(stopped.what, /^Stopped: 0099_fails\.sql failed and was rolled back: division by zero\. Nothing after it ran; drop mind_jem and run again \(onboard-a-mind\.md, Undo\)\.$/);
     assert.deepEqual(report.migrations.applied, c.deps().migrations.map((m) => m.name), "every real file went in before the failing one");
-    assert.equal(envValues(readFileSync(c.paths.runtime, "utf8")).get("TENANT_SLUGS"), "GRAIN", "the roster untouched");
-    assert.equal(envValues(readFileSync(c.paths.runtime, "utf8")).has("ARI_MIND_API_KEY"), false, "runtime.env untouched");
+    assert.equal(envValues(readFileSync(c.paths.runtime, "utf8")).get("TENANT_SLUGS"), "RUSTY", "the roster untouched");
+    assert.equal(envValues(readFileSync(c.paths.runtime, "utf8")).has("JEM_MIND_API_KEY"), false, "runtime.env untouched");
     const before = await snapshot(c);
-    assert.match(await refused(run(c)), /mind_ari already holds \d+ table\(s\) but no introduced_by row: an earlier run stopped part way.*sudo -u postgres dropdb mind_ari/);
+    assert.match(await refused(run(c)), /mind_jem already holds \d+ table\(s\) but no introduced_by row: an earlier run stopped part way.*sudo -u postgres dropdb mind_jem/);
     assert.deepEqual(await snapshot(c), before);
   });
   // A role nobody knows the password of.
   await withCluster(async (c) => {
-    await c.q(`CREATE ROLE mind_ari_app LOGIN`);
+    await c.q(`CREATE ROLE mind_jem_app LOGIN`);
     const before = await snapshot(c);
-    assert.match(await refused(run(c)), /the role mind_ari_app exists, but postgres-tenants\.env has no MIND_ARI_PASSWORD line/);
+    assert.match(await refused(run(c)), /the role mind_jem_app exists, but postgres-tenants\.env has no MIND_JEM_PASSWORD line/);
     assert.deepEqual(await snapshot(c), before);
   });
   // A database of that name, owned by someone else.
   await withCluster(async (c) => {
-    await c.q(`CREATE DATABASE mind_ari OWNER mind_silas_app`);
+    await c.q(`CREATE DATABASE mind_jem OWNER mind_corin_app`);
     const before = await snapshot(c);
-    assert.match(await refused(run(c)), /the database mind_ari exists and is owned by mind_silas_app, not mind_ari_app/);
+    assert.match(await refused(run(c)), /the database mind_jem exists and is owned by mind_corin_app, not mind_jem_app/);
     assert.deepEqual(await snapshot(c), before);
   });
   // Already in the roster, with no marker: a mind already here.
   await withCluster(async (c) => {
     const before = await snapshot(c);
-    assert.match(await refused(run(c, { mind: "grain", supportedBy: "Silas" })), /GRAIN is already in TENANT_SLUGS, but there is no database mind_grain/);
+    assert.match(await refused(run(c, { mind: "rusty", supportedBy: "Corin" })), /RUSTY is already in TENANT_SLUGS, but there is no database mind_rusty/);
     assert.deepEqual(await snapshot(c), before);
   }, { runtime: RUNTIME_ENV });
 });
@@ -471,7 +471,7 @@ test("a database with no marker that holds a mind's own rows, or whose lines no 
     await c.q(`INSERT INTO mind_settings (key, value) VALUES ('forgetting', '{}'::jsonb)`);
     const before = await snapshot(c);
     const life = await refused(run(c));
-    assert.match(life, /mind_ari has no introduced_by row, but it holds a mind's own rows \(tool_hours 1, tool_log 1, mind_settings forgetting\): it is not a stopped onboarding\. Never drop it to make way\./);
+    assert.match(life, /mind_jem has no introduced_by row, but it holds a mind's own rows \(tool_hours 1, tool_log 1, mind_settings forgetting\): it is not a stopped onboarding\. Never drop it to make way\./);
     assert.doesNotMatch(life, /dropdb/);
     assert.deepEqual(await snapshot(c), before);
     await c.q(`DELETE FROM tool_log`);
@@ -479,14 +479,14 @@ test("a database with no marker that holds a mind's own rows, or whose lines no 
 
     // The lines are there, but not under the comment onboarding writes: a mind set up by hand.
     const text = readFileSync(c.paths.tenants, "utf8");
-    writeFileSync(c.paths.tenants, text.replace(/^# ARI, onboarded .*\n/m, ""));
+    writeFileSync(c.paths.tenants, text.replace(/^# JEM, onboarded .*\n/m, ""));
     const hand = await refused(run(c));
-    assert.match(hand, /mind_ari already holds \d+ table\(s\) but no introduced_by row, and postgres-tenants\.env has no "# ARI, onboarded" line, so no onboarding run left it\. Look at it by hand/);
+    assert.match(hand, /mind_jem already holds \d+ table\(s\) but no introduced_by row, and postgres-tenants\.env has no "# JEM, onboarded" line, so no onboarding run left it\. Look at it by hand/);
     assert.doesNotMatch(hand, /dropdb/);
 
     // With the comment back, it is the stopped run it is, and the refusal says how to undo it.
     writeFileSync(c.paths.tenants, text);
-    assert.match(await refused(run(c)), /an earlier run stopped part way.*sudo -u postgres dropdb mind_ari/);
+    assert.match(await refused(run(c)), /an earlier run stopped part way.*sudo -u postgres dropdb mind_jem/);
   });
 });
 
@@ -515,9 +515,9 @@ function backupReads(text: string): string[] {
     l.replace(line, "").replace(/[ \t]+#.*$/, "").replace(/[ \t]+$/, "").replace(/^["']/, "").replace(/["']$/, ""));
 }
 
-/** As `sudo -u postgres dropdb mind_ari` on the server. One physical database here: the catalog row goes, and the schema it stood for. */
+/** As `sudo -u postgres dropdb mind_jem` on the server. One physical database here: the catalog row goes, and the schema it stood for. */
 async function dropdb(c: FakeCluster): Promise<void> {
-  await c.q(`DROP DATABASE mind_ari`);
+  await c.q(`DROP DATABASE mind_jem`);
   await c.t.db.exec(`DROP SCHEMA public CASCADE; CREATE SCHEMA public; ALTER SCHEMA public OWNER TO pg_database_owner; GRANT USAGE ON SCHEMA public TO PUBLIC;`);
 }
 
@@ -528,36 +528,36 @@ test("a migration stop leaves no DATABASE line, so the nightly backup never name
     const first = await run(c, {}, true, stopAt0031(c));
     assert.equal(first.ok, false);
     const stopped = readFileSync(c.paths.tenants, "utf8");
-    assert.deepEqual(backupReads(stopped), ["mind_silas", "mind_grain"], "no mind_ari line while mind_ari is half made");
-    assert.equal(envValues(stopped).get("MIND_ARI_USER"), "mind_ari_app");
-    const password = envValues(stopped).get("MIND_ARI_PASSWORD")!;
+    assert.deepEqual(backupReads(stopped), ["mind_corin", "mind_rusty"], "no mind_jem line while mind_jem is half made");
+    assert.equal(envValues(stopped).get("MIND_JEM_USER"), "mind_jem_app");
+    const password = envValues(stopped).get("MIND_JEM_PASSWORD")!;
     assert.match(password, /^[0-9a-f]{64}$/, "the role's password is in the file before the role is made");
 
     // The runbook's undo for a migration stop is the dropdb alone; the backup still reads only databases that are there.
     await dropdb(c);
-    assert.deepEqual(backupReads(readFileSync(c.paths.tenants, "utf8")), ["mind_silas", "mind_grain"]);
+    assert.deepEqual(backupReads(readFileSync(c.paths.tenants, "utf8")), ["mind_corin", "mind_rusty"]);
 
     const again = await run(c, {}, true, LATER);
     assert.equal(again.ok, true, renderOnboardReport(again));
     const after = readFileSync(c.paths.tenants, "utf8");
-    assert.deepEqual(backupReads(after), ["mind_silas", "mind_grain", "mind_ari"]);
-    for (const k of ["MIND_ARI_USER", "MIND_ARI_PASSWORD", "MIND_ARI_DATABASE"]) {
+    assert.deepEqual(backupReads(after), ["mind_corin", "mind_rusty", "mind_jem"]);
+    for (const k of ["MIND_JEM_USER", "MIND_JEM_PASSWORD", "MIND_JEM_DATABASE"]) {
       assert.equal(after.split("\n").filter((l) => l.startsWith(`${k}=`)).length, 1, k);
     }
-    assert.equal(envValues(after).get("MIND_ARI_PASSWORD"), password, "the role and its password are reused");
-    assert.ok(again.steps.some((s) => s.state === "already" && s.what.endsWith("MIND_ARI_USER and MIND_ARI_PASSWORD already there")));
-    assert.ok(again.steps.some((s) => s.state === "done" && /appended MIND_ARI_DATABASE, now that mind_ari is migrated; the next backup takes it$/.test(s.what)));
+    assert.equal(envValues(after).get("MIND_JEM_PASSWORD"), password, "the role and its password are reused");
+    assert.ok(again.steps.some((s) => s.state === "already" && s.what.endsWith("MIND_JEM_USER and MIND_JEM_PASSWORD already there")));
+    assert.ok(again.steps.some((s) => s.state === "done" && /appended MIND_JEM_DATABASE, now that mind_jem is migrated; the next backup takes it$/.test(s.what)));
 
     // Each run is one attempt, and backs up what it wrote under its one stamp: the 11:00 attempt postgres-tenants.env
     // alone, the 12:00 attempt both. The runbook's undo goes back one attempt at a time (tests/onboard-undo.test.ts).
-    const backups = readdirSync(c.dir).filter((f) => f.includes(".bak-onboard-ARI-")).sort();
+    const backups = readdirSync(c.dir).filter((f) => f.includes(".bak-onboard-JEM-")).sort();
     assert.deepEqual(backups, [
-      "postgres-tenants.env.bak-onboard-ARI-20261005-110000",
-      "postgres-tenants.env.bak-onboard-ARI-20261005-120000",
-      "runtime.env.bak-onboard-ARI-20261005-120000",
+      "postgres-tenants.env.bak-onboard-JEM-20261005-110000",
+      "postgres-tenants.env.bak-onboard-JEM-20261005-120000",
+      "runtime.env.bak-onboard-JEM-20261005-120000",
     ]);
-    assert.equal(first.attempt, "ARI-20261005-110000");
-    assert.equal(again.attempt, "ARI-20261005-120000");
+    assert.equal(first.attempt, "JEM-20261005-110000");
+    assert.equal(again.attempt, "JEM-20261005-120000");
     assert.equal(readFileSync(join(c.dir, backups[0]), "utf8"), TENANTS_ENV);
     assert.equal(readFileSync(join(c.dir, backups[1]), "utf8"), stopped, "the 12:00 attempt's backup is the file as the 11:00 attempt left it");
     assert.equal(readFileSync(join(c.dir, backups[2]), "utf8"), RUNTIME_ENV);
@@ -576,21 +576,21 @@ test("a stop before the database exists (CREATE DATABASE failed) leaves no DATAB
     const first = await run(c, {}, true, { su: failing });
     assert.equal(first.ok, false);
     assert.match(renderOnboardReport(first), /stopped +check +stopped: psql in postgres exited 1: ERROR: could not create database/);
-    assert.deepEqual(backupReads(readFileSync(c.paths.tenants, "utf8")), ["mind_silas", "mind_grain"]);
-    assert.equal((await c.q(`SELECT 1 FROM pg_roles WHERE rolname = 'mind_ari_app'`)).length, 1, "the role was made, its password in the file");
+    assert.deepEqual(backupReads(readFileSync(c.paths.tenants, "utf8")), ["mind_corin", "mind_rusty"]);
+    assert.equal((await c.q(`SELECT 1 FROM pg_roles WHERE rolname = 'mind_jem_app'`)).length, 1, "the role was made, its password in the file");
 
     const again = await run(c, {}, true, LATER);
     assert.equal(again.ok, true, renderOnboardReport(again));
-    assert.deepEqual(backupReads(readFileSync(c.paths.tenants, "utf8")), ["mind_silas", "mind_grain", "mind_ari"]);
+    assert.deepEqual(backupReads(readFileSync(c.paths.tenants, "utf8")), ["mind_corin", "mind_rusty", "mind_jem"]);
   });
 });
 
 test("refused before anything is written when another database lets PUBLIC connect, naming it and the REVOKE", async () => {
   await withCluster(async (c) => {
-    await c.q(`GRANT CONNECT ON DATABASE mind_silas TO PUBLIC`);
+    await c.q(`GRANT CONNECT ON DATABASE mind_corin TO PUBLIC`);
     const before = await snapshot(c);
     const why = await refused(run(c));
-    assert.match(why, /PUBLIC can connect to mind_silas; on the owner's yes: REVOKE CONNECT ON DATABASE "mind_silas" FROM PUBLIC;/);
+    assert.match(why, /PUBLIC can connect to mind_corin; on the owner's yes: REVOKE CONNECT ON DATABASE "mind_corin" FROM PUBLIC;/);
     assert.deepEqual(await snapshot(c), before);
   });
 });
@@ -600,27 +600,27 @@ test("refused before anything is written when another database lets PUBLIC conne
 test("--check fails when, after onboarding, another database is opened to PUBLIC, the role gains CREATEDB, or the password line changes", async () => {
   await withCluster(async (c) => {
     assert.equal((await run(c)).ok, true);
-    const clean = await checkMind(c.deps(), "ari");
+    const clean = await checkMind(c.deps(), "jem");
     assert.ok(clean.checks.every((ch) => ch.ok), renderChecks(clean.checks));
-    assert.deepEqual([clean.database, clean.role], ["mind_ari", "mind_ari_app"]);
+    assert.deepEqual([clean.database, clean.role], ["mind_jem", "mind_jem_app"]);
 
-    await c.q(`GRANT CONNECT ON DATABASE mind_silas TO PUBLIC`);
-    const open = await checkMind(c.deps(), "ari");
-    assert.ok(open.checks.some((ch) => !ch.ok && ch.line === "4 mind_ari_app can connect to: mind_ari, mind_silas"), renderChecks(open.checks));
-    assert.ok(open.checks.some((ch) => !ch.ok && ch.line === "9 at the other databases: mind_silas: connected"), renderChecks(open.checks));
-    await c.q(`REVOKE CONNECT ON DATABASE mind_silas FROM PUBLIC`);
+    await c.q(`GRANT CONNECT ON DATABASE mind_corin TO PUBLIC`);
+    const open = await checkMind(c.deps(), "jem");
+    assert.ok(open.checks.some((ch) => !ch.ok && ch.line === "4 mind_jem_app can connect to: mind_corin, mind_jem"), renderChecks(open.checks));
+    assert.ok(open.checks.some((ch) => !ch.ok && ch.line === "9 at the other databases: mind_corin: connected"), renderChecks(open.checks));
+    await c.q(`REVOKE CONNECT ON DATABASE mind_corin FROM PUBLIC`);
 
-    await c.q(`ALTER ROLE mind_ari_app CREATEDB`);
-    const createdb = await checkMind(c.deps(), "ari");
-    assert.ok(createdb.checks.some((ch) => !ch.ok && ch.line === "1 mind_ari_app: it has createdb"), renderChecks(createdb.checks));
-    await c.q(`ALTER ROLE mind_ari_app NOCREATEDB`);
+    await c.q(`ALTER ROLE mind_jem_app CREATEDB`);
+    const createdb = await checkMind(c.deps(), "jem");
+    assert.ok(createdb.checks.some((ch) => !ch.ok && ch.line === "1 mind_jem_app: it has createdb"), renderChecks(createdb.checks));
+    await c.q(`ALTER ROLE mind_jem_app NOCREATEDB`);
 
     const text = readFileSync(c.paths.tenants, "utf8");
-    const password = envValues(text).get("MIND_ARI_PASSWORD")!;
+    const password = envValues(text).get("MIND_JEM_PASSWORD")!;
     const { writeFileSync } = await import("node:fs");
     writeFileSync(c.paths.tenants, text.replace(password, "0".repeat(64)));
-    const wrong = await checkMind(c.deps(), "ari");
-    assert.ok(wrong.checks.some((ch) => !ch.ok && /^8 could not log in to mind_ari as mind_ari_app .*\(28P01: /.test(ch.line)), renderChecks(wrong.checks));
+    const wrong = await checkMind(c.deps(), "jem");
+    assert.ok(wrong.checks.some((ch) => !ch.ok && /^8 could not log in to mind_jem as mind_jem_app .*\(28P01: /.test(ch.line)), renderChecks(wrong.checks));
     assert.ok(!renderChecks(wrong.checks).includes(password));
   });
 });
@@ -629,30 +629,30 @@ test("a grant made after the check passed and before the roster: the slug is not
   await withCluster(async (c) => {
     const report = await run(c, {}, true, {
       afterCheck: async () => {
-        await c.q(`GRANT CONNECT ON DATABASE mind_silas TO PUBLIC`);
+        await c.q(`GRANT CONNECT ON DATABASE mind_corin TO PUBLIC`);
       },
     });
     assert.equal(report.ok, false);
-    assert.equal(envValues(readFileSync(c.paths.runtime, "utf8")).get("TENANT_SLUGS"), "GRAIN");
-    assert.ok(report.checks.some((ch) => !ch.ok && ch.line.startsWith("again, just before the roster: 4 mind_ari_app can connect to: mind_ari, mind_silas")));
-    assert.match(renderOnboardReport(report), /stopped +roster +the privilege check failed just before the roster was written; ARI was not added to TENANT_SLUGS/);
+    assert.equal(envValues(readFileSync(c.paths.runtime, "utf8")).get("TENANT_SLUGS"), "RUSTY");
+    assert.ok(report.checks.some((ch) => !ch.ok && ch.line.startsWith("again, just before the roster: 4 mind_jem_app can connect to: mind_corin, mind_jem")));
+    assert.match(renderOnboardReport(report), /stopped +roster +the privilege check failed just before the roster was written; JEM was not added to TENANT_SLUGS/);
   });
 });
 
 test("--check reads any configured mind, read only, and fails plainly for one that is not there", async () => {
   await withCluster(async (c) => {
-    const silas = await checkMind(c.deps(), "silas");
+    const corin = await checkMind(c.deps(), "corin");
     // The fake has one physical database, so only the catalog checks and the
-    // refusals are Silas's own here (6 to 8 read the one schema, which is no one's yet).
-    const own = silas.checks.filter((ch) => /^[1-59] /.test(ch.line));
+    // refusals are Corin's own here (6 to 8 read the one schema, which is no one's yet).
+    const own = corin.checks.filter((ch) => /^[1-59] /.test(ch.line));
     assert.equal(own.length, 6);
-    assert.ok(own.every((ch) => ch.ok), renderChecks(silas.checks));
-    assert.equal(silas.checks.find((ch) => ch.line.startsWith("9 "))?.line, "9 refused (42501) at every other database: postgres, template1");
+    assert.ok(own.every((ch) => ch.ok), renderChecks(corin.checks));
+    assert.equal(corin.checks.find((ch) => ch.line.startsWith("9 "))?.line, "9 refused (42501) at every other database: postgres, template1");
     assert.ok(c.transcript.sessions.every((s) => s.readOnly));
     assert.equal(c.transcript.execs.length, 0);
-    const ari = await checkMind(c.deps(), "ari");
-    assert.ok(ari.checks.some((ch) => !ch.ok && ch.line === "1 role mind_ari_app does not exist"));
-    assert.ok(ari.checks.some((ch) => !ch.ok && ch.line === "2 database mind_ari does not exist"));
+    const jem = await checkMind(c.deps(), "jem");
+    assert.ok(jem.checks.some((ch) => !ch.ok && ch.line === "1 role mind_jem_app does not exist"));
+    assert.ok(jem.checks.some((ch) => !ch.ok && ch.line === "2 database mind_jem does not exist"));
   });
 });
 
@@ -660,11 +660,11 @@ test("--check with the catalogs unreadable says it could not tell, and no line s
   await withCluster(async (c) => {
     assert.equal((await run(c)).ok, true);
     const gone = { rows: async () => { throw new Error("psql in postgres exited 2: could not connect"); }, exec: async () => undefined };
-    const r = await checkMind({ ...c.deps(), su: gone }, "ari");
+    const r = await checkMind({ ...c.deps(), su: gone }, "jem");
     assert.ok(r.checks.length >= 5);
-    assert.deepEqual(r.checks.filter((ch) => ch.ok).map((ch) => ch.line), ["8 logged in to mind_ari as mind_ari_app with the password in postgres-tenants.env: 0 observations"],
+    assert.deepEqual(r.checks.filter((ch) => ch.ok).map((ch) => ch.line), ["8 logged in to mind_jem as mind_jem_app with the password in postgres-tenants.env: 0 observations"],
       "only the login, which needs no catalog, can be told");
-    assert.ok(r.checks.some((ch) => ch.line === "2-3 could not tell who owns mind_ari or who may connect to it"));
+    assert.ok(r.checks.some((ch) => ch.line === "2-3 could not tell who owns mind_jem or who may connect to it"));
     assert.ok(r.checks.some((ch) => ch.line === "9 could not tell which other databases to try, the catalogs could not be read"));
   });
 });

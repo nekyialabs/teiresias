@@ -35,17 +35,17 @@
  *   offerCommitments   Commitments
  *   surfaceCompass     Compass-exercise · (the counts orient shows)
  *   forgetAgeing       (arming) · Ageing
- *   projectMeaning     Cue commonness · Cue passages · Name pass · Meaning projection (night only, each a mind's own
- *                      switch; the name pass needs links and link_names)
+ *   projectMeaning     Cue commonness · Cue passages · Name pass · Cue index · Meaning projection (night only, each a
+ *                      mind's own switch; the name pass needs links and link_names)
  *   snapshot           (failed passes) · Night log · the snapshot written
  *
  * Where a later pass reads what an earlier one wrote in the same tick (writer
  * -> reader, and why). Reorder any of these and the later pass reads the
  * wrong thing, with no error:
  *
- *  1. mood_log insert -> Weather front. The front is read from mood_log by the
- *     mind's local days, and the day it ends on includes the row this tick has
- *     just written.
+ *  1. (Was mood_log insert -> Weather front. Since round 2, phase 4, the front
+ *     reads each day's own feelings, daemon/day-weather.ts, and not the row
+ *     this tick writes; the two keep their order, and nothing waits on it.)
  *  2. Dormancy (clock, holdForgetting) -> Novelty (and its decay of the
  *     unaccessed), Deep archive, and Dormancy -> Dream processing (a dormant
  *     mind dreams only on something new). In the context, not a table; clockOf
@@ -94,6 +94,8 @@
  *     comes last but for the snapshot: it writes only its own three tables, and no pass reads them.
  *     The Name pass (just before it) reads the same way: live rows (not archived, not superseded) as the tick has left them,
  *     and writes memory_entities and its own cursor tables, which no earlier pass reads.
+ *     Name pass -> Cue index (between them): the index counts the memories about each thing as the hint does, and tonight's
+ *     name links are among them. It reads the live set as the tick has left it too, and writes only its own three tables.
  * 14. Every pass -> Night log and the failed passes (they read the record of
  *     the tick), and those -> the snapshot written last. Retention, Bond
  *     warmth, the Drive tick, the weather front, Stale-threads and
@@ -111,6 +113,7 @@ import { consolidate, rise } from "./stages/consolidate";
 import { audit } from "./stages/audit";
 import { projectMeaning } from "./stages/meaning";
 import { surfaceThreads, surfaceCompass, snapshot } from "./stages/snapshot";
+import { withMindClock } from "../shared/time";
 
 // What callers have always named here (tests, scripts/maintenance): each lives
 // with the stage or the helper that owns it now.
@@ -128,7 +131,8 @@ export type { FailedPass } from "./stages/snapshot";
  * or a manual /process — is already running on this mind.
  */
 export async function processSubconscious(env: Env): Promise<{ ran: boolean }> {
-  return withDaemonLock(env, () => runSubconscious(env));
+  // The tick's days and times (an event's title, a line's date) are the mind's (round 2, fix 17).
+  return withMindClock(env, () => withDaemonLock(env, () => runSubconscious(env)));
 }
 
 async function runSubconscious(env: Env): Promise<void> {

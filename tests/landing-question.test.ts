@@ -554,7 +554,7 @@ test("each question says what the record holds, with its days: a spine row gaine
     ASK_DUE(dayOf(now, now), "the rowan fruits", String(due), dayOf(new Date(`${dayAt(-2)}T12:00:00Z`), now)));
   assert.equal(await body("unsourced_lesson", ["predictions", lesson]),
     ASK_LESSON(dayOf(now, now), String(lesson), "it rains on Sunday", "failed", "the forecast knows less than the swifts"));
-  assert.match(ASK_DUE("1 Oct", "x", "3", "2 Oct"), /^On 1 Oct you predicted "x" \(prediction #3\), by 2 Oct\. It is past its date and still open\. How did it go\? Only edit \{action: "claim_resolved"\} closes it; an answer here is kept beside it\.$/);
+  assert.match(ASK_DUE("1 Oct", "x", "3", "2 Oct"), /^On 1 Oct you claimed "x" \(claim #3\), by 2 Oct\. It is past its date and still open\. How did it go\? Only edit \{action: "claim_resolved"\} closes it; an answer here is kept beside it\.$/);
   // Gone since: no question about it.
   await t.db.query(`DELETE FROM identity WHERE id = $1`, [gained]);
   assert.equal(await body("audit_gap", ["identity", gained]), null);

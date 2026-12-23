@@ -16,6 +16,7 @@
 // connector cut never runs across its "and" (cut there, it left
 // "tired and close" and "raw and still"): it is kept whole, never as two
 // fragments of it.
+// worded: Simon, 23 Dec 2026
 export const MOOD_AND = " and ";
 
 // --- weather_notice ---
@@ -55,16 +56,21 @@ export const WEATHER_WORD_PARAMS = {
 
 // --- weather_* ---
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_NO_ONE = "no one in particular";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_WHEN = (clock: string, felt: unknown): string =>
   `${clock}${felt ? "" : " (recorded)"}`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_TOLD_BY = (teller: unknown): string =>
   `told by ${teller ?? "someone not recorded"}`;
 
-export const WEATHER_LOG_NEEDS_PERSON = "remember {as: \"feeling\"} needs `person`.";
+// worded: Simon, 23 Dec 2026
+export const WEATHER_LOG_NEEDS_PERSON = "edit {action: \"feeling_retract\"} needs person. Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_HEADING = (days: number): string =>
   `=== WEATHER (last ${days} days) ===\n`;
 
@@ -83,61 +89,83 @@ export const WEATHER_DAY_ROW = (
   return `${day}: ${figure}${word ? ` — dominant: ${word}` : ""} ${counted}\n`;
 };
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_TOWARD_HEADING = `\n**Toward people** (by the day it was felt):\n`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_TOWARD_ROW = (day: string, said: string, toward: unknown, n: number): string =>
-  `${day}: ${said}, toward ${toward} — ${n}x\n`;
+  `${day}: ${said}, toward ${toward}, ${n}x\n`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_NO_ONE_HEADING = `\n**Toward no one in particular:**\n`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_NONE = (days: number): string =>
-  `No weather recorded in the last ${days} days.`;
+  `No feelings kept in the last ${days} days.`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_BAD_VALENCE = "valence must be a number from -1 (unpleasant) to 1 (pleasant).";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_BAD_AROUSAL = "arousal must be a number from 0 (still) to 1 (charged).";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_WORD_NEEDS_TERM = "shape {action: \"word_add\"} needs `term`.";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_TERM_TOO_LONG = "term is too long (60 characters at most). A word or short phrase.";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_TERM_COMMA = "term can't contain a comma: emotion words are split on commas, so it would never be read. Add each word on its own.";
 
-export const WEATHER_OVERRIDES_SHARED_ENTRY = " It overrides the shared entry for this word, for you only.";
+// worded: Simon, 23 Dec 2026
+export const WEATHER_OVERRIDES_SHARED_ENTRY = " It is read in place of the shared word, for you only.";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_WORDS_HEADING = (length: number): string =>
   `=== YOUR WORDS (${length}) ===\n`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_WORDS_INTRO = (size: number): string =>
-  `The shared lexicon holds ${size} words. Yours are read first, for you only.\n\n`;
+  `The house's shared list holds ${size} feeling words. Yours are read first, for you only.\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_FROM_TEND = " · from tend";
 
-export const WEATHER_OVERRIDES_SHARED = " · overrides shared";
+// worded: Simon, 23 Dec 2026
+export const WEATHER_OVERRIDES_SHARED = " · in place of the shared one";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_REMOVE_NEEDS_TERM = "shape {action: \"word_remove\"} needs `term`.";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_NOT_YOUR_WORD = (term: string): string =>
   `"${term}" isn't one of your words.`;
 
-export const WEATHER_SHARED_AGAIN = " The shared entry for it applies again.";
+// worded: Simon, 23 Dec 2026
+export const WEATHER_SHARED_AGAIN = " The shared word is read again.";
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_WORD_REMOVED = (term: string, back: string): string =>
   `"${term}" removed from your words.${back}`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_UNKNOWN_ACTION = (action: string): string =>
-  `Unknown action: ${action}. Use add, list, or remove.`;
+  `shape has no word action '${action}'. Use word_add, word_remove or words. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_FRONT = (kind: unknown, days: number, v: string, avgValence: unknown): string =>
-  `\n**Front:** ${kind === 'heavy' ? 'heavy' : 'bright spell'} for ${days} day${v} (avg valence ${avgValence})\n`;
+  `\n**Front:** ${kind === 'heavy' ? 'heavy' : 'bright spell'} for ${days} day${v} (average valence ${avgValence})\n`;
 
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
 /** front_coverage on: the days its floor left out of the front, newest first (Ghost's review of #12). */
 export const WEATHER_FRONT_LEFT_OUT = (days: string[]): string =>
   `\n**Not counted toward a front:** ${days.join(', ')} (too few of ${days.length > 1 ? 'their' : 'its'} feeling words could be read; shape {action: "words"} teaches one)\n`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_WORD_ADDED = (term: string, texture: string, valence: unknown, arousal: unknown, over: string): string =>
   `"${term}" now reads as ${texture} (valence ${valence}, arousal ${arousal}).${over}`;
 
+// worded: Simon, 23 Dec 2026
 export const WEATHER_WORDS_NONE = (out: string): string =>
   out + "None yet. shape {action: \"word_add\", term, valence, arousal} teaches one.";

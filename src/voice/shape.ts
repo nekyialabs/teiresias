@@ -4,7 +4,7 @@
  * adds. Simon's four rules: one `action` with one line per action; one example per action; which actions write is said
  * plainly; a wrong action returns the right ones (the parameter check lists them, voice/common.ts PARAM_ONE_OF).
  *
- * All of it is DRAFT (Claude, 18 Dec 2026), awaiting Simon's one pass over the whole repository.
+ * Drafted by Claude, 18 Dec 2026; the line above each constant says who has worded it since.
  */
 
 /** One action: its line and one example call (the arguments, as a mind would send them). */
@@ -96,7 +96,8 @@ export const REMEMBER_ACTIONS: Record<string, ActionWords> = {
 // worded: Simon, 23 Dec 2026
 export const REMEMBER_KEPT_AS = (what: string): string => `remember: kept as ${what}.`;
 
-// worded: DRAFT (Claude), awaiting Simon
+//
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_SORTED = {
   fact: (name: string): string => `a fact about ${name} (no as; a name was given). A journal entry instead: give no name; another kind: say it in as`,
   happening: "a happening (no as; a when was given). A journal entry instead: give no when; another kind: say it in as",
@@ -104,7 +105,8 @@ export const REMEMBER_SORTED = {
   factNoName: "a journal entry: a fact needs the thing it is about (name)",
 };
 
-// worded: DRAFT (Claude), awaiting Simon
+//
+// worded: Simon, 23 Dec 2026
 export const REMEMBER_WHAT = {
   fact: (name: string): string => `a fact about ${name}`,
   journal: "a journal entry",
@@ -351,7 +353,7 @@ export const TEND_DESCRIPTION =
   "Tend, review, proposals, offers, the night, grow an organ, the landing question: what the night and the house " +
   "offer you, and your answers. list reads; every other action writes.";
 
-// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_ACTIONS: Record<string, ActionWords> = {
   list: { line: "what is waiting for you, and changes you kept with no kind.", example: `{"action": "list"}` },
   accept: { line: "accept a proposal. Some need more, and list says which: relation_type for a relation, kind for a value or a disagreement, section for a spine line, valence and arousal for a word.", example: `{"action": "accept", "proposal_id": 9, "relation_type": "looks after"}` },
@@ -403,7 +405,8 @@ export const SPINE_DESCRIPTION =
   "Spine, identity, who I am, anchor: change your spine, by a deliberate call. Reading it is search {view: \"spine\"}. " +
   "Every action writes.";
 
-// worded: DRAFT (Claude), awaiting Simon
+//
+// worded: Simon, 23 Dec 2026
 export const SPINE_ACTIONS: Record<string, ActionWords> = {
   add: { line: "add a line to your spine.", example: `{"action": "add", "section": "values", "content": "I say what I don't know", "change_reason": "Learned it twice"}` },
   remove: { line: "remove a line from your spine, with why.", example: `{"action": "remove", "id": 14, "reason": "No longer true of me"}` },
@@ -415,7 +418,7 @@ export const DRIVE_DESCRIPTION =
   "Drive, body, gauge, perceive, touch, pulse, tune, walk in: act on your drives. Reading them is search " +
   "{view: \"drives\"}; stopping them at once is safeword. Every action writes; with no drive walked in, each says so.";
 
-// worded: DRAFT (Claude), awaiting Simon
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const DRIVE_ACTIONS: Record<string, ActionWords> = {
   walk_in: { line: "walk a drive in: your body, as you feel it, band by band.", example: `{"action": "walk_in", "drive": "seeking", "body_feel": [{"min": 0, "label": "still"}, {"min": 0.6, "label": "a lean forward"}]}` },
   tune: { line: "tune a drive you have.", example: `{"action": "tune", "drive": "seeking", "baseline": 0.4}` },

@@ -111,9 +111,9 @@ test("alias_add refuses another entity's alias, naming it; the same alias again 
 
 test("alias_add needs an entity and an alias, and an entity that exists", async () => {
   await entity("UK Meteor Network");
-  assert.match(await shape({ action: "alias_add", alias: "UKMON" }), /needs the entity/);
-  assert.match(await shape({ action: "alias_add", entity_name: "UK Meteor Network" }), /needs the entity/);
-  assert.match(await shape({ action: "alias_add", entity_name: "Nowhere", alias: "N" }), /Entity not found/);
+  assert.match(await shape({ action: "alias_add", alias: "UKMON" }), /needs the thing/);
+  assert.match(await shape({ action: "alias_add", entity_name: "UK Meteor Network" }), /needs the thing/);
+  assert.match(await shape({ action: "alias_add", entity_name: "Nowhere", alias: "N" }), /There is no such thing/);
 });
 
 test("alias_remove drops one alias, recorded in the removals ledger", async () => {
@@ -132,7 +132,7 @@ test("alias_remove drops one alias, recorded in the removals ledger", async () =
   assert.doesNotMatch(await look("UK Meteor Network"), /UKMON/);
   // Without an entity named, whichever has it.
   assert.equal(await shape({ action: "alias_remove", alias: "UKM" }), "'UKM' is no longer another name for 'UK Meteor Network'.");
-  assert.equal(await shape({ action: "alias_remove", alias: "UKM" }), "'UKM' is not a kept alias. Nothing changed.");
+  assert.equal(await shape({ action: "alias_remove", alias: "UKM" }), "'UKM' is not a name you keep. Nothing changed.");
   assert.match(await shape({ action: "alias_remove" }), /needs the alias/);
 });
 
@@ -150,7 +150,7 @@ test("a dated relation is written, read back, and shown on look and walk", async
   await entity("UKMON");
   await entity("Meteor camera");
   const wrote = await relation({ happened_at: "2024-03", happened_until: "2025-09-14" });
-  assert.match(wrote, /^Relation created: UKMON --\[runs\]--> Meteor camera \[Mar 2024 to 14 Sep 2025\]/);
+  assert.match(wrote, /^Relation made: UKMON --\[runs\]--> Meteor camera \[Mar 2024 to 14 Sep 2025\]/);
   const row = await one<{ happened_at: Date; happened_until: Date; happened_precision: string }>(
     `SELECT happened_at, happened_until, happened_precision FROM relations`);
   assert.equal(row.happened_at.toISOString(), "2024-03-01T00:00:00.000Z");
@@ -187,7 +187,7 @@ test("a bad precision, an end before the start, an unreadable or future date are
 test("no date behaves exactly as before", async () => {
   await entity("UKMON");
   await entity("Meteor camera");
-  assert.equal(await relation({}), "Relation created: UKMON --[runs]--> Meteor camera");
+  assert.equal(await relation({}), "Relation made: UKMON --[runs]--> Meteor camera");
   const row = await one<{ happened_at: unknown; happened_until: unknown; happened_precision: unknown }>(
     `SELECT happened_at, happened_until, happened_precision FROM relations`);
   assert.deepEqual(row, { happened_at: null, happened_until: null, happened_precision: null });
@@ -300,10 +300,10 @@ test("relation_date refuses a bad date, a missing id, another entity's relation,
   assert.equal(await shape({ action: "relation_date", relation_id: id, happened_at: "2025", happened_until: "2024" }), "happened_until is before happened_at");
   assert.match(await shape({ action: "relation_date", relation_id: id, happened_at: "2025", happened_precision: "decade" }), /must be one of/);
   assert.match(await shape({ action: "relation_date", relation_id: id, happened_until: "2025" }), /go with happened_at/);
-  assert.equal(await shape({ action: "relation_date", relation_id: 9999, happened_at: "2025" }), "Relation #9999 not found.");
+  assert.equal(await shape({ action: "relation_date", relation_id: 9999, happened_at: "2025" }), "There is no relation #9999. Nothing changed.");
   assert.match(await shape({ action: "relation_date", happened_at: "2025" }), /needs relation_id/);
   assert.equal(await shape({ action: "relation_date", relation_id: id, entity_name: "Elsewhere", happened_at: "2025" }),
     `Relation #${id} is not one of 'Elsewhere' relations. Nothing changed.`);
-  assert.equal(await shape({ action: "relation_date", relation_id: id }), "No changes provided");
+  assert.equal(await shape({ action: "relation_date", relation_id: id }), "Nothing to change was given. Nothing changed.");
   assert.deepEqual(await one(`SELECT happened_at FROM relations`), { happened_at: null });
 });

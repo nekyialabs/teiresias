@@ -478,7 +478,7 @@ async function seedInside(env: Env, world: World, opts: SeedOptions, now: Date, 
   // --- threads ----------------------------------------------------------------------
   for (const t of [...world.threads].sort((a, b) => at(a.opened).getTime() - at(b.opened).getTime())) {
     const reply = await handleActiveCarry(env, { content: t.text, thread_type: t.type, priority: t.priority });
-    const id = /^Thread created: (\S+)/.exec(reply)?.[1];
+    const id = /^Thread opened: (\S+)/.exec(reply)?.[1];
     if (!id) throw refused(`the thread "${t.text.slice(0, 40)}"`, reply);
     if (t.resolved) {
       const done = await handleActiveResolve(env, { thread_id: id, resolution_note: t.resolved.note });

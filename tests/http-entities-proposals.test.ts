@@ -123,7 +123,7 @@ test("GET /api/proposals renders current names and counts alongside the stored r
   assert.equal(prox.reason, stale); // existing field untouched
   assert.equal(prox.from_entity_name, "Corin");
   assert.equal(prox.to_entity_name, "Tova");
-  assert.equal(prox.rendered_reason, "Entity proximity: Corin (3 obs) and Tova (2 obs), no existing relation");
+  assert.equal(prox.rendered_reason, "Two things with no relation yet: Corin (3 observations) and Tova (2 observations)");
   const rel = rows.find((r) => r.proposal_type === "relation")!;
   assert.equal(rel.rendered_reason, "Co-surfaced 3x");
 });

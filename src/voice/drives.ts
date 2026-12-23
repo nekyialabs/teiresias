@@ -1,4 +1,4 @@
-import { PULSE_KEYS, DRIVE_NAME_RE, TUNABLE_FIELDS } from "../shared/constants";
+import { PULSE_KEYS, TUNABLE_FIELDS } from "../shared/constants";
 
 /**
  * Voice: drive_*, quietly_want, want_met, small_joy.
@@ -9,8 +9,9 @@ import { PULSE_KEYS, DRIVE_NAME_RE, TUNABLE_FIELDS } from "../shared/constants";
 // ============================================================
 // SHARED SMALL PIECES
 // ============================================================
+// worded: Simon, 23 Dec 2026
 export const NO_DRIVES =
-  "No drives walked in yet — they are seeded deliberately, one at a time.";
+  "No drives walked in yet. They are walked in on purpose, one at a time.";
 
 // --- drive_state ---
 
@@ -142,256 +143,354 @@ export const SMALL_JOY_PARAMS = {
 
 // --- drive_* ---
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_WALKED_LIST = (names: string): string =>
   `Walked in: ${names}.`;
 
-export const DRIVES_HOUSE_NONE = "House: no environment signal yet — resting on bare baselines.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_HOUSE_NONE = "House: no signal from the house yet, so each drive rests on its own baseline.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_HOUSE_FRESH = (age: string): string =>
-  `House: env fresh (${age} old) — full weight.`;
+  `House: signal fresh (${age} old), full weight.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_HOUSE_FADING = (age: string, weight: string): string =>
-  `House: env fading (${age} old) — weight ${weight}.`;
+  `House: signal fading (${age} old), weight ${weight}.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_HOUSE_DARK = (age: string): string =>
-  `House: dark for ${age} — env contribution zero, running on baseline.`;
+  `House: dark for ${age}, so it adds nothing: running on baseline.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_LEVEL_LINE = (name: string, before: string, level: string, applied: string, recorded: string): string =>
   `${name}: ${before} → ${level} (applied ${applied}, body accepted ${recorded})`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NOT_WALKED_LIST = (driveFilter: string, walked: string): string =>
   `No drive named '${driveFilter}' is walked in. ${walked}`;
 
-export const DRIVES_HEADING = "=== DRIVES ===\n\nWhat I'm moved toward. Advisory pressure only — never overrides compass, spine, or consent.\n\n";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_HEADING = "=== DRIVES ===\n\nWhat you're moved toward. A pressure, never an order: it never overrides your values, your spine or consent.\n\n";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_LEANS = (tendencies: string): string =>
   `  leans: ${tendencies}\n`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NOTE_LINE = (note: unknown): string =>
   `  note: ${note}\n`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_OPEN_WANTS = (n: number, newest: { id: number | string; body: string } | null): string =>
   `Open quiet wants: ${n}${newest ? ` · newest: "${newest.body}" (#${newest.id})` : ""}\n`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NO_OPEN_WANTS = "Open quiet wants: none.\n";
 
-export const DRIVES_HISTORY_BAD = "\n(history must be a positive number — skipped.)\n";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_HISTORY_BAD = "\n(history must be a number above 0; skipped.)\n";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_WHY_HEADING = (filterNote: string, n: number): string =>
-  `\n=== WHY THE NEEDLES MOVED${filterNote} — last ${n} ===\n`;
+  `\n=== WHY THE NEEDLES MOVED${filterNote}: last ${n} ===\n`;
 
-export const DRIVES_NO_EVENTS = "No events logged yet.\n";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_NO_EVENTS = "Nothing has moved them yet.\n";
 
-export const DRIVES_PERCEIVE_NEEDS_PERCEPTION = "drive {action: \"perceive\"} needs `perception` — what was felt.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_PERCEIVE_NEEDS_PERCEPTION = "drive {action: \"perceive\"} needs perception: what was felt. Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_PERCEIVE_BAD_DIRECTION = (direction: string): string =>
-  `drive {action: "perceive"} direction must be 'up' or 'down', got '${direction}'. Nothing written.`;
+  `drive {action: "perceive"} direction must be 'up' or 'down', not '${direction}'. Nothing was written.`;
 
-export const DRIVES_PERCEIVE_BAD_INTENSITY = "drive {action: \"perceive\"} intensity must be a number in [0, 1]. Nothing written.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_PERCEIVE_BAD_INTENSITY = "drive {action: \"perceive\"} intensity must be a number from 0 to 1. Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NOT_WALKED_NOTHING_WRITTEN = (drive: string, walked: string): string =>
-  `No drive named '${drive}' is walked in — nothing written. ${walked}`;
+  `No drive named '${drive}' is walked in, so nothing was written. ${walked}`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_LOGGED = (perception: string, eventId: number | null): string =>
   `Logged: "${perception}"${eventId !== null ? ` (event #${eventId})` : ""}`;
 
-export const DRIVES_TOUCH_BAD_INTENSITY = "drive {action: \"touch\"} intensity must be a number in [0, 1]. Nothing written.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_TOUCH_BAD_INTENSITY = "drive {action: \"touch\"} intensity must be a number from 0 to 1. Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TOUCH_PERCEPTION = (kind: string, whatNote: string): string =>
   `touch: ${kind}${whatNote}`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NO_RESPONDING_KIND = (kind: string): string =>
-  `no drive responds to touch kind '${kind}'`;
+  `no drive answers to touch kind '${kind}'`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TOUCH_NONE_RESPOND = (kind: string, kinds: string): string =>
-  `No walked-in drive responds to '${kind}' — nothing moved. Live kinds: ${kinds}.`;
+  `No walked-in drive answers to '${kind}', so nothing moved. The kinds yours answer to: ${kinds}.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_EVENT_LOGGED_ANYWAY = (id: unknown): string =>
-  `\n(Event logged anyway — #${id}.)`;
+  `\n(Noted anyway, as event #${id}.)`;
 
-export const DRIVES_NO_RESPONDING = "no responding drives";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_NO_RESPONDING = "no drive answered";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TOUCH_FELT_NOTHING = (kind: string): string =>
-  `Touch felt, but no drive responded to '${kind}' — nothing moved.`;
+  `Touch felt, but no drive answers to '${kind}', so nothing moved.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_EVENT_PAREN = (id: unknown): string =>
   ` (event #${id})`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TOUCH_HEADING = (kind: string, whatNote: string, intensity: string): string =>
-  `Touch — ${kind}${whatNote} × ${intensity}:\n`;
+  `Touch: ${kind}${whatNote} × ${intensity}:\n`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_EVENT_PAREN_BARE = (id: unknown): string =>
   `(event #${id})`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NOT_WALKED_NOTHING_DAMPED = (driveFilter: string, walked: string): string =>
-  `No drive named '${driveFilter}' is walked in — nothing damped. ${walked}`;
+  `No drive named '${driveFilter}' is walked in, so nothing was brought down. ${walked}`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_SAFEWORD_PERCEPTION = (phrase: string): string =>
   `safeword: ${phrase}`;
 
-export const DRIVES_SAFEWORD_NOTE = "safeword damp — decays back naturally";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_SAFEWORD_NOTE = "safeword: brought down; comes back by itself";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_SAFEWORD_HEADING = (phrase: string): string =>
-  `Safeword "${phrase}" — damped:\n`;
+  `Safeword "${phrase}". Brought down:\n`;
 
-export const DRIVES_SAFEWORD_TAIL = "Damped, not locked: each decays back toward its resting point from here. A hold is enabled=false, never a floor.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_SAFEWORD_TAIL = "Brought down, not locked: each comes back toward its resting point from here. To hold a drive off the gauge, drive {action: \"tune\"} with enabled false.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_EVENT_PAREN_NL = (id: unknown): string =>
   `\n(event #${id})`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_PULSE_BAD_VALUES = (rejected: string): string =>
-  `drive {action: "pulse"} values must be numbers in [-1, 1]; rejected: ${rejected}. Nothing written.`;
+  `drive {action: "pulse"} values must be numbers from -1 to 1; not taken: ${rejected}. Nothing was written.`;
 
-export const DRIVES_PULSE_NEEDS_SIGNAL = `drive {action: "pulse"} needs at least one signal (${PULSE_KEYS.join(", ")}). Nothing written.`;
+// worded: Simon, 23 Dec 2026
+export const DRIVES_PULSE_NEEDS_SIGNAL = `drive {action: "pulse"} needs at least one signal (${PULSE_KEYS.join(", ")}). Nothing was written.`;
 
-export const DRIVES_PULSE_FAILED = "Environment pulse FAILED to persist (0 rows written) — the house was not felt.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_PULSE_FAILED = "The pulse could NOT be kept, so the house was not felt. Try again.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_PULSE_FELT = (signals: string): string =>
-  `Environment felt (${signals}).`;
+  `The house was felt (${signals}).`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NOTE_AFTER = (note: string): string =>
   `\nNote: ${note}`;
 
-export const DRIVES_PULSE_NO_DRIVES = `\n${NO_DRIVES} The house was felt anyway — it'll be there when they are.`;
+// worded: Simon, 23 Dec 2026
+export const DRIVES_PULSE_NO_DRIVES = `\n${NO_DRIVES} The house was felt anyway; it will be there when they are.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_RESTING_HEADING = "\nResting points now:\n";
 
-export const DRIVES_WANT_NEEDS_BODY = "remember {as: \"want\"} needs `body` — the want itself, in your own words.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_WANT_NEEDS_BODY = "remember {as: \"want\"} needs its words (text): the want itself. Nothing was written.";
 
-export const DRIVES_WANT_BAD_CHARGE = "remember {as: \"want\"} charge must be a number in [0, 1]. Nothing written.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_WANT_BAD_CHARGE = "remember {as: \"want\"} charge must be a number from 0 to 1. Nothing was written.";
 
-export const DRIVES_WANT_FAILED = "remember {as: \"want\"} FAILED — the entry insert returned no row. Nothing recorded, gauge untouched.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_WANT_FAILED = "remember {as: \"want\"} could NOT be kept. Nothing was written, and no drive moved.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_WANT_PERCEPTION = (body: string): string =>
   `quiet want: ${body}`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_WANT_RECORDED = (entryId: number, body: string, about: string | undefined, charge: string): string =>
   `Quiet want #${entryId}: "${body}"${about ? ` (about: ${about})` : ""} · charge ${charge}\n`;
 
-export const DRIVES_WANT_NOT_SEEKING = "The entry landed, but SEEKING isn't walked in yet — the gauge didn't move.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_WANT_NOT_SEEKING = "The want is kept, but SEEKING isn't walked in yet, so no drive moved.";
 
-export const DRIVES_WANT_STAYS_OPEN = "\nIt stays open in orient until edit {action: \"want_met\"}.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_WANT_STAYS_OPEN = "\nIt stays open at your landing until edit {action: \"want_met\"}.";
 
-export const DRIVES_MET_NEEDS_ID = "edit {action: \"want_met\"} needs `id` — the quiet want's entry id.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_MET_NEEDS_ID = "edit {action: \"want_met\"} needs id: the quiet want's number. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NO_WANT = (id: number): string =>
   `No quiet want #${id}. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_ALREADY_MET = (id: number, body: unknown): string =>
   `Quiet want #${id} ("${body}") was already met. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_MET_NOT_FOUND = (id: number): string =>
-  `Quiet want #${id} not found or already met — nothing changed.`;
+  `There is no open quiet want #${id} (it may be met already). Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_MET_PERCEPTION = (body: unknown, noteNote: string): string =>
   `want met: ${body}${noteNote}`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_MET_DONE = (id: number, body: unknown, note: string | undefined): string =>
-  `Want met — #${id}: "${body}"${note ? `\nNote: ${note}` : ""}`;
+  `Want met, #${id}: "${body}"${note ? `\nNote: ${note}` : ""}`;
 
-export const DRIVES_MET_NO_DRIVES = "\n(No drives walked in yet — the want closed, the gauge stayed still.)";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_MET_NO_DRIVES = "\n(No drives walked in yet: the want closed, and no drive moved.)";
 
-export const DRIVES_JOY_NEEDS_BODY = "remember {as: \"joy\"} needs `body` — the joy itself, in your own words.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_JOY_NEEDS_BODY = "remember {as: \"joy\"} needs its words (text): the joy itself. Nothing was written.";
 
-export const DRIVES_JOY_BAD_CHARGE = "remember {as: \"joy\"} charge must be a number in [0, 1]. Nothing written.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_JOY_BAD_CHARGE = "remember {as: \"joy\"} charge must be a number from 0 to 1. Nothing was written.";
 
-export const DRIVES_JOY_FAILED = "remember {as: \"joy\"} FAILED — the entry insert returned no row. Nothing recorded, gauge untouched.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_JOY_FAILED = "remember {as: \"joy\"} could NOT be kept. Nothing was written, and no drive moved.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_JOY_PERCEPTION = (body: string): string =>
   `small joy: ${body}`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_JOY_RECORDED = (entryId: number, body: string, about: string | undefined, charge: string): string =>
   `Small joy #${entryId}: "${body}"${about ? ` (about: ${about})` : ""} · charge ${charge}\n`;
 
-export const DRIVES_JOY_NOT_PLAY = "The joy landed in the ledger, but PLAY isn't walked in yet — the gauge didn't move.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_JOY_NOT_PLAY = "The joy is kept, but PLAY isn't walked in yet, so no drive moved.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_FIELD_NOT_FINITE = (key: string): string =>
-  `${key} must be a finite number`;
+  `${key} must be a number`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_FIELD_NOT_STRING = (key: string): string =>
   `${key} must be a string`;
 
-export const DRIVES_ENV_NOT_OBJECT = "env_sensitivity must be an object of { payloadKey: weight }";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_ENV_NOT_OBJECT = "env_sensitivity must be { signal: weight }";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_ENV_NOT_FINITE = (k: string): string =>
-  `env_sensitivity['${k}'] must be a finite number`;
+  `env_sensitivity['${k}'] must be a number`;
 
-export const DRIVES_TOUCH_NOT_OBJECT = "touch_affinities must be an object of { kindName: delta }";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_TOUCH_NOT_OBJECT = "touch_affinities must be { kind: how much }";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TOUCH_RANGE = (k: string): string =>
-  `touch_affinities['${k}'] must be a number in [-1, 1]`;
+  `touch_affinities['${k}'] must be a number from -1 to 1`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_BODY_FEEL_NOT_ARRAY = "body_feel must be an array of { min, label } bands";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_BODY_FEEL_BAND = (band: string): string =>
-  `body_feel band ${band} — each band needs numeric min + non-empty label`;
+  `body_feel band ${band}: each band needs a number in min and a label`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_ACTION_BIAS_NOT_ARRAY = "action_bias must be an array of { min, tendencies[] } bands";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_ACTION_BIAS_BAND = (band: string): string =>
-  `action_bias band ${band} — each band needs numeric min + non-empty string tendencies[]`;
+  `action_bias band ${band}: each band needs a number in min and a list of tendencies`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_FLOOR_CEILING = (floor: number, ceiling: number): string =>
   `floor (${floor}) must be below ceiling (${ceiling})`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_BASELINE_RANGE = (baseline: number, floor: number, ceiling: number): string =>
-  `baseline (${baseline}) must sit inside [floor ${floor}, ceiling ${ceiling}]`;
+  `baseline (${baseline}) must sit between the floor (${floor}) and the ceiling (${ceiling})`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_HALF_LIFE = (hours: number): string =>
-  `half_life_hours (${hours}) must be > 0`;
+  `half_life_hours (${hours}) must be above 0`;
 
-export const DRIVES_BODY_FEEL_NEEDS_BAND = "body_feel needs at least one band — how does this drive FEEL in the body? (include a band with min ≤ floor)";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_BODY_FEEL_NEEDS_BAND = "body_feel needs at least one band: how does this drive feel in your body? (Include a band whose min is at or below the floor.)";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_BODY_FEEL_FLOOR = (floor: number): string =>
-  `body_feel needs a band with min ≤ floor (${floor}) so the low end is never bandless (pickBand has no fallback)`;
+  `body_feel needs a band whose min is at or below the floor (${floor}), so the lowest levels have a feeling too`;
 
-export const DRIVES_FEELS_NOT_WIRED = "  feels the house: not wired (env_sensitivity empty)\n";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_FEELS_NOT_WIRED = "  feels the house: not yet (env_sensitivity is empty)\n";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TOUCH_NOTHING_YET = "  responds to touch: nothing yet (touch_affinities empty)\n";
 
-export const DRIVES_WALKIN_NEEDS_DRIVE = "drive {action: \"walk_in\"} needs `drive` — the key name (lowercase snake_case, e.g. 'seeking').";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_WALKIN_NEEDS_DRIVE = "drive {action: \"walk_in\"} needs drive: its name (lowercase, with underscores, e.g. 'seeking'). Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_WALKIN_BAD_KEY = (drive: string): string =>
-  `drive key '${drive}' must match ${DRIVE_NAME_RE} (lowercase snake_case, ≤40 chars). Nothing written.`;
+  `'${drive}' can't be a drive's name: lowercase letters, digits and underscores, at most 40. Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_WALKIN_REFUSED = (errors: string): string =>
-  `Not walked in — a temperament is authored whole:\n${errors}`;
+  `Not walked in. A drive is walked in whole:\n${errors}`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_ALREADY_WALKED = (drive: string): string =>
-  `A drive named '${drive}' is already walked in — walking in never overwrites a temperament. Use drive {action: "tune"} to adjust it.`;
+  `A drive named '${drive}' is already walked in, and walking in never writes over one. drive {action: "tune"} changes it.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_WALKIN_HEADING = (name: string, drive: string): string =>
-  `Walked in — ${name} ('${drive}'), deliberately.\n\n`;
+  `Walked in: ${name} ('${drive}').\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_ORIGIN = (note: string): string =>
   `  origin: ${note}\n`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NOW_WALKED = (names: string): string =>
   `Now walked in: ${names}.`;
 
-export const DRIVES_TUNE_NEEDS_DRIVE = "drive {action: \"tune\"} needs `drive` — which drive to tune.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_TUNE_NEEDS_DRIVE = "drive {action: \"tune\"} needs drive: which one. Nothing was written.";
 
-export const DRIVES_TUNE_ENABLED_BOOL = "drive {action: \"tune\"} `enabled` must be a boolean. Nothing written.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_TUNE_ENABLED_BOOL = "drive {action: \"tune\"} enabled must be true or false. Nothing was written.";
 
-export const DRIVES_TUNE_NOTHING = `drive {action: "tune"} changes nothing without a field. Tunable: ${TUNABLE_FIELDS.join(", ")}, enabled. Nothing written.`;
+// worded: Simon, 23 Dec 2026
+export const DRIVES_TUNE_NOTHING = `drive {action: "tune"} was given nothing to change. It can change: ${TUNABLE_FIELDS.join(", ")}, enabled. Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TUNE_UNKNOWN = (drive: string): string =>
-  `No drive named '${drive}' exists (enabled or held) — nothing tuned. drive {action: "walk_in"} creates one.`;
+  `There is no drive named '${drive}', walked in or held, so nothing was tuned. drive {action: "walk_in"} makes one.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TUNE_MALFORMED = (errors: string): string =>
-  `Not tuned — the merged result would be malformed:\n${errors}`;
+  `Not tuned. With that change the drive would not hold together:\n${errors}`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TUNE_FAILED = (rows: number, drive: string): string =>
-  `Tune FAILED — the update wrote ${rows} rows for '${drive}'. Nothing changed.`;
+  `The tune could NOT be kept for '${drive}'. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_TUNED = (name: string, drive: string): string =>
-  `Tuned — ${name} ('${drive}').\n`;
+  `Tuned: ${name} ('${drive}').\n`;
 
-export const DRIVES_RELEASED = "  enabled: false → true — released; it decays from wherever its last sample left it";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_RELEASED = "  enabled: false → true. Released; it moves again from where it was left";
 
-export const DRIVES_HELD = "  enabled: true → false — HELD. The hold, not a floor trick: it vanishes from the gauge and nothing moves it until released.";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_HELD = "  enabled: true → false. HELD: it is off the gauge and nothing moves it until you release it.";
 
-export const DRIVES_NOTHING_DIFFERS = "  (fields provided matched current values — row touched, nothing differs)";
+// worded: Simon, 23 Dec 2026
+export const DRIVES_NOTHING_DIFFERS = "  (what you gave matched what was there, so nothing differs)";
 
+// worded: Simon, 23 Dec 2026
 export const DRIVES_NOTE_NL = (note: string): string =>
   `\n  note: ${note}`;

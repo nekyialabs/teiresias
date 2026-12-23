@@ -409,7 +409,7 @@ test("on: a pair worth the mind's attention is a pending link proposal beside it
   assert.deepEqual([p[0].status, p[0].from_obs_id, p[0].to_obs_id], ["pending", strong.newer, strong.older]);
   assert.equal(p[0].detail.kind, "continues");
   assert.ok(p[0].confidence >= 0.6);
-  assert.match(p[0].reason, /close and later; cosine 0\.90/);
+  assert.match(p[0].reason, /close and later; likeness 0\.90/);
   assert.doesNotMatch(p[0].reason, /garden|gate/, "no word of a memory");
   const from = await rows<{ entity_id: number }>(`SELECT from_entity_id AS entity_id FROM daemon_proposals WHERE id = $1`, [p[0].id]);
   assert.equal(from[0].entity_id, strong.e);

@@ -11,7 +11,7 @@ import {
 } from "../shared/constants";
 
 /** lesson_keep's `trigger` and `id`, as the tool lists them (only for a mind with lesson triggers on). */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LESSON_TRIGGER_PARAMS = {
   trigger:
     `A trigger that brings this lesson back by code when a tool call fits, with no model and no meaning: {tool, input, action?, unless_earlier?, unless_known?}. ` +
@@ -70,7 +70,7 @@ export const LESSON_TRIGGER_UNREAD = (why: string, kept: boolean): string =>
 // worded: Simon, 23 Dec 2026
 export const LESSON_TRIGGER_OFF = "The trigger was not kept: lesson triggers are off for you.";
 
-// worded: Simon, 23 Dec 2026
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const LESSON_TRIGGER_FULL = `Not kept: you keep ${LESSON_TRIGGERS_MAX} triggers already, which is the most. Take one away (remember {as: "lesson"} with id and trigger "remove") first. Nothing changed.`;
 
 // worded: Simon, 23 Dec 2026
@@ -79,7 +79,7 @@ export const LESSON_TRIGGER_NEEDS_TEXT_OR_ID = "Not kept: a trigger goes with a 
 // worded: Simon, 23 Dec 2026
 export const LESSON_TRIGGER_ID_WITH_TEXT = "Not kept: give text to keep a new lesson, or id to change the trigger of one you keep, not both. Nothing changed.";
 
-// worded: Simon, 23 Dec 2026
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const LESSON_TRIGGER_ID_BAD = "Not kept: id is the lesson's number (from remember {as: \"lesson\"}). Nothing changed.";
 
 // worded: Simon, 23 Dec 2026

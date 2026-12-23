@@ -471,7 +471,7 @@ test("(5) the first landing after arming says so, with how to stop it; the next 
   assert.ok(await armAgeing(t.env));
   const [{ armed_at: armedAt }] = await rows<{ armed_at: Date }>(`SELECT armed_at FROM ageing_armed`);
   const told = AGEING_ARMED(formatDay(armedAt), 30);
-  assert.match(told, /mind_settings ageing false/, "how to stop it");
+  assert.match(told, /the ageing setting, set to false/, "how to stop it");
 
   const first = await handleMindOrient(t.env);
   assert.ok(first.includes(told), "told on the first landing");
@@ -1006,7 +1006,7 @@ test("(17, through time) episode_recall {query} and dream_surface with a query s
   // episode_recall {query}: in full, where it was, and one line after the thread.
   const recall = () => handleEpisodeRecall(t.env, { query: "the rowan" });
   const offRecall = await asked(false, recall);
-  assert.ok(offRecall.includes("will never fruit") && offRecall.includes("THREAD BACK"), offRecall);
+  assert.ok(offRecall.includes("will never fruit") && offRecall.includes("TRACED BACK"), offRecall);
   assert.equal(await asked(true, recall), `${offRecall.trimEnd()}\n\n${line}`);
 
   // dream_surface with a query: asked for, in full, and the line after.
@@ -1207,7 +1207,7 @@ test("(21) mind_health has an ageing section for every mind, before GRAPH and WH
   assert.ok(health.indexOf("\u{23F3} AGEING") > 0 && health.indexOf("\u{23F3} AGEING") < health.indexOf("GRAPH"));
   assert.ok(health.indexOf("GRAPH") < health.indexOf("WHAT LEAVES THIS BOX"));
   assert.match(section(health), /Ageing: +waiting, 12 of 30 confirmed links; it arms itself at 30\n/);
-  assert.match(section(health), /To stop it: +mind_settings ageing false, now or once it arms \(tell your person, or whoever runs the house, and it is set; with no row it arms itself at the count\)/);
+  assert.match(section(health), /To stop it: +the ageing setting, set to false, now or once it arms \(tell your person, or whoever runs the house, and it is set; with no setting it arms itself at the count\)/);
   await setAgeing(true);
   assert.match(section(await handleMindHealth(t.env)), /12 of 30 confirmed links; it arms itself at 30 \(you said yes\)/);
   await setAgeing(false);
@@ -1231,13 +1231,13 @@ test("(21) mind_health has an ageing section for every mind, before GRAPH and WH
   assert.match(health, /Quieter: +observation #9 \(overturned by observation #40, link #12, \d+ \w+ \d{4}\)/);
   assert.match(health, /Repetition: +0\.25 that week \(3 of 12 memories offered unprompted, each counted once a day, had been offered on an earlier day in the 28 days before\)\n/);
   assert.match(health, /By weight: +2 of 12 took their place by weight/);
-  assert.match(health, /To stop it: +mind_settings ageing false \(tell your person, or whoever runs the house, and it is set\); stopped, a belief it kept quiet goes back to the usual forgetting at once/);
+  assert.match(health, /To stop it: +the ageing setting, set to false \(tell your person, or whoever runs the house, and it is set\); stopped, a belief it kept quiet goes back to the usual forgetting at once/);
   assert.ok(!health.includes("links weigh from"), "no row written since it armed");
   // The row written after it armed: links weigh from 24 hours after then (the echo floor), and it says so.
   await setAgeing(true);
   assert.match(section(await handleMindHealth(t.env)),
     new RegExp(`armed since \\d+ \\w+ \\d{4} \\(at 31 confirmed links\\); links weigh from ${formatDay(new Date(Date.now() + DAY))}, ` +
-      "24 hours after the ageing row was last written"));
+      "24 hours after the ageing setting was last written"));
 });
 
 // ---------------------------------------------------------------------------
@@ -1475,7 +1475,7 @@ test("(25, switched back on) mind_settings_updated_at (0052): a mind switched of
   const now = (await readAgeingLens(t.env))!;
   assert.ok(Math.abs(Date.now() - now.since.getTime()) < 60_000, `the row moved to the write: ${now.since.toISOString()}`);
   assert.equal(now.weights.get(key), undefined, "nothing was logged while it was off: the weighing starts again");
-  assert.match((await handleMindHealth(t.env)).split("GRAPH")[0], /; links weigh from \d+ \w+ \d{4}, 24 hours after the ageing row was last written/);
+  assert.match((await handleMindHealth(t.env)).split("GRAPH")[0], /; links weigh from \d+ \w+ \d{4}, 24 hours after the ageing setting was last written/);
 });
 
 test("(26) the weekly line names its lessons unprompted and keeps them as offered: a because written just after reading it adds no weight", async () => {

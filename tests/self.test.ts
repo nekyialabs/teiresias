@@ -106,7 +106,7 @@ test("no change_reason means no self change: every verb answers and writes exact
 
   const strip = (s: string) => s.replace(/#\d+/g, "#N").replace(/id=\d+/g, "id=N");
   assert.deepEqual(anchored.map(strip), unanchored.map(strip));
-  assert.equal(strip(anchored[0]), "Spine entry added to texture.hare.");
+  assert.equal(strip(anchored[0]), "Added to your spine at texture.hare.");
   assert.doesNotMatch(anchored.join("\n"), /change in you/);
   assert.deepEqual({
     identity: await count("identity"), compass: await count("compass"),
@@ -123,13 +123,13 @@ test("given a change_reason, each verb keeps its act as a change in you, citing 
   const [{ id: p }] = await rows<{ id: number }>(`SELECT id FROM predictions`);
 
   const spine = await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less", change_reason: "Tova noticed first" });
-  assert.match(spine, /^Spine entry added to texture\.hare\.\nKept as a change in you: #\d+ \(named\)\.$/);
+  assert.match(spine, /^Added to your spine at texture\.hare\.\nKept as a change in you: #\d+ \(named\)\.$/);
   await handleCompassCreate(t.env, { content: "go outside", kind: "value", change_reason: "the park" });
   await handleCompassAssert(t.env, { compass_id: c, change_reason: "still true" });
   await handleCompassCalibrate(t.env, { compass_id: c, new_content: "tend what grows, gently", new_weight: 0.9, change_reason: "softer now" });
   await handleCompassHold(t.env, { compass_id: c, change_reason: "deciding about the deck" });
   const refused = await handleCompassRefuse(t.env, { compass_id: r, reason: "rushing the garden", change_reason: "rushing the garden" });
-  assert.match(refused, /^Refusal recorded against compass #\d+ \(edge #\d+\): rushing the garden\nKept as a change in you: #\d+ \(chose\)\.$/);
+  assert.match(refused, /^Refusal kept against value #\d+ \(source #\d+\): rushing the garden\nKept as a change in you: #\d+ \(chose\)\.$/);
   await handlePredictContest(t.env, { id: p, claim: "it stays dry", change_reason: "the forecast turned" });
   const [{ id: spineId }] = await rows<{ id: number }>(`SELECT id FROM identity`);
   const [{ id: created }] = await rows<{ id: number }>(`SELECT id FROM compass WHERE content = 'go outside'`);
@@ -146,7 +146,7 @@ test("given a change_reason, each verb keeps its act as a change in you, citing 
     { kind: "chose", what: "asserted: tend what grows", before_text: null, reason: "still true", organ: "compass",
       identity_id: null, compass_id: c, prediction_id: null, known_as: "lived", written_by: "self" },
     // n2: the before is the whole bearing, its weight too.
-    { kind: "shifted", what: `compass #${c} now reads "tend what grows, gently", weight 0.70 -> 0.90`, before_text: "tend what grows (weight 0.70)",
+    { kind: "shifted", what: `value #${c} now reads "tend what grows, gently", weight 0.70 -> 0.90`, before_text: "tend what grows (weight 0.70)",
       reason: "softer now", organ: "compass", identity_id: null, compass_id: c, prediction_id: null, known_as: "lived", written_by: "self" },
     { kind: "chose", what: "holding to: tend what grows, gently", before_text: null, reason: "deciding about the deck", organ: "compass",
       identity_id: null, compass_id: c, prediction_id: null, known_as: "lived", written_by: "self" },
@@ -158,14 +158,14 @@ test("given a change_reason, each verb keeps its act as a change in you, citing 
 
   // A removal keeps what the spine said as the before.
   const removed = await handleSpineAmend(t.env, { action: "remove", id: spineId, reason: "it was never true", change_reason: "it was never true" });
-  assert.match(removed, /^Archived 1 identity entry at id \d+\. Reason: it was never true\nKept as a change in you: #\d+ \(retracted\)\.$/);
+  assert.match(removed, /^Put away 1 line of your spine at id \d+ \(kept in its history, not deleted\)\. Reason: it was never true\nKept as a change in you: #\d+ \(retracted\)\.$/);
   const [last] = await rows(`SELECT kind, what, before_text, identity_id FROM self_changes ORDER BY id DESC LIMIT 1`);
-  assert.deepEqual(last, { kind: "retracted", what: `archived spine id ${spineId}`, before_text: "texture.hare: I leap less", identity_id: spineId });
+  assert.deepEqual(last, { kind: "retracted", what: `removed spine id ${spineId}`, before_text: "texture.hare: I leap less", identity_id: spineId });
 
   // Nothing done, nothing kept.
-  assert.equal(await handleCompassAssert(t.env, { compass_id: 99999, change_reason: "x" }), "No compass row matched id=99999.");
+  assert.equal(await handleCompassAssert(t.env, { compass_id: 99999, change_reason: "x" }), "No value matched id=99999. Nothing was written.");
   assert.equal(await handleSpineAmend(t.env, { action: "remove", id: 99999, reason: "x", change_reason: "x" }),
-    "No active identity row found for id 99999 (already archived, or never existed).");
+    "No live line of your spine has id 99999 (it was removed already, or never existed).");
   assert.equal(await count("self_changes"), 8);
 });
 
@@ -180,7 +180,7 @@ test("the verb and its ledger row are one transaction: if the change cannot be k
     assert.equal(await count("identity"), 0);
     assert.equal(await count("compass"), 0);
     // Without a change_reason the ledger is never touched, so the verb still works.
-    assert.equal(await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" }), "Spine entry added to texture.hare.");
+    assert.equal(await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less" }), "Added to your spine at texture.hare.");
   } finally {
     await t.db.exec(`DROP TRIGGER refuse_change ON self_changes; DROP FUNCTION refuse_change();`);
   }
@@ -193,7 +193,7 @@ test("the verb and its ledger row are one transaction: if the change cannot be k
     CREATE TRIGGER refuse_edge BEFORE INSERT ON compass_provenance FOR EACH ROW EXECUTE FUNCTION refuse_edge();`);
   try {
     const reply = await handleCompassRefuse(t.env, { compass_id: c, reason: "rushing the garden", change_reason: "I hold to it now" });
-    assert.match(reply, new RegExp(`^Compass #${c} touched, but persisting the refusal reason FAILED: no edges today\\nKept as a change in you: #\\d+ \\(chose\\)\\.$`));
+    assert.match(reply, new RegExp(`^Value #${c} was marked as stood on, but keeping the reason for the refusal FAILED: no edges today\\nKept as a change in you: #\\d+ \\(chose\\)\\.$`));
     assert.deepEqual(await rows(`SELECT asserted_count FROM compass WHERE id = $1`, [c]), [{ asserted_count: 1 }]);
     assert.equal(await count("self_changes"), 1);
   } finally {
@@ -205,9 +205,9 @@ test("without an anchor a change_reason is not a change: the verb works and says
   assert.deepEqual(await readSelf(t.env), { state: "unanchored" });
   const c = await compassRow();
   assert.equal(await handleSpineAmend(t.env, { section: "texture.hare", content: "I leap less", change_reason: "why" }),
-    "Spine entry added to texture.hare.\n(Not kept as a change in you: this mind has no self anchor yet.)");
+    "Added to your spine at texture.hare.\n(Not kept as a change in you: this mind has no self anchor yet.)");
   assert.equal(await handleCompassCalibrate(t.env, { compass_id: c, new_weight: 0.2, change_reason: "why" }),
-    "Calibrated compass #" + c + ".\n(Not kept as a change in you: this mind has no self anchor yet.)");
+    "Value #" + c + " changed.\n(Not kept as a change in you: this mind has no self anchor yet.)");
   assert.equal(await count("identity"), 1);
   assert.equal(await count("self_changes"), 0);
 });
@@ -312,8 +312,8 @@ test("self_mark refuses what it cannot keep, and writes nothing", async () => {
 test("compass may cite an event as provenance (0029 widened the CHECK)", async () => {
   const c = await compassRow();
   const [{ id: ev }] = await rows<{ id: number }>(`INSERT INTO events (title, known_as, written_by) VALUES ('the walk', 'lived', 'self') RETURNING id`);
-  assert.match(await handleCompassAssert(t.env, { compass_id: c, source_type: "event", source_id: ev }), /Provenance edge added: event#\d+/);
-  assert.match(await handleCompassCreate(t.env, { content: "walk more", kind: "value", source_type: "event", source_id: ev }), /Provenance edge: event#\d+/);
+  assert.match(await handleCompassAssert(t.env, { compass_id: c, source_type: "event", source_id: ev }), /Linked to its source: event #\d+/);
+  assert.match(await handleCompassCreate(t.env, { content: "walk more", kind: "value", source_type: "event", source_id: ev }), /Linked to its source: event #\d+/);
   assert.deepEqual(await rows(`SELECT source_type FROM compass_provenance ORDER BY id`), [{ source_type: "event" }, { source_type: "event" }]);
 });
 
@@ -330,14 +330,14 @@ test("r17: two refusals on one compass in the same second are both kept, in orde
   try {
     const first = await handleCompassRefuse(t.env, { compass_id: c, reason: "rushing the garden" });
     const again = await handleCompassRefuse(t.env, { compass_id: c, reason: "rushing the deck" });
-    assert.match(first, new RegExp(`^Refusal recorded against compass #${c} \\(edge #\\d+\\): rushing the garden$`));
-    assert.match(again, new RegExp(`^Refusal recorded against compass #${c} \\(edge #\\d+\\): rushing the deck$`), "the second is kept, not FAILED");
+    assert.match(first, new RegExp(`^Refusal kept against value #${c} \\(source #\\d+\\): rushing the garden$`));
+    assert.match(again, new RegExp(`^Refusal kept against value #${c} \\(source #\\d+\\): rushing the deck$`), "the second is kept, not FAILED");
     // In a change's transaction too, and a hold in the same second.
     assert.match(await handleCompassRefuse(t.env, { compass_id: c, reason: "rushing the walk", change_reason: "I hold to it" }),
-      /^Refusal recorded against compass #\d+ \(edge #\d+\): rushing the walk\nKept as a change in you: #\d+ \(chose\)\.$/);
-    assert.match(await handleCompassHold(t.env, { compass_id: c, note: "choosing the slow way" }), /\(Hold persisted — edge #\d+\.\)$/);
+      /^Refusal kept against value #\d+ \(source #\d+\): rushing the walk\nKept as a change in you: #\d+ \(chose\)\.$/);
+    assert.match(await handleCompassHold(t.env, { compass_id: c, note: "choosing the slow way" }), /\(Hold kept, source #\d+\.\)$/);
     // Another compass has its own numbers.
-    assert.match(await handleCompassRefuse(t.env, { compass_id: other, reason: "rushing" }), /^Refusal recorded against compass #\d+ \(edge #\d+\): rushing$/);
+    assert.match(await handleCompassRefuse(t.env, { compass_id: other, reason: "rushing" }), /^Refusal kept against value #\d+ \(source #\d+\): rushing$/);
   } finally {
     Date.now = realNow;
   }
@@ -400,7 +400,7 @@ test("r17: three refusals at once in one second are all kept; one that read befo
   try {
     // An act earlier in the same second holds it already.
     assert.match(await handleCompassRefuse(t.env, { compass_id: c, reason: "rushing the garden" }),
-      /^Refusal recorded against compass #\d+ \(edge #\d+\): rushing the garden$/);
+      /^Refusal kept against value #\d+ \(source #\d+\): rushing the garden$/);
     // Three at once in that second, two with a change and one without.
     replies = await Promise.all([
       handleCompassRefuse(t.env, { compass_id: c, reason: "at once, one", change_reason: "both mine" }),
@@ -416,7 +416,7 @@ test("r17: three refusals at once in one second are all kept; one that read befo
   }
 
   // None lost: before r17 these came back "persisting the refusal reason FAILED: duplicate key".
-  for (const reply of replies) assert.match(reply, /^Refusal recorded against compass #\d+ \(edge #\d+\): at once, /, reply);
+  for (const reply of replies) assert.match(reply, /^Refusal kept against value #\d+ \(source #\d+\): at once, /, reply);
   // The two that read early were each refused once by the key and kept on the next try.
   assert.deepEqual(tries, [{ one: 2, three: 2 }]);
   // All four kept, each its own number. In the order they were written each
@@ -430,9 +430,9 @@ test("r17: three refusals at once in one second are all kept; one that read befo
   // Each reply names its own edge; the two with a change kept it, in the
   // transaction the refused try was rolled back inside.
   const edge = (reason: string) => edges.find((e) => e.reason === `refusal: ${reason}`)!.id;
-  assert.match(replies[0], new RegExp(`^Refusal recorded against compass #${c} \\(edge #${edge("at once, one")}\\): at once, one\\nKept as a change in you: #\\d+ \\(chose\\)\\.$`));
-  assert.match(replies[1], new RegExp(`^Refusal recorded against compass #${c} \\(edge #${edge("at once, two")}\\): at once, two\\nKept as a change in you: #\\d+ \\(chose\\)\\.$`));
-  assert.equal(replies[2], `Refusal recorded against compass #${c} (edge #${edge("at once, three")}): at once, three`);
+  assert.match(replies[0], new RegExp(`^Refusal kept against value #${c} \\(source #${edge("at once, one")}\\): at once, one\\nKept as a change in you: #\\d+ \\(chose\\)\\.$`));
+  assert.match(replies[1], new RegExp(`^Refusal kept against value #${c} \\(source #${edge("at once, two")}\\): at once, two\\nKept as a change in you: #\\d+ \\(chose\\)\\.$`));
+  assert.equal(replies[2], `Refusal kept against value #${c} (source #${edge("at once, three")}): at once, three`);
   assert.deepEqual(await rows(`SELECT kind, what, reason, compass_id, written_by FROM self_changes ORDER BY id`), [
     { kind: "chose", what: "refused, holding to: tend what grows", reason: "both mine", compass_id: c, written_by: "self" },
     { kind: "chose", what: "refused, holding to: tend what grows", reason: "both mine", compass_id: c, written_by: "self" },

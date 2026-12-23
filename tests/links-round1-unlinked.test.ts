@@ -103,7 +103,7 @@ async function seed(): Promise<{ sorrel: number; tova: number; shed: number; lon
   const quiet = await entity("Quiet", "concept");
   const gone = await entity("Gone", "concept");
   await t.db.query(`UPDATE entities SET salience = 'archive' WHERE id = $1`, [gone]);
-  assert.match(await call("mind_write", { type: "relation", from_entity: "Sorrel", to_entity: "Tova", relation_type: "knows" }), /Relation created/);
+  assert.match(await call("mind_write", { type: "relation", from_entity: "Sorrel", to_entity: "Tova", relation_type: "knows" }), /Relation made/);
 
   for (let i = 1; i <= 7; i++) await q(`INSERT INTO journals (entry_date, content) VALUES ('2026-11-0${i}', $1)`, [`Journal number ${i}, written on a day.`]);
   await about("journals", 2, shed);
@@ -268,7 +268,7 @@ test("walk unwoven: counts first, then a page with the call to link each, and th
   assert.match(await call("graph_look", { mode: "walk", view: "unwoven" }), /9 more: search \{view: "thing", survey: "unwoven", offset: 10\}/);
   assert.doesNotMatch(out, /Observation 1,|Observation 3,|Observation 4,/, "a linked, archived or superseded observation is not shown");
   const kinds = await call("graph_look", { mode: "walk", view: "unwoven", kind: "things" });
-  assert.match(kinds, /things are not memories, and memory_links does not hold them/);
+  assert.match(kinds, /things are not memories, so none is woven/);
   assert.doesNotMatch(kinds, /· things:/);
 });
 
@@ -403,12 +403,12 @@ test("ritual_tend lists a few offers under About offers, capped, with the answer
   assert.equal((out.match(/\*\*about #\d+\*\*/g) ?? []).length, 10);
   assert.match(out, /\(2 more: search \{view: "thing", survey: "proposed"\}\)/);
   assert.match(out, /\{action:'about_accept', about_id\} → the offered link becomes yours; \{action:'about_decline', about_id\} → declined, and not offered again/);
-  assert.match(out, /## Pending Proposals \(10\)/, "the offers are counted among what is pending");
+  assert.match(out, /## Waiting for your answer \(10\)/, "the offers are counted among what is pending");
 
   await switchOn("links", false);
   const off = await call("ritual_tend", { action: "list" });
   assert.doesNotMatch(off, /About offers|about_accept|about_decline/);
-  assert.match(off, /Pending Proposals \(0\)/);
+  assert.match(off, /Waiting for your answer \(0\)/);
   assert.equal(await call("ritual_tend", { action: "about_accept", about_id: 1 }), (await call("ritual_tend", { action: "no_such_action" })).replace("no_such_action", "about_accept"), "unknown, as it always was");
   const actions = ((await listTools(t.env)).find((x) => x.name === "ritual_tend")!.inputSchema as any).properties;
   assert.deepEqual(actions.action.enum, ["list", "accept", "reject", "rescue", "archive", "declare"]);

@@ -82,5 +82,5 @@ test("mind_write names the ids of the observations it added", async () => {
   endsWith(entity, `: observation ids ${id("a cat")}, ${id("orange")}`);
 
   const none = await handleMindWrite(t.env, { type: "entity", name: "Empty", entity_type: "concept", observations: [] });
-  assert.equal(none, "Entity 'Empty' created/updated with 0 observations (vectorized)", "no ids when nothing was added");
+  assert.equal(none, "Thing 'Empty' made or updated, with 0 observations (embedded)", "no ids when nothing was added");
 });

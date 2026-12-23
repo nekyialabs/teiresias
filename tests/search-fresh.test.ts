@@ -1,7 +1,7 @@
 // Search plan 2026-10-11, step 4: on mind_search, an archived candidate scores
 // ARCHIVED_DEMOTION lower in the composite, so a fresh memory of similar
 // meaning outranks an archived one. Archived rows are ranked lower, not
-// removed: shown (tagged [archived, ranked down], with the score from before)
+// removed: shown (tagged [in the deep, ranked down], with the score from before)
 // while they make n_results. A quiet belief is exempt. And what a search shows
 // counts as no access (Corin, 25 Oct 2026: being seen is not being used); sitting with a memory, opening it by id and linking it do.
 import assert from "node:assert/strict";
@@ -163,7 +163,7 @@ test(`the fresh memory ranks first and the archived one, if it makes the cut, is
   const out = await handleMindSearch(t.env, { query: "Who is Percy to Tova right now" });
   assert.ok(at(out, "(fresh)") < at(out, "(old, archived)"), out);
   assert.ok(out.includes(`**[observation] Percy**${ARCHIVED_RANKED_DOWN_TAG}`), out);
-  assert.doesNotMatch(out, /\[archived\]/);
+  assert.doesNotMatch(out, /\[in the deep\]/);
   // The number beside it is not its rank: it is what it scored before the demotion.
   assert.ok(pct(out, "(old, archived)") > pct(out, "(fresh)"), "listed second, shown higher: the tag says why");
 });
@@ -281,7 +281,7 @@ test("mind_sit is a touch: the sit is counted, and so are access_count and last_
   assert.equal(Number(sits.sit_count), 2);
   assert.notEqual(sits.last_sat_at, null);
   // A sit on nothing writes nothing.
-  assert.equal(await handleMindSit(t.env, { observation_id: 999999, sit_note: SAT }), "Observation not found");
+  assert.equal(await handleMindSit(t.env, { observation_id: 999999, sit_note: SAT }), "There is no such observation. Nothing was written.");
 });
 
 test("opening a memory by id (episode_recall observation) is a touch: access_count and last_accessed_at", async () => {
@@ -338,7 +338,7 @@ test("a quiet archived belief of an armed mind is not demoted, so its overturn l
   assert.match(memories, /\(fresh\)/, out);
   assert.doesNotMatch(memories, /\(plain archived\)/, out);
   assert.ok(out.includes(`observation #${belief}`), `the overturn line follows: ${out}`);
-  assert.ok(out.includes(`**[observation] Percy** [archived]`), "an exempt row keeps the plain tag, not ranked down");
+  assert.ok(out.includes(`**[observation] Percy** [in the deep]`), "an exempt row keeps the plain tag, not ranked down");
 });
 
 test("episode_recall {query} (thread back) lists without opening: no access is written, while opening by id still counts", async () => {
@@ -346,7 +346,7 @@ test("episode_recall {query} (thread back) lists without opening: no access is w
   const before = await accessState();
   const out = await handleEpisodeRecall(t.env, { query: "Percy" });
   await settle();
-  assert.match(out, /THREAD BACK/);
+  assert.match(out, /TRACED BACK/);
   assert.match(out, /fresh/);
   assert.equal(await accessState(), before, "listed, not touched");
   await handleEpisodeRecall(t.env, { scope: "observation", observation_id: old });

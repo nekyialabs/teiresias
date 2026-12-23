@@ -285,7 +285,7 @@ test("without the links switch move_to is not a parameter and does nothing; with
   await switchOn("links", false);
   const off = ((await listTools(t.env)).find((x) => x.name === "mind_edit")!.inputSchema as any).properties;
   assert.equal(off.move_to, undefined);
-  assert.match(await call("mind_edit", { observation_id: id, move_to: "Right" }), /No updates provided|nothing to update|No changes/i);
+  assert.match(await call("mind_edit", { observation_id: id, move_to: "Right" }), /nothing to change was given|nothing to update|No changes/i);
   assert.equal(Number((await obsRow(id)).entity_id) > 0, true);
   assert.equal(Number((await q<{ n: number }>(`SELECT count(*)::int AS n FROM observation_versions`))[0].n), 0);
   assert.equal((await q<{ name: string }>(`SELECT e.name FROM observations o JOIN entities e ON e.id = o.entity_id WHERE o.id = $1`, [id]))[0].name, "Wrong");

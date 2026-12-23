@@ -77,7 +77,7 @@ test("mind_search with the embedder down: word matches come back, under the hone
   restore = embedderDown();
 
   const out = await handleMindSearch(t.env, { query: "hallway" });
-  assert.ok(out.startsWith(`${MEANING_SEARCH_DOWN}\n\n## Search Results`), out);
+  assert.ok(out.startsWith(`${MEANING_SEARCH_DOWN}\n\n## Search results`), out);
   assert.match(out, /the hallway light flickers again/);
   assert.doesNotMatch(out, /hedge-apple/);
 });
@@ -130,7 +130,7 @@ test("the text fallback is case-blind (ILIKE), and still says meaning-search is 
   restore = embedderDown();
   const env = { ...t.env, DB_OVERRIDE: { ...dbOf(t.env), many: async (sql: string, params?: readonly unknown[]) => (/websearch_to_tsquery/.test(sql) ? [] : dbOf(t.env).many(sql, params)) } } as unknown as Env;
   const out = await handleMindSearch(env, { query: "hallway" });
-  assert.ok(out.startsWith(`${MEANING_SEARCH_DOWN}\n\n## Search Results (text match)`), out);
+  assert.ok(out.startsWith(`${MEANING_SEARCH_DOWN}\n\n## Search results (text match)`), out);
   assert.match(out, /The Hallway light flickers again/);
 });
 
@@ -138,7 +138,7 @@ test("episode_recall {query} with the embedder down: the thread by its words, un
   await addObservation("the hallway light flickers again");
   restore = embedderDown();
   const out = await handleEpisodeRecall(t.env, { query: "hallway" });
-  assert.ok(out.startsWith(`${MEANING_SEARCH_DOWN}\n\n=== THREAD BACK:`), out);
+  assert.ok(out.startsWith(`${MEANING_SEARCH_DOWN}\n\n=== TRACED BACK:`), out);
   assert.match(out, /the hallway light flickers again/);
 });
 

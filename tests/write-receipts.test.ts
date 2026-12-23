@@ -148,7 +148,7 @@ test("the same with the embedder down, where the contradiction check cannot hide
   restoreEmbedder?.();
   restoreEmbedder = embedderDown();
   const first = await call("mind_write", OBS);
-  assert.match(first.text, /stored without vectors/);
+  assert.match(first.text, /kept without vectors/);
   const again = await call("mind_write", OBS);
   assert.match(again.text, /already written/);
   assert.equal(await count("observations"), 1);
@@ -427,7 +427,7 @@ test("the entity form, and episode_record's observation form, leave out what a c
   const entity = { type: "entity", name: "Orla", entity_type: "person", observations: ["one", "FAIL"] };
   await failing("observations", "NEW.content = 'FAIL'", () => call("mind_write", entity));
   const fixed = await call("mind_write", { ...entity, observations: ["one", "fixed"] });
-  assert.match(fixed.text, /^Entity 'Orla' created\/updated with 1 observation /);
+  assert.match(fixed.text, /^Thing 'Orla' made or updated, with 1 observation /);
   assert.match(fixed.text, /"one" was already kept as id 1/);
   assert.equal(await count("observations"), 2);
 
@@ -478,10 +478,10 @@ test("a write the database quietly skipped takes no receipt: drive_pulse, small_
     try { return await fn(); } finally { await t.db.exec(`DROP TRIGGER skip_row ON ${table}; DROP FUNCTION skip_row();`); }
   };
   const cases: Array<[string, string, Record<string, unknown>, RegExp, string]> = [
-    ["drive_pulse", "drive_states", { her_presence: 0.5 }, /FAILED to persist/, "drive_states WHERE source = 'pulse'"],
-    ["small_joy", "inner_entries", { body: "The window seat" }, /FAILED/, "inner_entries"],
-    ["quietly_want", "inner_entries", { body: "To walk by the sea" }, /FAILED/, "inner_entries"],
-    ["predict", "predictions", { claim: "The rowan fruits" }, /FAILED/, "predictions"],
+    ["drive_pulse", "drive_states", { her_presence: 0.5 }, /could NOT be kept/, "drive_states WHERE source = 'pulse'"],
+    ["small_joy", "inner_entries", { body: "The window seat" }, /could NOT be kept/, "inner_entries"],
+    ["quietly_want", "inner_entries", { body: "To walk by the sea" }, /could NOT be kept/, "inner_entries"],
+    ["predict", "predictions", { claim: "The rowan fruits" }, /could NOT be kept/, "predictions"],
   ];
   for (const [tool, table, args, failure, written] of cases) {
     await t.db.exec(`DELETE FROM inner_entries; DELETE FROM write_receipts`);
@@ -628,7 +628,7 @@ test("a claim that ran into a receipt which is gone by the time it is read write
 
 test("a verb that finds nothing to contest takes no receipt, so the call made right after the claim exists is written", async () => {
   const missing = await call("predict_contest", { id: 99, claim: "It will not fruit" });
-  assert.match(missing.text, /No prediction #99/);
+  assert.match(missing.text, /no claim #99/);
   assert.equal(await count("write_receipts"), 0);
   await call("predict", { claim: "The rowan fruits", expect_by: "2026-10-31" });
   const done = await call("predict_contest", { id: 1, claim: "It will not fruit" });

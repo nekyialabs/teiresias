@@ -191,14 +191,14 @@ test("closestBlock: the three nearest by cosine, with the kind, the reference, t
 });
 
 test("closestBlock: a candidate ranked down as archived ranks by its cosine less the gap the composite's demotion is worth (0.30), and shows its own cosine", () => {
-  const c = (ref: string, cosine: number, demoted = false): ClosestCandidate => ({ kind: "observation", ref, vectorId: `x-${ref}`, cosine, preview: "p", ...(demoted ? { demoted: true as const, tags: " [archived, ranked down]" } : {}) });
+  const c = (ref: string, cosine: number, demoted = false): ClosestCandidate => ({ kind: "observation", ref, vectorId: `x-${ref}`, cosine, preview: "p", ...(demoted ? { demoted: true as const, tags: " [in the deep, ranked down]" } : {}) });
   assert.equal(CLOSEST_ARCHIVED_GAP, 0.3);
   const out = closestBlock([c("obs #1", 0.80, true), c("obs #2", 0.55), c("obs #3", 0.52), c("obs #4", 0.40)]);
   // 0.80 - 0.30 = 0.50: below 0.55 and 0.52, above 0.40.
   assert.deepEqual(lines(out).map((l) => l.split(" ")[3]), ["#2", "#3", "#1"]);
   // The reviewer's case: archived 0.70 against lived 0.50 (a gap the old 0.15 would not close).
   assert.ok(lines(closestBlock([c("obs #1", 0.70, true), c("obs #2", 0.50)]))[0].includes("obs #2"));
-  assert.match(out, /obs #1 \(80\.0%\) \[archived, ranked down\]/);
+  assert.match(out, /obs #1 \(80\.0%\) \[in the deep, ranked down\]/);
   // Not marked, it ranks by its cosine as always.
   assert.ok(lines(closestBlock([c("obs #1", 0.64), c("obs #2", 0.55)]))[0].includes("obs #1"));
 });
@@ -223,7 +223,7 @@ test(`a thread with the top cosine is first in Closest, and still in its own sec
   assert.match(ls[2], /^- \[memory\] obs #1 \(98\.1%\): the gateway fix was promised on Friday$/);
 
   // It heads the text, above every section...
-  const body = out.slice(out.indexOf("## Search Results"));
+  const body = out.slice(out.indexOf("## Search results"));
   assert.ok(body.indexOf(HEADER) < body.indexOf("**Memories:**"));
   assert.ok(body.indexOf(HEADER) < body.indexOf("**Open threads:**"));
   // ... and nothing was taken out of them.
@@ -256,7 +256,7 @@ test(`spine rows and entities take part, a stored image never does, and a dream 
   await vector("img-4", 0.02, { source: "image", description: "a photo of the gateway", entity: "Tova" });
   await vector("dream-5", 0.03, { source: "dream", content: "the gateway opens", dream_date: "2026-09-21", recurring: "no" });
   const ls = lines(blockOf(await search({ query: "gateway" })));
-  assert.match(ls[0], /^- \[entity\] Gateway \(100\.0%\): thing$/);
+  assert.match(ls[0], /^- \[thing\] Gateway \(100\.0%\): thing$/);
   assert.doesNotMatch(ls.join("\n"), /image|img-4/);
   // The dream is the nearest of the rest but the daemon's reading: record first leaves it out of the top three.
   assert.match(ls[1], /^- \[thread\] thread-owe-1 \(99\.9%\)/);
@@ -331,7 +331,7 @@ test(`superseded memories are out of Closest unless include_expired brings them 
   await observation(w.tovaId, "Tova", "an old belief about the gateway", 0.001, { supersededBy: w.obsA });
   assert.doesNotMatch(await search({ query: "gateway" }), /an old belief about the gateway/);
   const withExpired = await search({ query: "gateway", include_expired: true });
-  assert.match(blockOf(withExpired), /\[memory\] obs #\d+ \(100\.0%\) \[superseded\]: an old belief about the gateway/);
+  assert.match(blockOf(withExpired), /\[memory\] obs #\d+ \(100\.0%\) \[replaced\]: an old belief about the gateway/);
 });
 
 test("a happening is in Closest by its own vector, never by its members' cosines, and date filters hold it", async () => {
@@ -412,7 +412,7 @@ test("Closest carries the section's tags: told, archived and ranked down, and th
   const ls = lines(blockOf(out));
   assert.match(ls[0], /^- \[memory\] obs #2 \(99\.9%\) \[told by Tova · heard \d+ \w+ \d{4}\]: Tova said the gateway was fine$/);
   assert.match(ls[1], /^- \[memory\] obs #4 \(98\.1%\): a plain lived gateway memory$/);
-  assert.match(ls[2], /^- \[memory\] obs #1 \(100\.0%\) \[archived, ranked down\]: an archived gateway thought$/);
+  assert.match(ls[2], /^- \[memory\] obs #1 \(100\.0%\) \[in the deep, ranked down\]: an archived gateway thought$/);
   assert.doesNotMatch(blockOf(out), /a gist/, "the daemon's reading stays in its section");
   assert.match(out, /a gist about the gateway/);
 });
@@ -445,7 +445,7 @@ test("the daemon's reading in Closest is held to its section's cap", async () =>
   assert.equal(out.split("a recent gist").length - 1, 5 + ls.filter((l) => l.includes("a recent gist")).length, "five in the section, plus the ones Closest repeats");
 });
 
-// Closest names an archived row the way its section does: [archived, ranked down] under the archived demotion.
+// Closest names an archived row the way its section does: [in the deep, ranked down] under the archived demotion.
 // Its percentage is the row's own cosine, which no demotion touches, so it is also the score from before it.
 test("Closest and the archived demotion agree: an archived row is ranked down, below a lived memory of nearly the same cosine", async () => {
   const tova = await entity("Tova");
@@ -456,9 +456,9 @@ test("Closest and the archived demotion agree: an archived row is ranked down, b
   // Corin, 11 Oct 2026: an archived row headed Closest on a "right now" question.
   // Ranked by its cosine less CLOSEST_ARCHIVED_GAP, it sits below the lived memory (98.1%), still showing its own 100.0%.
   assert.match(lines(blockOf(on))[0], /^- \[memory\] obs #2 \(98\.1%\): a plain lived gateway memory$/);
-  assert.match(lines(blockOf(on))[1], /^- \[memory\] obs #1 \(100\.0%\) \[archived, ranked down\]: an archived gateway thought$/);
-  const sectionTag = (on.slice(on.indexOf(HEADER) + blockOf(on).length).match(/\[archived[^\]]*\]/) ?? [])[0];
-  assert.equal(sectionTag, "[archived, ranked down]", "the section says the same");
+  assert.match(lines(blockOf(on))[1], /^- \[memory\] obs #1 \(100\.0%\) \[in the deep, ranked down\]: an archived gateway thought$/);
+  const sectionTag = (on.slice(on.indexOf(HEADER) + blockOf(on).length).match(/\[in the deep[^\]]*\]/) ?? [])[0];
+  assert.equal(sectionTag, "[in the deep, ranked down]", "the section says the same");
 });
 
 test("yields: an older line goes below the newer one that overtook it, in the same three lines", () => {

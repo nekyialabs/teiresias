@@ -286,7 +286,7 @@ test("external_consolidation on with external_embedding off: the gist is written
 
 // --- external_dreams --------------------------------------------------------------------
 
-test("external_dreams off: the night dreams in the template floor and no voice is asked", async () => {
+test("external_dreams off: the night dreams in a plain template and no voice is asked", async () => {
   await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: ["the pavilion stairs", "rain on the bandstand"] });
   await setSwitch("external_dreams", false);
   const outcome = await processDream(t.env, true, { min: -1, max: 1 });
@@ -339,7 +339,7 @@ test("mind_health lists each flow, where it goes and whether it is on", async ()
   const off = await handleMindHealth(t.env);
   const offSection = off.slice(off.indexOf("WHAT LEAVES THIS BOX"));
   assert.match(offSection, /Embeddings: +OFF +kept here; nothing new is embedded\./);
-  assert.match(offSection, /Dreams: +OFF +kept here; the night dreams in the template floor/);
+  assert.match(offSection, /Dreams: +OFF +kept here; the night dreams in a plain template/);
   assert.match(offSection, /Reflection: +on /);
 });
 

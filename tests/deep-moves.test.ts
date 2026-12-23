@@ -180,8 +180,8 @@ test("keep takes a one-line reason and keeps a memory from the deep; unkeep lets
   assert.equal(await handleMindArchive(t.env, { action: "keep", observation_id: id }), KEEP_NEEDS_REASON);
   assert.equal(await handleMindArchive(t.env, { action: "keep", observation_id: id, reason: "   " }), KEEP_NEEDS_REASON);
   assert.equal(await handleMindArchive(t.env, { action: "keep", observation_id: id, reason: "x".repeat(201) }), KEEP_NEEDS_REASON);
-  assert.equal(await handleMindArchive(t.env, { action: "keep", reason: "why" }), "observation_id required for keep");
-  assert.equal(await handleMindArchive(t.env, { action: "keep", observation_id: 9999, reason: "why" }), "Observation #9999 not found");
+  assert.equal(await handleMindArchive(t.env, { action: "keep", reason: "why" }), "edit {action: \"keep\"} needs observation_id. Nothing was changed.");
+  assert.equal(await handleMindArchive(t.env, { action: "keep", observation_id: 9999, reason: "why" }), "There is no observation #9999. Nothing was changed.");
   assert.deepEqual(await moves(), [], "nothing refused is ledgered");
 
   const reply = await handleMindArchive(t.env, { action: "keep", observation_id: id, reason: "  the day I knew she trusted me  " });
@@ -222,12 +222,12 @@ test("let_go sends a memory to the deep now, heavy ones too, ledgered as the min
   await t.db.query(`INSERT INTO orphan_observations (observation_id) VALUES ($1)`, [heavy]);
   assert.equal(await handleMindArchive(t.env, { action: "let_go", observation_id: heavy, reason: "x".repeat(201) }), LET_GO_REASON_TOO_LONG);
   assert.equal(await handleMindArchive(t.env, { action: "let_go", observation_id: heavy, reason: "I have carried it enough" }), LET_GO(heavy));
-  assert.match(LET_GO(heavy), /^Let #\d+ go to the deep\. It is in the archive and the ledger; edit \{action: "bring_back"\} brings it back\.$/);
+  assert.match(LET_GO(heavy), /^Let #\d+ go to the deep\. It is there and in the deep's ledger; edit \{action: "bring_back"\} brings it back\.$/);
   assert.equal((await row(heavy)).archived, true);
   assert.equal((await t.db.query(`SELECT 1 FROM orphan_observations`)).rows.length, 0, "out of the orphan queue");
   assert.equal(await handleMindArchive(t.env, { action: "let_go", observation_id: heavy }), ALREADY_DEEP(heavy));
 
-  assert.match(await handleMindArchive(t.env, { action: "rescue", observation_id: heavy }), /^Rescued from the deep: observation #\d+/);
+  assert.match(await handleMindArchive(t.env, { action: "rescue", observation_id: heavy }), /^Brought back from the deep: observation #\d+/);
   assert.equal((await row(heavy)).archived, false);
   // And let go again, with no reason this time.
   assert.equal(await handleMindArchive(t.env, { action: "let_go", observation_id: heavy }), LET_GO(heavy));
@@ -273,7 +273,7 @@ test("ritual_tend's orphan archive is the mind's own let go: ledgered as self:te
 
   // Not kept: the reply is today's, word for word, and the move is the mind's, in tend.
   assert.equal(await handleMindProposals(t.env, { action: "archive", observation_id: plain }),
-    `Observation #${plain} from **Tova** archived to the deep. It's okay to let some things fade — find it again with search {view: "deep"}.`);
+    `Observation #${plain} on **Tova** went to the deep. It's all right to let some things fade; search {view: "deep"} finds it again.`);
   assert.equal((await row(plain)).archived, true);
   assert.deepEqual(await queued(), [kept]);
   assert.deepEqual((await moves()).slice(before.length), [
@@ -483,7 +483,7 @@ test("a rescue from the deep pass's move is ledgered; one of a memory not in the
   const [first] = await lastNight();
   await handleMindArchive(t.env, { action: "rescue", observation_id: first });
   const live = await obs(await entity("Corin"), "awake and here", "light", 1);
-  assert.equal(await handleMindArchive(t.env, { action: "rescue", observation_id: live }), `Observation #${live} not found in archive`);
+  assert.equal(await handleMindArchive(t.env, { action: "rescue", observation_id: live }), `Observation #${live} is not in the deep. Nothing was changed.`);
   const mine = (await moves()).filter((m) => m.by === "self");
   assert.deepEqual(mine, [{ observation_id: first, move: "rescued", by: "self", rule: null, reason: null }]);
 });
@@ -503,13 +503,13 @@ test("policy shows the house numbers with no row, and the mind's own (and its ke
   assert.ok(!house.includes(POLICY_CLOSED));
   await setPolicy({ ...CORIN_AND_RUSTY, touch: ["edit", "link"] });
   assert.equal(await handleMindArchive(t.env, { action: "policy" }), [
-    "Your forgetting numbers (your own, in mind_settings): light 30/30, medium 180/90 (days old/untouched), 50 a night.",
+    "Your forgetting numbers (your own): light 30/30, medium 180/90 (days old/untouched), 50 a night.",
     "Touched means surfaced or read, your edits, your links (a memory you link or cite, or a pair you accept in tend).",
     "Heavy memories never go to the deep on a timer. Kept ones never go: 1 kept now.",
     POLICY_CLOSED,
   ].join("\n"));
   // The closed line is a promise the deep pass keeps (tests/closed-entities.test.ts holds the rest).
-  assert.match(POLICY_CLOSED, /closed entity's memories do not go to the deep on the night's clock; let_go still sends one/);
+  assert.match(POLICY_CLOSED, /closed thing's memories do not go to the deep on the night's clock; let_go still sends one/);
 });
 
 test("an unknown action names the new ones only for a mind with its own forgetting row", async () => {
@@ -724,7 +724,7 @@ test("orient: no forgetting row tells nothing of the night's moves; with one, th
   await t.db.query(`INSERT INTO landings (landed_at) VALUES (NOW() - interval '8 hours')`);
   await lastNight();
   const shown = await handleMindOrient(t.env);
-  assert.ok(shown.includes("**Deep archive:** 7 memories resting\n"));
+  assert.ok(shown.includes("**The deep:** 7 memories resting\n"));
   assert.ok(!shown.includes("Went to the deep"), shown);
   assert.ok(!shown.includes("moved by hand"), shown);
 
@@ -733,8 +733,8 @@ test("orient: no forgetting row tells nothing of the night's moves; with one, th
   const told = await handleMindOrient(t.env);
   const line = deepLine((await readDeepLastNight(t.env))!)!;
   assert.equal(told.split(line).length, 2, "once");
-  assert.ok(told.indexOf(line) < told.indexOf("**Deep archive:**"), "in Since you last landed, above the count");
-  assert.ok(told.includes("**Deep archive:** 7 memories resting\n"));
+  assert.ok(told.indexOf(line) < told.indexOf("**The deep:**"), "in Since you last landed, above the count");
+  assert.ok(told.includes("**The deep:** 7 memories resting\n"));
   assert.ok(!told.includes(`resting\n${line}`), "not under the count");
 });
 
@@ -767,7 +767,7 @@ test("orient: one line in Since you last landed, the night's count and the names
   await t.db.query(`DELETE FROM landings WHERE id > $1`, [id]);
   const out = await handleMindOrient(t.env);
   assert.equal(out.split(line).length, 2, out);
-  assert.ok(out.indexOf(line) < out.indexOf("**Deep archive:**"));
+  assert.ok(out.indexOf(line) < out.indexOf("**The deep:**"));
   // The next landing: nothing went since.
   const next = await handleMindOrient(t.env);
   assert.ok(!next.includes("Went to the deep"));
@@ -870,7 +870,7 @@ test("a move to the deep by hand is told in the next orient, by actor kind, for 
 
   // No forgetting row: orient says nothing of it.
   const plain = await handleMindOrient(t.env);
-  assert.ok(plain.includes("**Deep archive:** 4 memories resting\n"), plain);
+  assert.ok(plain.includes("**The deep:** 4 memories resting\n"), plain);
   assert.ok(!plain.includes("moved by hand"), plain);
 
   // With the row: once, in Since you last landed, above the deep archive count.
@@ -879,8 +879,8 @@ test("a move to the deep by hand is told in the next orient, by actor kind, for 
   const told = await handleMindOrient(t.env);
   assert.ok(told.includes("moved by hand (http): 2\nmoved by hand (host): 1\n"), told);
   assert.equal(told.split("moved by hand (http)").length, 2, "once, in Since you last landed");
-  assert.ok(told.indexOf("moved by hand") < told.indexOf("**Deep archive:**"));
-  assert.ok(told.includes("**Deep archive:** 4 memories resting\n"));
+  assert.ok(told.indexOf("moved by hand") < told.indexOf("**The deep:**"));
+  assert.ok(told.includes("**The deep:** 4 memories resting\n"));
   assert.ok(!told.includes("resting\nmoved by hand"), "not under the count");
 
   // The next landing has nothing since.

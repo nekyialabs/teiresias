@@ -15,14 +15,14 @@ export const ABOUT_PARAM =
 export const ABOUT_PARAM_FREE_TEXT =
   " A plain string stays the free-text about it always was (it also links, if it is exactly the name of a thing).";
 
-// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ABOUT_EDIT_PARAMS = {
   add: "Add what this memory is about, by name: a list of names or {name, weight 0 to 1, new: type}. The first is the main one unless it gives a weight.",
   remove: "Take names off what this memory is about: a list of names. A link read from the words is declined instead, so it is not offered again.",
   decline: "Decline links read from the words: a list of names. They stay as declined and are not offered again. A link you wrote yourself is removed, not declined.",
 };
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const ABOUT_SHAPE_PARAMS = {
   t: "about_add, about_remove, about_decline: the kind of memory (lessons, predictions, inner_entries, events, threads, tensions, identity, compass, images, relational_state, observations, journals).",
   id: "about_add, about_remove, about_decline: the memory's id.",
@@ -116,7 +116,6 @@ export const ABOUT_LIST_LINE = (entity: string, role: string, weight: number, st
 
 // --- mind_link list: a link read from the words can be declined (links round 2) ---
 
-// DRAFT: awaiting Simon's voice pass
 // worded: Simon, 23 Dec 2026
 /** Under the about rows of a memory that has one read from the words (the name pass's stands at once): how to say no to it. */
 export const ABOUT_LIST_DECLINE = (table: string, id: string): string =>

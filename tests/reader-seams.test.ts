@@ -44,8 +44,8 @@ test("what you're carrying: the newest own episode, with its gist; an archived e
   await t.db.query(`UPDATE events SET archived_at = NOW() WHERE title = 'Archived'`);
   const e = await readLastEpisode(t.env);
   assert.equal(e?.title, "Geese");
-  assert.equal(carryEpisodeLine(e!, "1h ago"), `Episode #${e!.id}, Geese (1h ago):\nThey went over at dusk, low, calling.`);
-  assert.equal(carryEpisodeLine({ ...e!, gist: null }, "1h ago"), `Episode #${e!.id}, Geese (1h ago)`);
+  assert.equal(carryEpisodeLine(e!, "1h ago"), `Happening #${e!.id}, Geese (1h ago):\nThey went over at dusk, low, calling.`);
+  assert.equal(carryEpisodeLine({ ...e!, gist: null }, "1h ago"), `Happening #${e!.id}, Geese (1h ago)`);
 });
 
 test("listing is not reading: graph_look's observation list records no read (Corin, 4 Oct)", async () => {
@@ -94,6 +94,6 @@ test("feel_toward: clear_id reaches a row it lists under the linked name, and sa
   const [{ id }] = (await t.db.query<{ id: number }>(
     `INSERT INTO relational_state (person, feeling, intensity) VALUES ('corvin', 'fond', 'present') RETURNING id`)).rows;
   assert.ok((await handleMindFeelToward(t.env, { person: "Corvin" })).includes(`#${id} **fond**`));
-  assert.match(await handleMindFeelToward(t.env, { person: "Corvin", clear_id: id }), new RegExp(`Deleted relational state entry #${id} for Corvin`));
-  assert.match(await handleMindFeelToward(t.env, { person: "Corvin", clear_id: id }), /No relational state entry #\d+ for Corvin\. Nothing was deleted\./);
+  assert.match(await handleMindFeelToward(t.env, { person: "Corvin", clear_id: id }), new RegExp(`Deleted feeling #${id} toward Corvin`));
+  assert.match(await handleMindFeelToward(t.env, { person: "Corvin", clear_id: id }), /There is no feeling #\d+ toward Corvin\. Nothing was deleted\./);
 });

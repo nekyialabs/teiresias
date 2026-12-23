@@ -183,12 +183,12 @@ test("a derived lesson must keep a citation (its CHECK), so one whose only evide
 test("active_carry takes about: the thread is opened, then linked; an unknown name is offered; a bad list writes nothing; a dedupe links nothing", async () => {
   await entity("Shed", "place");
   const reply = await call("active_carry", { content: "Fix the shed roof before the rain", about: ["Shed"] });
-  const tid = /^Thread created: (\S+)/.exec(reply)?.[1];
+  const tid = /^Thread opened: (\S+)/.exec(reply)?.[1];
   assert.ok(tid, reply);
   assert.match(reply, /\nAbout: Shed \(1\)\./);
   assert.deepEqual(await q(`SELECT mem_table, mem_id, role, weight, status FROM memory_entities`), [{ mem_table: "threads", mem_id: tid, role: "about", weight: 1, status: "confirmed" }]);
   const offered = await call("active_carry", { content: "Paint the fence a different colour entirely", about: ["Shed", "Fence"], force: true });
-  assert.match(offered, /Thread created: /);
+  assert.match(offered, /Thread opened: /);
   assert.match(offered, /About: Shed \(1\)\./);
   assert.match(offered, /'Fence' isn't a thing yet — create new: about \[\{name: "Fence", new: "<type>"\}\]/);
   assert.equal(await n(`entities WHERE name = 'Fence'`), 0);
@@ -197,7 +197,7 @@ test("active_carry takes about: the thread is opened, then linked; an unknown na
   assert.match(refused, /^carry: about not kept\..*Nothing was written\.$/s);
   assert.equal(await n(`threads`), threads, "a list it cannot read opens no thread");
   const again = await call("active_carry", { content: "Fix the shed roof before the rain", about: ["Shed"] });
-  if (!/^Thread created/.test(again)) assert.match(again, /About not kept: nothing was written for it to be about\./);
+  if (!/^Thread opened/.test(again)) assert.match(again, /About not kept: nothing was written for it to be about\./);
   assert.equal(await n(`memory_entities`), 2);
 });
 

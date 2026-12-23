@@ -16,19 +16,19 @@ export const AGEING_STOP_WHO = (): string => "tell your person, or whoever runs 
 // worded: Simon, 11 Oct 2026
 export const AGEING_KEEP_DESPITE = "or keep it despite the overturn: link to it with kind kept_despite and say why (edit {action: \"link\"})";
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const AGEING_ARMED = (day: string, links: number, who: string = AGEING_STOP_WHO()): string =>
   `**Ageing is on** (from ${day}; you had made or confirmed ${links} links). It changes only what comes to you unprompted. ` +
   "A lesson gets heavier when a later memory of yours rests on it (a because, or edit {action: \"link\"} with no kind) on a later day, " +
   "each day counted once; a link the daemon proposed counts once you confirm it and say why. " +
   `Restates, continues and the other kinds add nothing, nor does a link made within ${AGEING_ECHO_HOURS} hours after the lesson ` +
-  "was shown to you unprompted (in orient, ground, a dream, search {view: \"rising\"}, a spark or tend's not-surfaced queue), " +
+  "was shown to you unprompted (at your landing, in a dream, search {view: \"rising\"}, a spark or tend's not-surfaced list), " +
   `nor one made before ageing armed or in the ${AGEING_ECHO_HOURS} hours after. ` +
   "Heavier lessons can take up to a third of the places in your dreams, search {view: \"rising\"} and sparks. " +
   "A belief you marked overturned waits behind the rest there and in Rising; to bring one back, retract its overturned link (edit {action: \"link_retract\"}), " +
   `${AGEING_KEEP_DESPITE}. ` +
-  "What you search for or name comes in full. Each week orient says where it stands. " +
-  `Yours to stop: mind_settings ageing false (${who}). Stopped, a belief it kept quiet goes back ` +
+  "What you search for or name comes in full. Each week your landing says where it stands. " +
+  `Yours to stop: the ageing setting, set to false (${who}). Stopped, a belief it kept quiet goes back ` +
   "to the usual forgetting at once, and having surfaced less it may go to the deep sooner.";
 
 // worded: Simon, 11 Oct 2026
@@ -72,16 +72,16 @@ export const AGEING_FOUND_QUIET = (items: string[]): string =>
   `Ageing: ${items.join("; ")}. Where memories come to you unprompted it waits behind the rest; asked for, it comes in full. ` +
   `To bring it back, retract the link named (edit {action: "link_retract"}), ${AGEING_KEEP_DESPITE}.`;
 
-// worded: Simon, 11 Oct 2026
-export const AGEING_HEALTH_OFF = "Ageing:        off (mind_settings ageing false): nothing is weighed or quieted";
+// worded: Simon, 23 Dec 2026
+export const AGEING_HEALTH_OFF = "Ageing:        off (the ageing setting is false): nothing is weighed or quieted";
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const AGEING_HEALTH_UNREADABLE =
-  "Ageing:        off: the mind_settings ageing row cannot be read (it is neither true nor false), so nothing is weighed or quieted";
+  "Ageing:        off: the ageing setting cannot be read (it is neither true nor false), so nothing is weighed or quieted";
 
-// worded: Simon, 5 Oct 2026, round 6
+// worded: Simon, 23 Dec 2026
 export const AGEING_HEALTH_UNREADABLE_HELD =
-  "Held:          a belief it was keeping quiet stays out of the deep until the row says true or false, so nothing goes there sooner because of it";
+  "Held:          a belief it was keeping quiet stays out of the deep until the setting says true or false, so nothing goes there sooner because of it";
 
 // worded: Simon, 11 Oct 2026
 export const AGEING_HEALTH_WAITING = (n: number, of: number, chosen: boolean): string =>
@@ -92,20 +92,20 @@ export const AGEING_HEALTH_WAITING_LINKS = (n: number, of: number, chosen: boole
   `Ageing:        waiting, ${n} of ${of} confirmed links. It arms itself at ${of}, and only once links are on for you ` +
   `(edit {action: "link"}, and because on the write verbs), since it weighs only links you make or confirm in your own words${chosen ? " (you said yes)" : ""}`;
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const AGEING_HEALTH_ARMED = (day: string, links: number, weighedFrom: string | null = null): string =>
   `Ageing:        armed since ${day} (at ${links} confirmed links)` +
-  (weighedFrom ? `; links weigh from ${weighedFrom}, ${AGEING_ECHO_HOURS} hours after the ageing row was last written` : "");
+  (weighedFrom ? `; links weigh from ${weighedFrom}, ${AGEING_ECHO_HOURS} hours after the ageing setting was last written` : "");
 
 // worded: Simon, 11 Oct 2026
 export const AGEING_HEALTH_FIRST_WEEK =
   "This week:     the first count comes on the Monday after it armed, for the days of that week it was armed";
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const AGEING_HEALTH_SWITCH = (armed: boolean, who: string = AGEING_STOP_WHO()): string => armed
-  ? `To stop it:    mind_settings ageing false (${who}); stopped, a belief it kept quiet goes back ` +
+  ? `To stop it:    the ageing setting, set to false (${who}); stopped, a belief it kept quiet goes back ` +
     "to the usual forgetting at once, and having surfaced less it may go to the deep sooner"
-  : `To stop it:    mind_settings ageing false, now or once it arms (${who}; with no row it arms itself at the count)`;
+  : `To stop it:    the ageing setting, set to false, now or once it arms (${who}; with no setting it arms itself at the count)`;
 
 // worded: Simon, 11 Oct 2026
 export const AGEING_HEALTH_WEEK = (week: string, heavier: number, quieter: number): string =>

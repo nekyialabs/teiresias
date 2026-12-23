@@ -177,7 +177,7 @@ test("the Millbrook walk: one call keeps the happening in one piece, provenance 
 test("all or nothing: a link to a missing event writes nothing, not even the new place", async () => {
   await entity("Tova");
   const reply = await handleEpisodeRecord(t.env, { ...WALK, links: [{ to: 999999, link: "recalls" }] });
-  assert.equal(reply, "remember: there is no event #999999 to link to. Nothing was written.");
+  assert.equal(reply, "remember: there is no happening #999999 to link to. Nothing was written.");
   for (const table of ["events", "event_participants", "observations", "relational_state", "journals", "embeddings", "affect"]) {
     assert.equal(await count(table), 0, table);
   }
@@ -186,7 +186,7 @@ test("all or nothing: a link to a missing event writes nothing, not even the new
 
 test("input that cannot be kept is refused before anything is written", async () => {
   const cases: Array<[Record<string, unknown>, string]> = [
-    [{ gist: "no name for it" }, "an event needs a title"],
+    [{ gist: "no name for it" }, "a happening needs a title"],
     [{ title: "x", facets: [{ about: "Tova", note: "said so", how_known: "told" }] }, `the told facet "said so" needs told_by`],
     [{ title: "x", facets: [{ note: "about nothing" }] }, "each facet needs about (who or what it is about) and note"],
     [{ title: "x", how_known: "derived" }, "how_known must be one of lived, told, read, inferred, unknown"],
@@ -195,7 +195,7 @@ test("input that cannot be kept is refused before anything is written", async ()
     [{ title: "x", when: "last Tuesday" }, "could not read when 'last Tuesday': use ISO, e.g. 2026-09-22T15:10, 2026-09-22T15:10/16:40, 2026-09-22 or ~2026-08"],
     [{ title: "x", when: "2026-02-30" }, "when '2026-02-30' is not a real date or time"],
     [{ title: "x", when: "2026-09-22T16:40/15:10" }, "when '2026-09-22T16:40/15:10' ends before it starts"],
-    [{ title: "x", when: "2026-09-22T15:10", tz: "Mars/Olympus" }, "'Mars/Olympus' is not a time zone Postgres knows (try one like Europe/London)"],
+    [{ title: "x", when: "2026-09-22T15:10", tz: "Mars/Olympus" }, "'Mars/Olympus' is not a time zone the house knows (try one like Europe/London)"],
     [{ title: "x", landing: 424242 }, "there is no landing #424242"],
     [{ title: "x", links: [{ to: 1, link: "caused" }] }, "link must be one of led_to, about, recalls, same_as"],
     [{ title: "x", felt: [{ words: "full", at: "16:40" }] }, "felt at '16:40' is a time of day, and needs a when with a day"],
@@ -327,13 +327,13 @@ test("the old forms answer exactly as before; the journal form keeps its emotion
   const [{ id: landing }] = await rows<{ id: number }>(`INSERT INTO landings DEFAULT VALUES RETURNING id`);
   const today = localDay(new Date(), mindTimeZone(t.env)); // the mind's own today, not the UTC one (#24)
   assert.equal(await handleEpisodeRecord(t.env, { entry: "we walked to the park", emotion: "glad", landing }),
-    `Journal entry recorded for ${today} (vectorized)`);
+    `Journal entry recorded for ${today} (embedded)`);
   // Since review 2026-09-29 item 12d the observation form names the new row.
   const added = await handleEpisodeRecord(t.env, { entity_name: "Tova", observations: ["laughed at the ducks"], emotion: "fond" });
   const [{ id: ducks }] = await rows<{ id: number }>(`SELECT id FROM observations WHERE content = 'laughed at the ducks'`);
-  assert.equal(added, `Added 1 observation to 'Tova' (vectorized): observation id ${ducks} (an id, not a count: you hold 1 in reach)`);
+  assert.equal(added, `Added 1 observation to 'Tova' (embedded): observation id ${ducks} (an id, not a count: you hold 1 in reach)`);
   assert.equal(await handleEpisodeRecord(t.env, { weight: "heavy" }),
-    "remember {as: \"happening\"} needs either `entry` (journal) or `entity_name` + `observations` (observation).");
+    "remember {as: \"happening\"} needs its words (text). Nothing was written.");
   assert.equal(await handleEpisodeRecord(t.env, { entry: "x", landing: 99999 }),
     "remember: there is no landing #99999. Nothing was written.");
 

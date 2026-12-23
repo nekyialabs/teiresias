@@ -5,13 +5,13 @@
  * let the mind judge. The wording and the code here are this project's own.
  */
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SPINE_DIFF_DESCRIPTION =
   "Read-only. Sets each line of your spine beside what you have written yourself (your observations and journals, " +
   "not the daemon's readings or dreams): the memory that supports it most, the one that pulls hardest against it, " +
   "and how long ago each was. Names the lines nothing lately lived has touched, and a few things you keep living " +
   "that no line names. It judges nothing: you decide what it means, and any change goes through spine. " +
-  "It is off until you switch identity_diff on.";
+  "It is off until identity_diff is switched on for you.";
 
 /** spine_diff: what each parameter says. */
 export const SPINE_DIFF_PARAMS = {
@@ -130,7 +130,7 @@ export const SPINE_DIFF_THEMES_NONE =
 export const SPINE_DIFF_NONE_STALE =
   "\n**Stated, not lately lived**\nEvery line read has something of yours supporting it inside the time, or is too new to call.\n";
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const SPINE_DIFF_HOW =
   "\nHow this was read: a memory \"bears on\" a line when it shares several of the line's distinctive words" +
   " (or, with meaning search, is close in meaning), for or against: any such memory counts as the line being lived. \"Pulls against\" means it bears on the line by words and turns" +

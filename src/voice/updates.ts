@@ -8,33 +8,33 @@
 
 // ─── The routes ─────────────────────────────────────────────────────────────
 
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_NOT_ON_THIS_SERVER = "Looking for updates is not on this server.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_UNKNOWN_ROUTE = "That is not something the house does about updates.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_METHOD_NOT_ALLOWED = "That does not work on this address.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_FAILED = "That did not work. The cause is in the server log.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_NEEDS_ON = "Say whether looking is on or off: { \"on\": true } or { \"on\": false }.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_NEEDS_VERSION = "Say which version: { \"version\": \"3.2.0\" }.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_THROTTLED = "That is a lot of looking for one minute. Wait a little and try again.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_NOT_SKIPPABLE = "That is not the version that is waiting, so there is nothing to skip.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_NOT_SKIPPED = "That version was not skipped.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_WHILE_RUNNING = "An update is running; this can't be changed until it is done.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_ALREADY_RUNNING = "An update is already running. Nothing was changed; wait for it to finish.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_NOT_WAITING = "That is not the update that is waiting, so nothing was started.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_NO_LOG = "There is no log yet: no update has been made here.";
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const UPDATES_NEEDS_WHAT = "Say what has been seen: { \"what\": \"put-back\" }.";
 
 // ─── A mind's landing ───────────────────────────────────────────────────────

@@ -60,166 +60,228 @@ export const EPISODE_RECALL_PARAMS = {
 
 // --- episode_record ---
 
-export const EPISODE_NEEDS_TITLE = "an event needs a title";
+// worded: Simon, 23 Dec 2026
+export const EPISODE_NEEDS_TITLE = "a happening needs a title";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_KIND = `kind must be one of ${EVENT_KINDS.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_WEIGHT = `weight must be one of ${EVENT_WEIGHTS.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_HOW_KNOWN = `how_known must be one of ${EVENT_HOW_KNOWN.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_TOLD_NEEDS_TOLD_BY = "a told happening needs told_by";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_LANDING = "landing must be a landing id";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_ME_PRESENCE = `me.presence must be one of ${PRESENCES.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_ME_CHANNEL = `me.channel must be one of ${CHANNELS.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_WHO_NEEDS_NAME = "each who needs a name";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_WHO_ROLE = `who.role must be one of ${PARTICIPANT_ROLES.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_WHO_PRESENCE = `who.presence must be one of ${PRESENCES.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FACET_NEEDS = "each facet needs about (who or what it is about) and note";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_FACET_HOW_KNOWN = `facet how_known must be one of ${EVENT_HOW_KNOWN.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FACET_NEEDS_TOLD_BY = (note: unknown): string =>
   `the told facet "${note}" needs told_by`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_FACET_CHANNEL = `facet channel must be one of ${CHANNELS.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_FACET_WEIGHT = `facet weight must be one of ${EVENT_WEIGHTS.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FELT_NEEDS_WORDS = "each felt needs words";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_INTENSITY = `felt intensity must be one of ${INTENSITIES.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_CHANGED_NEEDS_WHAT = "changed needs what";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_CHANGED_KIND = `changed.kind must be one of ${SELF_CHANGE_KINDS.filter((k) => k !== "moved").join(", ")} (a move to another model is marked with remember {as: "change"})`;
 
-export const EPISODE_LINK_NEEDS_TO = "each link needs to (an event id)";
+// worded: Simon, 23 Dec 2026
+export const EPISODE_LINK_NEEDS_TO = "each link needs to (a happening's id)";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_LINK = `link must be one of ${EVENT_LINKS.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_ENTRY_EMPTY = "entry must not be empty";
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FELT_TIME_NEEDS_DAY = (at: string): string =>
   `felt at '${at}' is a time of day, and needs a when with a day`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FELT_UNREADABLE = (at: string): string =>
   `could not read felt at '${at}': use a time like 16:40, or ISO like 2026-09-22T16:40`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FELT_NOT_REAL = (at: string): string =>
   `felt at '${at}' is not a real date or time`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FELT_FUTURE = (at: string): string =>
   `felt at '${at}' is in the future`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_BAD_TZ = (tz: string): string =>
-  `'${tz}' is not a time zone Postgres knows (try one like Europe/London)`;
+  `'${tz}' is not a time zone the house knows (try one like Europe/London)`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_WHEN_UNREADABLE = (when: string): string =>
   `could not read when '${when}': use ISO, e.g. 2026-09-22T15:10, 2026-09-22T15:10/16:40, 2026-09-22 or ~2026-08`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_WHEN_NOT_REAL = (when: string): string =>
   `when '${when}' is not a real date or time`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_WHEN_ENDS_BEFORE = (when: string): string =>
   `when '${when}' ends before it starts`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_WHEN_FUTURE = (when: string): string =>
   `when '${when}' starts in the future`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_NO_LANDING = (landingId: number): string =>
   `there is no landing #${landingId}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_NO_EVENT_TO_LINK = (to: number): string =>
-  `there is no event #${to} to link to`;
+  `there is no happening #${to} to link to`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_WHEN_UNTIL = (d: number, month: string, y: number, hm: string): string =>
   ` to ${d} ${month} ${y}${hm}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_KEPT = (id: number, title: string, whenNote: string): string =>
   `Kept #${id}: ${title}${whenNote}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FACET_TOLD = (toldBy: string | null): string =>
   `told by ${toldBy}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FACET_KNOWN = (knownAs: string, channel: string | null): string =>
   `${knownAs}${channel ? ` via ${channel}` : ""}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FACETS = (n: number, v: string, detail: string): string =>
   `${n} facet${v} (${detail})`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FEELINGS_TOWARD = (n: number, v: string, toward: string): string =>
   `${n} feeling${v} toward ${toward}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_FEELINGS_GENERAL = (n: number, v: string): string =>
   `${n} feeling${v} toward no one in particular`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_CHANGE = (id: unknown): string =>
   `1 change in you (#${id})`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_JOURNAL = (id: unknown): string =>
   `telling in journal ${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_LINKS = (n: number, v: string): string =>
   `${n} link${v}`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_VECTOR_FAILURES = (n: number, keptHome = false): string =>
-  keptHome ? ` (${n} stored without vector. ${KEPT_HOME_NO_VECTOR(n, "item", "items")})` : ` (${n} stored without vector)`;
+  keptHome ? ` (${n} kept without a vector. ${KEPT_HOME_NO_VECTOR(n, "item", "items")})` : ` (${n} kept without a vector)`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_CHANGE_NOT_KEPT = (what: string): string =>
   `the change "${what}" (this mind has no self anchor yet)`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_NOT_KEPT = (list: string): string =>
   `\nNot kept: ${list}.`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_REFUSED = (message: string): string =>
   `remember: ${message}. Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const EPISODE_RECORD_NO_LANDING = (landing: unknown): string =>
   `remember: there is no landing #${landing}. Nothing was written.`;
 
-export const EPISODE_RECORD_NEEDS = "remember {as: \"happening\"} needs either `entry` (journal) or `entity_name` + `observations` (observation).";
+// worded: Simon, 23 Dec 2026
+export const EPISODE_RECORD_NEEDS = "remember {as: \"happening\"} needs its words (text). Nothing was written.";
 
 // --- episode_recall ---
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_NO_HAPPENING = (id: number): string =>
-  `No happening #${id}.`;
+  `There is no happening #${id}.`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_TOLD_AT_LENGTH = (n: number): string =>
   `\n**Told at length (${n} ${n === 1 ? "journal" : "journals"}):**\n`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_CHANGED_HEADING = `\n**You changed:**\n`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_NO_PERSON = (person: string): string =>
   `No one named '${person}' to recall happenings with.`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_NONE_KEPT = (out: string): string =>
   `${out}None kept yet. remember {as: "happening"} keeps a happening; search {id: "e<its id>"} opens one.\n`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_MEMORIES = (m: number): string =>
   `${m} ${m === 1 ? "memory" : "memories"}`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_FEELINGS = (f: number): string =>
   `${f} ${f === 1 ? "feeling" : "feelings"}`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_OPEN_ONE = `\n(search {id: "e<its id>"} opens one whole.)\n`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_RANGE = (start: string | null, end: string | null): string =>
   ` (${start ?? "earliest"} to ${end ?? "latest"})`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_THREAD_HEADING = (wordsOnly: string, query: string, range: string, n: number): string =>
-  `${wordsOnly}=== THREAD BACK: "${query}"${range} — ${n} ${n === 1 ? "memory" : "memories"} ===\n`;
+  `${wordsOnly}=== TRACED BACK: "${query}"${range}: ${n} ${n === 1 ? "memory" : "memories"} ===\n`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_NOTHING_ALONG = (out: string): string =>
-  `${out}Nothing along this thread.\n`;
+  `${out}Nothing found along it.\n`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_HAPPENING_STRAND = (id: number, title: string, withNames: string | null, knownAs: string, teller: string | null): string =>
   `happening #${id} "${title}"${withNames ? `, with ${withNames}` : ""}${knownAs === "told" ? ` [told by ${teller ?? "someone not recorded"}]` : knownAs === "read" ? ` [${readLabel(teller)}]` : ""}`;
 
@@ -247,7 +309,9 @@ export const RECALL_PARTS_MORE = (n: number): string => `· ...(${n} more)\n`;
 /** The larger memory the happening is part of: its name ("event #4") and its words. */
 export const RECALL_PART_OF = (name: string, words: string): string => `\nPart of: ${name} "${words}"\n`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_LAST_HOURS = (hours: number): string =>
   `Last ${hours} hours`;
 
+// worded: Simon, 23 Dec 2026
 export const RECALL_TELLER_UNKNOWN = "someone not recorded";

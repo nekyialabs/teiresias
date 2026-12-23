@@ -167,6 +167,7 @@ export const LINK_STANDING = (l: MemoryLink): string => {
  * lead of its reason, never a word of either memory), else the words it
  * read. Every daemon row carries one or the other (0043).
  */
+// worded: Simon, 23 Dec 2026
 export function linkWhy(l: MemoryLink): string | null {
   if (!l.writtenBy.startsWith("daemon:")) return null;
   const why = l.judgment?.trim() ? l.judgment : l.quote?.trim() ? LINK_WHY_QUOTE(snippet(l.quote, 60)) : null;
@@ -178,7 +179,7 @@ export const LINK_LINE = (l: MemoryLink, fromWords: string | undefined, toWords:
   `#${l.id} ${LINK_END(l.from, fromWords)} → ${LINK_END(l.to, toWords)}${l.kind ? ` (${kindSaid(l.kind)})` : ""} · ${LINK_STANDING(l)}` +
   `${l.reason ? ` · "${snippet(l.reason, 120)}"` : ""}${linkWhy(l) ? `\n${linkWhy(l)}` : ""}`;
 
-// worded: DRAFT (Fable), awaiting Simon (links round 3: the t list and the two structure kinds are new; the rest is Simon's of 5 Oct 2026)
+// worded: Simon, 23 Dec 2026 (links round 3: the t list and the two structure kinds are new; the rest is Simon's of 5 Oct 2026)
 export const BECAUSE_DESCRIPTION_ACCEPTED =
   `Optional: the memories this rests on or cites, [{t, id, kind?}], t one of ${LINK_TABLES.join(", ")}. ` +
   "Each is kept as a link from what this writes or acts on; a kind (continues, resolves, overturned, restates, resonates, " +
@@ -197,12 +198,12 @@ export const CHANGED_REASON_DESCRIPTION = "Optional: why it changed you, kept wi
 
 // --- links ---
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const TABLE_WORD: Record<FromTable, string> = {
-  observations: "observation", journals: "journal", events: "event", identity: "identity", compass: "compass",
+  observations: "observation", journals: "journal", events: "event", identity: "identity", compass: "value",
   threads: "thread", tensions: "tension", inner_entries: "want", relational_state: "feeling",
   // links round 3
-  lessons: "lesson", predictions: "prediction", images: "image",
+  lessons: "lesson", predictions: "claim", images: "image",
 };
 
 // worded: Simon, 5 Oct 2026

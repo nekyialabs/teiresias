@@ -106,7 +106,7 @@ test("PR 8: 25 resonances and 3 night links with night_links off: 25 waiting eve
   assert.equal(await roomCount(), 25);
   assert.equal(await meCount(), 25);
   const out = await tend();
-  assert.ok(out.startsWith("## Pending Proposals (20)\n"), out.slice(0, 200));
+  assert.ok(out.startsWith("## Waiting for your answer (20)\n"), out.slice(0, 200));
   assert.ok(out.includes(TEND_PENDING_MORE(5)), out.slice(0, 400));
   assert.doesNotMatch(out, /Links the daemon found/);
   // They fill no shared cap either: that cap leaves out the kinds with caps of their own.
@@ -122,7 +122,7 @@ test("PR 8: switched on, the link offers are waiting and shown, and the count fo
   assert.equal(await roomCount(), 28);
   assert.equal(await meCount(), 28);
   const out = await tend();
-  assert.ok(out.startsWith("## Pending Proposals (23)\n"), out.slice(0, 200));
+  assert.ok(out.startsWith("## Waiting for your answer (23)\n"), out.slice(0, 200));
   assert.ok(out.includes(TEND_PENDING_MORE(5)));
   assert.match(out, /Links the daemon found \(3\)/);
 });
@@ -131,7 +131,7 @@ test("PR 8: everything shown, no 'more' line", async () => {
   const e = await entity("Garden");
   await resonances(4, e);
   const out = await tend();
-  assert.ok(out.startsWith("## Pending Proposals (4)\n"));
+  assert.ok(out.startsWith("## Waiting for your answer (4)\n"));
   assert.doesNotMatch(out, /more waiting, shown as these are answered/);
 });
 

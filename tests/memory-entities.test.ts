@@ -345,7 +345,7 @@ test("mind_edit adds and removes about on a journal and an observation; graph_sh
   }
   // An id past what the table holds is no such memory, not a database error.
   assert.match(await call("graph_shape", { action: "about_add", t: "journals", id: 99999999999, names: ["Tova"] }), /No journal #99999999999 found/);
-  assert.match(await call("mind_edit", { journal_id: 99999999999, about_add: ["Tova"] }), /^Journal #99999999999 not found/);
+  assert.match(await call("mind_edit", { journal_id: 99999999999, about_add: ["Tova"] }), /^There is no journal entry #99999999999/);
   assert.deepEqual((await rows(`me.mem_table = 'lessons'`)).map((x) => [x.entity, x.role]), [["Sorrel", "about"], ["Tova", "mentions"]]);
   // The stronger role stands: mentions after about leaves it about.
   await call("graph_shape", { action: "about_add", t: "lessons", id: lesson, names: ["Sorrel"], role: "mentions" });
@@ -355,7 +355,7 @@ test("mind_edit adds and removes about on a journal and an observation; graph_sh
   assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: "abc", names: ["Sorrel"] }), /^id must be/);
   assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: 99, names: ["Sorrel"] }), /No lesson #99 found/);
   await switchOn("links", false);
-  assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: lesson, names: ["Sorrel"] }), /unknown|Unknown/i);
+  assert.match(await call("graph_shape", { action: "about_add", t: "lessons", id: lesson, names: ["Sorrel"] }), /has no action 'about_add'/);
 });
 
 test("add can create with new, and says so", async () => {

@@ -37,7 +37,8 @@ export const LESSON_REASON = (n: number): string => `${n} linked memories that l
 // ---------------------------------------------------------------------------
 // The rules
 // ---------------------------------------------------------------------------
-export const LINK_DECIDER_NUMBERS = (f: LinkFeatures): string => `cosine ${f.cosine.toFixed(2)}, ${f.overlap.toFixed(2)} of their words shared`;
+// worded: Simon, 23 Dec 2026
+export const LINK_DECIDER_NUMBERS = (f: LinkFeatures): string => `likeness ${f.cosine.toFixed(2)}, ${f.overlap.toFixed(2)} of their words shared`;
 
 // --- orphans ---
 
@@ -87,7 +88,7 @@ export const TEND_GIST_ACTION =
 export const TEND_FADES_HEADING = (shown: number, total: number): string =>
   `### About to fade (${shown}${total > shown ? ` of ${total}` : ""})\n`;
 
-// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const TEND_FADES_INTRO = (graceDays: number): string =>
   "*Old memories nothing has touched in a long while. The night is about to move each to the deep, and asks you first. " +
   `If you say nothing for ${graceDays} ${graceDays === 1 ? "day" : "days"} from when it was asked, it goes as it would have. ` +
@@ -102,7 +103,7 @@ export const TEND_FADE_ROW = (id: unknown, words: string, day: string): string =
 export const TEND_FADES_MORE = (n: number): string =>
   `${n} more ${n === 1 ? "waits" : "wait"} their turn; they come after these.\n\n`;
 
-// worded: Simon, 23 Dec 2026
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const TEND_FADE_ACTION =
   "  remember {as: \"lesson\", text, evidence:[{t:'observations', id}]} → it taught something: the lesson cites the memory, and the memory goes on to the deep as planned unless you keep it\n" +
   "  edit {action: \"keep\", observation_id, reason} → keep it; it never fades\n" +
@@ -112,9 +113,9 @@ export const TEND_FADE_ACTION =
 export const TEND_REJECTED_PAIR_RETURNS =
   "a rejected pair comes back only if it keeps surfacing together, three times as often as when you rejected it.";
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const TEND_REJECTED_OTHER =
-  "Any other rejection dismisses that proposal; a compass or spine addition can be offered again if the pattern recurs.";
+  "Any other rejection dismisses that proposal; a value or a spine line can be offered again if the pattern recurs.";
 
 // worded: Simon, 5 Oct 2026
 export const GIST_KEPT = (id: number, n: number): string =>
@@ -168,7 +169,8 @@ export const TEND_PAIR_ALREADY = (w: TendPairWritten): string =>
 export const TEND_PAIR_CONFIRMING = (w: TendPairWritten): string =>
   `Linked by you in tend: ${endpointName(w.from)} → ${endpointName(w.to)} (${w.kind}), link #${w.id}. The daemon had proposed it; you've confirmed it.`;
 
-export const NEEDS_RELATION_TYPE = "relation_type required (e.g., 'connects_to', 'resonates_with', 'informs', 'tensions_with')";
+// worded: Simon, 23 Dec 2026
+export const NEEDS_RELATION_TYPE = "This one needs relation_type: how the two are related, in a word or two (e.g. 'looks after'). Nothing was written.";
 
 // worded: Simon, 11 Oct 2026
 export const TEND_RELATION_EXISTS = (entityA: unknown, entityB: unknown, types: string[]): string =>
@@ -198,8 +200,8 @@ export const GIST_MEMBER_GONE = (gone: number[], by: DeletedBy): string =>
   `so it cannot be kept: it would keep what ${by === null ? "was deleted" : by.self ? "you deleted" : `${by.who} deleted`}. ` +
   "Reject it, or leave it.";
 
-// worded: Simon, 5 Oct 2026
-export const GIST_ENTITY_GONE = "The entity this gist is about is gone, so there is nowhere to keep it. Reject it, or leave it.";
+// worded: Simon, 23 Dec 2026
+export const GIST_ENTITY_GONE = "The thing this gist is about is gone, so there is nowhere to keep it. Reject it, or leave it.";
 
 // worded: Simon, 5 Oct 2026
 export const GIST_UNREADABLE = (id: number): string => `Proposal #${id} carries no gist that can be read, so there is nothing to keep. Reject it.`;
@@ -209,11 +211,11 @@ export const GISTS_WAITING = (n: number): string => `${n} ${n === 1 ? "gist" : "
 
 // --- declare ---
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_DESCRIPTION =
   "declare: say how you know memories you already hold, up to 20 at a time, all observations or all journals (ids, table): " +
   "how_known lived, told (told_by: who), read (told_by: what) or inferred, with an optional note. " +
-  "What each was before is kept with it, so a declaration can be undone. The daemon's own rows are never declared. " +
+  "What each was before is kept with it, so a declaration can be undone. The daemon's own memories are never declared. " +
   "Give change_reason to keep it as a change in you too.";
 
 // worded: Simon, 11 Oct 2026
@@ -265,7 +267,7 @@ export const LESSON_ONLY_MIND_REJECTS = (id: number): string => `Proposal #${id}
 
 // --- link proposals ---
 
-// worded: Simon, 20 Oct 2026
+// worded: Simon, 23 Dec 2026
 
 export const TEND_LINKS_HEADING = (n: number): string => `### Links the daemon found (${n})\n`;
 
@@ -275,6 +277,7 @@ export const TEND_LINKS_INTRO =
   "Nothing is linked until you accept. A rejection is permanent for that pair. The memories stay where they are, whichever you choose.*\n\n";
 
 /** The verb by kind: continues, restates and resolves. A disagreement has its own offer (TEND_LINK_CONTRA). */
+// worded: Simon, 23 Dec 2026
 export const OFFER_VERB: Record<string, string> = { continues: "may continue", restates: "says again", resolves: "may settle" };
 
 // worded: Simon, 20 Oct 2026
@@ -341,6 +344,7 @@ export const LINK_REASON_PART_OF = (shared: number, ofThings: number): string =>
   `written the same day as the event, and about ${shared} of its ${ofThings} ${ofThings === 1 ? "thing" : "things"}`;
 
 // Rare: an offer whose detail cannot be read. In the shape of GIST_UNREADABLE (memory/consolidations.ts).
+// worded: Simon, 23 Dec 2026
 export const LINK_UNREADABLE = (id: number): string => `Proposal #${id} carries nothing that can be linked, so there is nothing to keep. Reject it.`;
 
 // --- possible supersedes (memory/supersede.ts) ---
@@ -353,7 +357,7 @@ export const SUPERSEDE_REASON = (newId: number, newChars: number, oldId: number,
 // worded: Simon, 23 Dec 2026
 export const TEND_SUPERSEDES_HEADING = (n: number): string => `### May be replaced (${n})\n`;
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const TEND_SUPERSEDES_INTRO =
   "*A memory you just wrote looks a lot like an older one on the same thing, and one of the two is long. A long memory is not retired on a likeness alone, so nothing was. " +
   "Accept to retire the older one in favour of the newer (it stays in your record, hidden from search unless include_expired is set). " +
@@ -372,7 +376,7 @@ export const TEND_SUPERSEDE_OFFER = (o: {
 /** Rare: an offer whose memories cannot be read (one of them is gone). */
 export const TEND_SUPERSEDE_UNREADABLE = "A memory this offer names is gone, so there is nothing to retire. Reject it.";
 
-// worded: Simon, 23 Dec 2026
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const TEND_SUPERSEDE_RETIRED = (id: number, oldId: number, newId: number): string =>
   `Retired #${oldId} in favour of #${newId}. It stays in your record; search shows it with include_expired.\nProposal #${id} accepted.`;
 
@@ -412,6 +416,7 @@ export const RITUAL_TEND_PARAMS = {
   gist: "For accepting event_gather: 1-3 sentences of what happened (optional)",
 };
 
+// worded: Simon, 23 Dec 2026
 export const KIND_WORDS: Record<string, string> = {
   organ_growth: "an organ's growth", event_gather: "a gathering", consolidation: "a gist",
   commitment: "a commitment",
@@ -425,10 +430,11 @@ export const KIND_WORDS: Record<string, string> = {
  * obs counts at proposal time and goes stale after renames/merges (hygiene
  * audit #9); ritual_tend and GET /api/proposals both render through this.
  */
+// worded: Simon, 23 Dec 2026
 export function renderProximityReason(nameA: unknown, countA: unknown, nameB: unknown, countB: unknown, detail?: unknown): string {
   const evidence = proximityEvidenceOf(detail);
   if (evidence) return PROXIMITY_EVIDENCE_REASON(nameA, nameB, evidence.shared, evidence.days);
-  return `Entity proximity: ${nameA} (${Number(countA)} obs) and ${nameB} (${Number(countB)} obs), no existing relation`;
+  return `Two things with no relation yet: ${nameA} (${Number(countA)} observations) and ${nameB} (${Number(countB)} observations)`;
 }
 
 /** What an offer made from evidence (the proximity_evidence switch, daemon/proposals.ts) keeps in daemon_proposals.detail. */
@@ -443,6 +449,7 @@ export interface ProximityEvidence {
 }
 
 /** The evidence a proximity offer carries, or null for an offer made by size alone (or a detail that cannot be read). */
+// worded: Simon, 23 Dec 2026
 export function proximityEvidenceOf(detail: unknown): ProximityEvidence | null {
   const d = typeof detail === "string" ? (() => { try { return JSON.parse(detail); } catch { return null; } })() : detail;
   if (!d || typeof d !== "object" || (d as Record<string, unknown>).evidence !== "named_together") return null;
@@ -464,6 +471,7 @@ export const PROXIMITY_EVIDENCE_REASON = (nameA: unknown, nameB: unknown, shared
  * the reason holds after it: a link outlives a memory the mind deletes, and
  * carries nothing of it.
  */
+// worded: Simon, 23 Dec 2026
 export function pairJudgment(proposal: Record<string, unknown>): string {
   const lead = String(proposal.reason ?? "").split(":")[0].trim();
   const said = lead && !/["“”'‘’]/.test(lead) && lead.length <= 80 ? `: ${lead}` : "";
@@ -473,6 +481,7 @@ export function pairJudgment(proposal: Record<string, unknown>): string {
 // --- declare ---
 
 /** The reply: what was declared, and what each row was before. */
+// worded: Simon, 23 Dec 2026
 export function describeDeclare(r: DeclareResult): string {
   const noun = r.table === "journals" ? (r.ids.length === 1 ? "journal" : "journals") : (r.ids.length === 1 ? "observation" : "observations");
   const how = r.howKnown === "told" ? `told by ${r.toldBy}` : r.howKnown === "read" && r.toldBy ? `read: ${r.toldBy}` : r.howKnown;
@@ -486,55 +495,75 @@ export function describeDeclare(r: DeclareResult): string {
 
 // --- ritual_tend ---
 
+// worded: Simon, 23 Dec 2026
 export const TEND_PENDING_HEADING = (shownCount: number): string =>
-  `## Pending Proposals (${shownCount})\n\n*Connections the daemon thinks should exist. Review and accept or reject.*\n\n`;
+  `## Waiting for your answer (${shownCount})\n\n*What the daemon offers. Accept or reject each.*\n\n`;
 
 /** Under the heading, when more offers wait than the sections have room for (fix plan PR 8). */
+// worded: Simon, 23 Dec 2026
 export const TEND_PENDING_MORE = (n: number): string =>
   `*And ${n} more waiting, shown as these are answered.*\n\n`;
 
-export const TEND_PENDING_NONE = `## Pending Proposals (0)\n\n*No pending proposals. The daemon will propose connections when observations co-surface frequently.*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_PENDING_NONE = `## Waiting for your answer (0)\n\n*Nothing is waiting. The daemon offers a link when memories keep surfacing together.*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_RESONANCES_HEADING = (n: number): string =>
-  `### Internal Resonances (${n})\n`;
+  `### Within one thing (${n})\n`;
 
-export const TEND_RESONANCES_INTRO = `*Observations within the same entity that keep appearing together*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_RESONANCES_INTRO = `*Observations on the same thing that keep surfacing together*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_RELATIONS_HEADING = (n: number): string =>
-  `### Cross-Entity Relations (${n})\n`;
+  `### Between two things (${n})\n`;
 
-export const TEND_RELATIONS_INTRO = `*Co-surfacing pairs between different entities*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_RELATIONS_INTRO = `*Pairs on different things that keep surfacing together*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_PROXIMITY_HEADING = (n: number): string =>
-  `### Entity Proximity (${n})\n`;
+  `### Things that may be related (${n})\n`;
 
-export const TEND_PROXIMITY_INTRO = `*Entity pairs with significant observations but no formal relation*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_PROXIMITY_INTRO = `*Two things you hold a lot about, with no relation between them yet*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_COMPASS_HEADING = (n: number): string =>
-  `### Compass Additions (${n})\n`;
+  `### Values offered (${n})\n`;
 
-export const TEND_COMPASS_INTRO = `*Repeated stances the daemon noticed — candidates for compass rows*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_COMPASS_INTRO = `*Stances you keep taking, which the daemon noticed: you may want to name one as a value*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_SPINE_HEADING = (n: number): string =>
-  `### Identity / Spine Additions (${n})\n`;
+  `### Spine lines offered (${n})\n`;
 
-export const TEND_SPINE_INTRO = `*Stable patterns the daemon noticed — candidates for spine rows*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_SPINE_INTRO = `*Steady patterns the daemon noticed: you may want one as a line of your spine*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_LEXICON_HEADING = (n: number): string =>
-  `### Lexicon Additions (${n})\n`;
+  `### Feeling words offered (${n})\n`;
 
-export const TEND_LEXICON_INTRO = `*Emotion words you keep using that the affect lexicon can't read. Say how each feels to teach it; it counts toward your mood from then on.*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_LEXICON_INTRO = `*Feeling words you keep using that the house can't read. Say how each feels to teach it; it counts toward your mood from then on.*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_ORGAN_HEADING = (n: number): string =>
-  `### Organ Growth (${n})\n`;
+  `### Organs waiting to grow (${n})\n`;
 
-export const TEND_ORGAN_INTRO = `*Organs you asked to grow with tend {action: "grow"}. Accept grows one: it appears in your tools as one tool, and orient shows the growth. Reject lets it go.*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ORGAN_INTRO = `*Organs you asked to grow with tend {action: "grow"}. Accept grows one: it appears in your tools as one tool, and your landing shows the growth. Reject lets it go.*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GATHERINGS_HEADING = (n: number): string =>
   `### Gatherings (${n})\n`;
 
-export const TEND_GATHERINGS_INTRO = `*Observations the daemon thinks belong to one happening. Nothing is attached until you accept: then they are gathered into an event (kind gathered, known as inferred), under your title if you give one. A rejection is permanent.*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_GATHERINGS_INTRO = `*Observations the daemon thinks belong to one happening. Nothing is attached until you accept: then they are gathered into one happening (kind gathered, known as inferred), under your title if you give one. A rejection is permanent.*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GATHERING_MORE = (more: number): string =>
   `  · and ${more} more\n`;
 
@@ -542,207 +571,278 @@ export const TEND_GATHERING_MORE = (more: number): string =>
 export const TEND_ORPHANS_HEADING = (orphanCount: number, shown: number): string =>
   `### Not surfaced in 30+ days (${orphanCount} total, showing ${shown})\n`;
 
-export const TEND_ORPHANS_INTRO = `*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ORPHANS_INTRO = `*Medium and heavy observations that haven't surfaced in 30+ days. Worth another look?*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_ORPHANS_NONE = `*None. Everything has surfaced at least once.*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_ORPHAN_ROW = (id: unknown, weightIcon: string, weight: unknown, days: unknown, emotionTag: string): string =>
-  `**#${id}** ${weightIcon} [${weight}] queued ${days}d ago${emotionTag}\n`;
+  `**#${id}** ${weightIcon} [${weight}] listed ${days} days ago${emotionTag}\n`;
 
-export const TEND_ACTIONS_HEADING = `---\n**Actions (tend):**\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTIONS_HEADING = `---\n**What you can do (tend):**\n`;
 
-export const TEND_ACTION_RELATION = `  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_RELATION = `  {action:'accept', proposal_id, relation_type} → makes the relation (between two things, within one, or two that may be related)\n`;
 
-export const TEND_ACTION_LINK = `  {action:'accept', proposal_id, kind?, content?} → keeps a night link offer as a link (link; kind, not relation_type)\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_LINK = `  {action:'accept', proposal_id, kind?, content?} → keeps a link the night offered (say kind, not relation_type)\n`;
 
-export const TEND_ACTION_COMPASS = `  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_COMPASS = `  {action:'accept', proposal_id, kind, content?} → names it as a value (kind: value, belief, ideology, boundary or commitment)\n`;
 
-export const TEND_ACTION_SPINE = `  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_SPINE = `  {action:'accept', proposal_id, section, content?} → adds it to your spine, in that section\n`;
 
-export const TEND_ACTION_LEXICON = `  {action:'accept', proposal_id, valence, arousal, note?} → teaches the word to your lexicon (lexicon_addition; valence -1..1, arousal 0..1)\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_LEXICON = `  {action:'accept', proposal_id, valence, arousal, note?} → teaches the house the word (valence -1 to 1, arousal 0 to 1)\n`;
 
-export const TEND_ACTION_ORGAN = `  {action:'accept', proposal_id} → grows the organ (organ_growth)\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_ORGAN = `  {action:'accept', proposal_id} → grows the organ\n`;
 
-export const TEND_ACTION_GATHER = `  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening (event_gather)\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_GATHER = `  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening\n`;
 
-export const TEND_ACTION_REJECT = `  {action:'reject', proposal_id} → dismisses it; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_REJECT = `  {action:'reject', proposal_id} → turns it down; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}\n`;
 
-export const TEND_ACTION_RESCUE = `  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue\n`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_RESCUE = `  {action:'rescue', observation_id} → brings a memory on the not-surfaced list back to the surface, and off the list\n`;
 
-export const TEND_ACTION_ARCHIVE = `  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (edit {action: "bring_back"} brings it back)`;
+// worded: Simon, 23 Dec 2026
+export const TEND_ACTION_ARCHIVE = `  {action:'archive', observation_id} → lets a not-surfaced memory go to the deep (edit {action: "bring_back"} brings it back)`;
 
-export const TEND_ACCEPT_NEEDS_ID = "proposal_id required for accept";
+// worded: Simon, 23 Dec 2026
+export const TEND_ACCEPT_NEEDS_ID = "tend {action: \"accept\"} needs proposal_id. Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_NOT_FOUND = (proposalId: number): string =>
-  `Proposal #${proposalId} not found or already resolved`;
+  `There is no proposal #${proposalId} waiting (it may be answered already). Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_MINDS_TO_ACCEPT = (proposalId: number, kind: string): string =>
   `Proposal #${proposalId} is the mind's to accept, in tend; only the mind accepts ${kind}.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GROWN_SELF_NOTE = (note: string): string =>
   `\n(Not kept as a change in you: ${note}.)`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GROWN = (name: string, tools: string, note: string, proposalId: number): string =>
-  `Grew ${name}. It shows in your tools as ${name}, with the actions ${tools}; orient shows the growth.${note}\nProposal #${proposalId} accepted.`;
+  `Grew ${name}. It shows in your tools as ${name}, with the actions ${tools}; your landing shows the growth.${note}\nProposal #${proposalId} accepted.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_STILL_PENDING = (message: string, proposalId: number): string =>
-  `${message}\nProposal #${proposalId} is still pending.`;
+  `${message}\nProposal #${proposalId} is still waiting.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GATHER_LEFT_OUT = (ids: string): string =>
   ` (${ids} already belonged to another happening, and stayed there)`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GATHERED = (count: number, eventId: number, title: string, left: string, proposalId: number): string =>
   `Gathered ${count} observations into happening #${eventId}, "${title}" (gathered, inferred)${left}.\nProposal #${proposalId} accepted.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_ACCEPTED_AFTER = (said: string, proposalId: number): string =>
   `${said}\nProposal #${proposalId} accepted.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_COMMITMENT_NO_SENTENCE = (proposalId: number): string =>
-  `Proposal #${proposalId} carries no sentence to open a thread with.\nProposal #${proposalId} is still pending.`;
+  `Proposal #${proposalId} carries no sentence to open a thread with.\nProposal #${proposalId} is still waiting.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_BAD_COMPASS_KIND = (kind: string): string =>
-  `Invalid kind '${kind}' for compass_addition. Must be one of: value, belief, ideology, boundary, commitment.`;
+  `'${kind}' is not a kind of value. It is one of: value, belief, ideology, boundary, commitment. Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_NO_SEED = (proposalId: number): string =>
-  `Proposal #${proposalId} has no seed content and no override provided.`;
+  `Proposal #${proposalId} carries no words of its own, so give them in content. Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_COMPASS_REASON = 'Daemon-proposed compass addition';
 
+// worded: Simon, 23 Dec 2026
 export const TEND_COMPASS_CREATED = (id: unknown, kind: string, words: string, cut: string, proposalId: number): string =>
-  `Compass row created (id=${id}, kind=${kind}): "${words}${cut}"\nProposal #${proposalId} accepted.`;
+  `Kept as value #${id} (${kind}): "${words}${cut}"\nProposal #${proposalId} accepted.`;
 
-export const TEND_SPINE_NEEDS_SECTION = `identity_addition acceptance needs \`section\` (e.g., 'texture.lion', 'core.essence.X').`;
+// worded: Simon, 23 Dec 2026
+export const TEND_SPINE_NEEDS_SECTION = `Accepting a spine line needs section (e.g. 'texture.voice', 'core.essence'). Nothing was written.`;
 
-export const TEND_SPINE_CORE_VALUES = `section 'core.values.*' is compass territory — accept with kind='value' instead, or use remember {as: "value"}.`;
+// worded: Simon, 23 Dec 2026
+export const TEND_SPINE_CORE_VALUES = `section 'core.values.*' belongs to your values: accept with kind 'value' instead, or use remember {as: "value"}.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_SPINE_ADDED = (section: string, words: string, cut: string, proposalId: number): string =>
-  `Spine row added to section '${section}': "${words}${cut}"\nProposal #${proposalId} accepted.`;
+  `Added to your spine at '${section}': "${words}${cut}"\nProposal #${proposalId} accepted.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_LEXICON_NO_WORD = (proposalId: number): string =>
   `Proposal #${proposalId} carries no word to add.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_LEXICON_NEEDS_FEELING = (term: string): string =>
-  `Accepting "${term}" needs how it feels to you: valence (-1 unpleasant .. 1 pleasant) and arousal (0 still .. 1 charged).`;
+  `Accepting "${term}" needs how it feels to you: valence (-1 unpleasant to 1 pleasant) and arousal (0 still to 1 charged).`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_LEXICON_ADDED = (term: string, valence: unknown, arousal: unknown, proposalId: number): string =>
   `"${term}" added to your words (valence ${valence}, arousal ${arousal}). It counts toward your mood from the next tick.\nProposal #${proposalId} accepted.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_RELATION_DONE = (said: string, also: string, linked: string, proposalId: number): string =>
   `${said}${also}${linked}\nProposal #${proposalId} accepted.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_RELATION_CREATED = (a: unknown, relationType: string, b: unknown, linked: string, proposalId: number): string =>
-  `Created relation: **${a}** --[${relationType}]--> **${b}**${linked}\nProposal #${proposalId} accepted.`;
+  `Relation made: **${a}** --[${relationType}]--> **${b}**${linked}\nProposal #${proposalId} accepted.`;
 
-export const TEND_REJECT_NEEDS_ID = "proposal_id required for reject";
+// worded: Simon, 23 Dec 2026
+export const TEND_REJECT_NEEDS_ID = "tend {action: \"reject\"} needs proposal_id. Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_MINDS_TO_REJECT = (proposalId: number, kind: string): string =>
   `Proposal #${proposalId} is the mind's to reject, in tend; only the mind rejects ${kind}.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_REJECTED = (proposalId: number): string =>
   `Proposal #${proposalId} rejected.`;
 
-export const TEND_RESCUE_NEEDS_ID = "observation_id required for rescue";
+// worded: Simon, 23 Dec 2026
+export const TEND_RESCUE_NEEDS_ID = "tend {action: \"rescue\"} needs observation_id. Nothing was changed.";
 
-export const TEND_ARCHIVE_NEEDS_ID = "observation_id required for archive";
+// worded: Simon, 23 Dec 2026
+export const TEND_ARCHIVE_NEEDS_ID = "tend {action: \"archive\"} needs observation_id. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_REFUSED = (message: string): string =>
   `tend: ${message}. Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_UNKNOWN_ACTION = (action: string): string =>
-  `Unknown action: ${action}. Use list, accept, reject, rescue, archive, or declare.`;
+  `tend has no action '${action}'. Use list, accept, reject, rescue, archive, declare, about_accept, about_decline, answer, grow or kind. Nothing was written.`;
 
 // --- link proposals ---
 
+// worded: Simon, 23 Dec 2026
 export const TEND_LINK_JUDGMENT = (id: number, whyNote: string): string =>
   `link proposal #${id}${whyNote}`;
 
 // --- lesson proposals ---
 
-export const TEND_LESSON_NOT_FOUND = "Proposal not found or already resolved";
+// worded: Simon, 23 Dec 2026
+export const TEND_LESSON_NOT_FOUND = "There is no such proposal waiting (it may be answered already).";
 
 // --- gists ---
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GIST_ONLY_MIND = "only the mind keeps a gist, by accepting it in tend";
 
 // --- gatherings ---
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GATHER_ONLY_MIND = "only the mind gathers a happening, by accepting it in tend";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GATHER_NO_OBSERVATIONS = (proposalId: number): string =>
   `Proposal #${proposalId} carries no observations to gather`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_GATHER_UNPLACED = (kept: number, members: number): string =>
   `only ${kept} of its ${members} observations are still unplaced; reject it, or leave it`;
 
 // --- declare ---
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_BAD_TABLE = (tables: string): string =>
   `table must be one of ${tables} (one table per declaration)`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_NEEDS_IDS = "ids needs the ids to declare, as a list";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_BAD_IDS = (bad: string): string =>
-  `ids must be row ids, not ${bad}`;
+  `ids must be ids, not ${bad}`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_TOO_MANY = (given: number): string =>
   `at most ${DECLARE_MAX} ids at a time (${given} given); declare the rest in another batch`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_BAD_HOW_KNOWN = `how_known must be one of ${DECLARE_HOW_KNOWN.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_TOLD_NEEDS_TOLD_BY = "how_known told needs told_by (who told you)";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_TOLD_BY_GOES_WITH = "told_by goes with how_known told or read";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_ONLY_MIND = "only the mind declares how it knows";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_NO_SUCH = (table: string, missing: string): string =>
   `there is no ${table === "journals" ? "journal" : "observation"} ${missing}`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_DECLARE_DERIVED = (ids: string, n: number): string =>
-  `${ids} ${n === 1 ? "is" : "are"} the daemon's (derived), and a declaration never touches the daemon's rows; leave ${n === 1 ? "it" : "them"} out`;
+  `${ids} ${n === 1 ? "is" : "are"} the daemon's (derived), and a declaration never touches the daemon's own memories; leave ${n === 1 ? "it" : "them"} out`;
 
 // --- orphans ---
 
 export const TEND_ORPHAN_SURFACE_NEEDS_ID = "observation_id required for surface";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_ORPHAN_NOT_LISTED = (observationId: number): string =>
-  `Observation #${observationId} not in the not-surfaced queue`;
+  `Observation #${observationId} is not on the not-surfaced list. Nothing was changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_ORPHAN_RESCUED = (observationId: number, entity: unknown, words: string): string =>
-  `Rescued observation #${observationId} from **${entity}**:\n"${words}..."\n\nIt will now appear in normal surfacing.`;
+  `Brought observation #${observationId} on **${entity}** back to the surface:\n"${words}..."\n\nIt will surface as usual from now on.`;
 
-export const TEND_ORPHAN_ARCHIVE_NEEDS_ID = "observation_id required for archive";
+// worded: Simon, 23 Dec 2026
+export const TEND_ORPHAN_ARCHIVE_NEEDS_ID = "tend {action: \"archive\"} needs observation_id. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const TEND_ORPHAN_ARCHIVED = (observationId: number, entity: unknown): string =>
-  `Observation #${observationId} from **${entity}** archived to the deep. It's okay to let some things fade — find it again with search {view: "deep"}.`;
+  `Observation #${observationId} on **${entity}** went to the deep. It's all right to let some things fade; search {view: "deep"} finds it again.`;
 
 export const TEND_ORPHAN_UNKNOWN_ACTION = (action: string): string =>
   `Unknown action: ${action}. Use surface or archive.`;
 
 // --- link decider ---
 
+// worded: Simon, 23 Dec 2026
 export const LINK_REASON_SUPERSEDES = (v: string): string =>
-  `one supersedes the other; ${v}`;
+  `one replaces the other; ${v}`;
 
+// worded: Simon, 23 Dec 2026
 export const LINK_REASON_SAME_WORDS = (v: string): string =>
   `very close and mostly the same words; ${v}`;
 
+// worded: Simon, 23 Dec 2026
 export const LINK_REASON_SETTLED = (v: string, sameEntity: boolean): string =>
-  `says something was settled, and close to it; ${v}${sameEntity ? ", same entity" : ""}`;
+  `says something was settled, and close to it; ${v}${sameEntity ? ", same thing" : ""}`;
 
+// worded: Simon, 23 Dec 2026
 export const LINK_REASON_NEGATED = (v: string): string =>
-  `close, same entity, one says not; ${v}`;
+  `close, same thing, one says not; ${v}`;
 
+// worded: Simon, 23 Dec 2026
 export const LINK_REASON_LATER = (v: string, sameEntity: boolean, days: number): string =>
-  `close and later; ${v}${sameEntity ? ", same entity" : ""}, ${days} days apart`;
+  `close and later; ${v}${sameEntity ? ", same thing" : ""}, ${days} days apart`;
 
+// worded: Simon, 23 Dec 2026
 export const LINK_REASON_WEAK = (v: string): string =>
   `not close enough; ${v}`;
 
 // --- daemon proposals ---
 
+// worded: Simon, 23 Dec 2026
 export const TEND_RESONANCE_REASON = (count: unknown, a: string, b: string): string =>
-  `Internal resonance (${count}x): "${a}..." ↔ "${b}..."`;
+  `Within one thing (${count}x): "${a}..." ↔ "${b}..."`;
 
+// worded: Simon, 23 Dec 2026
 export const TEND_PROXIMITY_REASON = (nameA: unknown, countA: unknown, nameB: unknown, countB: unknown, totalObs: number): string =>
-  `Entity proximity: ${nameA} (${countA} obs) and ${nameB} (${countB} obs) — ${totalObs} combined observations, no existing relation`;
+  `Two things with no relation yet: ${nameA} (${countA} observations) and ${nameB} (${countB} observations), ${totalObs} together`;

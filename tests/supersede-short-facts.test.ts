@@ -72,7 +72,7 @@ test("two short facts at the bar: the newer retires the older on its own, as it 
   assert.equal(r[0].superseded_by, r[1].id);
   assert.equal(r[1].supersedes, r[0].id);
   assert.ok(r[0].valid_until, "the older is retired");
-  assert.match(reply, /Superseded 1 older observation/);
+  assert.match(reply, /Replaced 1 older observation/);
   assert.deepEqual(await offers(), [], "nothing is offered for a short pair");
 });
 
@@ -177,7 +177,7 @@ test("accepting retires the older; the mind alone may, and the answer is kept", 
   assert.equal(r[1].supersedes, r[0].id);
   assert.ok(r[0].valid_until);
   assert.equal((await offers())[0].status, "accepted");
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: o.id }), /it may be answered already/);
 });
 
 test("rejecting keeps both, keeps the row, and that pair is never offered again", async () => {
@@ -207,7 +207,7 @@ test("accepting when the newer one is gone leaves the offer pending; when the ol
   await t.db.query(`UPDATE observations SET archived_at = NOW() WHERE id = $1`, [o.to_obs_id]);
   const said = await handleMindProposals(t.env, { action: "accept", proposal_id: o.id });
   assert.match(said, /#2 is no longer a current memory/);
-  assert.match(said, /Proposal #\d+ is still pending/);
+  assert.match(said, /Proposal #\d+ is still waiting/);
   assert.equal((await offers())[0].status, "pending");
   assert.equal((await rows())[0].superseded_by, null);
 

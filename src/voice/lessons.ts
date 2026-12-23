@@ -95,19 +95,26 @@ export const LESSON_OUTCOME_PARAMS = {
 
 // --- lesson_* ---
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_LIST_WHEN = (cue: string): string =>
   `when: ${cue}`;
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_LIST_HELPED = (uses: number): string =>
   `helped ${uses === 1 ? "once" : `${uses} times`}`;
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_LIST_WRONG = (wrong: number): string =>
   `wrong ${wrong === 1 ? "once" : `${wrong} times`}`;
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_EVIDENCE_NOT_LIST = "it is not a list of {t, id}";
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_EVIDENCE_ITEM = "an item is not {t, id}";
 
+// worded: Simon, 23 Dec 2026
 export const LESSON_EVIDENCE_BAD_TABLE = `t must be one of ${LESSON_EVIDENCE_TABLES.join(", ")}`;
 
-export const LESSON_EVIDENCE_BAD_ID = "id must be a row id";
+// worded: Simon, 23 Dec 2026
+export const LESSON_EVIDENCE_BAD_ID = "id must be a memory's id";

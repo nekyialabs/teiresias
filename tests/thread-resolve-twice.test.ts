@@ -31,7 +31,7 @@ const row = async (id: string) =>
     `SELECT status, resolution, notes, resolved_at, resolved_at::text AS stamp FROM threads WHERE id = $1`, [id])).rows[0];
 const hasVector = async (id: string) => (await t.db.query(`SELECT 1 FROM embeddings WHERE id = $1`, [`thread-${id}`])).rows.length === 1;
 const open = async (content: string) =>
-  /Thread created: (\S+)/.exec(await handleMindThread(t.env, { action: "add", content }))![1];
+  /Thread opened: (\S+)/.exec(await handleMindThread(t.env, { action: "add", content }))![1];
 /** Backdate the resolution time, so a replaced time would show. */
 const backdate = (id: string) => t.db.query(`UPDATE threads SET resolved_at = '2020-01-02 03:04:05+00' WHERE id = $1`, [id]);
 
@@ -127,7 +127,7 @@ test("HTTP resolve of an unknown thread id answers 404 with a not-found error, n
   const res = await http("thread-nope", "x");
   assert.equal(res.status, 404);
   assert.deepEqual(await res.json(), { error: THREAD_HTTP_NOT_FOUND("thread-nope") });
-  assert.equal(THREAD_HTTP_NOT_FOUND("thread-nope"), "Thread thread-nope not found");
+  assert.equal(THREAD_HTTP_NOT_FOUND("thread-nope"), "There is no thread thread-nope.");
 });
 
 // --- the other doors ---

@@ -154,7 +154,7 @@ test("a named mood is shown as before", async () => {
   })]);
   assert.ok((await handleMindHealth(t.env)).includes("Current Mood:   tender (medium)\n"));
   const orient = await handleMindOrient(t.env);
-  assert.match(orient, /Mood, the daemon's reading[^\n]*: tender — calm-warm \(valence \+0\.4, arousal 0\.3\)\n/);
+  assert.match(orient, /Mood, the daemon's reading[^\n]*: tender: calm-warm \(valence \+0\.4, arousal 0\.3\)\n/);
   assert.ok(!orient.includes(TOO_FEW_LINE.split(": ").at(-1)!));
   await memory("the lamp by the stairs");
   assert.match(await handleMindSurface(t.env, {}), /\*Mood: tender/, "a named mood still tints the surface");

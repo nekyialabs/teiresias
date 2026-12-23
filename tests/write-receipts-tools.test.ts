@@ -96,7 +96,7 @@ test("active_carry: a retried thread is opened once, even with the embedder down
   restoreEmbedder = setEmbedderForTests(async () => { throw new Error("embedder down"); });
   const r = await twice("active_carry", { content: "Find the window seat" }, "threads");
   assertRetried("active_carry", r, 1);
-  assert.match(r.first.text, /^Thread created:/);
+  assert.match(r.first.text, /^Thread opened:/);
 });
 
 test("active_carry with the embedder up: the second is met by the receipt, not by the dedupe", async () => {
@@ -223,7 +223,7 @@ test("compass_assert, compass_refuse, compass_calibrate and compass_hold with a 
   // Naming a row: a retry is met with the first answer, not with "already exists".
   const named = await twice("compass_assert", { content: "Keep the window open", kind: "value" }, "compass");
   assertRetried("compass_assert", named, 2);
-  assert.match(named.first.text, /Compass row created/);
+  assert.match(named.first.text, /Kept as value/);
 });
 
 test("a spine_amend that does nothing (a removal of nothing) takes no receipt", async () => {
@@ -263,7 +263,7 @@ test("mind_sit: the same note on the same memory is written once; another note i
   assert.equal(await sitCount(), 2);
   // A sit on a memory that is not there takes no receipt.
   const none = await call("mind_sit", { observation_id: 99, sit_note: "Nothing there" });
-  assert.match(none.text, /not found/i);
+  assert.match(none.text, /no such observation/);
   assert.equal(await count("write_receipts"), 3, "the write of the memory and the two sits, none for the sit that found nothing");
 });
 

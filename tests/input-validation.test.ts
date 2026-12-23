@@ -47,13 +47,13 @@ const tool = (name: string) => TOOLS.find((x) => x.name === name)!;
 test("an observation that is empty, blank or not text refuses the whole write, says which, and writes nothing", async () => {
   for (const bad of [["fine", "", "also fine"], ["fine", "   \n"], ["fine", 7], [null], [{ text: "x" }], [["nested"]]]) {
     const reply = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: bad });
-    assert.match(reply, /^Error: observation \d+ is empty or is not text\. Each one needs words of its own\. Nothing was written\.$/, JSON.stringify(bad));
+    assert.match(reply, /^observation \d+ is empty or is not text\. Each one needs words of its own\. Nothing was written\.$/, JSON.stringify(bad));
   }
   assert.equal(await count(), 0);
   assert.equal((await t.db.query(`SELECT 1 FROM entities`)).rows.length, 0, "and no entity was made for it");
   // The same on the entity path.
   const entity = await handleMindWrite(t.env, { type: "entity", name: "Linnet", observations: ["a", ""] });
-  assert.match(entity, /^Error: observation 2 is empty or is not text\. Each one needs words of its own\. Nothing was written\.$/);
+  assert.match(entity, /^observation 2 is empty or is not text\. Each one needs words of its own\. Nothing was written\.$/);
   assert.equal(await count(), 0);
   // A thing that is not a list at all.
   assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: { a: 1 } }), /must be an array of strings/);
@@ -63,14 +63,14 @@ test("an observation that is empty, blank or not text refuses the whole write, s
 test("what minds send is still taken: a JSON array in a string, and a plain string as one observation, on both paths", async () => {
   assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: '["one","two"]' }), /Added 2 observations/);
   assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: "just one" }), /Added 1 observation /);
-  assert.match(await handleMindWrite(t.env, { type: "entity", name: "Linnet", observations: '["a","b"]' }), /created\/updated with 2 observations/);
+  assert.match(await handleMindWrite(t.env, { type: "entity", name: "Linnet", observations: '["a","b"]' }), /made or updated, with 2 observations/);
   // On the entity path a plain string used to be dropped without a word; it is the one observation it looks like.
-  assert.match(await handleMindWrite(t.env, { type: "entity", name: "Birch", observations: "tall and pale" }), /created\/updated with 1 observation /);
+  assert.match(await handleMindWrite(t.env, { type: "entity", name: "Birch", observations: "tall and pale" }), /made or updated, with 1 observation /);
   assert.equal(await count(), 6);
   // A JSON string that opens like a list but is not one is one observation too, as on the observation path.
   assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova", observations: "[not json" }), /Added 1 observation /);
   // And an entity with none is an entity with none.
-  assert.match(await handleMindWrite(t.env, { type: "entity", name: "Empty" }), /created\/updated with 0 observations/);
+  assert.match(await handleMindWrite(t.env, { type: "entity", name: "Empty" }), /made or updated, with 0 observations/);
 });
 
 test("a write that fails part-way for any reason says which observations were kept", async () => {

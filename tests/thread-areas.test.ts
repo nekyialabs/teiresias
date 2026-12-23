@@ -45,14 +45,14 @@ const setting = async (key: string, value: unknown) => {
   );
   resetToolSurfaceForTests();
 };
-const idOf = (reply: string) => /Thread created: (\S+)/.exec(reply)![1];
+const idOf = (reply: string) => /Thread opened: (\S+)/.exec(reply)![1];
 const row = async (id: string) => (await t.db.query<Record<string, any>>(`SELECT * FROM threads WHERE id = $1`, [id])).rows[0];
 const versions = async (id: string) => (await t.db.query<Record<string, any>>(`SELECT * FROM thread_versions WHERE thread_id = $1 ORDER BY version_num`, [id])).rows;
 const area = (params: Record<string, unknown>) => handleActiveArea(t.env, params);
 
 test("thread_areas off: active_carry ignores the new parameters and the tool list is the list it was", async () => {
   const reply = await handleActiveCarry(t.env, { content: "write the essay", title: "Essay", area: "research", waiting_on: "Tova", resurface_at: "2026-11-01", people: ["Tova"] });
-  assert.match(reply, /^Thread created: \S+\nwrite the essay$/);
+  assert.match(reply, /^Thread opened: \S+\nwrite the essay$/);
   const r = await row(idOf(reply));
   assert.equal(r.title, null);
   assert.equal(r.area_id, null);
@@ -163,7 +163,7 @@ test("active_carry with thread_areas on: title, area, waiting_on (and its entity
     content: "ask about the appointment", title: "Appointment", area: "tova care", waiting_on: "Tova", waiting_until: "2026-10-25",
     resurface_at: "2026-10-24", people: ["tova", "Sorrel"],
   });
-  assert.match(reply, /^Thread created: \S+\nask about the appointment$/);
+  assert.match(reply, /^Thread opened: \S+\nask about the appointment$/);
   const id = idOf(reply);
   const r = await row(id);
   assert.equal(r.title, "Appointment");
@@ -189,7 +189,7 @@ test("active_carry with thread_areas on: a bad area, date, title or person is re
   assert.equal(await handleActiveCarry(t.env, { content: "x", resurface_at: "next week" }), '"next week" is not a day; use YYYY-MM-DD. Nothing was opened.');
   assert.equal(await handleActiveCarry(t.env, { content: "x", waiting_until: "2026-02-30" }), '"2026-02-30" is not a day; use YYYY-MM-DD. Nothing was opened.');
   assert.equal(await handleActiveCarry(t.env, { content: "x", title: "t".repeat(81) }), "A title is at most 80 characters; that one is 81. Nothing was opened.");
-  assert.equal(await handleActiveCarry(t.env, { content: "x", people: ["Nobody"] }), 'No one called "Nobody" is in your entities. Nothing was opened.');
+  assert.equal(await handleActiveCarry(t.env, { content: "x", people: ["Nobody"] }), 'No one called "Nobody" is among your things. Nothing was opened.');
   assert.equal(await open(), 0);
 });
 

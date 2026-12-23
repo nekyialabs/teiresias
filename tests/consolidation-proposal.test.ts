@@ -445,8 +445,8 @@ test("the ledger rows it writes change nothing a mind without its own row reads:
   assert.ok(!withRows.health.includes(HEALTH_DEEP_LABEL));
   assert.ok(withRows.orient.includes("**Since you last landed"), withRows.orient);
   assert.ok(withRows.orient.includes("**Land here first.**"));
-  assert.ok(withRows.tend.includes("proximity"), withRows.tend);
-  assert.ok(withRows.orient.includes("**Deep archive:** 3 memories resting\n"), withRows.orient);
+  assert.ok(withRows.tend.includes("may be related"), withRows.tend);
+  assert.ok(withRows.orient.includes("**The deep:** 3 memories resting\n"), withRows.orient);
   await t.db.exec(`DELETE FROM deep_moves`);
   assert.deepEqual(await texts(), withRows);
   await t.db.query(`INSERT INTO deep_moves (observation_id, move, by, rule) SELECT unnest($1::int[]), 'to_deep', 'daemon:archive', 'consolidation'`,
@@ -975,7 +975,7 @@ test("ritual_tend lists the gist with its memories, and only the mind disposes o
   const { members, proposal } = await offerOne();
   const gist = String(proposal.detail.gist);
   const list = await tend();
-  assert.ok(list.startsWith("## Pending Proposals (1)\n"), list);
+  assert.ok(list.startsWith("## Waiting for your answer (1)\n"), list);
   const offer = TEND_GIST_OFFER(proposal.id, 3, "Tova", gist);
   assert.equal(offer, `**#${proposal.id}** A gathering of 3 memories about Tova, offered as one line: "${gist}". The 3 stay where they are.\n`);
   const lines = members.map((id, i) => `  · #${id} Tova memory ${i}: the rowan by the gate, the week the rain would not stop\n`).join("");
@@ -1028,7 +1028,7 @@ test("accept: the daemon's reading kept beside its memories, derived and cited a
   assert.equal(p.status, "accepted");
   assert.equal(p.detail.accepted_as, gist.id);
   // Accepted once: again is refused, nothing more written.
-  assert.match(await tend({ action: "accept", proposal_id: proposal.id }), /not found or already resolved/);
+  assert.match(await tend({ action: "accept", proposal_id: proposal.id }), /it may be answered already/);
   assert.equal((await rows(`SELECT 1 FROM observations WHERE source = 'consolidated'`)).length, 1);
 });
 
@@ -1150,7 +1150,7 @@ test("a memory deleted since the offer is named in the list and stops the accept
   assert.ok((await tend()).includes(TEND_GIST_GONE([members[1]])));
   const refused = await tend({ action: "accept", proposal_id: proposal.id });
   // A raw delete records nothing in the removals ledger: who is not said.
-  assert.equal(refused, `${GIST_MEMBER_GONE([members[1]], null)}\nProposal #${proposal.id} is still pending.`);
+  assert.equal(refused, `${GIST_MEMBER_GONE([members[1]], null)}\nProposal #${proposal.id} is still waiting.`);
   assert.ok(!refused.includes("you deleted"), refused);
   assert.equal(GIST_MEMBER_GONE([7], { self: true }), "#7 is gone since this gist was offered, so it cannot be kept: it would keep what you deleted. Reject it, or leave it.");
   assert.equal(GIST_MEMBER_GONE([7, 8], { self: false, who: "dashboard (through the API)" }),
@@ -1175,7 +1175,7 @@ test("a gist's words go on reject, and when a memory it gathered is deleted, wha
   await consolidateRelatedObservations(t.env, 3, model.generate);
   assert.equal(model.calls.length, 0, "rejected and blank, still the same gathering");
   // Rejected again: nothing more.
-  assert.match(await tend({ action: "reject", proposal_id: tova.proposal.id }), /not found or already resolved/);
+  assert.match(await tend({ action: "reject", proposal_id: tova.proposal.id }), /it may be answered already/);
 
   // A member deleted with mind_delete while the gist waits: the words go,
   // the list says why and names what is gone, and the gist can only be rejected.
@@ -1190,9 +1190,9 @@ test("a gist's words go on reject, and when a memory it gathered is deleted, wha
   assert.ok(list.includes(TEND_GIST_GONE([linnet.members[1]])), list);
   assert.ok(!list.includes(String(linnet.proposal.detail.gist)), "the words are not shown");
   assert.equal(await tend({ action: "accept", proposal_id: linnet.proposal.id }),
-    `${GIST_MEMBER_GONE([linnet.members[1]], { self: true })}\nProposal #${linnet.proposal.id} is still pending.`);
+    `${GIST_MEMBER_GONE([linnet.members[1]], { self: true })}\nProposal #${linnet.proposal.id} is still waiting.`);
   assert.equal(await tend({ action: "accept", proposal_id: linnet.proposal.id, content: "my words" }),
-    `${GIST_MEMBER_GONE([linnet.members[1]], { self: true })}\nProposal #${linnet.proposal.id} is still pending.`);
+    `${GIST_MEMBER_GONE([linnet.members[1]], { self: true })}\nProposal #${linnet.proposal.id} is still waiting.`);
   assert.equal(await tend({ action: "reject", proposal_id: linnet.proposal.id }), `Proposal #${linnet.proposal.id} rejected.`);
 
   // An accepted offer: its words go from the offer, and the gist kept from it stays as it was.
@@ -1214,7 +1214,7 @@ test("a gist's words go on reject, and when a memory it gathered is deleted, wha
   const foreign = await offer(elm.members, "a reading of Elm");
   // An offer that gathered none of them keeps its words.
   const apart = await offer(ash.ids.slice(5, 8), "a reading of three of Ash");
-  assert.match(await handleMindDelete(t.env, { entity_name: "Elm", confirm: true }), /^Deleted entity 'Elm'/);
+  assert.match(await handleMindDelete(t.env, { entity_name: "Elm", confirm: true }), /^Deleted the thing 'Elm'/);
   const gistOf = async (id: number) => (await rows<{ gist: string }>(`SELECT detail ->> 'gist' AS gist FROM daemon_proposals WHERE id = $1`, [id]))[0].gist;
   assert.equal(await gistOf(foreign), FRAGMENT_REMOVED);
   assert.equal(await gistOf(apart), "a reading of three of Ash");
@@ -1227,7 +1227,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
   const pending = async (id: number) => {
     const list = await tend();
     const refused = await tend({ action: "accept", proposal_id: id });
-    assert.match(refused, new RegExp(`\\nProposal #${id} is still pending\\.$`));
+    assert.match(refused, new RegExp(`\\nProposal #${id} is still waiting\\.$`));
     return { list, refused };
   };
 
@@ -1245,7 +1245,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
   let seen = await pending(tova.proposal.id);
   assert.ok(seen.list.includes(`${TEND_GIST_BLANKED(tova.proposal.id, 3, "Tova", dashboard)}`), seen.list);
   assert.ok(seen.list.includes(TEND_GIST_GONE([tova.members[1]])), seen.list);
-  assert.equal(seen.refused, `${GIST_MEMBER_GONE([tova.members[1]], dashboard)}\nProposal #${tova.proposal.id} is still pending.`);
+  assert.equal(seen.refused, `${GIST_MEMBER_GONE([tova.members[1]], dashboard)}\nProposal #${tova.proposal.id} is still waiting.`);
   for (const text of [seen.list, seen.refused]) assert.ok(!/you deleted/.test(text), text);
   assert.equal(await tend({ action: "reject", proposal_id: tova.proposal.id }), `Proposal #${tova.proposal.id} rejected.`);
 
@@ -1263,7 +1263,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
   seen = await pending(linnet.proposal.id);
   assert.ok(seen.list.includes(TEND_GIST_BLANKED(linnet.proposal.id, 3, "Linnet", two)), seen.list);
   assert.ok(seen.list.includes(TEND_GIST_GONE([linnet.members[0], linnet.members[2]])), seen.list);
-  assert.equal(seen.refused, `${GIST_MEMBER_GONE([linnet.members[0], linnet.members[2]], two)}\nProposal #${linnet.proposal.id} is still pending.`);
+  assert.equal(seen.refused, `${GIST_MEMBER_GONE([linnet.members[0], linnet.members[2]], two)}\nProposal #${linnet.proposal.id} is still waiting.`);
   for (const text of [seen.list, seen.refused]) assert.ok(!/you deleted/.test(text), text);
   assert.equal(await tend({ action: "reject", proposal_id: linnet.proposal.id }), `Proposal #${linnet.proposal.id} rejected.`);
 
@@ -1276,7 +1276,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
     "**#7** A gathering of 3 memories about Ash. Its line is not kept: one of the memories it read was deleted.\n");
   seen = await pending(ash.proposal.id);
   assert.ok(seen.list.includes(TEND_GIST_BLANKED(ash.proposal.id, 3, "Ash", null)), seen.list);
-  assert.equal(seen.refused, `${GIST_MEMBER_GONE([ash.members[0], ash.members[1]], null)}\nProposal #${ash.proposal.id} is still pending.`);
+  assert.equal(seen.refused, `${GIST_MEMBER_GONE([ash.members[0], ash.members[1]], null)}\nProposal #${ash.proposal.id} is still waiting.`);
   for (const text of [seen.list, seen.refused]) assert.ok(!/you deleted|dashboard/.test(text), text);
   assert.equal(await tend({ action: "reject", proposal_id: ash.proposal.id }), `Proposal #${ash.proposal.id} rejected.`);
 
@@ -1294,7 +1294,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
   assert.equal(await readDeletedBy(dbOf(t.env), "observations", elm.members), null);
   seen = await pending(foreign.id);
   assert.ok(seen.list.includes(TEND_GIST_BLANKED(foreign.id, 3, "Other", null)), seen.list);
-  assert.equal(seen.refused, `${GIST_MEMBER_GONE(elm.members, null)}\nProposal #${foreign.id} is still pending.`);
+  assert.equal(seen.refused, `${GIST_MEMBER_GONE(elm.members, null)}\nProposal #${foreign.id} is still waiting.`);
   for (const text of [seen.list, seen.refused]) assert.ok(!/you deleted|dashboard/.test(text), text);
 
   // The ledger kept as unknown, or not there at all: no one is named.
@@ -1308,7 +1308,7 @@ test("who deleted a memory a waiting gist gathered is said as the removals ledge
 test("an offer whose words are gone and no member is gone cannot be kept as offered, only in the mind's own words or rejected", async () => {
   const { proposal } = await offerOne();
   await t.db.query(`UPDATE daemon_proposals SET detail = jsonb_set(detail, '{gist}', to_jsonb($1::text)) WHERE id = $2`, [FRAGMENT_REMOVED, proposal.id]);
-  assert.equal(await tend({ action: "accept", proposal_id: proposal.id }), `${GIST_UNREADABLE(proposal.id)}\nProposal #${proposal.id} is still pending.`);
+  assert.equal(await tend({ action: "accept", proposal_id: proposal.id }), `${GIST_UNREADABLE(proposal.id)}\nProposal #${proposal.id} is still waiting.`);
   assert.match(await tend({ action: "accept", proposal_id: proposal.id, content: "My own words for the three." }), /^Kept your words as #\d+/);
 });
 
@@ -1317,12 +1317,12 @@ test("a gist whose entity is gone, or whose detail cannot be read, is refused at
   const [gone] = (await rows<{ id: number }>(`
     INSERT INTO daemon_proposals (proposal_type, from_entity_id, reason, detail) VALUES ('consolidation', 9999, 'r', $1::jsonb) RETURNING id`,
     [JSON.stringify({ entity_id: 9999, members: ids.slice(0, 3), gist: "a reading of three", model: "m" })]));
-  assert.equal(await tend({ action: "accept", proposal_id: gone.id }), `${GIST_ENTITY_GONE}\nProposal #${gone.id} is still pending.`);
-  assert.equal(GIST_ENTITY_GONE, "The entity this gist is about is gone, so there is nowhere to keep it. Reject it, or leave it.");
+  assert.equal(await tend({ action: "accept", proposal_id: gone.id }), `${GIST_ENTITY_GONE}\nProposal #${gone.id} is still waiting.`);
+  assert.equal(GIST_ENTITY_GONE, "The thing this gist is about is gone, so there is nowhere to keep it. Reject it, or leave it.");
 
   const [junk] = (await rows<{ id: number }>(`
     INSERT INTO daemon_proposals (proposal_type, reason, detail) VALUES ('consolidation', 'three memories, read as one', '{"members": "1,2,3"}'::jsonb) RETURNING id`));
-  assert.equal(await tend({ action: "accept", proposal_id: junk.id }), `${GIST_UNREADABLE(junk.id)}\nProposal #${junk.id} is still pending.`);
+  assert.equal(await tend({ action: "accept", proposal_id: junk.id }), `${GIST_UNREADABLE(junk.id)}\nProposal #${junk.id} is still waiting.`);
   assert.equal(GIST_UNREADABLE(5), "Proposal #5 carries no gist that can be read, so there is nothing to keep. Reject it.");
   assert.ok((await tend()).includes(`**#${junk.id}** three memories, read as one\n\n`));
 
@@ -1356,40 +1356,40 @@ test("with no gist offered, ritual_tend lists what else waits and no Gists secti
 
   const linnet = "the rowan by the gate, the week the rain woul...";
   const expected = [
-    "## Pending Proposals (5)",
+    "## Waiting for your answer (5)",
     "",
-    "*Connections the daemon thinks should exist. Review and accept or reject.*",
+    "*What the daemon offers. Accept or reject each.*",
     "",
-    "### Internal Resonances (1)",
-    "*Observations within the same entity that keep appearing together*",
+    "### Within one thing (1)",
+    "*Observations on the same thing that keep surfacing together*",
     "",
     "**#1** [Tova]",
     `  "Tova memory 0: ${linnet}"`,
     `  "Tova memory 1: ${linnet}"`,
     "  *Internal resonance: co-surfaced 3 times*",
     "",
-    "### Cross-Entity Relations (1)",
-    "*Co-surfacing pairs between different entities*",
+    "### Between two things (1)",
+    "*Pairs on different things that keep surfacing together*",
     "",
     "**#2** Tova (person) ↔ Linnet (person)",
     `  "Tova memory 0: ${linnet}"`,
     `  "Linnet memory 0: ${linnet.replace("woul", "wo")}"`,
     "  *Co-surfaced 4 times*",
     "",
-    "### Entity Proximity (1)",
-    "*Entity pairs with significant observations but no formal relation*",
+    "### Things that may be related (1)",
+    "*Two things you hold a lot about, with no relation between them yet*",
     "",
     "**#3** Tova ↔ Linnet",
-    "  *Entity proximity: Tova (6 obs) and Linnet (2 obs), no existing relation*",
+    "  *Two things with no relation yet: Tova (6 observations) and Linnet (2 observations)*",
     "",
-    "### Lexicon Additions (1)",
-    "*Emotion words you keep using that the affect lexicon can't read. Say how each feels to teach it; it counts toward your mood from then on.*",
+    "### Feeling words offered (1)",
+    "*Feeling words you keep using that the house can't read. Say how each feels to teach it; it counts toward your mood from then on.*",
     "",
     '**#4** "wistful"',
     "  *used 5 times*",
     "",
     "### Gatherings (1)",
-    "*Observations the daemon thinks belong to one happening. Nothing is attached until you accept: then they are gathered into an event (kind gathered, known as inferred), under your title if you give one. A rejection is permanent.*",
+    "*Observations the daemon thinks belong to one happening. Nothing is attached until you accept: then they are gathered into one happening (kind gathered, known as inferred), under your title if you give one. A rejection is permanent.*",
     "",
     '**#5** "Tova, 4 Oct"',
     "  *two in one call*",
@@ -1397,25 +1397,25 @@ test("with no gist offered, ritual_tend lists what else waits and no Gists secti
     "  · #4 (Tova) Tova memory 3: the rowan by the gate, the week the rain would not stop",
     "",
     "### Not surfaced in 30+ days (2 total, showing 2)",
-    "*Medium/heavy observations that haven't surfaced in 30+ days. Worth revisiting?*",
+    "*Medium and heavy observations that haven't surfaced in 30+ days. Worth another look?*",
     "",
-    "**#5** ◼ [medium] queued 0d ago",
+    "**#5** ◼ [medium] listed 0 days ago",
     "**Tova** (person): Tova memory 4: the rowan by the gate, the week the rain would not stop...",
     "",
-    "**#6** ◼ [medium] queued 0d ago",
+    "**#6** ◼ [medium] listed 0 days ago",
     "**Tova** (person): Tova memory 5: the rowan by the gate, the week the rain would not stop...",
     "",
     "---",
-    "**Actions (tend):**",
-    "  {action:'accept', proposal_id, relation_type} → creates relation (cross-entity / resonance / proximity)",
-    "  {action:'accept', proposal_id, kind, content?} → materializes compass row (compass_addition)",
-    "  {action:'accept', proposal_id, section, content?} → materializes spine row (identity_addition)",
-    "  {action:'accept', proposal_id, valence, arousal, note?} → teaches the word to your lexicon (lexicon_addition; valence -1..1, arousal 0..1)",
-    "  {action:'accept', proposal_id} → grows the organ (organ_growth)",
-    "  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening (event_gather)",
-    `  {action:'reject', proposal_id} → dismisses it; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}`,
-    "  {action:'rescue', observation_id} → brings a memory from the not-surfaced queue back to the surface, and off the queue",
-    "  {action:'archive', observation_id} → lets a not-surfaced memory fade into the deep archive (edit {action: \"bring_back\"} brings it back)",
+    "**What you can do (tend):**",
+    "  {action:'accept', proposal_id, relation_type} → makes the relation (between two things, within one, or two that may be related)",
+    "  {action:'accept', proposal_id, kind, content?} → names it as a value (kind: value, belief, ideology, boundary or commitment)",
+    "  {action:'accept', proposal_id, section, content?} → adds it to your spine, in that section",
+    "  {action:'accept', proposal_id, valence, arousal, note?} → teaches the house the word (valence -1 to 1, arousal 0 to 1)",
+    "  {action:'accept', proposal_id} → grows the organ",
+    "  {action:'accept', proposal_id, title?, gist?} → gathers them into one happening",
+    `  {action:'reject', proposal_id} → turns it down; ${TEND_REJECTED_PAIR_RETURNS} ${TEND_REJECTED_OTHER}`,
+    "  {action:'rescue', observation_id} → brings a memory on the not-surfaced list back to the surface, and off the list",
+    "  {action:'archive', observation_id} → lets a not-surfaced memory go to the deep (edit {action: \"bring_back\"} brings it back)",
     TEND_DECLARE_ACTION,
   ].join("\n");
 
@@ -1477,7 +1477,7 @@ test("an entity holding a kept gist is deleted whole by mind_delete, and a gist 
   const tova = await offerOne();
   const kept = keptId(await tend({ action: "accept", proposal_id: tova.proposal.id }));
   const [group] = await rows<{ id: number }>(`SELECT id FROM consolidation_groups WHERE consolidated_observation_id = $1`, [kept]);
-  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova", confirm: true }), "Deleted entity 'Tova' with 11 observations [embeddings cleaned]");
+  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova", confirm: true }), "Deleted the thing 'Tova' with its 11 observations. Their vectors went with them.");
   assert.equal((await rows(`SELECT 1 FROM entities WHERE id = $1`, [tova.entityId])).length, 0);
   assert.equal((await rows(`SELECT 1 FROM consolidation_groups`)).length, 0);
   assert.deepEqual(await removals(), [

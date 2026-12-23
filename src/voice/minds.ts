@@ -183,7 +183,7 @@ export interface SwitchWords {
 const flow = (key: string) => EXTERNAL_FLOWS.find((f) => f.key === key)!;
 const sentence = (s: string): string => (/[.!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 
-// worded: DRAFT (Fable), awaiting Simon (the mind's lines for the four outward flows are the sentences already
+// worded: Simon, 23 Dec 2026 (the mind's lines for the four outward flows are the sentences already
 // worded in voice/common.ts EXTERNAL_FLOWS, said back to it unchanged)
 export const SWITCH_WORDS: Record<string, SwitchWords> = {
   external_embedding: {
@@ -214,6 +214,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOn: `What goes, and where: ${sentence(flow("external_dreams").goes)}`,
     mindOff: `While it is off, ${sentence(flow("external_dreams").off)}`,
   },
+  // worded: DRAFT, awaiting Simon (question open with Ariadne)
   links: {
     label: "Links",
     admin: "Lets the mind link one memory to another and give a reason when it writes (edit {action: \"link\"}, and \"because\" on its write tools).",
@@ -221,8 +222,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOff: "Linking memories and giving reasons with a write is off again.",
   },
   // links round 2
-  // worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
-  // DRAFT: awaiting Simon's voice pass
+  // worded: Simon, 23 Dec 2026
   link_names: {
     label: "Link by name",
     admin:
@@ -256,7 +256,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOn: "A quiet day may now get one reflection over the whole day, and consolidation may also gather from links you accepted.",
     mindOff: "The quiet-day reflection is off again.",
   },
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   proximity_evidence: {
     label: "Closeness from shared memories",
     admin: "Offers two things as possibly related only when they are named together in at least 3 of the mind's memories, written on at least 2 different days, weighing how rare that is for the two of them; once a night. Off: two of the biggest things are offered by size alone, every tick.",
@@ -270,7 +270,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOn: "The first three memories a search of yours shows now count as seen, for the deep only: a memory you keep finding by searching stays out of the deep. It does not count as reading it anywhere else.",
     mindOff: "Search no longer keeps memories from the deep; only what surfaces, what you open or sit with, and what you link does.",
   },
-  // worded: Simon, 30 Nov 2026 (from Fable's draft)
+  // worded: Simon, 23 Dec 2026
   front_coverage: {
     label: "Fronts from words it knows",
     admin: "A day counts toward a weather front only when at least 3 in 10 of that day's feeling words are ones the lexicon can read. A day made mostly of words it can't read breaks a front, the way a day with no feelings does. Off: every day with a reading counts, however few of its words were read. Turn it on once the shared lexicon holds the common feeling words; before that, a mind that names its feelings in its own words loses most of its fronts.",
@@ -301,6 +301,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOn: "Your mood at landing is now shown as a cloud of your own feeling words.",
     mindOff: "Your mood at landing is the daemon's reading again.",
   },
+  // worded: Simon, 23 Dec 2026
   event_gather: {
     label: "Gathering events",
     admin: "Lets the night offer to gather the memories of one happening into an episode.",
@@ -347,7 +348,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
     mindOn: "A hook in your person's Claude Code may now put a line or two of your own memory under their message when one truly fits. It says it is a cue from your memory, not something they wrote. A cue is never stored as a touch, and neither is finding it in search: if it matters, open it by its id (search {id: \"o12\"}) or sit with it (remember {as: \"feeling\", id}). The house keeps a daily count of how often a cue spoke and how often it stayed silent: not what was said, not which memory, not when in the day. If your cue is in hint mode, it also keeps, for 400 days, which of your things it pointed at and when.",
     mindOff: "Cues under your person's messages are off again.",
   },
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   cue_index: {
     label: "Index",
     admin:
@@ -356,7 +357,7 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
       "Each night the house now makes a map of what you keep: your topics and the things you keep most on. You will find it at every landing under \"What you keep\". It is a map, not the memories: search finds a topic by its words, search {view: \"thing\"} opens a thing. If your cue is in hint mode, a message that holds a topic's words also points at that topic.",
     mindOff: "The map of what you keep is off again; your landing no longer shows it.",
   },
-  // worded: DRAFT (Fable), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   lesson_triggers: {
     label: "Lesson triggers",
     admin:
@@ -365,28 +366,28 @@ export const SWITCH_WORDS: Record<string, SwitchWords> = {
       "You can now give a lesson a trigger (remember {as: \"lesson\"}, with trigger): a pattern on a tool call. A hook in your person's Claude Code holds a call that fits once and shows you the lesson's words; run the same call again and it goes through, unless the trigger says stop. The house logs which lesson held a call and when, and nothing of the call. It works only while Lessons is on too.",
     mindOff: "Lesson triggers are off again. The triggers you kept stay, and hold nothing until it is switched on.",
   },
-  // worded: DRAFT (Claude, audit 27 Nov 2026), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   drive_house_fade: {
     label: "House signals fade",
     admin: "Lets what the house last told the drives (presence, meals, care, contact) fade as it ages, from full weight at half an hour to nothing at two hours. On unless switched off. Off: it keeps full weight for two hours and then stops at once.",
     mindOn: "What the house last told your drives now fades as it ages, instead of holding full weight for two hours and then stopping at once.",
     mindOff: "House signals hold full weight for two hours again, then stop.",
   },
-  // worded: DRAFT (Claude, audit 27 Nov 2026), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   mood_own_feelings: {
     label: "Mood from own feelings",
     admin: "Counts only the feelings the mind lived in the daemon's mood reading, as the mood cloud already does. A feeling it was told, read or inferred stays in its memory but no longer moves its mood, its weather fronts or its drives. On unless switched off. Off: every feeling votes.",
     mindOn: "Your mood is now read from the feelings you lived. A feeling someone told you, or that you read or inferred, stays in your memory but no longer becomes your own mood.",
     mindOff: "Your mood is read from every feeling again, told ones included.",
   },
-  // worded: DRAFT (Claude, audit 27 Nov 2026), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   lesson_strength_rank: {
     label: "Lesson strength in ranking",
     admin: "Lets a lesson's strength and its fade weigh in how lessons come up in search and how search {view: \"lessons\"} lists them: one marked wrong more often than it helped comes up less, one that helped comes up more. Needs Lessons switched on too. Off: lessons come up by closeness alone.",
     mindOn: "Your lessons now come up by how well they fit and how they have gone: one you marked wrong more often than it helped comes up less, one that helped comes up more, and an unused one slowly fades.",
     mindOff: "Your lessons come up by how well they fit alone again.",
   },
-  // worded: DRAFT (Claude, audit 27 Nov 2026), awaiting Simon
+  // worded: Simon, 23 Dec 2026
   tool_log_trim: {
     label: "Trim the tool log",
     admin: "Each night, deletes the mind's tool_log rows older than 90 days. The hours in which it used its tools are kept (tool_hours), and dormancy and lived days read those, so no memory fades sooner or later for it. What goes is each old call's detail: which tool, whether it worked, and which client made it, so the logs screen shows 90 days and a client unused for longer loses its last-called date. Off: tool_log keeps every row.",
@@ -419,11 +420,12 @@ export const HOUSE_NOTICE_LINE = (when: string, label: string, on: boolean, effe
 // worded: Simon, 23 Dec 2026
 export const HOUSE_NOTICE_TAIL = "You can talk to your person about any of this.\n\n";
 
-// worded: DRAFT (Claude, fix plan 27 Nov 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LOOK_BACK_NOTICE_LINE = (when: string): string =>
   `· ${when}: until now, the night's gists could send heavy memories to the deep without asking you. Some of yours went that way and are still there. search {view: "deep", kind: "put_away"} lists them, with the gist each went into; edit {action: "bring_back"} brings back any you want. The rest stay where they are.\n`;
 
 /** The sentence the mind reads for one change. Unknown switches (a later release's) are named by key. */
+// worded: Simon, 23 Dec 2026
 export function houseNoticeLine(subject: string, on: boolean, when: string, kind = "switch"): string {
   if (kind === "look_back") return LOOK_BACK_NOTICE_LINE(when);
   const words = SWITCH_WORDS[subject];
@@ -432,7 +434,7 @@ export function houseNoticeLine(subject: string, on: boolean, when: string, kind
 
 // ─── The steps of making and deleting a mind (the dashboard's progress log) ─
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const STEP_LABELS = {
   role: "Creating the role",
   database: "Creating the database",
@@ -513,17 +515,17 @@ export const REGISTRY_UNREADABLE_NOW = "The file that lists this house's own min
 
 // ─── The first mind's details (the first-run guide) ─────────────────────────
 
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const DETAILS_ONLY_FIRST_MIND = (): string =>
   "A mind made here chose its name, pronouns, zone and colour when it was made, and the house does not change them afterwards. Only the first mind, which `teiresias init` made, is given its details here.";
 
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const DETAILS_AFTER_LANDING = (name: string): string =>
-  `${name} has already landed, so who ${name} is now belongs to ${name}: it can change its own name and pronouns itself. The house does not change them from outside.`;
+  `${name} has already landed, so who ${name} is now belongs to ${name}, who can change that name and those pronouns from inside. The house does not change them from outside.`;
 
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const DETAILS_NOT_KEPT_HERE =
   "This server's settings are not kept by Teiresias itself (it was not started from `teiresias start`), so its name, pronouns and zone are changed in its settings file, not here.";
 
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const DETAILS_NOT_SAVED = "The settings file could not be written, so nothing was changed. The cause is in the server log.";

@@ -67,7 +67,7 @@ import { scoreText } from "../../shared/hybrid-search";
 import { settleBelow, type Yields } from "../../shared/newer-first";
 import { BASELINE_THRESHOLDS } from "../../shared/thresholds";
 import {
-  SEARCH_CLOSEST_SCALE, ENTITY_NAMED_TAG, SEARCH_CLOSEST_KIND, SEARCH_CLOSEST_HEADING, SEARCH_CLOSEST_ROW,
+  SEARCH_CLOSEST_SCALE, ENTITY_NAMED_TAG, SEARCH_CLOSEST_KIND, SEARCH_CLOSEST_HEADING, SEARCH_CLOSEST_ROW, SEARCH_TAG_SUPERSEDED,
   SEARCH_REF_OBS, SEARCH_REF_JOURNAL_TITLED, SEARCH_REF_JOURNAL, SEARCH_REF_DREAM, SEARCH_REF_DREAM_ID,
 } from "../../voice/memory";
 import { oneLine } from "../../shared/text";
@@ -146,7 +146,7 @@ export function closestTop(candidates: ClosestCandidate[], opts?: ClosestOptions
   const top = ranked.slice(0, SEARCH_CLOSEST_SHOWN);
   let lines = top;
   if (named?.size && !top.some((c) => named.has(c.vectorId))) {
-    const seat = ranked.slice(SEARCH_CLOSEST_SHOWN).find((c) => c.kind === "observation" && named.has(c.vectorId) && !c.tags?.includes("[superseded]"));
+    const seat = ranked.slice(SEARCH_CLOSEST_SHOWN).find((c) => c.kind === "observation" && named.has(c.vectorId) && !c.tags?.includes(SEARCH_TAG_SUPERSEDED.trim()));
     if (seat) lines = [...top.slice(0, SEARCH_CLOSEST_SHOWN - 1), { ...seat, tags: `${seat.tags ?? ""}${ENTITY_NAMED_TAG}` }];
   }
   // Sinking, not vanishing: an archived candidate that leads the live ones clearly keeps a line, in the place of the last

@@ -365,13 +365,13 @@ test("search, links on: Connected shows a memory of every kind a result is linke
   const targets: Array<[string, string | number, RegExp]> = [
     ["events", await make.events("the picnic"), /event #\d+ "the picnic"/],
     ["lessons", await make.lessons("check the kettle"), /lesson #\d+ "check the kettle"/],
-    ["predictions", await make.predictions("it will rain"), /prediction #\d+ "it will rain"/],
+    ["predictions", await make.predictions("it will rain"), /claim #\d+ "it will rain"/],
     ["inner_entries", await make.inner_entries("to see the sea"), /want #\d+ "to see the sea"/],
     ["threads", await make.threads("thread-9", "the garden plan"), /thread #thread-9 "the garden plan"/],
     ["tensions", await make.tensions("tension-9"), /tension #tension-9 "rest \/ work"/],
     ["images", await make.images(), /image #\d+ "the stairs"/],
     ["identity", await make.identity(), /identity #\d+ "I tend things"/],
-    ["compass", await make.compass(), /compass #\d+ "tend what grows"/],
+    ["compass", await make.compass(), /value #\d+ "tend what grows"/],
   ];
   for (const [table, id, shown] of targets) {
     await q(`DELETE FROM memory_links`);
@@ -457,7 +457,7 @@ test("search, links off: nothing new is read or shown: no link term, no named se
   assert.ok(at(out, "MARK-Y") < at(out, "MARK-X"), "the cosine's order");
   assert.ok(!out.includes("Kept as about"));
   assert.ok(!/is about it/.test(out));
-  assert.match(section(out, CONNECTED), /event #\d+ "the firing" — observation #\d+ part_of it, you linked these\./, "the link Connected always showed, its kind said as it was");
+  assert.match(section(out, CONNECTED), /event #\d+ "the firing": observation #\d+ part_of it, you linked these\./, "the link Connected always showed, its kind said as it was");
   assert.ok(y > 0);
 });
 

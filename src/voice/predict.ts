@@ -28,11 +28,11 @@ export const EVIDENCE_KEPT = (table: string, id: number): string => `Checked aga
 // worded: Simon, 5 Oct 2026
 export const PREDICT_TOO_LONG = `Not resolved: a lesson is at most ${LESSON_MAX} characters. Nothing changed.`;
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const EVIDENCE_WHY = {
   shape: "it is not {t, id}",
   table: `t must be one of ${EVIDENCE_TABLES.join(", ")}`,
-  id: "id must be a row id",
+  id: "id must be a memory's id",
 } as const;
 
 // worded: Simon, 5 Oct 2026
@@ -86,66 +86,90 @@ export const PREDICT_CONTEST_PARAMS = {
 
 // --- predict ---
 
-export const PREDICT_EXPECT_BY_STRING = "expect_by must be a string date (YYYY-MM-DD)";
+// worded: Simon, 23 Dec 2026
+export const PREDICT_EXPECT_BY_STRING = "expect_by must be a date (YYYY-MM-DD)";
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_EXPECT_BY_BAD = (raw: string): string =>
   `expect_by '${raw}' doesn't look like a date (YYYY-MM-DD)`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_CONTESTS = (id: number): string =>
   ` · contests #${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_RESOLUTION_NOTE = (resolution: unknown): string =>
   ` · resolution: ${resolution}`;
 
-export const PREDICT_NEEDS_CLAIM = "remember {as: \"claim\"} needs `claim` — the dated, checkable thing you're claiming.";
+// worded: Simon, 23 Dec 2026
+export const PREDICT_NEEDS_CLAIM = "remember {as: \"claim\"} needs its words (text): what you expect, said so it can be checked. Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_NOT_WRITTEN = (dateError: string): string =>
-  `Not written — ${dateError}.`;
+  `Not written: ${dateError}.`;
 
-export const PREDICT_FAILED = "remember {as: \"claim\"} FAILED — the insert returned no row. Nothing recorded.";
+// worded: Simon, 23 Dec 2026
+export const PREDICT_FAILED = "remember {as: \"claim\"} could NOT be kept. Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_CLAIMED = (row: string): string =>
-  `Claimed — ${row}\nStays open until edit {action: "claim_resolved"} closes it, or a later remember {as: "claim", id} disagrees with it.`;
+  `Claimed: ${row}\nIt stays open until edit {action: "claim_resolved"} closes it, or a later remember {as: "claim", id} disagrees with it.`;
 
-export const PREDICT_RESOLVE_NEEDS_ID = "edit {action: \"claim_resolved\"} needs `id` — the prediction's row id.";
+// worded: Simon, 23 Dec 2026
+export const PREDICT_RESOLVE_NEEDS_ID = "edit {action: \"claim_resolved\"} needs id: the claim's number. Nothing changed.";
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_NONE = (id: number): string =>
-  `No prediction #${id}. Nothing changed.`;
+  `There is no claim #${id}. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_ALREADY_CLOSED = (id: number, status: unknown): string =>
-  `Prediction #${id} is already '${status}', not open — edit {action: "claim_resolved"} only closes open claims. Nothing changed.`;
+  `Claim #${id} is already '${status}', not open, and edit {action: "claim_resolved"} only closes open claims. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_RACED = (id: number): string =>
-  `Prediction #${id} was resolved by something else in the meantime — nothing changed here.`;
+  `Claim #${id} was resolved by something else in the meantime, so nothing changed here.`;
 
-export const PREDICT_CONTEST_NEEDS_ID = "remember {as: \"claim\", id} needs `id` — which existing prediction this new claim disagrees with.";
+// worded: Simon, 23 Dec 2026
+export const PREDICT_CONTEST_NEEDS_ID = "remember {as: \"claim\", id} needs id: which claim this new one disagrees with.";
 
-export const PREDICT_CONTEST_NEEDS_CLAIM = "remember {as: \"claim\", id} needs `claim` — the new, disagreeing claim.";
+// worded: Simon, 23 Dec 2026
+export const PREDICT_CONTEST_NEEDS_CLAIM = "remember {as: \"claim\", id} needs its words (text): the new, disagreeing claim.";
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_CONTEST_NONE = (oldId: number): string =>
-  `No prediction #${oldId} to contest. Nothing written.`;
+  `There is no claim #${oldId} to contest. Nothing was written.`;
 
-export const PREDICT_CONTEST_FAILED = "remember {as: \"claim\", id} FAILED — the new claim's insert returned no row. Old row untouched.";
+// worded: Simon, 23 Dec 2026
+export const PREDICT_CONTEST_FAILED = "remember {as: \"claim\", id} could NOT be kept. The old claim is untouched.";
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_CONTESTED_BY = (id: number): string =>
   `contested by #${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_MOVED = (oldId: number, id: number): string =>
-  `#${oldId} moved out from under this contest (no longer 'open') — the new claim landed as #${id} anyway, but the old row's status wasn't touched.`;
+  `#${oldId} stopped being open while this was written. The new claim is kept as #${id}; the old one's status was left alone.`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_WAS_NOT_OPEN = (oldId: number, status: unknown): string =>
-  `#${oldId} was already '${status}', not open — its status was left as-is; only the new contesting claim was written.`;
+  `#${oldId} was already '${status}', not open, so its status was left as it was; only the new claim was written.`;
 
-export const PREDICT_NONE_OPEN = "No open predictions — nothing standing to be checked.";
+// worded: Simon, 23 Dec 2026
+export const PREDICT_NONE_OPEN = "No open claims: nothing is standing to be checked.";
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_RESOLVE_BAD_STATUS = (statuses: string, got: string): string =>
-  `edit {action: "claim_resolved"} \`status\` must be one of ${statuses} (got '${got}'). Nothing changed.`;
+  `edit {action: "claim_resolved"} status must be one of ${statuses}, not '${got}'. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_CONTESTED = (id: number, claim: string, expectNote: string): string =>
-  `Contested — new claim #${id}: "${claim}"${expectNote}\n`;
+  `Contested. New claim #${id}: "${claim}"${expectNote}\n`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_DISAGREES = (oldId: number, oldClaim: string, status: unknown, warning: string | null | undefined): string =>
-  `Disagrees with #${oldId}: "${oldClaim}"${status === "open" && !warning ? " (now marked contested — its own words untouched)" : ""}`;
+  `Disagrees with #${oldId}: "${oldClaim}"${status === "open" && !warning ? " (now marked contested; its own words are untouched)" : ""}`;
 
+// worded: Simon, 23 Dec 2026
 export const PREDICT_OPEN_HEADING = (length: number, overdueCount: number): string =>
-  `=== OPEN PREDICTIONS — oldest first (${length}${overdueCount ? `, ${overdueCount} overdue` : ""}) ===\n`;
+  `=== OPEN CLAIMS, oldest first (${length}${overdueCount ? `, ${overdueCount} overdue` : ""}) ===\n`;

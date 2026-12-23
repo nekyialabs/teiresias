@@ -33,8 +33,8 @@ export const CONNECTED_FADED = (days: number): string => ` (not followed in ${da
 // worded: Simon, 11 Oct 2026
 export const ENTITY_NAMED_TAG = " [filed under a name in your question]";
 
-// worded: Simon, 11 Oct 2026
-export const ARCHIVED_RANKED_DOWN_TAG = " [archived, ranked down]";
+// worded: Simon, 23 Dec 2026
+export const ARCHIVED_RANKED_DOWN_TAG = " [in the deep, ranked down]";
 
 // --- mind_sit ---
 
@@ -56,9 +56,9 @@ export const SAME_NAME_ATTACHED = (written: string): string => ` (you wrote '${w
 // worded: Simon, 11 Oct 2026
 export const READ_NO_SOURCE_REPLY = ". Kept as read, with no source named: say what you read in told_by next time, or add it with edit {action: \"fix\"}.";
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const BECAUSE_NOT_A_MEMORY = (type: string): string =>
-  `goes with an entity's observations, an observation or a journal; a ${type} is not a memory a link can be from`;
+  `goes with a thing's observations, an observation or a journal; a ${type} is not a memory a link can be from`;
 
 // worded: Simon, 20 Oct 2026
 /**
@@ -193,6 +193,7 @@ export const MIND_DELETE_PARAMS = {
 
 // --- mind_write ---
 
+// worded: Simon, 23 Dec 2026
 export function observationsWord(n: number): string {
   return `${n} observation${n === 1 ? "" : "s"}`;
 }
@@ -203,62 +204,79 @@ export const WRITE_DECLARE_REFUSED = (declared: string): string =>
 export const WRITE_UNKNOWN_TYPE = (type: unknown): string =>
   `Unknown write type: ${type}`;
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_TOLD_BY_GOES_WITH = "told_by goes with how_known told or read";
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_HOW_KNOWN_ONE_OF = `how_known must be one of ${MIND_WRITE_HOW_KNOWN.join(", ")}`;
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_TOLD_NEEDS_TOLD_BY = "how_known told needs told_by (who told you)";
 
-export const WRITE_ENTITY_NEEDS_NAME = "Error: 'name' parameter is required for creating an entity";
+// worded: Simon, 23 Dec 2026
+export const WRITE_ENTITY_NEEDS_NAME = "A thing needs its name. Nothing was written.";
 
-export const WRITE_VECTORIZED = "vectorized";
+// worded: Simon, 23 Dec 2026
+export const WRITE_VECTORIZED = "embedded";
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_VECTORIZED_SOME = (done: number, total: number): string =>
-  `${done}/${total} vectorized`;
+  `${done}/${total} embedded`;
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_ENTITY_DONE = (named: string, count: string, vectorNote: string, ids: string, saidLine: string): string =>
-  `Entity ${named} created/updated with ${count} (${vectorNote})${ids}${saidLine}`;
+  `Thing ${named} made or updated, with ${count} (${vectorNote})${ids}${saidLine}`;
 
 // worded: Simon, 23 Dec 2026
 export const WRITE_OBSERVATIONS_NOT_LIST = "Error: 'observations' must be an array of strings (or a single string). Nothing was written.";
 
-// worded: Simon, 26 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const WRITE_OBSERVATION_NOT_TEXT = (nth: number): string =>
-  `Error: observation ${nth} is empty or is not text. Each one needs words of its own. Nothing was written.`;
+  `observation ${nth} is empty or is not text. Each one needs words of its own. Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_IDS_NOTE = (ids: number[], held: string): string =>
   `: observation id${ids.length > 1 ? "s" : ""} ${ids.join(", ")}${held}`;
 
-export const WRITE_OBSERVATION_NEEDS_ENTITY = "Error: 'entity_name' (or 'name') parameter is required for adding observations";
+// worded: Simon, 23 Dec 2026
+export const WRITE_OBSERVATION_NEEDS_ENTITY = "A fact needs the thing it is about (name). Nothing was written.";
 
-export const WRITE_OBSERVATIONS_NEEDED = "Error: 'observations' must be a non-empty array of strings (or a single string)";
+// worded: Simon, 23 Dec 2026
+export const WRITE_OBSERVATIONS_NEEDED = "A fact needs its words (text). Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_ADDED = (count: string, target: string): string =>
   `Added ${count} to '${target}'`;
 
-export const WRITE_NOTE_VECTORIZED = ` (vectorized)`;
+// worded: Simon, 23 Dec 2026
+export const WRITE_NOTE_VECTORIZED = ` (embedded)`;
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_NOTE_VECTORIZED_SOME = (vectorizedCount: number, vectorizationFailures: number): string =>
-  ` (${vectorizedCount} vectorized, ${vectorizationFailures} stored without vector)`;
+  ` (${vectorizedCount} embedded, ${vectorizationFailures} kept without a vector)`;
 
 // The entity's own vector, when it was written with no observations and the embedder could not be reached.
-export const WRITE_ENTITY_NO_VECTOR = "stored without vector — embedding API unavailable";
+// worded: Simon, 23 Dec 2026
+export const WRITE_ENTITY_NO_VECTOR = "kept without a vector: the embedder could not be reached";
 
-export const WRITE_NOTE_NO_VECTORS = ` (stored without vectors — embedding API unavailable)`;
+// worded: Simon, 23 Dec 2026
+export const WRITE_NOTE_NO_VECTORS = ` (kept without vectors: the embedder could not be reached)`;
 
 // worded: Simon, 23 Dec 2026
 export const WRITE_NOTE_KEPT_HOME = (n: number): string => ` (${KEPT_HOME_NO_VECTOR(n)})`;
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_SUPERSEDED = (totalSuperseded: number): string =>
-  `. Superseded ${totalSuperseded} older observation${totalSuperseded > 1 ? 's' : ''}.`;
+  `. Replaced ${totalSuperseded} older observation${totalSuperseded > 1 ? 's' : ''}.`;
 
 // worded: Simon, 23 Dec 2026
 /** A long pair that looks alike is not retired on its own; it is offered in ritual_tend (memory/supersede.ts). */
 export const WRITE_SUPERSEDE_PROPOSED = (n: number, afterSuperseded: boolean): string =>
   `${afterSuperseded ? " " : ". "}${n} older observation${n > 1 ? "s" : ""} may be replaced by what you wrote. Nothing was retired; see tend to decide.`;
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_NEW_ENTITY_NEAR =(totalSuperseded: number, entity_name: string, nearNames: string[]): string =>
-  `${totalSuperseded > 0 ? "" : "."} '${entity_name}' is a new entity; did you mean ${nearNames.map((n) => `'${n}'`).join(" or ")}?`;
+  `${totalSuperseded > 0 ? "" : "."} '${entity_name}' is a new thing; did you mean ${nearNames.map((n) => `'${n}'`).join(" or ")}?`;
 
 export const WRITE_RELATION_NEEDS = (missing: string): string =>
   `Error: relation requires ${missing}`;
@@ -266,37 +284,46 @@ export const WRITE_RELATION_NEEDS = (missing: string): string =>
 export const WRITE_RELATION_NO_ENTITY = (names: string, absent: string[]): string =>
   `Error: no entity named ${names} — relation not created. Create ${absent.length > 1 ? "them" : "it"} first (remember {as: "thing"}), or check the exact name.`;
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_RELATION_CREATED = (from: string, relation_type: string, to: string, mergedNames: string, when = ""): string =>
-  `Relation created: ${from} --[${relation_type}]--> ${to}` +
+  `Relation made: ${from} --[${relation_type}]--> ${to}` +
   (when ? ` [${when}]` : "") +
   mergedNames;
 
 // --- a relation's date (happened_at, happened_until, happened_precision) ---
 
+// worded: Simon, 23 Dec 2026
 export const HAPPENED_UNREADABLE = (field: string, value: string): string =>
   `could not read ${field} '${value}': use ISO, e.g. 2026, 2026-03, 2026-03-14 or 2026-03-14T09:00`;
 
+// worded: Simon, 23 Dec 2026
 export const HAPPENED_NOT_REAL = (field: string, value: string): string =>
   `${field} '${value}' is not a real date or time`;
 
+// worded: Simon, 23 Dec 2026
 export const HAPPENED_FUTURE = (value: string): string =>
   `happened_at '${value}' is in the future`;
 
+// worded: Simon, 23 Dec 2026
 export const HAPPENED_ENDS_BEFORE = "happened_until is before happened_at";
 
+// worded: Simon, 23 Dec 2026
 export const HAPPENED_NEEDS_AT = "happened_until and happened_precision go with happened_at";
 
+// worded: Simon, 23 Dec 2026
 export const HAPPENED_BAD_PRECISION = (value: string): string =>
   `happened_precision '${value}' must be one of minute, hour, day, month, year, era`;
 
-export const WRITE_JOURNAL_NEEDS_ENTRY = "Error: 'entry' parameter is required and must be a non-empty string for journal writes";
+// worded: Simon, 23 Dec 2026
+export const WRITE_JOURNAL_NEEDS_ENTRY = "A journal entry needs its words (text). Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const WRITE_JOURNAL_RECORDED = (entryDate: string, vectorized: boolean, keptHome = false): string =>
-  `Journal entry recorded for ${entryDate}${vectorized ? " (vectorized)" : keptHome ? ` (${KEPT_HOME_NO_VECTOR(1, "entry")})` : " (stored without vector)"}`;
+  `Journal entry recorded for ${entryDate}${vectorized ? " (embedded)" : keptHome ? ` (${KEPT_HOME_NO_VECTOR(1, "entry")})` : " (kept without a vector)"}`;
 
 // --- mind_search ---
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 /** The label each line starts with, in square brackets. */
 export const SEARCH_CLOSEST_KIND: Record<ClosestKind, string> = {
   observation: "memory",
@@ -306,65 +333,83 @@ export const SEARCH_CLOSEST_KIND: Record<ClosestKind, string> = {
   thread: "thread",
   identity: "spine",
   image: "image",
-  entity: "entity",
+  entity: "thing",
   // The word of the section heading (WORDS.derivedGroup, "The daemon's reading — cited, not mine").
   derived: "daemon's reading",
 };
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_ORGAN_TOLD = (toldBy: string | null): string =>
   ` [told${toldBy ? ` by ${toldBy}` : ""}]`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_ORGAN_OPEN = " (open)";
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_ORGAN_CLOSED = (outcomeNote: string): string =>
   ` (closed${outcomeNote})`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_ORGAN_NAME = (organ: string, retired: boolean): string =>
   `${organ}${retired ? ", retired" : ""}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_ORGANS_HEADING = (lines: string): string =>
   `### From your grown organs\n${lines}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_HOW_KNOWN_ONE_OF = `how_known must be one of: ${HOW_KNOWN_FILTER.join(", ")}.`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_TITLE = (query: string): string =>
-  `## Search Results for "${query}"\n\n`;
+  `## Search results for "${query}"\n\n`;
 
-export const SEARCH_NO_RESULTS = "No results found.";
+// worded: Simon, 23 Dec 2026
+export const SEARCH_NO_RESULTS = "Nothing found.";
 
-export const SEARCH_TEXT_MATCH_TITLE = `## Search Results (text match)\n\n`;
+// worded: Simon, 23 Dec 2026
+export const SEARCH_TEXT_MATCH_TITLE = `## Search results (text match)\n\n`;
 
 export const SEARCH_TEXT_MATCH_ROW = (source: unknown, title: unknown, content: string): string =>
   `**[${source}] ${title}**\n${content}...\n\n`;
 
-export const SEARCH_ENTITIES_HEADING = `**Entities:**\n`;
+// worded: Simon, 23 Dec 2026
+export const SEARCH_ENTITIES_HEADING = `**Things:**\n`;
 
 export const SEARCH_ENTITY_ROW = (name: string, kind: string, percent: string): string =>
   `- **${name}** (${kind}) [${percent}%]\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_HAPPENING_TAGS = (kind: string, knownAs: string, teller: string | null): string =>
   `${kind !== "happening" ? ` [${kind}]` : ""}${knownAs === "told" ? ` [told by ${teller ?? "someone not recorded"}]` : knownAs === "read" ? ` [${readLabel(teller)}]` : ""}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_EVENT_REF = (id: number): string =>
   `event #${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_FILTER_DATES_NOTE = `dates are when it happened; one that does not say happened ${WORDS.byAtLeast} its recorded day, so it can meet date_to, never date_from`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_FILTERS_LINE = (parts: string): string =>
   `*Filters: ${parts}*\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_JOURNAL_NESTED = (label: string, whenTag: string, mark: string, score: string, content: string): string =>
   `   - [journal] ${label}${whenTag}${mark} (${score}): ${content}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_JOURNAL_ROW = (label: string, kind: string, whenTag: string, mark: string, score: string, content: string): string =>
   `**[journal] ${label}**${kind}${whenTag}${mark} (${score})\n${content}...\n`;
 
 export const SEARCH_MEMORY_NESTED = (label: string, content: string, mark: string, id: number | null, score: string): string =>
   `   - (${label}) ${content}${mark} [#${id} · ${score}]`;
 
-export const SEARCH_TAG_ARCHIVED = " [archived]";
+// worded: Simon, 23 Dec 2026
+export const SEARCH_TAG_ARCHIVED = " [in the deep]";
 
-export const SEARCH_TAG_SUPERSEDED = " [superseded]";
+// worded: Simon, 23 Dec 2026
+export const SEARCH_TAG_SUPERSEDED = " [replaced]";
 
 // worded: Simon, 23 Dec 2026
 /** model_stamp: the optional `model` on a write verb. Listed only with the switch on. */
@@ -378,40 +423,52 @@ export const SEARCH_WRITTEN_UNDER = (model: string): string => ` [written under 
 export const SEARCH_MEMORY_ROW = (sourceType: string, context: string, label: string, archivedTag: string, supersededTag: string, sourceTag: string, whenTag: string, mark: string, score: string, content: string): string =>
   `**[${sourceType}]${context} ${label}**${archivedTag}${supersededTag}${sourceTag}${whenTag}${mark} (${score})\n${content}...\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_HAPPENINGS_HEADING = `**Happenings:**\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_MEMORIES_HEADING = (filters: string): string =>
   `**Memories:**\n${filters}`;
 
 export const SEARCH_DERIVED_HEADING = `**${WORDS.derivedGroup}:**\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_SOURCES_NOT_RECORDED = "sources not recorded";
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_DREAM_ROW = (date: string, score: string, from: string, content: string): string =>
   `**[dream] ${date || "unknown"}** (${score}): ${from}\n${content}...\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_ABOUT_JOURNAL = (id: number | null): string =>
   ` journal #${id}`;
 
 export const SEARCH_DERIVED_ROW = (pass: string, about: string, score: string, cites: string, content: string): string =>
   `**[${pass}]${about}** (${score}): ${cites}\n${content}...\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_THREADS_HEADING = `**Open threads:**\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_THREAD_ROW = (id: string, kind: string, badge: string, score: string): string =>
   `**[thread] ${id}**${kind}${badge} (${score})\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_SPINE_HEADING = `**Spine:**\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_SPINE_ROW = (section: string, badge: string, score: string): string =>
   `**[identity] ${section}**${badge} (${score})\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_IDENTITY_REF = (n: string): string =>
   `identity #${n}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_CITES_MORE = (more: number): string =>
   ` and ${more} more`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_CITES = (shown: string, more: string, resting: boolean): string =>
   `cites ${shown}${more}${resting ? " (originals resting)" : ""}`;
 
@@ -422,18 +479,23 @@ export const SEARCH_CLOSEST_HEADING = `**${SEARCH_CLOSEST_HEADER}:**\n`;
 export const SEARCH_CLOSEST_ROW = (kind: string, ref: string, score: string, tags: string, previewNote: string): string =>
   `- [${kind}] ${ref} (${score})${tags}${previewNote}\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_REF_OBS = (id: number): string =>
   `obs #${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_REF_JOURNAL_TITLED = (title: string, id: number): string =>
   `${title} (journal_id ${id})`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_REF_JOURNAL = (id: number): string =>
   `journal_id ${id}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_REF_DREAM = (date: string): string =>
   `dream ${date}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_REF_DREAM_ID = (id: number): string =>
   `dream #${id}`;
 
@@ -442,17 +504,20 @@ export const SEARCH_REF_DREAM_ID = (id: number): string =>
 export const SEARCH_CONNECTED_BLOCK = (lines: string): string =>
   `**${CONNECTED_HEADING}:**\n${lines}\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_CONNECTED_LINKED_WITH = (anchor: string): string =>
   `linked with ${anchor}`;
 
 export const SEARCH_CONNECTED_KIND_BEFORE = (kind: string, anchor: string): string =>
   `${kind} ${anchor}`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_CONNECTED_KIND_AFTER = (anchor: string, kind: string): string =>
   `${anchor} ${kind} it`;
 
+// worded: Simon, 23 Dec 2026
 export const SEARCH_CONNECTED_LINE = (other: string, preview: string, how: string, who: string, faded: string, replaced = ""): string =>
-  `→ ${other} "${preview}"${replaced} — ${how}, ${who}.${faded}`;
+  `→ ${other} "${preview}"${replaced}: ${how}, ${who}.${faded}`;
 
 // worded: Simon, 23 Dec 2026
 /** A linked memory that was superseded: history the mind chose to keep, said to be replaced, and by what. */
@@ -477,8 +542,8 @@ export const SEARCH_CONNECTED_ABOUT_LINE = (thing: string, memory: string, weigh
 export const SEARCH_ABOUT_NAMED_HEADING = (thing: string): string =>
   `**Kept as about ${thing} (strongest first, not searched for):**\n`;
 
-// worded: Simon, 23 Dec 2026
 /** The answer holds no current memory but retired ones would match: say so, and how to see them. */
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const SEARCH_ONLY_RETIRED = (n: number): string =>
   n === 1
     ? "Nothing current matches; 1 older line does: include_expired shows it."
@@ -506,22 +571,28 @@ export const SEARCH_LESSON_LINE = (when: string, whatNote: string, text: string,
 
 // --- mind_delete ---
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_OBS_NOT_FOUND = (observationId: number): string =>
-  `Observation #${observationId} not found`;
+  `There is no observation #${observationId}. Nothing was deleted.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_OBS_DONE = (observationId: number, words: string): string =>
-  `Deleted observation #${observationId}: "${words}..." [embedding cleaned]`;
+  `Deleted observation #${observationId}: "${words}..." Its vector went with it.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_NO_MATCH = (textMatch: string): string =>
-  `No observation found matching "${textMatch}"`;
+  `No observation matches "${textMatch}". Nothing was deleted.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_MORE = (more: number): string =>
   `\n(and ${more} more)`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
   `delete: text_match "${textMatch}" is part of ${total} observations and the whole of none or several, and it deletes only one it matches exactly. ` +
   `Delete the one you mean by observation_id:\n${list}${more}\nNothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_OBS_DONE_TEXT = (id: number, words: string): string =>
   `Deleted observation #${id}: "${words}..."`;
 
@@ -530,38 +601,50 @@ export const DELETE_OBS_DONE_TEXT = (id: number, words: string): string =>
 export const DELETE_OBS_LEFT_RETIRED = (ids: number[]): string =>
   ids.length ? `\nIt had replaced ${ids.map((id) => `#${id}`).join(", ")}, which stay${ids.length === 1 ? "s" : ""} out of search. To have ${ids.length === 1 ? "it" : "one"} back, remember it again.` : "";
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_ENTITY_NOT_FOUND = (entityName: string, merged: string): string =>
-  `Entity '${entityName}' not found${merged}`;
+  `There is no thing named '${entityName}'${merged || "."} Nothing was deleted.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_ENTITY_DONE = (entityName: string, n: number): string =>
-  `Deleted entity '${entityName}' with ${n} observations [embeddings cleaned]`;
+  `Deleted the thing '${entityName}' with its ${n} observations. Their vectors went with them.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_JOURNAL_NOT_FOUND = (journalId: number): string =>
-  `Journal #${journalId} not found`;
+  `There is no journal entry #${journalId}. Nothing was deleted.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_JOURNAL_DONE = (journalId: number, words: string): string =>
-  `Deleted journal #${journalId}: "${words}..." [embedding cleaned]`;
+  `Deleted journal entry #${journalId}: "${words}..." Its vector went with it.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_RELATION_NOT_FOUND = (relationId: number): string =>
-  `Relation #${relationId} not found`;
+  `There is no relation #${relationId}. Nothing was deleted.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_RELATION_DONE = (relationId: number, from: unknown, to: unknown, type: unknown): string =>
   `Deleted relation #${relationId}: ${from} -> ${to} (${type})`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_THREAD_NOT_FOUND = (threadId: string): string =>
-  `Thread '${threadId}' not found`;
+  `There is no thread '${threadId}'. Nothing was deleted.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_THREAD_DONE = (threadId: string, words: string): string =>
   `Deleted thread '${threadId}': "${words}..."`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_TENSION_NOT_FOUND = (tensionId: string): string =>
-  `Tension '${tensionId}' not found`;
+  `There is no tension '${tensionId}'. Nothing was deleted.`;
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_TENSION_DONE = (tensionId: string, a: unknown, b: unknown): string =>
   `Deleted tension '${tensionId}': ${a} <-> ${b}`;
 
-export const DELETE_NEEDS_TARGET = "Must provide observation_id, text_match, entity_name, journal_id, relation_id, thread_id, or tension_id";
+// worded: Simon, 23 Dec 2026
+export const DELETE_NEEDS_TARGET = "delete: say what to delete (observation_id, text_match, entity_name, journal_id, relation_id, thread_id or tension_id). Nothing was deleted.";
 
+// worded: Simon, 23 Dec 2026
 export const DELETE_ENTITY_CONFIRM = (name: string, n: number, rels: number, list: string, rest: number): string =>
   `delete: '${name}' holds ${n} observations${rels ? ` and ${rels} relation${rels === 1 ? "" : "s"}` : ""}, ` +
   `and deleting it deletes all of them. The newest:\n${list}\n(and ${rest} more)\n` +
@@ -569,25 +652,32 @@ export const DELETE_ENTITY_CONFIRM = (name: string, n: number, rels: number, lis
 
 // --- mind_edit ---
 
+// worded: Simon, 23 Dec 2026
 export const EDIT_JOURNAL_NOT_FOUND = (journalId: number): string =>
-  `Journal #${journalId} not found`;
+  `There is no journal entry #${journalId}. Nothing was changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const EDIT_REEMBEDDED = '[re-embedded]';
 
+// worded: Simon, 23 Dec 2026
 export const EDIT_REEMBED_FAILED = '[re-embed FAILED — search will serve stale text until re-embedded]';
 
 // worded: Simon, 23 Dec 2026
 export const EDIT_REEMBED_KEPT_HOME =
   "[not re-embedded: kept home, external_embedding is off for this mind, so the edit is found by its words only. It will be re-embedded if the switch is turned on.]";
 
+// worded: Simon, 23 Dec 2026
 export const EDIT_JOURNAL_DONE = (journalId: number, note: string, old: string, now: string): string =>
   `Journal #${journalId} updated ${note}\nOld: "${old}..."\nNew: "${now}..."`;
 
-export const EDIT_NO_UPDATES = "No updates provided";
+// worded: Simon, 23 Dec 2026
+export const EDIT_NO_UPDATES = "edit: nothing to change was given. Nothing was changed.";
 
-export const EDIT_NEEDS_TARGET = "Must provide observation_id, text_match, or journal_id";
+// worded: Simon, 23 Dec 2026
+export const EDIT_NEEDS_TARGET = "edit: say which one (observation_id, text_match or journal_id). Nothing was changed.";
 
-export const EDIT_OBS_NOT_FOUND = "Observation not found";
+// worded: Simon, 23 Dec 2026
+export const EDIT_OBS_NOT_FOUND = "There is no such observation. Nothing was changed.";
 
 // worded: Simon, 23 Dec 2026
 export const EDIT_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
@@ -603,40 +693,51 @@ export const EDIT_JOURNAL_NEEDS_CHANGE = "A journal edit needs new_content or ne
 
 // --- mind_sit ---
 
-export const SIT_NEEDS_TARGET = "Must provide observation_id, text_match, or query (semantic search)";
+// worded: Simon, 23 Dec 2026
+export const SIT_NEEDS_TARGET = "A feeling sits with one observation: give its id. Nothing was written.";
 
-export const SIT_NOT_FOUND = `Observation not found`;
+// worded: Simon, 23 Dec 2026
+export const SIT_NOT_FOUND = `There is no such observation. Nothing was written.`;
 
 // worded: Simon, 30 Nov 2026 (from Fable's draft) (round 2 reads H1: sit finds by text as mind_edit does)
 export const SIT_AMBIGUOUS = (textMatch: string, total: number, list: string, more: string): string =>
   `remember: text_match "${textMatch}" is found inside ${total} observations that are still true, and is the whole text of none of them or of more than one. ` +
   `remember {as: "feeling", id} only sits with a single observation the text matches exactly, so choose the one you mean by observation_id:\n${list}${more}\nNothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const SIT_FOUND_VIA = (query: string): string =>
   ` *(found via "${query}")*`;
 
+// worded: Simon, 23 Dec 2026
 export const SIT_DONE = (id: unknown, entity: unknown, weight: unknown, newCharge: string, matchInfo: string, contentPreview: string, sits: number, sitNote: string): string =>
   `Sat with observation #${id} on **${entity}** [${weight}/${newCharge}]${matchInfo}\n"${contentPreview}..."\n\nSit #${sits}: ${sitNote}`;
 
 // --- write vocabulary ---
 
+// worded: Simon, 23 Dec 2026
 export const VOCAB_NOT_KEPT = (tool: string, field: string, shown: string, allowed: string): string =>
-  `${toolSaid(tool)}: ${field} ${shown} is not one I keep. Use one of: ${allowed} (or leave it out). Nothing was written.`;
+  `${toolSaid(tool)}: ${field} ${shown} is not one the house keeps. Use one of: ${allowed} (or leave it out). Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const VOCAB_EMOTION_WORDS = (tool: string): string =>
   `${toolSaid(tool)}: emotion is words: a string, or a list of strings. Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const VOCAB_CONSOLIDATED_IS_DAEMONS = (tool: string): string =>
   `${toolSaid(tool)}: source 'consolidated' is the daemon's, for the summaries it makes; your own words written with it would be shown back to you as its reading. If you drew this together yourself, use realization (an insight) or inferred (a conclusion). Nothing was written.`;
 
+// worded: Simon, 23 Dec 2026
 export const VOCAB_NOTHING_WRITTEN = "Nothing was written.";
 
+// worded: Simon, 23 Dec 2026
 export const VOCAB_DB_WOULD_NOT_KEEP_COLUMN = (tool: string, column: string, allowed: string, ending: string): string =>
   `${toolSaid(tool)}: the database would not keep that ${column}. Use one of: ${allowed} (or leave it out). ${ending}`;
 
+// worded: Simon, 23 Dec 2026
 export const VOCAB_DB_WOULD_NOT_KEEP = (tool: string, what: string, message: string, ending: string): string =>
   `${toolSaid(tool)}: the database would not keep this${what}: ${message}. ${ending}`;
 
+// worded: Simon, 23 Dec 2026
 export const VOCAB_KEPT_ENDING = (v: string, list: string, n: number): string =>
   `Observation id${v} ${list} ${n > 1 ? "were" : "was"} kept before it; nothing after ${n > 1 ? "them" : "it"} was written.`;
 

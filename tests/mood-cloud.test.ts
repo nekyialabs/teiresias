@@ -386,13 +386,13 @@ test("orient: off, the daemon's mood line; on, the cloud in its place", async ()
   await logFeeling("tired", 2, "present", "Corin");
 
   const off = await handleMindOrient(t.env, {});
-  assert.match(off, /\nMood, the daemon's reading \(as of [^)]+\): settled — calm-warm \(valence \+0\.41, arousal 0\.3\)\n/);
+  assert.match(off, /\nMood, the daemon's reading \(as of [^)]+\): settled: calm-warm \(valence \+0\.41, arousal 0\.3\)\n/);
   assert.doesNotMatch(off, /in your own words/);
 
   await cloudFlag(true);
   const on = await handleMindOrient(t.env, {});
   assert.match(on, /\nMood, in your own words: \*\*tender\*\* · tired\n\(from 3 feelings, last 72h; newest 1h ago\)\n/);
-  assert.doesNotMatch(on, /settled — calm-warm|the daemon's reading/);
+  assert.doesNotMatch(on, /settled: calm-warm|the daemon's reading/);
 });
 
 test("GET /api/weather/cloud gives the weighted words for a dashboard once mood_cloud is on, and none while it is off", async () => {

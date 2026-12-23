@@ -320,7 +320,7 @@ Found by search. Source: `src/tools/shape/tend.ts`.
 | `how_known` | "lived" \| "told" \| "read" \| "inferred" |  | For declare — how you know them. told needs told_by (who); read may name what in told_by |
 | `told_by` | string · max 500 chars |  | For declare — who told you (told), or what you read (read) |
 | `about_id` | number |  | Required for about_accept and about_decline: the offer's number, from "about #N" in the list (also search {view: "thing", survey: "proposed"}). |
-| `id` | number |  | The question's number, as orient showed it |
+| `id` | number |  | The question's number, as your landing showed it |
 | `choice` | "answered" \| "dont_know" \| "nothing_changed" \| "not_now" |  | answered, dont_know, nothing_changed or not_now. Leave out, with no answer, to read the question again |
 | `answer` | string · max 50000 chars |  | Your words: required with answered, and kept with any other choice too (at most 2000 characters) |
 | `name` | string · max 500 chars |  | The organ's name: lowercase letters and _, 3 to 24 characters. Not a builtin organ's name or prefix (mind, weather, drive, ...). |
@@ -685,8 +685,8 @@ Before the 12, every verb was a tool of its own. Notes and setups written then m
 | `graph_look` | graph | core | Read the entity graph. mode look (default): Read one entity — observations and relations. |
 | `graph_names` | graph | core | Your two name lists, kept by you alone. The allow list (allow, unallow) holds names of your things that are also ordinary English words, such as "Hope" or "Bridge", which the name scanner would… |
 | `graph_shape` | graph | core | Entity surgery — set salience, edit properties, merge duplicates, keep or drop another name (alias_add, alias_remove), date an existing relation (relation_date), bulk-archive by age (absorbs… |
-| `growth_read` | growth | switch `landing_question` | How you have changed, in numbers only: the changes kept in you, by kind; your predictions held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers… |
-| `landing_answer` | landing | switch `landing_question` | Answer the one question orient asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day). |
+| `growth_read` | growth | switch `landing_question` | How you have changed, in numbers only: the changes kept in you, by kind; your claims held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers to… |
+| `landing_answer` | landing | switch `landing_question` | Answer the one question your landing asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day). |
 | `lesson_keep` | lesson | switch `lessons` | Keep a lesson: what you learned, when it will matter (goal, task_kind), what broke (failure_mode, broke), and what it rests on (evidence). |
 | `lesson_outcome` | lesson | switch `lessons` | Say how a lesson went: helped, wrong (with broke, to keep what broke as a new lesson beside it), or retire. |
 | `mind_archive` | mind | core | [Surgery region] Explore and manage the deep archive - memories that have faded but aren't forgotten. |
@@ -1247,7 +1247,7 @@ Reached: core. Source: `src/tools/graph/name-lists.ts`.
 
 #### `growth_read`
 
-How you have changed, in numbers only: the changes kept in you, by kind; your predictions held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers…
+How you have changed, in numbers only: the changes kept in you, by kind; your claims held, failed and withdrawn, and how many kept a lesson; the links you made yourself, by kind; your answers to…
 
 Reached: switch `landing_question`. Source: `src/tools/growth/read.ts`.
 
@@ -1259,13 +1259,13 @@ Reached: switch `landing_question`. Source: `src/tools/growth/read.ts`.
 
 #### `landing_answer`
 
-Answer the one question orient asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day).
+Answer the one question your landing asked you, by its id. choice answered (with answer, in your words), dont_know, nothing_changed, or not_now (it may be asked again another day).
 
 Reached: switch `landing_question`. Source: `src/tools/landing/answer.ts`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | number | yes | The question's number, as orient showed it |
+| `id` | number | yes | The question's number, as your landing showed it |
 | `choice` | "answered" \| "dont_know" \| "nothing_changed" \| "not_now" | no | answered, dont_know, nothing_changed or not_now. Leave out, with no answer, to read the question again |
 | `answer` | string · max 50000 chars | no | Your words: required with answered, and kept with any other choice too (at most 2000 characters) |
 

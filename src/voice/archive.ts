@@ -17,7 +17,7 @@ export const LET_GO_REASON_TOO_LONG = `A let_go reason is one line, at most ${DE
 export const KEEP_IN_DEEP = (id: number): string =>
   `#${id} is in the deep now. edit {action: "bring_back"} brings it back; keep it after.`;
 
-// worded: Simon, 11 Oct 2026; the call it names: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const KEPT = (id: number, reason: string): string =>
   `Kept #${id}: it will not go to the deep. Reason: "${reason}". edit {action: "unkeep"} undoes it.`;
 
@@ -35,13 +35,13 @@ export const ALREADY_DEEP = (id: number): string => `#${id} is in the deep alrea
 export const LET_GO_KEPT = (id: number, reason: string): string =>
   `#${id} is kept (reason: "${reason}"). unkeep it first if you want to let it go.`;
 
-// worded: Simon, 11 Oct 2026; the call it names: DRAFT (Claude), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const LET_GO = (id: number): string =>
-  `Let #${id} go to the deep. It is in the archive and the ledger; edit {action: "bring_back"} brings it back.`;
+  `Let #${id} go to the deep. It is there and in the deep's ledger; edit {action: "bring_back"} brings it back.`;
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const POLICY_CLOSED =
-  "A closed entity's memories do not go to the deep on the night's clock; let_go still sends one, and reopen lets them fade again.";
+  "A closed thing's memories do not go to the deep on the night's clock; let_go still sends one, and reopen lets them fade again.";
 
 // worded: Simon, 5 Oct 2026
 export const POLICY_GISTS_PROPOSED =
@@ -61,18 +61,18 @@ export const UNKNOWN_ACTION_FORGETTING = (action: string): string =>
 export const CLOSE_NEEDS_REASON =
   `close needs a reason: one line, at most ${CLOSE_REASON_MAX} characters, so a later you knows why it was closed.`;
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const CLOSED = (name: string, reason: string): string =>
-  `Closed ${name}. search still finds its memories, opens them by id and shows them in the person view, but none rises, waits in the not-surfaced queue, ` +
+  `Closed ${name}. search still finds its memories, opens them by id and shows them in the person view, but none rises, waits in the not-surfaced list, ` +
   `or comes to you in tend, and none goes to the deep on the night's clock (let_go still sends one). ` +
   `Reason: "${reason}". reopen undoes it.`;
 
 // worded: Simon, 11 Oct 2026
 export const NOT_CLOSED = (name: string): string => `${name} is not closed; nothing to reopen.`;
 
-// worded: Simon, 5 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const REOPENED = (name: string): string =>
-  `Reopened ${name}: its memories can rise, wait in the not-surfaced queue and be put to you in tend again, ` +
+  `Reopened ${name}: its memories can rise, wait in the not-surfaced list and be put to you in tend again, ` +
   `and fade by your numbers again.`;
 
 // worded: Simon, 11 Oct 2026
@@ -102,9 +102,9 @@ export const ARCHIVE_TOUCH_LINKS_GISTS = "your links (a memory you link or cite,
 // worded: Simon, 11 Oct 2026
 export const ARCHIVE_TOUCH_LINKS = "your links (a memory you link or cite, or a pair you accept in tend)";
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_POLICY_OWN = (numbers: string): string =>
-  `Your forgetting numbers (your own, in mind_settings): ${numbers}.`;
+  `Your forgetting numbers (your own): ${numbers}.`;
 
 // worded: Simon, 11 Oct 2026
 export const ARCHIVE_POLICY_HOUSE = (numbers: string): string =>
@@ -118,59 +118,77 @@ export const ARCHIVE_TOUCHED = (touch: string): string =>
 export const ARCHIVE_HEAVY_NEVER = (kept: number): string =>
   `Heavy memories never go to the deep on a timer. Kept ones never go: ${kept} kept now.`;
 
-export const ARCHIVE_EMPTY = "The deep archive is empty. Nothing has faded yet.";
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_EMPTY = "The deep is empty. Nothing has faded yet.";
 
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_LIST_HEADING = (n: number): string =>
-  `## Deep Archive (${n} shown)\n\n`;
+  `## The deep (${n} shown)\n\n`;
 
-export const ARCHIVE_LIST_INTRO = `*Memories that have faded — light (30d+) and medium (90d+) with no engagement*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_LIST_INTRO = `*Memories that faded because nothing touched them for a long while*\n\n`;
 
-export const ARCHIVE_RESCUE_HINT = `  edit {action: "bring_back", observation_id} → bring back to active memory\n`;
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_RESCUE_HINT = `  edit {action: "bring_back", observation_id} → brings it back to live memory\n`;
 
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_EXPLORE_HINT = `  search {view: "deep", query} → search within the deep`;
 
-export const ARCHIVE_RESCUE_NEEDS_ID = "observation_id required for rescue";
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_RESCUE_NEEDS_ID = "edit {action: \"bring_back\"} needs observation_id. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_NOT_IN_ARCHIVE = (observationId: number): string =>
-  `Observation #${observationId} not found in archive`;
+  `Observation #${observationId} is not in the deep. Nothing was changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_RESCUED = (observationId: number, entity: unknown, words: string): string =>
-  `Rescued from the deep: observation #${observationId} from **${entity}**\n"${words}..."\n\nNow back in active memory.`;
+  `Brought back from the deep: observation #${observationId} on **${entity}**\n"${words}..."\n\nIt is live again.`;
 
-export const ARCHIVE_EXPLORE_NEEDS_QUERY = "query required for explore - what are you looking for in the deep?";
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_EXPLORE_NEEDS_QUERY = "Give a query: what are you looking for in the deep?";
 
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_NOTHING_RESONATES = (query: string): string =>
-  `No archived memories resonating with "${query}"`;
+  `Nothing in the deep is like "${query}"`;
 
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_ALL_STILL_ACTIVE = (query: string): string =>
-  `No archived memories resonating with "${query}" - the matches are all still active`;
+  `Nothing in the deep is like "${query}": what matches is all still live`;
 
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_EXPLORE_HEADING = (query: string): string =>
-  `## Deep Exploration: "${query}"\n\n`;
+  `## In the deep: "${query}"\n\n`;
 
-export const ARCHIVE_EXPLORE_INTRO = `*Memories surfacing from the deep*\n\n`;
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_EXPLORE_INTRO = `*Memories rising from the deep*\n\n`;
 
-export const ARCHIVE_EXPLORE_TAIL = `---\nedit {action: "bring_back", observation_id} brings any of these back to active memory`;
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_EXPLORE_TAIL = `---\nedit {action: "bring_back", observation_id} brings any of these back`;
 
-export const ARCHIVE_KEEP_NEEDS_ID = "observation_id required for keep";
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_KEEP_NEEDS_ID = "edit {action: \"keep\"} needs observation_id. Nothing was changed.";
 
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_OBS_NOT_FOUND = (observationId: number): string =>
-  `Observation #${observationId} not found`;
+  `There is no observation #${observationId}. Nothing was changed.`;
 
-export const ARCHIVE_UNKEEP_NEEDS_ID = "observation_id required for unkeep";
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_UNKEEP_NEEDS_ID = "edit {action: \"unkeep\"} needs observation_id. Nothing was changed.";
 
-export const ARCHIVE_LET_GO_NEEDS_ID = "observation_id required for let_go";
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_LET_GO_NEEDS_ID = "edit {action: \"let_go\"} needs observation_id. Nothing was changed.";
 
 export const ARCHIVE_UNKNOWN_ACTION = (action: string): string =>
   `Unknown action: ${action}. Use list, rescue, explore, or put_away.`;
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const ARCHIVE_ACTIONS_DESCRIPTION = "keep marks a memory never to go to the deep (with a one-line reason, so a later you knows why); unkeep ends a keep; " +
-      "let_go sends one to the deep now, heavy ones too (rescue brings it back); policy shows your own forgetting numbers. " +
-      "Each keep, unkeep, let_go and rescue is kept in your deep ledger.";
+      "let_go sends one to the deep now, heavy ones too (edit {action: \"bring_back\"} brings it back); policy shows your own forgetting numbers. " +
+      "Each keep, unkeep, let_go and bring_back is kept in your deep ledger.";
 
-// worded: Simon, 11 Oct 2026
-export const ARCHIVE_OBSERVATION_PARAM = "For rescue, keep, unkeep and let_go: the memory";
+// worded: Simon, 23 Dec 2026
+export const ARCHIVE_OBSERVATION_PARAM = "For bring_back, keep, unkeep and let_go: the memory";
 
 // worded: Simon, 11 Oct 2026
 export const ARCHIVE_REASON_PARAM = "For keep (required) and let_go (optional): your reason, one line, at most 200 characters";

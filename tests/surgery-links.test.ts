@@ -62,7 +62,7 @@ test("deleting the self anchor is refused before anything is deleted", async () 
   await t.db.query(`INSERT INTO relations (from_entity, to_entity, relation_type) VALUES ('Corin', 'Corin', 'is')`);
 
   const out = await handleMindDelete(t.env, { entity_name: "Corin" });
-  assert.match(out, /self anchor/);
+  assert.match(out, /is your self/);
   assert.match(out, /Nothing was changed/);
   assert.equal((await rows(`SELECT 1 FROM entities WHERE id = $1`, [self])).length, 1);
   assert.equal((await rows(`SELECT 1 FROM observations WHERE entity_id = $1`, [self])).length, 2, "observations untouched");
@@ -74,7 +74,7 @@ test("merging the self anchor away is refused before anything moves; merging int
   const other = await entity("Corin (self-knowledge)", "self", 1);
 
   const out = await handleMindEntity(t.env, { action: "merge", merge_from_id: self, merge_into_id: other });
-  assert.match(String(out), /self anchor/);
+  assert.match(String(out), /is your self/);
   assert.equal((await rows(`SELECT 1 FROM observations WHERE entity_id = $1`, [self])).length, 2, "nothing moved");
   assert.equal((await rows(`SELECT 1 FROM entities WHERE id = $1`, [self])).length, 1);
 

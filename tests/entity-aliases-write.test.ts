@@ -83,7 +83,7 @@ test("the review's case: an observation written to the merged-away name goes to 
   const wrote = await handleMindWrite(t.env, { type: "observation", entity_name: "Tova Lusk", observations: ["she laughed at the lamp"] });
   const [{ id: obsId }] = await all<{ id: number }>(`SELECT id FROM observations WHERE content = 'she laughed at the lamp'`);
   assert.equal(wrote,
-    `Added 1 observation to 'Tova' (you wrote 'Tova Lusk'; that name was merged into 'Tova') (vectorized): observation id ${obsId} (an id, not a count: you hold 1 in reach)`);
+    `Added 1 observation to 'Tova' (you wrote 'Tova Lusk'; that name was merged into 'Tova') (embedded): observation id ${obsId} (an id, not a count: you hold 1 in reach)`);
   assert.equal((await one<{ entity_id: number }>(`SELECT entity_id FROM observations WHERE id = $1`, [obsId])).entity_id, tova);
   // Not made again: the alias still resolves.
   assert.deepEqual(await names(), ["Tova", "Corin"]);
@@ -91,7 +91,7 @@ test("the review's case: an observation written to the merged-away name goes to 
 
   // The next feeling to the old spelling still links to Tova, and says where it went.
   assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk", feeling: "close", intensity: "present" }),
-    "Relational state recorded: feeling close (present) toward Tova Lusk (you wrote 'Tova Lusk'; that name was merged into 'Tova')");
+    "Kept: feeling close (present) toward Tova Lusk (you wrote 'Tova Lusk'; that name was merged into 'Tova')");
   assert.deepEqual(await all(`SELECT person, entity_id FROM relational_state ORDER BY id`), [
     { person: "Tova", entity_id: tova }, { person: "Tova Lusk", entity_id: tova }, { person: "Tova Lusk", entity_id: tova },
   ]);
@@ -101,14 +101,14 @@ test("the review's case: an observation written to the merged-away name goes to 
 test("a spelling apart from case and spaces names the alias it matched; episode_record's observation form goes the same way", async () => {
   const { tova } = await rustysMerge();
   const wrote = await handleMindWrite(t.env, { type: "observation", entity_name: "tova  lusk", observations: ["tea at four"] });
-  assert.match(wrote, /^Added 1 observation to 'Tova' \(you wrote 'tova {2}lusk'; 'Tova Lusk' was merged into 'Tova'\) \(vectorized\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)$/);
+  assert.match(wrote, /^Added 1 observation to 'Tova' \(you wrote 'tova {2}lusk'; 'Tova Lusk' was merged into 'Tova'\) \(embedded\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)$/);
   const episode = await handleEpisodeRecord(t.env, { entity_name: "TOVA LUSK", observations: ["scones after"] });
-  assert.match(episode, /^Added 1 observation to 'Tova' \(you wrote 'TOVA LUSK'; 'Tova Lusk' was merged into 'Tova'\) \(vectorized\)/);
+  assert.match(episode, /^Added 1 observation to 'Tova' \(you wrote 'TOVA LUSK'; 'Tova Lusk' was merged into 'Tova'\) \(embedded\)/);
   assert.deepEqual(await all(`SELECT DISTINCT entity_id FROM observations`), [{ entity_id: tova }]);
   assert.deepEqual(await names(), ["Tova", "Corin"]);
   // The exact live name and a kept name apart from case still win before any alias.
   assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "tova", observations: ["x"] }),
-    /^Added 1 observation to 'Tova' \(you wrote 'tova'; same name apart from case or spacing\) \(vectorized\)/);
+    /^Added 1 observation to 'Tova' \(you wrote 'tova'; same name apart from case or spacing\) \(embedded\)/);
 });
 
 test("mind_write entity and relation go to the survivor too, and say so; a relation naming nothing kept is refused as before", async () => {
@@ -116,16 +116,16 @@ test("mind_write entity and relation go to the survivor too, and say so; a relat
   const ent = await handleMindWrite(t.env, { type: "entity", name: "Tova Lusk", entity_type: "concept", observations: ["the lamp"] });
   const [{ id: obsId }] = await all<{ id: number }>(`SELECT id FROM observations WHERE content = 'the lamp'`);
   assert.equal(ent,
-    `Entity 'Tova' (you wrote 'Tova Lusk'; that name was merged into 'Tova') created/updated with 1 observation (vectorized): observation id ${obsId} (an id, not a count: you hold 1 in reach)`);
+    `Thing 'Tova' (you wrote 'Tova Lusk'; that name was merged into 'Tova') made or updated, with 1 observation (embedded): observation id ${obsId} (an id, not a count: you hold 1 in reach)`);
   // Kept as it is: a person still, not made again as a concept.
   assert.deepEqual(await all(`SELECT name, entity_type FROM entities ORDER BY id`),
     [{ name: "Tova", entity_type: "person" }, { name: "Corin", entity_type: "person" }]);
   // With no observations too.
   assert.equal(await handleMindWrite(t.env, { type: "entity", name: "Tova Lusk" }),
-    "Entity 'Tova' (you wrote 'Tova Lusk'; that name was merged into 'Tova') created/updated with 0 observations (vectorized)");
+    "Thing 'Tova' (you wrote 'Tova Lusk'; that name was merged into 'Tova') made or updated, with 0 observations (embedded)");
 
   assert.equal(await handleMindWrite(t.env, { type: "relation", from_entity: "Tova Lusk", to_entity: "Corin", relation_type: "loves" }),
-    "Relation created: Tova --[loves]--> Corin (you wrote 'Tova Lusk'; that name was merged into 'Tova')");
+    "Relation made: Tova --[loves]--> Corin (you wrote 'Tova Lusk'; that name was merged into 'Tova')");
   assert.deepEqual(await all(`SELECT from_entity, from_entity_id, to_entity, to_entity_id FROM relations`),
     [{ from_entity: "Tova", from_entity_id: tova, to_entity: "Corin", to_entity_id: corin }]);
   assert.equal(await handleMindWrite(t.env, { type: "relation", from_entity: "Tova Lusk", to_entity: "Nobody", relation_type: "knows" }),
@@ -205,27 +205,27 @@ test("weather_log by the old name reaches the survivor's feelings, and read, cle
   assert.equal(said, " (you wrote 'Tova Lusk'; that name was merged into 'Tova')");
   // A read names whom it read, as every lookup by a name merged away does (tests/entity-aliases-read.test.ts).
   const read = await handleWeatherLog(t.env, { person: "Tova Lusk" });
-  assert.match(read, /^## Relational State: Tova \(you asked for 'Tova Lusk'; that name was merged into 'Tova'\)\n\n- #2 \*\*missing her\*\*[\s\S]*- #1 \*\*tender\*\*/);
+  assert.match(read, /^## Feelings toward Tova \(you asked for 'Tova Lusk'; that name was merged into 'Tova'\)\n\n- #2 \*\*missing her\*\*[\s\S]*- #1 \*\*tender\*\*/);
   assert.match(await handleWeatherLog(t.env, { person: "Tova Lusk", retract_id: 1 }),
     /^Retracted 1 feeling toward Tova Lusk \(you wrote 'Tova Lusk'; that name was merged into 'Tova'\) \(#1\)\. /);
   assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk", clear_id: 99 }),
-    "No relational state entry #99 for Tova Lusk (you wrote 'Tova Lusk'; that name was merged into 'Tova'). Nothing was deleted.");
+    "There is no feeling #99 toward Tova Lusk (you wrote 'Tova Lusk'; that name was merged into 'Tova'). Nothing was deleted.");
   assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk", clear: true }),
-    "Cleared 2 relational state entries for Tova Lusk (you wrote 'Tova Lusk'; that name was merged into 'Tova')");
+    "Cleared 2 feelings toward Tova Lusk (you wrote 'Tova Lusk'; that name was merged into 'Tova')");
   // By the survivor's own name nothing more is said.
-  assert.equal(await handleWeatherLog(t.env, { person: "Tova" }), "No relational state recorded for Tova");
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova" }), "No feeling kept toward Tova");
 });
 
 test("without an alias every reply is what it was; an entity made later under an old name keeps it, and nothing more is said", async () => {
   // No merge: today's replies, byte for byte.
   const zed = await handleMindWrite(t.env, { type: "observation", entity_name: "Zed", observations: ["new"] });
-  assert.match(zed, /^Added 1 observation to 'Zed' \(vectorized\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)$/);
+  assert.match(zed, /^Added 1 observation to 'Zed' \(embedded\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)$/);
   assert.match(await handleMindWrite(t.env, { type: "entity", name: "Ash", entity_type: "person" }),
-    /^Entity 'Ash' created\/updated with 0 observations \(vectorized\)$/);
+    /^Thing 'Ash' made or updated, with 0 observations \(embedded\)$/);
   assert.equal(await handleMindWrite(t.env, { type: "relation", from_entity: "Zed", to_entity: "Ash", relation_type: "knows" }),
-    "Relation created: Zed --[knows]--> Ash");
+    "Relation made: Zed --[knows]--> Ash");
   assert.equal(await handleWeatherLog(t.env, { person: "Ash", feeling: "warm" }),
-    "Relational state recorded: feeling warm (present) toward Ash");
+    "Kept: feeling warm (present) toward Ash");
   assert.equal(await mergedInto(t.env, "Zed"), null);
 
   // Merged, then an entity made otherwise under the old name (a rename, POST /api/entities): it has the name.
@@ -233,9 +233,9 @@ test("without an alias every reply is what it was; an entity made later under an
   const newLusk = await entity("Tova Lusk");
   assert.equal(await mergedInto(t.env, "Tova Lusk"), null);
   assert.match(await handleMindWrite(t.env, { type: "observation", entity_name: "Tova Lusk", observations: ["the other one"] }),
-    /^Added 1 observation to 'Tova Lusk' \(vectorized\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)$/);
+    /^Added 1 observation to 'Tova Lusk' \(embedded\): observation id \d+ \(an ids?, not a count: you hold \d+ in reach\)$/);
   assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk", feeling: "unsure" }),
-    "Relational state recorded: feeling unsure (present) toward Tova Lusk");
+    "Kept: feeling unsure (present) toward Tova Lusk");
   assert.equal((await one<{ entity_id: number }>(`SELECT entity_id FROM relational_state WHERE feeling = 'unsure'`)).entity_id, newLusk);
   // And where person_entity_id lands on a live entity spelled otherwise, the alias is not read either.
   await t.db.query(`DELETE FROM entities WHERE id = $1`, [newLusk]);

@@ -188,7 +188,7 @@ test("the plain-text fallback says the same when only older lines match", async 
   await obs("SUPERSEDED the quartz lantern hangs in the shed", "superseded", "none");
   const by = await search({}, "lanter");
   assert.ok(by.includes("Nothing current matches; 1 older line does: include_expired shows it."), by);
-  assert.ok((await search({}, "zzzzzz")).includes("No results found."), "no match at all is still the plain empty answer");
+  assert.ok((await search({}, "zzzzzz")).includes("Nothing found."), "no match at all is still the plain empty answer");
 });
 
 test("a named entity's pull brings in a retired observation only with include_expired", async () => {

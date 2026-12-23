@@ -6,9 +6,9 @@ import { SELF_ANCHOR_REFUSAL } from "./common";
 
 // --- graph_survey ---
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const SURVEY_TOTAL = (shown: number, total: number): string =>
-  shown < total ? `Total: ${shown} of ${total} entities` : `Total: ${shown} entities`;
+  shown < total ? `Total: ${shown} of ${total} things` : `Total: ${shown} things`;
 
 // --- graph_look ---
 
@@ -53,17 +53,22 @@ export const GRAPH_SHAPE_PARAMS = {
 
 // --- entity ---
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_NOT_FOUND_MERGED = (merged: string): string =>
-  `Entity not found${merged}`;
+  `There is no such thing${merged || ". Nothing changed."}`;
 
-export const ENTITY_NOT_FOUND = "Entity not found";
+// worded: Simon, 23 Dec 2026
+export const ENTITY_NOT_FOUND = "There is no such thing. Nothing changed.";
 
-export const ENTITY_BAD_SALIENCE = "Must provide valid salience: foundational, active, background, or archive";
+// worded: Simon, 23 Dec 2026
+export const ENTITY_BAD_SALIENCE = "salience must be foundational, active, background or archive. Nothing changed.";
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_SALIENCE_SET = (name: string, salience: string, was: string): string =>
-  `Set ${name} salience to '${salience}' (was '${was}')`;
+  `${name}'s salience is now '${salience}' (was '${was}')`;
 
-export const ENTITY_NO_CHANGES = "No changes provided";
+// worded: Simon, 23 Dec 2026
+export const ENTITY_NO_CHANGES = "Nothing to change was given. Nothing changed.";
 
 // worded: Simon, 23 Dec 2026
 export const ENTITY_RENAME_TAKEN = (name: string, otherId: number): string =>
@@ -73,23 +78,30 @@ export const ENTITY_RENAME_TAKEN = (name: string, otherId: number): string =>
 export const ENTITY_UPDATED = (id: string, changes: string): string =>
   `Updated thing #${id}:\n${changes}`;
 
-export const ENTITY_MERGE_NEEDS_IDS = "Must provide merge_from_id and merge_into_id";
+// worded: Simon, 23 Dec 2026
+export const ENTITY_MERGE_NEEDS_IDS = "shape {action: \"merge\"} needs merge_from_id and merge_into_id. Nothing changed.";
 
-export const ENTITY_MERGE_SAME = "merge_from_id and merge_into_id are the same entity; nothing to merge.";
+// worded: Simon, 23 Dec 2026
+export const ENTITY_MERGE_SAME = "merge_from_id and merge_into_id are the same thing, so there is nothing to merge.";
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_MERGE_SOURCE_MISSING = (mergeFromId: number): string =>
-  `Source entity #${mergeFromId} not found`;
+  `There is no thing #${mergeFromId} to merge from. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_MERGE_TARGET_MISSING = (mergeIntoId: number): string =>
-  `Target entity #${mergeIntoId} not found`;
+  `There is no thing #${mergeIntoId} to merge into. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_SELF_ANCHOR = (fromName: string, mergeFromId: number): string =>
-  `Entity '${fromName}' (#${mergeFromId}) ${SELF_ANCHOR_REFUSAL}`;
+  `'${fromName}' (#${mergeFromId}) ${SELF_ANCHOR_REFUSAL}`;
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_MERGED = (fromName: string, mergeFromId: number, intoName: string, mergeIntoId: number, observationsMoved: number, dropped: string): string =>
   `Merged '${fromName}' (#${mergeFromId}) into '${intoName}' (#${mergeIntoId})\nMoved ${observationsMoved} observations`
   + dropped;
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_OF_TYPE = (typeFilter: string): string =>
   ` of type '${typeFilter}'`;
 
@@ -100,21 +112,27 @@ export const ENTITY_SELF_NO_ARCHIVE = (name: string): string =>
 // worded: Simon, 23 Dec 2026
 export const ENTITY_ARCHIVE_BAD_DAYS = "older_than_days must be a whole number of at least 1. Nothing was archived.";
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_ARCHIVED_OLD = (n: number, typeDesc: string, olderThanDays: number): string =>
-  `Archived ${n} entities${typeDesc} older than ${olderThanDays} days`;
+  `Archived ${n} thing${n === 1 ? "" : "s"}${typeDesc} that nothing has happened on for ${olderThanDays} days`;
 
+// worded: Simon, 23 Dec 2026
 export const ENTITY_UNKNOWN_ACTION = (action: string): string =>
-  `Unknown action: ${action}. Valid actions: set_salience, edit, merge, archive_old, alias_add, alias_remove, relation_date`;
+  `shape has no action '${action}'. Use merge, alias_add, alias_remove, salience, archive_old, relation_date, close, reopen, names, name_allow, name_unallow, always_here, not_always_here, words, word_add or word_remove. Nothing changed.`;
 
 // --- aliases (alias_add, alias_remove) ---
 
-export const ALIAS_ADD_NEEDS = "alias_add needs the entity (entity_id or entity_name) and the alias.";
+// worded: Simon, 23 Dec 2026
+export const ALIAS_ADD_NEEDS = "alias_add needs the thing (entity_id or entity_name) and the alias.";
 
+// worded: Simon, 23 Dec 2026
 export const ALIAS_REMOVE_NEEDS = "alias_remove needs the alias.";
 
+// worded: Simon, 23 Dec 2026
 export const ALIAS_ADDED = (alias: string, entity: string): string =>
   `'${alias}' is now another name for '${entity}'.`;
 
+// worded: Simon, 23 Dec 2026
 export const ALIAS_ALREADY = (alias: string, entity: string): string =>
   `'${alias}' is already another name for '${entity}'. Nothing changed.`;
 
@@ -124,42 +142,55 @@ export const ALIAS_IS_A_NAME = (alias: string, owner: string): string =>
     ? `'${alias}' is already the name of a thing. Nothing changed.`
     : `'${alias}' is the name of '${owner}' (apart from case and spaces). Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const ALIAS_TAKEN = (alias: string, owner: string): string =>
   `'${alias}' is already another name for '${owner}'. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const ALIAS_REMOVED = (alias: string, entity: string): string =>
   `'${alias}' is no longer another name for '${entity}'.`;
 
+// worded: Simon, 23 Dec 2026
 export const ALIAS_NOT_KEPT = (alias: string, entity: string | null): string =>
-  entity ? `'${alias}' is not another name for '${entity}'. Nothing changed.` : `'${alias}' is not a kept alias. Nothing changed.`;
+  entity ? `'${alias}' is not another name for '${entity}'. Nothing changed.` : `'${alias}' is not a name you keep. Nothing changed.`;
 
 // --- relation_date ---
 
-export const RELATION_DATE_NEEDS = "relation_date needs relation_id (the r#N on an edge in search {view: \"thing\"}).";
+// worded: Simon, 23 Dec 2026
+export const RELATION_DATE_NEEDS = "relation_date needs relation_id (the r#N on a relation in search {view: \"thing\"}).";
 
-export const RELATION_NOT_FOUND = (id: number): string => `Relation #${id} not found.`;
+// worded: Simon, 23 Dec 2026
+export const RELATION_NOT_FOUND = (id: number): string => `There is no relation #${id}. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const RELATION_NOT_OF = (id: number, entity: string): string =>
   `Relation #${id} is not one of '${entity}' relations. Nothing changed.`;
 
+// worded: Simon, 23 Dec 2026
 export const RELATION_DATED = (id: number, edge: string, when: string): string =>
   when ? `Relation #${id} (${edge}) is now dated ${when}.` : `Relation #${id} (${edge}) has no date now.`;
 
+// worded: Simon, 23 Dec 2026
 export const ALIASES_LINE = (names: string[]): string =>
   `**Also known as:** ${names.join(", ")}`;
 
 // --- graph_look ---
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_NO_ENTITY_MATCHED = (name: string, merged: string): string =>
-  `No entity matched '${name}'.${merged}`;
+  `No thing matched '${name}'.${merged}`;
 
-export const GRAPH_VIEW_SPARSE = "Entities with ≥4 active observations but ≤1 relation. Highest-leverage candidates for relation work.";
+// worded: Simon, 23 Dec 2026
+export const GRAPH_VIEW_SPARSE = "Things with 4 or more live observations and at most 1 relation: the ones most worth relating.";
 
-export const GRAPH_VIEW_DISCONNECTED = "Entities with 0 relations. Sorted by observation count — top of list are content-rich but graph-detached.";
+// worded: Simon, 23 Dec 2026
+export const GRAPH_VIEW_DISCONNECTED = "Things with no relation at all, fullest first: a lot is kept on them and nothing ties them in.";
 
-export const GRAPH_VIEW_HUBS = "Top-N entities by relation count. Where the graph clusters.";
+// worded: Simon, 23 Dec 2026
+export const GRAPH_VIEW_HUBS = "The things with the most relations: where yours gather.";
 
-export const GRAPH_VIEW_EMPTY = "Entities with 0 active observations. Named but unspoken — or all observations archived.";
+// worded: Simon, 23 Dec 2026
+export const GRAPH_VIEW_EMPTY = "Things with no live observation: named and never spoken of, or all of it gone to the deep.";
 
 // worded: Simon, 23 Dec 2026
 export const GRAPH_CONNECTIONS_NEEDS_NAME = "search: survey connections needs name, the thing whose relations to walk.";
@@ -168,11 +199,13 @@ export const GRAPH_CONNECTIONS_NEEDS_NAME = "search: survey connections needs na
 export const GRAPH_UNKNOWN_VIEW = (view: string): string =>
   `search: unknown survey '${view}'. Must be one of: sparse, disconnected, hubs, empty, connections.`;
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_NOTHING_MATCHED = (title: string, description: string): string =>
-  `=== GRAPH: ${title} ===\n\n${description}\n\nNothing matched.`;
+  `=== THINGS: ${title} ===\n\n${description}\n\nNothing matched.`;
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_FELT_CHARGE = (lean: string, vStr: string, aStr: string, n: number): string =>
-  `felt charge: ${lean}-leaning (v ${vStr}, a ${aStr}, n=${n})`;
+  `felt charge: leans ${lean} (valence ${vStr}, arousal ${aStr}, from ${n})`;
 
 // worded: Simon, 23 Dec 2026
 export const GRAPH_SKELETON_HEADING = (name: string, type: string): string =>
@@ -182,22 +215,28 @@ export const GRAPH_SKELETON_HEADING = (name: string, type: string): string =>
 export const GRAPH_PERSON_NOTE = (name: string): string =>
   `\nThis thing is a person: search {view: "thing"} shows its structure only. For the felt read (warmth, relational state), use search {view: "person", name: "${name}"}.\n`;
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_LOOK_NEEDS_NAME = "search {view: \"thing\"} needs a name.";
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_ENTITY_NOT_FOUND = (name: string, merged: string): string =>
-  `Entity '${name}' not found.${merged}`;
+  `There is no thing named '${name}'.${merged}`;
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_READ_NOT_FOUND = (name: string): string =>
-  `Entity '${name}' not found.`;
+  `There is no thing named '${name}'.`;
 
 // --- graph_survey ---
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_SURVEY_NONE = (context: string): string =>
-  `No entities found with observations in context '${context}'.`;
+  `No things have observations in the context '${context}'.`;
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_SURVEY_HEADING = (context: string): string =>
-  `## Entities (with observations in '${context}')\n\n`;
+  `## Things (with observations in '${context}')\n\n`;
 
+// worded: Simon, 23 Dec 2026
 export const GRAPH_SURVEY_NONE_AT_ALL = 'No entities found.';
 
 // --- merge ---
@@ -209,10 +248,10 @@ export const MERGE_RELATIONS_DROPPED = (into: string, between: number, duplicate
 
 // --- graph_shape ---
 
-// worded: Simon, 5 Oct 2026
-export const GRAPH_CLOSE_DESCRIPTION = "close marks an entity whose story is over: its memories stay where they are, none goes to the deep on the night's clock, " +
+// worded: Simon, 23 Dec 2026
+export const GRAPH_CLOSE_DESCRIPTION = "close marks a thing whose story is over: its memories stay where they are, none goes to the deep on the night's clock, " +
       "and search still finds them, opens them by id and shows them in the person view, " +
-      "but none rises, waits in the not-surfaced queue, or is put to you in tend. reopen undoes it.";
+      "but none rises, waits in the not-surfaced list, or is put to you in tend. reopen undoes it.";
 
 // worded: Simon, 5 Oct 2026
 export const GRAPH_CLOSE_REASON_PARAM = "For close (required): why it is closed, one line, at most 200 characters";
@@ -220,10 +259,10 @@ export const GRAPH_CLOSE_REASON_PARAM = "For close (required): why it is closed,
 // --- graph_look walk unlinked, walk proposed (links round 1; a mind with the links switch) ---
 
 /** What graph_look says each parameter is for, beyond GRAPH_LOOK_PARAMS, for a mind with links on. */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const GRAPH_UNLINKED_PARAMS = {
-  view: "Default: sparse. orphans: live rows on no thing (the ones to fix soon), counted by kind, then a page with the call that would put each on one; unlinked is the older name for it. " +
-    "unwoven: live rows woven to no other memory (slow work, not an alarm), counted by kind, then a page with the call that would link each. " +
+  view: "Default: sparse. orphans: live memories filed under no thing (the ones to fix soon), counted by kind, then a page with the call that would put each on one; unlinked is the older name for it. " +
+    "unwoven: live memories woven to no other memory (slow work, not an alarm), counted by kind, then a page with the call that would link each. " +
     "proposed: what a pass offered that you have not answered yet. " +
     "names: a dry run of the night's name pass (link_names): what it would link by the names and aliases of your things, what it skips and why. Writes nothing.",
   kind: "walk orphans, unwoven: one of journals, lessons, events, observations, things, wants, predictions (default: all).",
@@ -233,6 +272,7 @@ export const GRAPH_UNLINKED_PARAMS = {
 };
 
 /** The exact call that would link a row, by what it is. */
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_FIX = {
   // worded: Simon, 23 Dec 2026
   about: (table: string, id: string): string => `edit {action: "about_add", t: "${table}", id: ${id}, names: ["<thing>"]}`,
@@ -245,11 +285,11 @@ export const UNLINKED_FIX = {
 // worded: Simon, 23 Dec 2026
 export const UNLINKED_HEADING = (view: "orphans" | "unwoven", total: number): string =>
   view === "orphans" ? `=== THINGS: FILED UNDER NO THING — ${total} in all ===` : `=== THINGS: WOVEN TO NO OTHER MEMORY — ${total} in all ===`;
-// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_INTRO = (view: "orphans" | "unwoven"): string => view === "orphans"
   ? "Live memories filed under no thing: a journal, want, prediction or lesson about nothing, an event with no one, no place and nothing it is about, a thing with no relation and no memory about it. These are the ones to fix soon. " +
-    "Every observation sits on a thing, so none is listed here. An about offer you have not answered counts as a row, so it is waiting (walk proposed), not listed. A link you declined is not a link."
-  : "Live memories woven to no other memory: no confirmed link to or from another memory. This is slow work, not an alarm: links between memories are new, and most rows have none yet. " +
+    "Every observation sits on a thing, so none is listed here. An about offer you have not answered counts as a link, so it is waiting (search {view: \"thing\", survey: \"proposed\"}), not listed. A link you declined is not a link."
+  : "Live memories woven to no other memory: no confirmed link to or from another memory. This is slow work, not an alarm: links between memories are new, and most memories have none yet. " +
     "A link a pass offered and you have not confirmed does not count: a memory with only that is still listed. Things are not memories, so they are not counted here. A lesson that stands on evidence is counted as woven.";
 // worded: Simon, 23 Dec 2026
 export const UNLINKED_COUNT_LINE = (kind: string, unlinked: number, total: number): string => `· ${kind}: ${unlinked} of ${total}`;
@@ -268,11 +308,11 @@ export const UNLINKED_NONE = (view: "orphans" | "unwoven"): string =>
 // worded: Simon, 23 Dec 2026
 export const UNLINKED_NONE_OF = (view: "orphans" | "unwoven", kind: string): string =>
   view === "orphans" ? `No ${kind} are filed under no thing.` : `No ${kind} are woven to no other memory.`;
-// worded: DRAFT (Fable; part reworded by Simon 23 Dec 2026), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const UNLINKED_KIND_NOT_COUNTED = (view: "orphans" | "unwoven", kind: string): string =>
   view === "orphans"
     ? `${kind} are never filed under no thing: every observation sits on a thing, so there is nothing of them to list here. search {view: "thing", survey: "unwoven", kind: "${kind}"} lists the ones woven to no other memory.`
-    : `${kind} are not memories, and memory_links does not hold them, so none is woven to no other memory. search {view: "thing", survey: "orphans", kind: "${kind}"} lists the ones filed under no thing.`;
+    : `${kind} are not memories, so none is woven to no other memory. search {view: "thing", survey: "orphans", kind: "${kind}"} lists the ones filed under no thing.`;
 // worded: Simon, 23 Dec 2026
 export const UNLINKED_PAST_END = (total: number): string => `Nothing past ${total}: that is the end of the list.`;
 // worded: Simon, 23 Dec 2026
@@ -298,10 +338,9 @@ export const PROPOSED_NONE = "No about offers are waiting.";
 
 // --- graph_look walk names: the dry run of the night's name pass (links round 2; a mind with the links switch) ---
 
-// DRAFT: awaiting Simon's voice pass
 // worded: Simon, 23 Dec 2026
 export const NAMES_HEADING = "=== THINGS: NAMES — what the night would link by name ===";
-// worded: DRAFT (Fable), awaiting Simon
+// worded: Simon, 23 Dec 2026
 export const NAMES_INTRO = (on: boolean): string =>
   "A dry run: this writes nothing and sends nothing. With link_names on, the night reads your own memories for the names and aliases of your things " +
   "and links them as low-weight mentions that count at once, read from the words, and that you can decline. " +
@@ -342,6 +381,7 @@ export const NAMES_ALLOWED_LINE = (name: string, rule: string, rows: number): st
   `· ${name} (${rule === "capital" ? "only with a capital" : "any case"}): in ${rows} rows`;
 // worded: Simon, 23 Dec 2026
 export const NAMES_SKIP_HEADING ="Skipped names your memories have, and why (they are not linked):";
+// worded: Simon, 23 Dec 2026
 export const NAMES_SKIP_WHY: Record<string, string> = {
   short: "under 3 letters",
   common: "a common English word",
@@ -361,7 +401,7 @@ export const NAMES_NEXT =
 
 // --- graph_names: your two name lists ---
 
-// worded: DRAFT (Fable), awaiting Simon
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const GRAPH_NAMES_DESCRIPTION =
   "Your two name lists, kept by you alone. The allow list (allow, unallow) holds names of your things that are also ordinary English words, " +
   "such as \"Hope\" or \"Bridge\", which the name scanner would otherwise skip; the night's name pass, the names dry run, thread tagging and the cue read it. " +
@@ -369,7 +409,7 @@ export const GRAPH_NAMES_DESCRIPTION =
   "list shows both. Both start empty, and nothing changes until you use this.";
 
 /** graph_names: what each parameter says. */
-// worded: DRAFT (Fable), awaiting Simon
+// worded: DRAFT, awaiting Simon (question open with Ariadne)
 export const GRAPH_NAMES_PARAMS = {
   action: "list shows both lists. allow and unallow add or remove a name on the allow list. always_here and not_always_here add or remove a name or a thing on the always-here list.",
   name: "The name. Required for allow and unallow; for always_here and not_always_here, give name or thing_id.",

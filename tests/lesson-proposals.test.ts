@@ -439,7 +439,7 @@ test("accept is claimed first: a second accept keeps nothing; a writer that fail
   const { ids } = await shape();
   const id = await offer(ids);
   assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), LESSON_KEPT(71));
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `Proposal #${id} not found or already resolved`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `There is no proposal #${id} waiting (it may be answered already). Nothing was written.`);
   assert.equal(kept.length, 1);
 
   restoreKeeper();
@@ -454,11 +454,11 @@ test("accept refuses, and leaves the offer pending, when a memory is gone, the w
   const { ids } = await shape();
   const id = await offer(ids);
   await t.db.query(`DELETE FROM observations WHERE id = $1`, [ids[0]]);
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `${LESSON_MEMBER_GONE([ids[0]])}\nProposal #${id} is still pending.`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `${LESSON_MEMBER_GONE([ids[0]])}\nProposal #${id} is still waiting.`);
 
   const { ids: more } = await shape("c");
   const blanked = await offer(more, { text: FRAGMENT_REMOVED });
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id: blanked }, {}), `${LESSON_UNREADABLE(blanked)}\nProposal #${blanked} is still pending.`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id: blanked }, {}), `${LESSON_UNREADABLE(blanked)}\nProposal #${blanked} is still waiting.`);
   // With words of its own the mind may still keep it.
   assert.equal(await acceptLessonProposal(t.env, tend(), { id: blanked }, { content: "Rerun it." }), LESSON_KEPT_OWN(71));
 
@@ -478,7 +478,7 @@ test("reject is permanent and keeps only ids: the drafted words are blanked", as
   assert.equal(p.status, "rejected");
   assert.deepEqual(p.detail, { members: ids, text: FRAGMENT_REMOVED, goal: null, task_kind: null, failure_mode: null, broke: null, model: "stub-model" });
   assert.deepEqual(lessonDetailOf(p.detail)?.members, ids);
-  assert.equal(await rejectLessonProposal(t.env, tend(), { id }), `Proposal #${id} not found or already resolved`);
+  assert.equal(await rejectLessonProposal(t.env, tend(), { id }), `There is no proposal #${id} waiting (it may be answered already). Nothing was written.`);
   // The same group is never drafted again.
   await withLessonsOn();
   const m = model();
@@ -519,7 +519,7 @@ test("accept is one transaction: if the stamp on the proposal fails, no lesson r
   assert.deepEqual([p.status, p.detail.accepted_as], ["accepted", lessons[0].id]);
 
   // A second accept refuses and keeps nothing more, even at once with another.
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `Proposal #${id} not found or already resolved`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `There is no proposal #${id} waiting (it may be answered already). Nothing was written.`);
   const second = await offer(ids);
   const both = await Promise.all([acceptLessonProposal(t.env, tend(), { id: second }, {}), acceptLessonProposal(t.env, tend(), { id: second }, {})]);
   assert.equal(both.filter((r) => /kept/.test(r)).length, 1, "two at once keep one");
@@ -530,7 +530,7 @@ test("accept refusals inside the transaction leave nothing behind: no lesson, th
   const { ids } = await shape();
   const id = await offer(ids);
   await t.db.query(`DELETE FROM observations WHERE id = $1`, [ids[0]]);
-  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `${LESSON_MEMBER_GONE([ids[0]])}\nProposal #${id} is still pending.`);
+  assert.equal(await acceptLessonProposal(t.env, tend(), { id }, {}), `${LESSON_MEMBER_GONE([ids[0]])}\nProposal #${id} is still waiting.`);
   assert.equal((await rows(`SELECT 1 FROM lessons`)).length, 0);
   assert.deepEqual(await rows(`SELECT status, resolved_at FROM daemon_proposals WHERE id = $1`, [id]), [{ status: "pending", resolved_at: null }]);
 });

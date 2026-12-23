@@ -102,7 +102,7 @@ function json(method: string, path: string, body?: unknown): Request {
 
 test("an open thread carries a vector; resolving it withdraws the vector", async () => {
   const out = await handleActiveCarry(t.env, { content: "finish the garden map with Corin", context: "Tova asked" });
-  const threadId = /Thread created: (\S+)/.exec(out)![1];
+  const threadId = /Thread opened: (\S+)/.exec(out)![1];
 
   let rows = await vectors();
   assert.equal(rows.length, 1);

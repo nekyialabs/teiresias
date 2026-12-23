@@ -57,7 +57,7 @@ A newer observation holds one `supersedes` pointer, so if it retired several old
 
 ## Bringing some back as offers: the mind judges each pair in tend
 
-The block above brings memories back outright. A mind that would rather read each pair side by side and decide can have the pairs **offered** instead, the way today's rule would have offered them: the older observation is un-retired (the same three columns as above), and a pending "possible supersede" is put in its `ritual_tend`. Accept retires the older one again; reject keeps both, and the pair is never offered again; an offer that expires leaves both.
+The block above brings memories back outright. A mind that would rather read each pair side by side and decide can have the pairs **offered** instead, the way today's rule would have offered them: the older observation is un-retired (the same three columns as above), and a pending offer, listed under "May be replaced", is put in its `ritual_tend`. Accept retires the older one again; reject keeps both, and the pair is never offered again; an offer that expires leaves both.
 
 ```bash
 npx tsx scripts/maintenance/reoffer-supersede.ts --mind WREN --ids 60,72,79          # dry run: what it would do

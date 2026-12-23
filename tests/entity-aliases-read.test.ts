@@ -1,5 +1,5 @@
 // Rusty, 5 Oct, reading back the aliases kept in round 5: graph_look
-// {name: "Tova Lusk"} said "Entity 'Tova Lusk' not found.", though a write
+// {name: "Tova Lusk"} said "There is no thing named 'Tova Lusk'.", though a write
 // to that name goes to Tova (R5B-1, tests/entity-aliases-write.test.ts).
 // Now every lookup by name reads a name merged away (0050) the way the
 // writes do: only after its own live lookup found nothing, and only where
@@ -141,7 +141,7 @@ test("Rusty's case: graph_look, bond_enter and weather_log read on 'Tova Lusk' r
 
   // The feelings toward either spelling, by the predicate weather_log always used; the read names Tova.
   assert.match(await handleWeatherLog(t.env, { person: "Tova Lusk" }),
-    /^## Relational State: Tova \(you asked for 'Tova Lusk'; that name was merged into 'Tova'\)\n\n- #2 \*\*missing her\*\* [\s\S]*\n- #1 \*\*tender\*\* /);
+    /^## Feelings toward Tova \(you asked for 'Tova Lusk'; that name was merged into 'Tova'\)\n\n- #2 \*\*missing her\*\* [\s\S]*\n- #1 \*\*tender\*\* /);
   // Nothing was made or moved by reading.
   assert.deepEqual(await names(), ["Tova", "Corin"]);
 });
@@ -161,7 +161,7 @@ test("a merged-away place or thing reads as the entity it went into, through gra
     .startsWith("## Millbrook Park (you asked for 'millbrook'; 'Millbrook' was merged into 'Millbrook Park')\n"));
   // bond_enter reads people: a place it cannot reach, and the not-found says where the name went.
   assert.equal(await handleBondEnter(t.env, { name: "Millbrook" }),
-    "No bond matched 'Millbrook'. (search {view: \"person\"} reads from the people table; check spelling or use search {view: \"thing\"} to inspect names.)" +
+    "No one called 'Millbrook' has a bond with you yet. (Check the spelling, or look at names with search {view: \"thing\"}.)" +
     " 'Millbrook' was merged into 'Millbrook Park'.");
   assert.equal(MERGED_NAME_WENT({ written: "Millbrook", alias: "Millbrook", id: park, name: "Millbrook Park" }),
     " 'Millbrook' was merged into 'Millbrook Park'.");
@@ -180,7 +180,7 @@ test("graph_walk connections, graph_shape, episode_recall and mind_search follow
 
   // graph_shape acts on Tova for every action but a rename, and says so.
   assert.equal(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Tova Lusk", salience: "foundational" }),
-    `Set Tova${SAID} salience to 'foundational' (was 'active')`);
+    `Tova${SAID}'s salience is now 'foundational' (was 'active')`);
   assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_context: "family" }),
     `Updated thing #${tova}${SAID}:\nprimary_context: default → family`);
   assert.ok((await handleGraphShape(t.env, { action: "close", entity_name: "Tova Lusk", reason: "a test" }))
@@ -236,15 +236,15 @@ test("a rename or a delete by the merged-away name is refused, and the not-found
   const removedBefore = await removals();
 
   assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_name: "Tova V" }),
-    "Entity not found: 'Tova Lusk' was merged into 'Tova'. Nothing changed.");
+    "There is no such thing: 'Tova Lusk' was merged into 'Tova'. Nothing changed.");
   assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_name: "Tova V", new_type: "concept" }),
-    "Entity not found: 'Tova Lusk' was merged into 'Tova'. Nothing changed.");
+    "There is no such thing: 'Tova Lusk' was merged into 'Tova'. Nothing changed.");
   for (const confirm of [undefined, true]) {
     assert.equal(await handleMindDelete(t.env, { entity_name: "Tova Lusk", confirm }),
-      "Entity 'Tova Lusk' not found: 'Tova Lusk' was merged into 'Tova'. Nothing changed.");
+      "There is no thing named 'Tova Lusk': 'Tova Lusk' was merged into 'Tova'. Nothing changed. Nothing was deleted.");
   }
   assert.equal(await handleMindDelete(t.env, { entity_name: "tova lusk", confirm: true }),
-    "Entity 'tova lusk' not found: 'Tova Lusk' was merged into 'Tova'. Nothing changed.");
+    "There is no thing named 'tova lusk': 'Tova Lusk' was merged into 'Tova'. Nothing changed. Nothing was deleted.");
 
   // Tova is as she was: her name, her type, her memory, and no removal recorded.
   assert.deepEqual(await all(`SELECT name, entity_type FROM entities ORDER BY id`),
@@ -268,18 +268,18 @@ test("a live entity of the name always wins over the alias, and one spelled othe
   assert.ok((await handleBondEnter(t.env, { name: "Tova Lusk" })).startsWith("=== BOND: Tova Lusk ===\n"));
   assert.equal(await handleGraphWalk(t.env, { view: "connections", name: "Tova Lusk" }), "Tova Lusk (person) has 0 relations. Disconnected.");
   assert.equal(await handleGraphShape(t.env, { action: "set_salience", entity_name: "Tova Lusk", salience: "background" }),
-    "Set Tova Lusk salience to 'background' (was 'active')");
-  assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk" }), "No relational state recorded for Tova Lusk");
+    "Tova Lusk's salience is now 'background' (was 'active')");
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk" }), "No feeling kept toward Tova Lusk");
   // A delete by the name deletes that one, never Tova; then the alias reads again.
-  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova Lusk" }), "Deleted entity 'Tova Lusk' with 0 observations [embeddings cleaned]");
+  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova Lusk" }), "Deleted the thing 'Tova Lusk' with its 0 observations. Their vectors went with them.");
   assert.deepEqual(await names(), ["Tova", "Corin"]);
   assert.ok((await handleGraphLook(t.env, { name: "Tova Lusk" })).startsWith(`=== THING: Tova (person) ===${SAID}\n`));
 
   // A live entity spelled otherwise, where person_entity_id finds it, wins too: the alias is not read.
   await entity("tova lusk");
-  assert.equal(await handleGraphLook(t.env, { name: "Tova Lusk" }), "Entity 'Tova Lusk' not found.");
+  assert.equal(await handleGraphLook(t.env, { name: "Tova Lusk" }), "There is no thing named 'Tova Lusk'.");
   assert.ok((await handleBondEnter(t.env, { name: "Tova Lusk" })).startsWith("=== BOND: tova lusk ===\n"));
-  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova Lusk" }), "Entity 'Tova Lusk' not found");
+  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova Lusk" }), "There is no thing named 'Tova Lusk'. Nothing was deleted.");
   const search = await handleMindSearch(t.env, { query: "lamp", entity: "Tova Lusk" });
   await settle();
   assert.match(search, /\*Filters: entity=Tova Lusk\*/);
@@ -307,7 +307,7 @@ test("a name merged into a thing that is not a person never guesses a bond by pr
 
   for (const depth of ["glance", "sit", "soak"]) {
     assert.equal(await handleBondEnter(t.env, { name: "Ash", depth }),
-      "No bond matched 'Ash'. (search {view: \"person\"} reads from the people table; check spelling or use search {view: \"thing\"} to inspect names.)" + went,
+      "No one called 'Ash' has a bond with you yet. (Check the spelling, or look at names with search {view: \"thing\"}.)" + went,
       depth);
   }
   const bond = await bondJson("Ash");
@@ -327,7 +327,7 @@ test("a name merged into a thing that is not a person never guesses a bond by pr
 // As it always read, without an alias
 // ============================================================================
 
-const NO_BOND = (name: string) => `No bond matched '${name}'. (search {view: "person"} reads from the people table; check spelling or use search {view: "thing"} to inspect names.)`;
+const NO_BOND = (name: string) => `No one called '${name}' has a bond with you yet. (Check the spelling, or look at names with search {view: "thing"}.)`;
 /** What varies from run to run in a read: the day a memory was recorded. */
 const steady = (text: string) => text
   .replace(/ \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \(/g, " <date> (");
@@ -345,8 +345,8 @@ async function withoutAlias(label: string): Promise<Record<string, string>> {
     reads[`walk ${name}`] = await handleGraphWalk(t.env, { view: "connections", name });
   }
   for (const name of ["Tova Lusk", "Nobody"]) {
-    assert.equal(reads[`look ${name}`], `Entity '${name}' not found.`, label);
-    assert.equal(reads[`walk ${name}`], `No entity matched '${name}'.`, label);
+    assert.equal(reads[`look ${name}`], `There is no thing named '${name}'.`, label);
+    assert.equal(reads[`walk ${name}`], `No thing matched '${name}'.`, label);
   }
   // (edge lines end with the relation's id, r#N, since graph_shape relation_date)
   const noId = (s: string) => s.replace(/ r#\d+/g, "");
@@ -370,8 +370,8 @@ async function withoutAlias(label: string): Promise<Record<string, string>> {
     "Warmth: unknown (last seen 1d ago)",
     "Feeling toward: tender (strong)",
     'Together: 1 happening, latest 4 Oct 2026 16:00 · with Tova: "Tea" [#1]', "",
-    "(glance depth — call with depth='sit' for the room)"].join("\n"), label);
-  assert.ok(reads["bond Tova sit"].startsWith("=== BOND: Tova ===\n\n**Warmth:** unknown — last seen 1d ago\n"), label);
+    "(a glance; depth 'sit' shows more)"].join("\n"), label);
+  assert.ok(reads["bond Tova sit"].startsWith("=== BOND: Tova ===\n\n**Warmth:** unknown, last seen 1d ago\n"), label);
   assert.match(reads["bond Tova sit"], /\*\*Recent \(1 observation\):\*\*\n· \(medium\) She kept the lamp on\./, label);
 
   for (const entityName of ["Tova Lusk", "Tova"]) {
@@ -391,11 +391,11 @@ async function withoutAlias(label: string): Promise<Record<string, string>> {
 
   // The rest.
   for (const action of ["set_salience", "close", "reopen"]) {
-    assert.equal(await handleGraphShape(t.env, { action, entity_name: "Tova Lusk", salience: "active", reason: "r" }), "Entity not found");
+    assert.equal(await handleGraphShape(t.env, { action, entity_name: "Tova Lusk", salience: "active", reason: "r" }), "There is no such thing. Nothing changed.");
   }
-  assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_name: "X" }), "Entity not found");
-  assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_type: "concept" }), "Entity not found");
-  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova Lusk" }), "Entity 'Tova Lusk' not found");
+  assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_name: "X" }), "There is no such thing. Nothing changed.");
+  assert.equal(await handleGraphShape(t.env, { action: "edit", entity_name: "Tova Lusk", new_type: "concept" }), "There is no such thing. Nothing changed.");
+  assert.equal(await handleMindDelete(t.env, { entity_name: "Tova Lusk" }), "There is no thing named 'Tova Lusk'. Nothing was deleted.");
   const bond = await bondJson("Tova Lusk");
   assert.deepEqual([bond.status, bond.body], [404, { error: "No bond matched 'Tova Lusk'" }]);
   assert.equal("merged_name" in (await bondJson("Tova")).body, false);
@@ -423,7 +423,7 @@ test("a mind with no alias reads what it always read: never merged, or merged be
     metadata: { source: "image", entity: "Tova", description: "the lamp" },
   }]);
   await handleEpisodeRecord(t.env, { title: "Tea", when: "2026-10-04T16:00", tz: "Europe/London", who: [{ name: "Tova" }] });
-  assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk" }), "No relational state recorded for Tova Lusk");
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk" }), "No feeling kept toward Tova Lusk");
   const never = await withoutAlias("never merged");
   assert.deepEqual(await names(), ["Tova", "Corin"]);
 
@@ -433,5 +433,5 @@ test("a mind with no alias reads what it always read: never merged, or merged be
   await t.db.exec(`DELETE FROM entity_aliases`);
   // The merge left no alias to read, so every read is what it was before it.
   assert.deepEqual(await withoutAlias("merged, no alias"), never);
-  assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk" }), "No relational state recorded for Tova Lusk");
+  assert.equal(await handleWeatherLog(t.env, { person: "Tova Lusk" }), "No feeling kept toward Tova Lusk");
 });

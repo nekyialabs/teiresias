@@ -205,7 +205,7 @@ test("tools/list: each organ's list right after its verbs and close; filter for 
     "Not proposed:\n· the verb tide_log_list is already a tool name");
   await call("organ_grow", { ...TIDE, name: "fern_log", verbs: [{ verb: "note", description: "d" }] });
   assert.match(await call("organ_grow", { ...TIDE, name: "fern", verbs: [{ verb: "log_list", description: "d" }] }),
-    /the verb fern_log_list is already asked for by the pending growth of 'fern_log'/);
+    /the verb fern_log_list is already asked for by the growth of 'fern_log' that is waiting in tend/);
 });
 
 test("before it grows: ritual_tend shows the organ's list beside its verbs and close, and organ_grow's description names it, as the proposal and the accept reply do", async () => {

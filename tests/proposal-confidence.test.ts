@@ -62,7 +62,7 @@ test("the constants are the numbers the old formulas produced for the commonest 
   await t.db.query(`INSERT INTO co_surfacing (obs_a_id, obs_b_id, co_count) VALUES ($1, $2, 3), ($3, $4, 3)`, [a1, a2, a1, b1]);
   await runProposals(t.env);
   const out = await handleMindProposals(t.env, { action: "list" });
-  assert.match(out, /### Internal Resonances \(1\)/);
-  assert.match(out, /### Cross-Entity Relations \(1\)/);
+  assert.match(out, /### Within one thing \(1\)/);
+  assert.match(out, /### Between two things \(1\)/);
   assert.doesNotMatch(out, /\[\d+%\]/);
 });

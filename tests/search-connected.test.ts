@@ -174,8 +174,8 @@ test(`only confirmed, non-shadow links count; the wording follows who made it an
   assert.ok(block, out);
   const ls = linesOf(block);
   assert.deepEqual(ls, [
-    `→ observation #${toB} "the harbour wall was repainted" — observation #${a} continues it, you linked these.`,
-    `→ observation #${fromB} "the bakery moved to Mill Lane" — restates observation #${a}, you accepted this link in tend.`,
+    `→ observation #${toB} "the harbour wall was repainted": observation #${a} continues it, you linked these.`,
+    `→ observation #${fromB} "the bakery moved to Mill Lane": restates observation #${a}, you accepted this link in tend.`,
   ]);
   // Connected is last, after every section, so Closest and the sections keep the top.
   assert.ok(out.indexOf("**Memories:**") < out.indexOf(HEADING));
@@ -224,8 +224,8 @@ test(`a journal that is shown is looked around too, and a journal can be what is
   await link({ from: ["journals", k], to: ["journals", j], by: "self", kind: "resonates", madeDaysAgo: 2 });
   const ls = linesOf(blockOf(await search({ query: "gateway" })));
   assert.deepEqual(ls, [
-    `→ journal #${k} "the day after, in the rain" — resonates journal #${j}, you linked these.`,
-    `→ observation #${b} "the harbour wall was repainted" — journal #${j} continues it, you linked these.`,
+    `→ journal #${k} "the day after, in the rain": resonates journal #${j}, you linked these.`,
+    `→ observation #${b} "the harbour wall was repainted": journal #${j} continues it, you linked these.`,
   ]);
 });
 
@@ -304,7 +304,7 @@ test("searchExtras: onlyMemories false is empty, and so is nothing shown", async
   assert.deepEqual(await searchExtras(t.env, { query: "gateway", shown, onlyMemories: false }), { lessonLines: "", connected: "" });
   const on = await searchExtras(t.env, { query: "gateway", shown, onlyMemories: true });
   assert.equal(on.lessonLines, "");
-  assert.match(on.connected, /^\*\*Connected \(links from what is shown above, not searched for\):\*\*\n→ observation #\d+ "the harbour wall was repainted" — /);
+  assert.match(on.connected, /^\*\*Connected \(links from what is shown above, not searched for\):\*\*\n→ observation #\d+ "the harbour wall was repainted": /);
   assert.deepEqual(await searchExtras(t.env, { query: "gateway", shown: [], onlyMemories: true }), { lessonLines: "", connected: "" });
 });
 
@@ -330,5 +330,5 @@ test(`a linked memory in the deep is tagged as the results list tags it (round 2
   const out = await search({ query: "gateway" });
   const lines = linesOf(blockOf(out));
   assert.equal(lines.length, 1, out);
-  assert.match(lines[0], /"the old door, before the mend" \[archived\]/, lines[0]);
+  assert.match(lines[0], /"the old door, before the mend" \[in the deep\]/, lines[0]);
 });

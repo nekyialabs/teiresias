@@ -146,7 +146,7 @@ test("ritual_tend lists a gathering; only the mind accepts it; accepted, it is o
   assert.match(tend, /### Gatherings \(2\)\n/);
   assert.match(tend, new RegExp(`\\*\\*#${p.id}\\*\\* "Garden and Linnet, 12 Aug 2026"\\n  \\*3 observations written in one call`));
   assert.match(tend, new RegExp(`  · #${call[0]} \\(Garden\\) we planted the rowan by the gate\\n  · #${call[1]} \\(Garden\\) Tova dug`));
-  assert.match(tend, /\{action:'accept', proposal_id, title\?, gist\?\} → gathers them into one happening \(event_gather\)/);
+  assert.match(tend, /\{action:'accept', proposal_id, title\?, gist\?\} → gathers them into one happening/);
   assert.doesNotMatch(tend, /Cross-Entity Relations/);
 
   const http = httpContext(new Request("http://mind/api"));
@@ -219,6 +219,6 @@ test("an accept keeps only rows still unplaced; with fewer than two left it is r
   await t.db.query(`UPDATE observations SET event_id = $1 WHERE id = ANY($2::int[])`, [ev, near.slice(0, 2)]);
   const refused = await handleMindProposals(t.env, { action: "accept", proposal_id: q.id });
   assert.match(refused, /only 1 of its 3 observations are still unplaced/);
-  assert.match(refused, /still pending/);
+  assert.match(refused, /still waiting/);
   assert.equal((await rows<{ status: string }>(`SELECT status FROM daemon_proposals WHERE id = $1`, [q.id]))[0].status, "pending");
 });

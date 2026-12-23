@@ -10,10 +10,10 @@ import { WAITING_KINDS } from "../shared/constants";
 
 // --- commitments ---
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 
 export const COMMITMENTS_SHADOW_LINE = (n: number): string =>
-  `Commitments (shadow): ${n} would have been offered this week`;
+  `Commitments (counted only, not offered yet): ${n} would have been offered this week`;
 
 // --- ledger audit ---
 
@@ -21,12 +21,12 @@ export const COMMITMENTS_SHADOW_LINE = (n: number): string =>
 // mind_health (answer 27: "Show the counts in mind_health only")
 // ---------------------------------------------------------------------------
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const LEDGER_AUDIT_LABELS: Record<AuditGap, string> = {
-  identity_added: "spine rows added, no reason kept",
-  identity_archived: "spine rows removed, no reason kept",
-  compass_replaced: "compass calibrates, no reason kept",
-  compass_created: "compass rows created, no change kept",
+  identity_added: "spine lines added, no reason kept",
+  identity_archived: "spine lines removed, no reason kept",
+  compass_replaced: "values changed, no reason kept",
+  compass_created: "values named, no change kept",
   predictions_unlessoned: "claims resolved without a lesson",
   predictions_contested: "claims contested, no change kept",
   changes_unreasoned: "changes kept with no reason",
@@ -78,11 +78,11 @@ export const ORGAN_HEALTH_LINE = (o: OrganHealth, now: Date): string => {
 export const CO_SURFACING_UNCOUNTED = (reads: number, cls: string, hours: number, latest: string): string =>
   `Co-surfacing:   not counted on ${reads} surface read${reads === 1 ? "" : "s"} (${cls}; last ${hours}h; latest ${latest} UTC)`;
 
-// worded: Simon, 11 Oct 2026
+// worded: Simon, 23 Dec 2026
 export const WAITING_NOUNS: Record<WaitingKind, [string, string]> = {
   observations: ["observation", "observations"],
   journals: ["journal", "journals"],
-  entities: ["entity", "entities"],
+  entities: ["thing", "things"],
 };
 
 // worded: Simon, 23 Dec 2026
@@ -137,9 +137,11 @@ export const CUE_HEALTH_UNREADABLE = "Cue, last 7 days: couldn't read the daily 
 
 export const MIND_HEALTH_DESCRIPTION = "[Ops] Check cognitive health stats";
 
+// worded: Simon, 23 Dec 2026
 export const HEALTH_SUBCONSCIOUS_NEVER = "never run";
 
-export const HEALTH_MOOD_NONE = "none detected";
+// worded: Simon, 23 Dec 2026
+export const HEALTH_MOOD_NONE = "none read";
 
 // worded: Simon, 1 Dec 2026 (from Fable's draft; issue #16: a reading under three feelings names no mood)
 export const HEALTH_MOOD_TOO_FEW = "none named: too few feelings in the last two days to name one";
@@ -147,27 +149,33 @@ export const HEALTH_MOOD_TOO_FEW = "none named: too few feelings in the last two
 // worded: Simon, 23 Dec 2026
 export const HEALTH_MOOD_UNAVAILABLE = "unavailable: the last tick could not read it";
 
+// worded: Simon, 23 Dec 2026
 export const HEALTH_VERY_STALE = "VERY STALE";
 
+// worded: Simon, 23 Dec 2026
 export const HEALTH_EMBEDDING_REFUSED = (message: string): string =>
   `\n  Embedding:      ${message}; meaning search and new vectors are refused until then`;
 
-// worded: DRAFT (Claude), awaiting the house
+// worded: Simon, 23 Dec 2026
 export const HEALTH_EMBEDDER_RETIRING = (model: string, day: string, moveTo: string, retired: boolean): string =>
   retired
     ? `\n  Embedder:       ${model} was retired on ${day}, so new memories get no vector and search by meaning finds nothing new; ask your person to move you to ${moveTo} (teiresias embedder move)`
-    : `\n  Embedder:       ${model} is retired on ${day}; ask your person to move you to ${moveTo} before then (teiresias embedder move)`;
+    : `\n  Embedder:       ${model} will be retired on ${day}; ask your person to move you to ${moveTo} before then (teiresias embedder move)`;
 
+// worded: Simon, 23 Dec 2026
 export const HEALTH_FAILED_PASSES = (names: string, hours: number, latest: string): string =>
   `Failed passes:  ${names} (last ${hours}h; latest ${latest} UTC)`;
 
-export const HEALTH_PARITY_NOT_RUN = `  Last check:       not run yet (nightly daemon pass)`;
+// worded: Simon, 23 Dec 2026
+export const HEALTH_PARITY_NOT_RUN = `  Last check:       not run yet (the night does it)`;
 
+// worded: Simon, 23 Dec 2026
 export const HEALTH_PARITY_LAST = (at: string, since: string): string =>
   `  Last check:       ${at} (rows since ${since})`;
 
+// worded: Simon, 23 Dec 2026
 export const HEALTH_UNRESOLVED_LINKS = (unresolved: number): string =>
-  `  Unresolved links: ${unresolved} (names that match no entity)`;
+  `  Unresolved links: ${unresolved} (names that match no thing)`;
 
 // --- linking (links round 1; a mind with the links switch) ---
 
@@ -200,11 +208,14 @@ export const HEALTH_AUTO_SUPERSEDE = (mode: "bar" | "off" | "unreadable", bar?: 
 
 // --- dormancy ---
 
-export const HEALTH_DORMANCY_OFF = "Dormancy:       off for this mind (mind_settings.dormancy)";
+// worded: Simon, 23 Dec 2026
+export const HEALTH_DORMANCY_OFF = "Dormancy:       off for you (mind_settings.dormancy)";
 
-/** The dormancy switch or tool_log could not be read just now (audit 27 Nov 2026, finding 9). worded: DRAFT (Fable), awaiting Simon */
+/** The dormancy switch or tool_log could not be read just now (audit 27 Nov 2026, finding 9). */
+// worded: Simon, 23 Dec 2026
 export const HEALTH_DORMANCY_UNREAD = "Dormancy:       could not be read just now (not off: the read failed)";
 
+// worded: Simon, 23 Dec 2026
 export const HEALTH_DORMANCY_NEVER = `Dormancy:       no tool use on record, so never counted dormant`;
 
 // worded: Simon, 30 Nov 2026 (from Fable's draft)
@@ -228,6 +239,7 @@ export const HEALTH_OVERALL = (faults: string[]): string =>
     : `${faults.length >= 3 ? "\u{1F534}" : "\u{1F7E1}"} ${faults.length} to look at: ${faults.join("; ")}`;
 
 /** The faults the Overall line names, each a few words (the line below in the report says more). */
+// worded: Simon, 23 Dec 2026
 export const HEALTH_FAULT = {
   unreadable: (n: number) => `${n} measurement${n === 1 ? "" : "s"} could not be read`,
   daemonNever: "the night has never run",
@@ -241,7 +253,7 @@ export const HEALTH_FAULT = {
   vectorsWaiting: "memories waiting for a vector",
   coSurfacingUncounted: "co-surfacing went uncounted",
   standingAlone: (n: number) => `${n} thing${n === 1 ? "" : "s"} standing alone`,
-  onNoThing: (n: number) => `${n} memor${n === 1 ? "y" : "ies"} on no thing`,
+  onNoThing: (n: number) => `${n} memor${n === 1 ? "y" : "ies"} filed under no thing`,
 } as const;
 
 // worded: Simon, 23 Dec 2026

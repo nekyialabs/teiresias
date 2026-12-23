@@ -81,13 +81,13 @@ export const PASSWORD_UNCHANGED = "The new password is the same as the old one."
 
 // ─── The one-time setup code ────────────────────────────────────────────────
 
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const SETUP_CODE_REQUIRED = "The setup code is needed to choose the house password. It was printed by `teiresias init`; `teiresias status` shows it again.";
 
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const SETUP_CODE_WRONG = "That is not the setup code. Check it against the one at the terminal: `teiresias status` shows it.";
 
 /** The house has no password and no code to type: a home made before the code existed, or a code that cannot be read. */
-// worded: DRAFT, awaiting the house
+// worded: Simon, 23 Dec 2026
 export const SETUP_CODE_MISSING =
   "This house has no setup code yet. Whoever is at the computer where the server runs makes one with `teiresias setup-code --new`. For a server started another way (`npm run local:start`) run it with LOCAL_MIND_DATA_DIR set to the folder the server uses; for a home somewhere else, add `--home <folder>`.";

@@ -93,7 +93,7 @@ export async function handleApiProposals(request: Request, env: Env, pathParts: 
     }, httpContext(request));
 
     const looksLikeError =
-      /not found or already resolved|required|Invalid kind|no seed content|needs how it feels|must be a number|carries no word|only the mind/i.test(resultText);
+      /it may be answered already|required|is not a kind of value|carries no words of its own|needs relation_type|needs proposal_id|needs how it feels|must be a number|carries no word|only the mind/i.test(resultText);
 
     return jsonResponse({ success: !looksLikeError, message: resultText }, looksLikeError ? 409 : 200);
   }
@@ -102,7 +102,7 @@ export async function handleApiProposals(request: Request, env: Env, pathParts: 
   // Also delegates — same one-door principle as accept above.
   if (request.method === "POST" && id && action === "reject") {
     const resultText = await handleMindProposals(env, { action: "reject", proposal_id: id }, httpContext(request));
-    const looksLikeError = /not found or already resolved|only the mind/i.test(resultText);
+    const looksLikeError = /it may be answered already|needs proposal_id|only the mind/i.test(resultText);
 
     return jsonResponse({ success: !looksLikeError, message: resultText }, looksLikeError ? 409 : 200);
   }

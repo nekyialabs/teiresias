@@ -76,7 +76,7 @@ beforeEach(async () => {
 });
 afterEach(() => restore());
 
-const idOf = (reply: string) => /Thread created: (\S+)/.exec(reply)![1];
+const idOf = (reply: string) => /Thread opened: (\S+)/.exec(reply)![1];
 const threads = async () => (await t.db.query<{ id: string; content: string; status: string; updated_at: Date }>(
   `SELECT id, content, status, updated_at FROM threads ORDER BY created_at, id`)).rows;
 
@@ -93,7 +93,7 @@ test("a thread at or above the threshold is not opened; the reply names the one 
   tilts.set(BASE, 0).set(NEAR, 0.5);
   assert.ok(cosineAtTilt(0.5) >= THREAD_DEDUPE_THRESHOLD);
   const first = await handleActiveCarry(t.env, { content: BASE });
-  assert.match(first, /^Thread created: /, "nothing to look like yet");
+  assert.match(first, /^Thread opened: /, "nothing to look like yet");
   const id = idOf(first);
 
   const reply = await handleActiveCarry(t.env, { content: NEAR });
@@ -107,7 +107,7 @@ test("below the threshold opens; the context is part of what is compared", async
   tilts.set(BASE, 0).set(SOMEWHAT, 0.7).set(`${NEAR}\nfor the shop`, 0.5);
   assert.ok(cosineAtTilt(0.7) < THREAD_DEDUPE_THRESHOLD);
   await handleActiveCarry(t.env, { content: BASE });
-  assert.match(await handleActiveCarry(t.env, { content: SOMEWHAT }), /^Thread created: /);
+  assert.match(await handleActiveCarry(t.env, { content: SOMEWHAT }), /^Thread opened: /);
   assert.equal((await threads()).length, 2);
   // NEAR with a context embeds as 'content\ncontext', as a thread's vector does.
   assert.match(await handleActiveCarry(t.env, { content: NEAR, context: "for the shop" }), /^This looks like thread /);
@@ -122,7 +122,7 @@ test("force opens it anyway, and is listed on active_carry", async () => {
   assert.deepEqual(((await listTools(t.env)).find((x) => x.name === "active_carry")!.inputSchema as any).properties.force.type, "boolean");
 
   assert.match(await handleActiveCarry(t.env, { content: NEAR }), /^This looks like/);
-  assert.match(await handleActiveCarry(t.env, { content: NEAR, force: true }), /^Thread created: /);
+  assert.match(await handleActiveCarry(t.env, { content: NEAR, force: true }), /^Thread opened: /);
   assert.equal((await threads()).length, 2);
 });
 
@@ -130,11 +130,11 @@ test("a resolved thread is not one to add to; an outage opens the thread and say
   tilts.set(BASE, 0).set(NEAR, 0.5);
   const id = idOf(await handleActiveCarry(t.env, { content: BASE }));
   await handleActiveResolve(t.env, { thread_id: id, resolution_note: "done" });
-  assert.match(await handleActiveCarry(t.env, { content: NEAR }), /^Thread created: /, "resolved threads are not compared");
+  assert.match(await handleActiveCarry(t.env, { content: NEAR }), /^Thread opened: /, "resolved threads are not compared");
 
   // A stale vector of a thread that is no longer open does not block either (the row decides).
   await t.db.query(`UPDATE threads SET status = 'resolved'`);
-  assert.match(await handleActiveCarry(t.env, { content: NEAR }), /^Thread created: /);
+  assert.match(await handleActiveCarry(t.env, { content: NEAR }), /^Thread opened: /);
 
   // Outage: the thread opens, and the reply says it was not checked.
   await t.db.exec(`DELETE FROM threads; DELETE FROM embeddings`);
@@ -142,7 +142,7 @@ test("a resolved thread is not one to add to; an outage opens the thread and say
   await handleActiveCarry(t.env, { content: "a thing from before" });
   down = true;
   const reply = await handleActiveCarry(t.env, { content: "a thing from before, again" });
-  assert.match(reply, /^Thread created: \S+\na thing from before, again\n/);
+  assert.match(reply, /^Thread opened: \S+\na thing from before, again\n/);
   assert.ok(reply.endsWith(THREAD_DEDUPE_UNCHECKED));
   assert.equal((await threads()).length, 2);
 });
@@ -171,7 +171,7 @@ test("a mind that keeps its embeddings home is told its thread was not compared;
   await t.db.query(`UPDATE mind_settings SET value = 'false'::jsonb WHERE key = 'external_embedding'`);
   try {
     const reply = await handleActiveCarry(t.env, { content: BASE });
-    assert.match(reply, /^Thread created: \S+\n/);
+    assert.match(reply, /^Thread opened: \S+\n/);
     assert.ok(reply.endsWith(THREAD_DEDUPE_KEPT_HOME), reply);
     assert.ok(!reply.includes(THREAD_DEDUPE_UNCHECKED));
     assert.equal((await threads()).length, 1);

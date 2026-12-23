@@ -2,7 +2,7 @@
  * F2, forgetting F: closed
  * entities (0042). graph_shape close {reason} and reopen. A closed entity's
  * memories stay where they are and are still found by search, but none of
- * them rises from the deep, waits in the not-surfaced queue, or is put forward in
+ * them rises from the deep, waits in the not-surfaced list, or is put forward in
  * ritual_tend, and (F2b, Corin, 5 Oct) none goes to the deep by the night's
  * numbers; reopening undoes all of it. An entity nobody closed is treated
  * exactly as before.
@@ -105,12 +105,12 @@ test("close takes a one-line reason; closing again keeps the day and takes the n
   assert.equal(await close("The old flat"), CLOSE_NEEDS_REASON);
   assert.equal(await close("The old flat", "  "), CLOSE_NEEDS_REASON);
   assert.equal(await close("The old flat", "x".repeat(201)), CLOSE_NEEDS_REASON);
-  assert.equal(await close("Nowhere", "gone"), "Entity not found");
+  assert.equal(await close("Nowhere", "gone"), "There is no such thing. Nothing changed.");
   assert.deepEqual(await closedRow("The old flat"), { closed: false, closed_reason: null });
 
   const reply = await close("The old flat", " we moved out in August ");
   assert.equal(reply, CLOSED("The old flat", "we moved out in August"));
-  assert.match(reply, /^Closed The old flat\. search still finds its memories, opens them by id and shows them in the person view, but none rises, waits in the not-surfaced queue, or comes to you in tend, and none goes to the deep on the night's clock \(let_go still sends one\)\. Reason: "we moved out in August"\. reopen undoes it\.$/);
+  assert.match(reply, /^Closed The old flat\. search still finds its memories, opens them by id and shows them in the person view, but none rises, waits in the not-surfaced list, or comes to you in tend, and none goes to the deep on the night's clock \(let_go still sends one\)\. Reason: "we moved out in August"\. reopen undoes it\.$/);
   const [{ at }] = (await t.db.query<{ at: Date }>(`SELECT closed_at AS at FROM entities WHERE name = 'The old flat'`)).rows;
   await close("The old flat", "the keys are handed back");
   const again = (await t.db.query<{ at: Date; closed_reason: string }>(
@@ -120,11 +120,11 @@ test("close takes a one-line reason; closing again keeps the day and takes the n
   assert.equal(await reopen("The old flat"), REOPENED("The old flat"));
   assert.deepEqual(await closedRow("The old flat"), { closed: false, closed_reason: null });
   assert.equal(await reopen("The old flat"), NOT_CLOSED("The old flat"));
-  assert.equal(await reopen("Nowhere"), "Entity not found");
+  assert.equal(await reopen("Nowhere"), "There is no such thing. Nothing changed.");
 });
 
 test("graph_shape's unknown action names close and reopen only for a mind with its own forgetting row", async () => {
-  assert.equal(await handleGraphShape(t.env, { action: "shut" }), "Unknown action: shut. Valid actions: set_salience, edit, merge, archive_old, alias_add, alias_remove, relation_date");
+  assert.equal(await handleGraphShape(t.env, { action: "shut" }), "shape has no action 'shut'. Use merge, alias_add, alias_remove, salience, archive_old, relation_date, close, reopen, names, name_allow, name_unallow, always_here, not_always_here, words, word_add or word_remove. Nothing changed.");
   await t.db.query(`INSERT INTO mind_settings (key, value) VALUES ('forgetting', '{}'::jsonb)`);
   assert.equal(await handleGraphShape(t.env, { action: "shut" }), UNKNOWN_ENTITY_ACTION_FORGETTING("shut"));
 });
@@ -247,12 +247,12 @@ test("a proposal made before an entity closed waits unshown in ritual_tend, by i
 
   const before = await handleMindProposals(t.env, { action: "list" });
   assert.deepEqual(listed(before), [relation, resonance, compass, flatPark, gardenPark]);
-  assert.match(before, /^## Pending Proposals \(5\)/);
+  assert.match(before, /^## Waiting for your answer \(5\)/);
 
   await close("The old flat", "we moved out");
   const held = await handleMindProposals(t.env, { action: "list" });
   assert.deepEqual(listed(held), [gardenPark]);
-  assert.match(held, /^## Pending Proposals \(1\)/);
+  assert.match(held, /^## Waiting for your answer \(1\)/);
   // Held, not resolved: still pending.
   assert.equal((await t.db.query(`SELECT 1 FROM daemon_proposals WHERE status = 'pending'`)).rows.length, 5);
 
@@ -298,7 +298,7 @@ test("event_gather offers nothing on a closed entity and counts a same-call grou
     await close("The old flat", "we moved out");
     const held = await handleMindProposals(t.env, { action: "list" });
     assert.doesNotMatch(held, /### Gatherings/);
-    assert.match(held, /^## Pending Proposals \(0\)/);
+    assert.match(held, /^## Waiting for your answer \(0\)/);
     await reopen("The old flat");
     assert.equal(await handleMindProposals(t.env, { action: "list" }), shown);
   } finally {

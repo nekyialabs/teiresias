@@ -339,7 +339,7 @@ test("shadow: it keeps what it would have offered and offers nothing; ritual_ten
     TEND_COMMITMENT_WOULD_OFFER("I'll copy the code into my repo after the test, never the door's private URL file.", "journals", j) + "\n" +
     "### Not surfaced in 30+ days"));
   assert.ok(shown.includes("Would have offered (shadow; nothing is written)"));
-  assert.ok(shown.startsWith("## Pending Proposals (0)"));
+  assert.ok(shown.startsWith("## Waiting for your answer (0)"));
   assert.ok(!shown.includes(TEND_COMMITMENT_ACTION), "no accept or reject for them");
   assert.deepEqual(JSON.parse(await (await handleApiProposals(new Request("https://mind.test/api/proposals?status=all"), t.env, ["api", "proposals"])).text()), []);
 
@@ -354,7 +354,7 @@ test("shadow: mind_health says how many would have been offered this week, only 
   await journal("I'll copy the code into my repo after the test.");
   await journal("I owe Rusty a reply about the thread layout.");
   await runCommitments(t.env, NOW(), "shadow");
-  assert.equal(COMMITMENTS_SHADOW_LINE(2), "Commitments (shadow): 2 would have been offered this week");
+  assert.equal(COMMITMENTS_SHADOW_LINE(2), "Commitments (counted only, not offered yet): 2 would have been offered this week");
   assert.ok((await handleMindHealth(t.env)).includes(`  ${COMMITMENTS_SHADOW_LINE(2)}`));
   // Older than a week does not count.
   await t.db.exec(`UPDATE daemon_proposals SET proposed_at = NOW() - interval '8 days' WHERE id = (SELECT MIN(id) FROM daemon_proposals)`);
@@ -490,7 +490,7 @@ test("ritual_tend: a commitment is shown with its sentence and its source; the l
   const [pj, pm] = await proposalRows();
 
   const listed = await handleMindProposals(t.env, { action: "list" });
-  assert.ok(listed.startsWith("## Pending Proposals (2)"));
+  assert.ok(listed.startsWith("## Waiting for your answer (2)"));
   const section = listed.slice(listed.indexOf(TEND_COMMITMENTS_HEADING(2)), listed.indexOf("### Not surfaced in 30+ days"));
   assert.equal(section, TEND_COMMITMENTS_HEADING(2) + TEND_COMMITMENTS_INTRO +
     TEND_COMMITMENT_OFFER(pj.id, "I'll copy the code into my repo after the test, never the door's private URL file.", "journals", j) + "\n" +
@@ -525,7 +525,7 @@ test("accept opens a thread with the sentence, as the mind accepting in tend; th
   assert.equal((await rows<{ thread_id: string }>(`SELECT detail ->> 'thread_id' AS thread_id FROM daemon_proposals WHERE id = $1`, [p.id]))[0].thread_id, thread.id);
 
   // Once only.
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: p.id }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: p.id }), /it may be answered already/);
   assert.equal((await rows(`SELECT id FROM threads`)).length, 1);
 
   // The sentence is now covered by its own thread: it is not offered again.
@@ -637,7 +637,7 @@ test("off: tend and mind_health run no statement about commitments; pending ones
   const listed = await handleMindProposals(spied, { action: "list" });
   await handleMindHealth(spied);
   assert.ok(!listed.includes("Things you said you would do") && !listed.includes("Would have offered"));
-  assert.ok(listed.startsWith("## Pending Proposals (0)"));
+  assert.ok(listed.startsWith("## Waiting for your answer (0)"));
   assert.deepEqual(queries.filter((q) => /proposal_type = 'commitment'/.test(q)), [], "no statement that reads commitment proposals");
   assert.equal((await proposalRows())[0].status, "pending", "kept");
 
@@ -676,7 +676,7 @@ test("accept: if linking entities fails after the thread has committed, the thre
   }
   assert.equal((await rows(`SELECT id FROM threads`)).length, 1);
   assert.equal((await proposalRows())[0].status, "accepted");
-  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: p.id }), /not found or already resolved/);
+  assert.match(await handleMindProposals(t.env, { action: "accept", proposal_id: p.id }), /it may be answered already/);
   assert.equal((await rows(`SELECT id FROM threads`)).length, 1, "no second thread");
 });
 

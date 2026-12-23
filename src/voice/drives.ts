@@ -51,7 +51,7 @@ export const DRIVE_TOUCH_PARAMS = {
 
 // --- drive_walk_in ---
 
-export const DRIVE_WALK_IN_DESCRIPTION = "Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive {action: \"tune\"}). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.";
+export const DRIVE_WALK_IN_DESCRIPTION = "Walk a NEW drive in — deliberately, whole, one at a time (no defaults are handed out for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive {action: \"tune\"}). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.";
 
 /** drive_walk_in: what each parameter says. */
 // worded: DRAFT, awaiting Simon (question open: her_presence, her_warmth)

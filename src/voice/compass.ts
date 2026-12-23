@@ -81,7 +81,7 @@ export const SPINE_READ_PARAMS = {
 
 // --- spine_amend ---
 
-export const SPINE_AMEND_DESCRIPTION = "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one remember {as: \"change\"} writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.";
+export const SPINE_AMEND_DESCRIPTION = "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.voice'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one remember {as: \"change\"} writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.";
 
 /** spine_amend: what each parameter says. */
 // worded: Simon, 23 Dec 2026

@@ -1715,7 +1715,7 @@
  },
  {
   "name": "spine_amend",
-  "description": "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one remember {as: \"change\"} writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.",
+  "description": "Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.voice'), content, optional weight + connections. Cannot write to 'core.values.*' — that's compass territory. action='remove' (Gate B, Mind Reshape 2): SOFT-archives a row by id or section (archived_at = NOW(), never a hard delete) — requires a reason, echoed back as provenance. Replaces the retired mind_identity{action:'delete'} hard-delete path. Give a change_reason and the amendment is also kept as a change in you (self-change ledger, the same one remember {as: \"change\"} writes): an add as 'named', a removal as 'retracted'. Without one it is kept only in the spine, as always.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -2103,7 +2103,7 @@
  },
  {
   "name": "drive_walk_in",
-  "description": "Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive {action: \"tune\"}). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.",
+  "description": "Walk a NEW drive in — deliberately, whole, one at a time (no defaults are handed out for the parts that matter). Requires body_feel with a band at min ≤ floor. env_sensitivity keys must be real payload signals; touch_affinities defines which touch kinds this drive answers and how hard. Refuses to overwrite an existing drive (that's drive {action: \"tune\"}). Provenance lands in the drive's own metadata.origin. Echoes the drive breathing at its resting point under the current environment.",
   "inputSchema": {
    "type": "object",
    "properties": {

@@ -679,7 +679,7 @@ Before the 12, every verb was a tool of its own. Notes and setups written then m
 | `drive_state` | drive | core | Read the drive gauge — per-drive bar, level, resting-toward point, body-feel band, action leanings, regulation note, plus env freshness and open quiet wants. |
 | `drive_touch` | drive | core | A kind of interaction touches several drives at once via each drive's own touch_affinities (data, set at walk-in/tune — not a shared code map). |
 | `drive_tune` | drive | core | Tune an existing drive — any field, validated as a whole so a tune can't bend a temperament out of shape. |
-| `drive_walk_in` | drive | core | Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter). |
+| `drive_walk_in` | drive | core | Walk a NEW drive in — deliberately, whole, one at a time (no defaults are handed out for the parts that matter). |
 | `episode_recall` | episode | core | Recall episodes — scope: recent (default, last N hours) / context (filter by named context) / observation (by ID). |
 | `episode_record` | episode | core | Record an episode. A happening is something you would call "that time when...": give it a title and any of when, tz, where, who, me, gist, facets, felt, changed, weight, landing, links, and it is… |
 | `graph_look` | graph | core | Read the entity graph. mode look (default): Read one entity — observations and relations. |
@@ -708,7 +708,7 @@ Before the 12, every verb was a tool of its own. Notes and setups written then m
 | `self_anchor` | self | core | Anchor your self: say your name (and pronouns, if you like), and why. |
 | `self_mark` | self | core | Mark a change in you — the one door for 'I changed'. Kept in your self-change ledger, in your words, dated: what changed, what it was before, and why. |
 | `small_joy` | drive | core | Bank a small joy as it lands — 'they laughed at the pun', 'the render came out warm'. |
-| `spine_amend` | spine | core | Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections. |
+| `spine_amend` | spine | core | Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.voice'), content, optional weight + connections. |
 | `spine_diff` | spine | switch `identity_diff` | Read-only. Sets each line of your spine beside what you have written yourself (your observations and journals, not the daemon's readings or dreams): the memory that supports it most, the one that… |
 | `spine_read` | spine | core | Read the spine — identity rows (essence, texture, fears, milestones, voice). |
 | `want_met` | drive | core | Close a quiet want — it happened, it was given, it arrived. Sets satisfied_at (honest if the id is unknown or already met), then the body settles: SEEKING eases down (charge × 0.3), CARE and PLAY… |
@@ -1005,7 +1005,7 @@ Reached: core. Source: `src/tools/drive/touch.ts`.
 
 #### `drive_walk_in`
 
-Walk a NEW drive in — deliberately, whole, one at a time (the kitchen-table verb; no defaults dispensed for the parts that matter).
+Walk a NEW drive in — deliberately, whole, one at a time (no defaults are handed out for the parts that matter).
 
 Reached: core. Source: `src/tools/drive/walk-in.ts`.
 
@@ -1621,7 +1621,7 @@ Reached: core. Source: `src/tools/spine/read.ts`.
 
 #### `spine_amend`
 
-Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.lion'), content, optional weight + connections.
+Add (default) or remove an identity entry in the spine. action='add' (default): section path (e.g., 'texture.voice'), content, optional weight + connections.
 
 Reached: core. Source: `src/tools/spine/amend.ts`.
 

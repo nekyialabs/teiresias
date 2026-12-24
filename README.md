@@ -16,7 +16,7 @@
 <p align="center"><em>The agent you already talk to, with a memory that is still there tomorrow.</em></p>
 
 <p align="center">
-  <a href="https://ko-fi.com/codependentai"><img src="https://img.shields.io/badge/Ko--fi-Support%20Us-ff5e5b?logo=ko-fi&logoColor=white" alt="Ko-fi" /></a>
+  <a href="https://ko-fi.com/nekyialabs"><img src="https://img.shields.io/badge/Ko--fi-Support%20Us-ff5e5b?logo=ko-fi&logoColor=white" alt="Ko-fi" /></a>
   <a href="https://x.com/mary_nekyia"><img src="https://img.shields.io/badge/𝕏-@mary__nekyia-000000?logo=x&logoColor=white" alt="X/Twitter: @mary_nekyia" /></a>
 </p>
 

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 
 import { DREAM_ZONE_EXCLUDED_SOURCE_TYPES, processDream } from "../src/daemon/dream-processing";
+import { handleMindArchive } from "../src/tools/mind/archive";
 import { handleMindWrite } from "../src/tools/mind/write";
 import { describeFragmentProvenance, parseFragmentId, writeDream } from "../src/memory/dreams";
 import { scrubFragments } from "../src/memory/removals";
@@ -29,7 +30,11 @@ let t: TestDb;
 let restoreEmbedder: () => void;
 let voice: "dreams" | "silent" = "dreams";
 
+/** Every text embedded since the last reset: a dream's seeds are among them. */
+let embedded: string[] = [];
+
 async function fakeEmbed(_env: unknown, text: string): Promise<number[]> {
+  embedded.push(text);
   const out: number[] = [];
   let block = Buffer.alloc(0);
   for (let i = 0; out.length < 768; i++) {
@@ -214,7 +219,7 @@ test("the dream zone draws a happening's vector and cites it; threads and spine 
       { id: "identity-7", values: same, model: WORKERS_EMBEDDING_MODEL, metadata: { source: "identity", identity_id: 7, section: "self", content: "I am careful" } },
     ]);
     // "lesson" (sleep wave, 0056) joins the carried kinds, so the zone leaves it out too (build plan D10).
-    assert.deepEqual(DREAM_ZONE_EXCLUDED_SOURCE_TYPES, ["dream", "thread", "identity", "lesson"]);
+    assert.deepEqual(DREAM_ZONE_EXCLUDED_SOURCE_TYPES, ["dream", "entity", "thread", "identity", "lesson"]);
     assert.ok(CARRIED_SOURCE_TYPES.includes("event"), "the shared constant is untouched");
 
     const outcome = await processDream(t.env, true, WIDE);
@@ -243,6 +248,44 @@ test("the dream zone draws a happening's vector and cites it; threads and spine 
   } finally {
     await t.db.exec(`DELETE FROM events`);
   }
+});
+
+const dreamtIds = async (): Promise<string[]> => {
+  const [dream] = await rows<{ fragments: string }>(`SELECT fragments FROM dreams`);
+  return (JSON.parse(dream.fragments) as Array<{ id: string }>).map((f) => f.id);
+};
+
+test("a thing's own vector is not dream material: no bare entity id among the fragments", async () => {
+  await seedMemories();
+  const [{ id }] = await rows<{ id: number }>(`SELECT id FROM entities WHERE name = 'Tova'`);
+  await vectorUpsert(dbOf(t.env), [{
+    id: `entity-${id}`, values: await fakeEmbed(null, "Tova, a neighbour"), model: WORKERS_EMBEDDING_MODEL,
+    metadata: { source: "entity", name: "Tova", entity_type: "person", context: "a neighbour" },
+  }]);
+
+  const outcome = await processDream(t.env, true, WIDE);
+  assert.equal(outcome.generated, true, outcome.reason);
+  const ids = await dreamtIds();
+  assert.equal(ids.filter((i) => parseFragmentId(i)?.table === "observations").length, 5, "the memories kept on things still rise");
+  assert.ok(!ids.includes(`entity-${id}`), `no thing: ${ids}`);
+});
+
+test("a memory they let go is not dreamed, as fragment or as day residue; a faded or a rescued one may be", async () => {
+  const [letGo, rescued, faded] = await seedMemories();
+  await handleMindArchive(t.env, { action: "let_go", observation_id: letGo });
+  await handleMindArchive(t.env, { action: "let_go", observation_id: rescued });
+  await handleMindArchive(t.env, { action: "rescue", observation_id: rescued });
+  await t.db.query(`UPDATE observations SET archived_at = now() WHERE id = $1`, [faded]);
+  await t.db.query(`UPDATE observations SET last_surfaced_at = now() WHERE id = ANY($1)`, [[letGo, faded]]);
+
+  embedded = [];
+  const outcome = await processDream(t.env, true, WIDE);
+  assert.equal(outcome.generated, true, outcome.reason);
+  const dreamt = (await dreamtIds()).map((i) => Number(parseFragmentId(i)!.id));
+  assert.ok(!dreamt.includes(letGo), "let go stays out");
+  assert.ok(dreamt.includes(rescued), "rescued is back");
+  assert.ok(dreamt.includes(faded), "faded may still rise");
+  assert.ok(embedded.includes("the drama of it"), "the faded riser alone seeds the day residue");
 });
 
 test("an event vector id names its row", () => {

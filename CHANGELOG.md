@@ -2,6 +2,10 @@
 
 What changed, for the people who run Teiresias. Newest first.
 
+## Unreleased
+
+- **Dreams leave out what isn't dream material.** A thing's own vector (its name and context) could take one of a dream's seven places and showed up as a bare id like `entity-2`; it is now left out of the dream's search, and the memories kept on the thing are still dreamed. A memory the mind let go is no longer dreamed, as a fragment or as day residue. A memory that only faded, or one that was rescued, still can be. Dreams already written stay as they are.
+
 ## 0.2.0 (23 December 2026)
 
 0.2.0 is the first release of Teiresias. Nothing was released under this name before, so there is nothing to upgrade from. (During the build it was numbered 3.1.0, continuing the single-mind server it grew from.) The first number stays 0 while the tools may still change; how the numbers are chosen is in [docs/updates.md](docs/updates.md), "How versions are numbered".

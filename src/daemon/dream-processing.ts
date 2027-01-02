@@ -56,7 +56,7 @@ import { CARRIED_SOURCE_TYPES } from "../shared/carried-vectors";
 import { DREAM_UNVECTORIZED } from "../shared/unembedded";
 import { getSubconsciousState, type SubconsciousState } from "./state";
 import { moodWord, ownFeelingsSql } from "./mood";
-import { OBSERVATION_LIVE } from "../memory/unlinked";
+import { OBSERVATION_LIVE, observationNotLetGo } from "../memory/unlinked";
 import { composeManifestDream, type DreamMaterial } from "./dream-compose";
 import { deleteDream, parseFragmentId, writeDream } from "../memory/dreams";
 import { ageingKey, logOffers, readAgeingLens, shapePool, type MayBoost } from "../memory/ageing";
@@ -83,9 +83,12 @@ const DREAM_FRAGMENT_MAX = 7;
  * (title and gist, event-{id}) is a happening the mind recorded, and has been
  * dreamable since 11 Oct 2026: it reached the dream's search only by being
  * swept out with the rest of CARRIED_SOURCE_TYPES. Any carried kind added
- * later stays excluded until it is let in here on purpose.
+ * later stays excluded until it is let in here on purpose. A thing's own
+ * vector (source_type entity) stays out too: it holds a name and a context,
+ * no content, so it reached the dream as its bare id ("entity-2") and took a
+ * memory's place. What is kept on the thing is still dreamable.
  */
-export const DREAM_ZONE_EXCLUDED_SOURCE_TYPES = ["dream", ...CARRIED_SOURCE_TYPES.filter((t) => t !== "event")];
+export const DREAM_ZONE_EXCLUDED_SOURCE_TYPES = ["dream", "entity", ...CARRIED_SOURCE_TYPES.filter((t) => t !== "event")];
 /**
  * A dream recurs when it shares at least RECURRENCE_V2_SHARED_MIN fragment
  * ids with a dream dated RECURRENCE_V2_NEAREST_DAYS to
@@ -121,6 +124,23 @@ export interface CandidateFragment {
 export function fragmentKey(f: Pick<CandidateFragment, "id">): string {
   const target = parseFragmentId(f.id);
   return target ? ageingKey(target.table, target.id) : `fragment:${f.id}`;
+}
+
+/** Take out, in place, the fragments whose observation the mind let go (observationNotLetGo). */
+async function dropLetGo(env: Env, fragments: CandidateFragment[]): Promise<void> {
+  const observationId = (f: CandidateFragment): number | null => {
+    const target = parseFragmentId(f.id);
+    return target?.table === "observations" ? Number(target.id) : null;
+  };
+  const ids = fragments.map(observationId).filter((id): id is number => id !== null);
+  if (ids.length === 0) return;
+  const rows = await dbOf(env).many(
+    `SELECT o.id FROM observations o WHERE o.id = ANY($1::int[]) AND NOT ${observationNotLetGo("o")}`, [ids]);
+  const letGo = new Set(rows.map((r) => Number(r.id)));
+  for (let i = fragments.length - 1; i >= 0; i--) {
+    const id = observationId(fragments[i]);
+    if (id !== null && letGo.has(id)) fragments.splice(i, 1);
+  }
 }
 
 /**
@@ -474,6 +494,7 @@ export async function processDream(
     FROM observations o
     LEFT JOIN entities e ON o.entity_id = e.id
     WHERE o.archived_at IS NOT NULL
+      AND ${observationNotLetGo("o")}
       AND o.last_surfaced_at > NOW() - INTERVAL '24 hours'
     ORDER BY o.last_surfaced_at DESC
     LIMIT ${DAY_RESIDUE_MAX}
@@ -540,6 +561,9 @@ export async function processDream(
 
     allFragments.push(...admitFragments(results.matches || [], band, seenIds, seed));
   }
+
+  // Never a memory they let go (let go never rises). Faded ones still may.
+  await dropLetGo(env, allFragments);
 
   if (allFragments.length < 1) {
     return { generated: false, reason: "not enough material in the dream zone tonight" };

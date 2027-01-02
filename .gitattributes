@@ -1,4 +1,5 @@
 skills/teiresias/** text eol=lf
+integrations/hermes/** text eol=lf
 
 # Font files and licences travel byte for byte
 dashboard/public/fonts/*.woff2 binary

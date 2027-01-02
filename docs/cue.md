@@ -374,6 +374,8 @@ Each line is a kind, an id, the day the memory is from (the mind's local day), a
 
 ## Setting up the hook
 
+This is for Claude Code. A Hermes agent needs no hook: its plugin asks for the cue itself ([integrations/hermes/](../integrations/hermes/README.md)).
+
 1. Turn on **Cue** for the mind (its settings, the drawer opened from under the depth gauge on its page, under what it can use), and make a Claude Code connector if it has none. The settings then show the hook's set-up under the connectors, with this computer's address in it.
 2. Make a file only you can read and put the connector's secret in it as its only text. Use your editor, not a command: a command leaves the secret in your shell history. On Linux or macOS, `chmod 600` it. (The environment variable `TEIRESIAS_CUE_SECRET`, or one named with `--secret-env`, works too.)
 3. Add this to Claude Code's `settings.json`, replacing the two `<…>` places (the skill's folder holds `hooks/cue.mjs`; `teiresias skill install` puts it in `~/.claude/skills/teiresias`, and `teiresias skill status` prints the folder a house installed it to):

@@ -1,0 +1,7 @@
+name: teiresias
+version: 0.1.0
+description: "Memory for an agent that is someone: Teiresias, a memory house on your own computer. The agent lands in its own memory at the start of a session and chooses what it keeps."
+author: Nekyia Labs
+homepage: https://github.com/nekyialabs/teiresias
+license: Apache-2.0
+requires_hermes: ">=1.0.6"

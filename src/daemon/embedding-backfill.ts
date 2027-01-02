@@ -19,9 +19,10 @@
  *      holds no vector), with no vector or a vector whose content no longer
  *      matches the row (shared/carried-vectors.ts) — unembedded, these
  *      cannot be found by search at all;
- *   2. observation vectors flagged `reembed` after an entity rename or merge
- *      (shared/observation-vector.ts) — still findable meanwhile under their
- *      old vector, so they go last.
+ *   2. vectors flagged `reembed`: an observation's after an entity rename or
+ *      merge (shared/observation-vector.ts), and an observation's or a journal's
+ *      edited while it could not be embedded (vectorFlagReembed) — still
+ *      findable meanwhile under their old vector, so they go last.
  *   3. vectors of another model (embeddings.embedding_model NULL or another
  *      provider's), re-embedded in the mind's own space (its provider's; the
  *      default when no setting is stored) from the text their writer embedded,
@@ -346,6 +347,27 @@ export async function runEmbeddingBackfill(
   }
 
   if (tailRoom > 0 && !halted) {
+    const edited = await dbOf(env).many(`
+      SELECT j.id, j.content, j.entry_date, j.emotion, j.journal_type, j.created_at
+      FROM embeddings em
+      JOIN journals j ON em.source_type = 'journal' AND j.id = em.source_id
+      WHERE em.metadata->>'reembed' = 'true'
+      ORDER BY j.id ASC
+      LIMIT $1
+    `, [tailRoom]);
+    for (const row of edited) {
+      if (halted) break;
+      tailRoom--;
+      try {
+        tally(await embedJournalRow(env, row, embed, "replace"));
+      } catch (e) {
+        result.failed++; stopOnOutage(e);
+        console.log(`Embedding backfill: re-embed of journal ${row.id} failed, will retry next tick: ${e instanceof Error ? e.message : e}`);
+      }
+    }
+  }
+
+  if (tailRoom > 0 && !halted) {
     // Whatever the mind's provider is (the default when no row is stored), vectors
     // of any other model are of no use to it: they are moved into its space. A mind
     // whose setting cannot be read now (or is invalid) waits for the next tick.
@@ -439,16 +461,23 @@ const isoOf = (v: unknown): string =>
  * Embed first, re-read the row, then write only where no vector is there yet
  * (vectorInsertIfAbsent): an edit made meanwhile writes its own vector,
  * and that one, being the newer, is never replaced with the old text's.
+ * "replace" is for a journal whose vector is flagged `reembed`: the new one
+ * takes its place, and carries no flag.
  */
-async function embedJournalRow(env: Env, row: Record<string, unknown>, embed: EmbedFn): Promise<CarriedEmbedOutcome> {
+async function embedJournalRow(env: Env, row: Record<string, unknown>, embed: EmbedFn, mode: "insert" | "replace" = "insert"): Promise<CarriedEmbedOutcome> {
   const entry = String(row.content);
   const values = await embed(env, entry);
   const now = await dbOf(env).one(`SELECT content FROM journals WHERE id = $1`, [row.id]);
   if (!now || String(now.content) !== entry) return "changed";
-  return (await vectorInsertIfAbsent(dbOf(env), [journalVectorItem({
+  const item = journalVectorItem({
     id: Number(row.id), entry, entryDate: String(row.entry_date ?? ""), emotion: (row.emotion as string | null) ?? undefined,
     journalType: row.journal_type as string | null, addedAt: isoOf(row.created_at),
-  }, values)])) ? "written" : "changed";
+  }, values);
+  if (mode === "replace") {
+    await vectorUpsert(dbOf(env), [item]);
+    return "written";
+  }
+  return (await vectorInsertIfAbsent(dbOf(env), [item])) ? "written" : "changed";
 }
 
 /** The same for an entity: upsertEntityVector's words and metadata (what an edit writes). */

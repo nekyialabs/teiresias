@@ -117,6 +117,13 @@ test("the re-embed flag is read through its partial index", async () => {
     WHERE em.metadata->>'reembed' = 'true'
     ORDER BY o.id ASC LIMIT 10`);
   assert.match(p, /idx_embeddings_reembed/);
+  // And the edited journals.
+  const journals = await plan(`
+    SELECT j.id FROM embeddings em
+    JOIN journals j ON em.source_type = 'journal' AND j.id = em.source_id
+    WHERE em.metadata->>'reembed' = 'true'
+    ORDER BY j.id ASC LIMIT 10`);
+  assert.match(journals, /idx_embeddings_reembed/);
 });
 
 test("the latest drive sample per drive: the same answer as the LIKE query it replaces, from the range and the indexes", async () => {

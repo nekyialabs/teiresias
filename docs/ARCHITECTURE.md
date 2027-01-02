@@ -283,7 +283,7 @@ The tick has always interleaved these, so a stage that runs twice has two functi
 - mood log and weather fronts;
 - dormancy: after 7 days without a tool call, the forgetting clocks freeze;
 - proposals and proximity offers, the not-surfaced queue, novelty and charge (with the decay of the unvisited in the same formula, written once a tick and only where it changed);
-- **embedding backfill:** up to 20 rows a tick, covering whatever failed to embed earlier, and re-embedding into a mind's new model after a switch. A memory the embedder refused 3 times is tried once a day after that (`embed_attempts`, migration 0026), so it cannot hold the others back;
+- **embedding backfill:** up to 20 rows a tick, covering whatever failed to embed earlier (an edit made while the embedder was down too), and re-embedding into a mind's new model after a switch. A memory the embedder refused 3 times is tried once a day after that (`embed_attempts`, migration 0026), so it cannot hold the others back;
 - **consolidation:** groups of related memories become one cited gist. It is offered in tend rather than written, when the mind has asked for that. With `idle_thresholds` on, groups can also come from accepted links;
 - **reflection:** the last half hour of memories becomes a reading. With `idle_thresholds` on, a mind with too few memories in that window gets a once-a-night reading over the day instead;
 - **dreams,** once a night between 01:00 and 05:00: seeds, a dream zone in vector space, up to 7 fragments (never a replaced memory), a text voice, recurrence;

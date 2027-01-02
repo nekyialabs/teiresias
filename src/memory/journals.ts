@@ -16,7 +16,7 @@ import { provenanceColumns, type WriteContext } from "./context";
 import { withTx, type Tx } from "./tx";
 import { takeReceipt } from "./receipts";
 import { dbOf, marks } from "../db";
-import { vectorDelete, vectorUpsert } from "../vectors";
+import { vectorDelete, vectorFlagReembed, vectorUpsert } from "../vectors";
 
 export interface WriteJournalResult {
   id: number;
@@ -183,12 +183,16 @@ export async function editJournal(
     // Kept home is the mind's own switch, not a failure: nothing to say in the log.
     if (isKeptHome(e)) {
       keptHome = true;
-      // A journal's vector has no flag to carry: the stale one is withdrawn, which makes the entry a journal with no vector,
-      // and the backfill embeds those once the switch is on (shared/unembedded.ts). Until then it is found by its words.
+      // The stale vector is withdrawn, which makes the entry a journal with no vector, and the backfill embeds those once
+      // the switch is on (shared/unembedded.ts). Until then it is found by its words.
       await vectorDelete(dbOf(env), [`journal-${journalId}`])
         .catch((deleteError: unknown) => console.error(`Journal #${journalId} stale vector not withdrawn: ${deleteError instanceof Error ? deleteError.message : deleteError}`));
     }
-    else console.error(`Journal re-embed failed (journal #${journalId}):`, e);
+    else {
+      console.error(`Journal re-embed failed (journal #${journalId}):`, e);
+      // The vector made before still says the old words: the backfill re-embeds it once the embedder is back.
+      await vectorFlagReembed(dbOf(env), "journal", journalId);
+    }
   }
 
   return { found: true, oldContent: String(journal.content), reembedded, ...(keptHome ? { keptHome: true as const } : {}) };

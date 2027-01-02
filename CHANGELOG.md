@@ -2,6 +2,10 @@
 
 What changed, for the people who run Teiresias. Newest first.
 
+## Unreleased
+
+- **Dreams leave out what was replaced.** A memory that was superseded by a newer one, or that has passed its end date, could still come up in a dream, as a fragment or as day residue. It no longer does. A memory corrected in place is dreamed in the words it has now, also when it was corrected while the embedder was down. Dreams already written stay as they are.
+
 ## 0.2.0 (23 December 2026)
 
 0.2.0 is the first release of Teiresias. Nothing was released under this name before, so there is nothing to upgrade from. (During the build it was numbered 3.1.0, continuing the single-mind server it grew from.) The first number stays 0 while the tools may still change; how the numbers are chosen is in [docs/updates.md](docs/updates.md), "How versions are numbered".

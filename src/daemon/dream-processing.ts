@@ -56,7 +56,7 @@ import { CARRIED_SOURCE_TYPES } from "../shared/carried-vectors";
 import { DREAM_UNVECTORIZED } from "../shared/unembedded";
 import { getSubconsciousState, type SubconsciousState } from "./state";
 import { moodWord, ownFeelingsSql } from "./mood";
-import { OBSERVATION_LIVE } from "../memory/unlinked";
+import { OBSERVATION_CURRENT, OBSERVATION_LIVE } from "../memory/unlinked";
 import { composeManifestDream, type DreamMaterial } from "./dream-compose";
 import { deleteDream, parseFragmentId, writeDream } from "../memory/dreams";
 import { ageingKey, logOffers, readAgeingLens, shapePool, type MayBoost } from "../memory/ageing";
@@ -378,6 +378,22 @@ export function admitFragments(
   return admitted;
 }
 
+/**
+ * The night's fragments, each observation and journal in the words its row holds now. A fragment comes with its vector's
+ * copy of the words, and a memory corrected while the embedder was down keeps the old ones there until it is embedded again.
+ */
+async function asTheyNowRead(env: Env, fragments: CandidateFragment[]): Promise<CandidateFragment[]> {
+  const idsIn = (table: string): number[] =>
+    fragments.map((f) => parseFragmentId(f.id)).filter((t) => t?.table === table).map((t) => Number(t!.id));
+  const rows = await dbOf(env).many(`
+    SELECT 'observations' AS mem_table, id, content FROM observations WHERE id = ANY($1::int[])
+    UNION ALL
+    SELECT 'journals', id, content FROM journals WHERE id = ANY($2::int[])
+  `, [idsIn("observations"), idsIn("journals")]);
+  const words = new Map(rows.map((r) => [ageingKey(String(r.mem_table), String(r.id)), String(r.content)]));
+  return fragments.map((f) => ({ ...f, content: words.get(fragmentKey(f))?.slice(0, 200) ?? f.content }));
+}
+
 export async function processDream(
   env: Env,
   force = false,
@@ -466,7 +482,7 @@ export async function processDream(
   // Day residue (Tagesreste, 2026-07-02): memories redolence raised from the
   // deep archive today. A riser is touched (last_surfaced_at) when a landing
   // shows it, so "archived + surfaced in the last 24h" is the day's risen
-  // set as landings have shown it.
+  // set as landings have shown it. One replaced since is not among them.
   // De-swallowed 2026-07-11: a real DB failure here must not read as a
   // legitimately quiet day.
   const dayResidue = await dbOf(env).many(`
@@ -475,6 +491,7 @@ export async function processDream(
     LEFT JOIN entities e ON o.entity_id = e.id
     WHERE o.archived_at IS NOT NULL
       AND o.last_surfaced_at > NOW() - INTERVAL '24 hours'
+      AND ${OBSERVATION_CURRENT}
     ORDER BY o.last_surfaced_at DESC
     LIMIT ${DAY_RESIDUE_MAX}
   `).catch((e) => {
@@ -533,7 +550,9 @@ export async function processDream(
     // title and gist were swept out with the carried kinds by accident, and a
     // night's dream never reached what the mind had recorded as happening.
     // See DREAM_ZONE_EXCLUDED_SOURCE_TYPES.
-    const results = await searchVectors(env, seed, 10, { excludeSourceTypes: DREAM_ZONE_EXCLUDED_SOURCE_TYPES });
+    // A replaced memory (superseded, or past its valid_until) is never dreamed (Mary, 2 Jan 2027), and is left out
+    // inside the search too, so it takes no current one's place.
+    const results = await searchVectors(env, seed, 10, { excludeSourceTypes: DREAM_ZONE_EXCLUDED_SOURCE_TYPES, currentObservationsOnly: true });
     // Given a zone (the tick's, worked out when it started), that one; else the
     // calm band of the space this seed's vector was embedded in.
     const band = zone ?? (() => { const th = thresholdsForResult(results); return { min: th.dreamZoneMin, max: th.dreamZoneMax }; })();
@@ -558,7 +577,7 @@ export async function processDream(
     ? await shapePool(allFragments, DREAM_FRAGMENT_MAX, fragmentKey, lens, (xs, n) => pickDreamFragments(xs, recentlyDreamt, n),
       dreamMayBoost(recentlyDreamt))
     : null;
-  const dreamFragments = shaped ? shaped.shown : pickDreamFragments(allFragments, recentlyDreamt);
+  const dreamFragments = await asTheyNowRead(env, shaped ? shaped.shown : pickDreamFragments(allFragments, recentlyDreamt));
 
   // Step 5: The latent record — template assembly. This is the floor text
   // (used verbatim when both model voices fail) and the honest inventory of

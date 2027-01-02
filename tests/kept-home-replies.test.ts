@@ -224,6 +224,39 @@ test("an edit kept home is flagged, and once the switch is on the backfill re-em
   assert.equal((await t.db.query(`SELECT 1 FROM embeddings WHERE metadata->>'reembed' = 'true'`)).rows.length, 0, "nothing left flagged");
 });
 
+test("an edit made while the embedder is down is flagged, and re-embedded once it is back: observation and journal", async () => {
+  const { runEmbeddingBackfill } = await import("../src/daemon/embedding-backfill");
+  await setSwitch(true);
+  await handleMindWrite(env, { type: "observation", entity_name: "Tova", observations: ["likes tea"] });
+  await handleMindWrite(env, { type: "journal", entry: "A quiet day.", emotion: "calm" });
+  const obs = Number((await t.db.query<{ id: number }>(`SELECT id FROM observations`)).rows[0].id);
+  const journal = Number((await t.db.query<{ id: number }>(`SELECT id FROM journals`)).rows[0].id);
+  await runEmbeddingBackfill(env, { embed: async () => axis(0) }); // the entity's own vector, so that only the edits are left
+  const vectorOf = async (type: string, id: number) =>
+    (await t.db.query<{ content: string; metadata: Record<string, unknown> }>(`SELECT content, metadata FROM embeddings WHERE source_type = $1 AND source_id = $2`, [type, id])).rows;
+
+  outage = true;
+  assert.match(await handleMindEdit(env, { observation_id: obs, new_content: "likes green tea" }), /\[re-embedding FAILED/);
+  assert.match(await handleMindEdit(env, { journal_id: journal, new_content: "A quiet, long day." }), /\[re-embedding FAILED/);
+  for (const [type, id] of [["observation", obs], ["journal", journal]] as const) {
+    assert.equal((await vectorOf(type, id))[0].metadata.reembed, true, `${type} is flagged`);
+  }
+  // Still down: nothing is lost, and the flags stay for the next tick.
+  await runEmbeddingBackfill(env, { embed: async () => { throw new EmbedBreakerOpen(30_000); } });
+  assert.equal((await t.db.query(`SELECT 1 FROM embeddings WHERE metadata->>'reembed' = 'true'`)).rows.length, 2);
+
+  // Back: each vector says the new words, and there is still one for each.
+  const texts: string[] = [];
+  const result = await runEmbeddingBackfill(env, { embed: async (_e, text) => { texts.push(text); return axis(0); } });
+  assert.deepEqual([...texts].sort(), ["A quiet, long day.", "Tova: likes green tea"]);
+  assert.deepEqual(result, { embedded: 2, failed: 0 });
+  const [o, ...moreO] = await vectorOf("observation", obs);
+  const [j, ...moreJ] = await vectorOf("journal", journal);
+  assert.deepEqual([o.content, j.content, moreO.length, moreJ.length], ["likes green tea", "A quiet, long day.", 0, 0]);
+  assert.equal(j.metadata.emotion, "calm", "a journal's vector keeps what its writer gave it");
+  assert.equal((await t.db.query(`SELECT 1 FROM embeddings WHERE metadata->>'reembed' = 'true'`)).rows.length, 0, "nothing left flagged");
+});
+
 // ---------------------------------------------------------------------------
 // 2. A mind whose embedding is off, with memories waiting, is told when it lands
 // ---------------------------------------------------------------------------

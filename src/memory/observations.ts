@@ -20,7 +20,7 @@
  *                     undo or fail the row
  */
 
-import { buildVectorUpsert, vectorUpsert } from "../vectors";
+import { buildVectorUpsert, vectorFlagReembed, vectorUpsert } from "../vectors";
 import type { Env } from "../types";
 import { getEmbedding, getEmbeddingsOrNullWhy, queryVectors } from "../shared/mind-helpers";
 import { isKeptHome } from "../shared/leaves";
@@ -479,13 +479,10 @@ export async function editObservation(
       });
     } catch (e) {
       // Kept home is the mind's own switch, not a failure: nothing to say in the log.
-      if (isKeptHome(e)) {
-        keptHome = true;
-        // The vector made before still says the old words: flagged, so the backfill re-embeds it once the switch is on.
-        await dbOf(env).exec(`UPDATE embeddings SET metadata = COALESCE(metadata, '{}'::jsonb) || '{"reembed": true}'::jsonb WHERE source_type = 'observation' AND source_id = $1`, [obs.id])
-          .catch((flagError: unknown) => console.error(`Observation #${obs.id} could not be marked for re-embedding: ${flagError instanceof Error ? flagError.message : flagError}`));
-      }
+      if (isKeptHome(e)) keptHome = true;
       else console.error(`Re-embed after edit failed (observation #${obs.id}):`, e);
+      // The vector made before still says the old words: the backfill re-embeds it once the switch is on, or the embedder is back.
+      await vectorFlagReembed(dbOf(env), "observation", Number(obs.id));
     }
   }
 

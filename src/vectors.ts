@@ -553,6 +553,21 @@ export async function vectorRestamp(db: Db, items: VectorRestampItem[]): Promise
   return written;
 }
 
+/**
+ * A memory edited without its new words embedded (the embedder down, or kept home): its vector still holds the old ones.
+ * Flagged, so the daemon's backfill embeds it again. Never throws: the edit is kept whatever becomes of the flag.
+ */
+export async function vectorFlagReembed(db: Db, sourceType: "observation" | "journal", sourceId: number): Promise<void> {
+  try {
+    await db.exec(
+      `UPDATE embeddings SET metadata = COALESCE(metadata, '{}'::jsonb) || '{"reembed": true}'::jsonb WHERE source_type = $1 AND source_id = $2`,
+      [sourceType, sourceId]
+    );
+  } catch (e) {
+    console.error(`The vector of ${sourceType} #${sourceId} could not be marked for re-embedding: ${e instanceof Error ? e.message : e}`);
+  }
+}
+
 // Hale Wave 4 gate (LOW-2): this was MISSING while three call sites (dream-processing
 // regen and the image deletes, since removed) called it inside swallowed
 // try/catch — image and dream embedding cleanup silently no-op'd since the pgvector migration.

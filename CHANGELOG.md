@@ -5,6 +5,7 @@ What changed, for the people who run Teiresias. Newest first.
 ## Unreleased
 
 - **Dreams leave out what isn't dream material.** A thing's own vector (its name and context) could take one of a dream's seven places and showed up as a bare id like `entity-2`; it is now left out of the dream's search, and the memories kept on the thing are still dreamed. A memory the mind let go is no longer dreamed, as a fragment or as day residue. A memory that only faded, or one that was rescued, still can be. Dreams already written stay as they are.
+- **Dreams leave out what was replaced.** A memory that was superseded by a newer one, or that has passed its end date, could still come up in a dream, as a fragment or as day residue. It no longer does. A memory corrected in place is dreamed in the words it has now, also when it was corrected while the embedder was down. Dreams already written stay as they are.
 
 ## 0.2.0 (23 December 2026)
 
